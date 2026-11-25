@@ -102,6 +102,7 @@ class CypherPathSubsetGrammarTest extends TestCase
             ['MATCH path=(n:Data)-[:HAS {hash: "x"}]->(:Data) RETURN path'],
             ['MATCH path=(n:Data)-[:HAS]->(m:Data) WHERE n.hash = m.hash RETURN path'],
             ['MATCH path=(n:Data)-[:HAS]->(n) WHERE n.hash = "x" RETURN path'],
+            ['UNWIND $ids AS id MATCH `path`=(n:User {id: id}) RETURN path'],
         ];
     }
 
@@ -236,6 +237,13 @@ class CypherPathSubsetGrammarTest extends TestCase
         yield 'hash in map literal' => ['MATCH path=(n:Data) WHERE n.a = {hash: "x"} RETURN path', $hash];
         yield 'hash on chained access' => ['MATCH path=(n:Data) WHERE n.a.hash = "x" RETURN path', $hash];
         yield 'internal property in pattern' => ['MATCH path=(n:User {_passwordHash: "x"}) RETURN path', "Path query is not allowed to use the internal property '_passwordHash'."];
+        $unbound = "Path query requires 'path' to be bound by the MATCH pattern, use 'MATCH path=(...)'.";
+        $unwind = "Path query is not allowed to use 'path' as UNWIND variable.";
+        yield 'path from UNWIND' => ['UNWIND $p AS path MATCH (u:User) WHERE u.email STARTS WITH "a" RETURN DISTINCT path', $unwind];
+        yield 'path from UNWIND, escaped' => ['UNWIND $p AS `path` MATCH (u:User) WHERE u.email STARTS WITH "a" RETURN `path`', $unwind];
+        yield 'path not bound' => ['MATCH (u:User) WHERE u.email STARTS WITH "a" RETURN path', $unbound];
+        yield 'pattern bound to another variable' => ['MATCH other=(u:User) RETURN path', $unbound];
+        yield 'path from UNWIND and pattern' => ['UNWIND $p AS path MATCH path=(u:User) RETURN path', $unwind];
         yield 'dynamic property' => ['MATCH path=(n:User) WHERE n[$key] = "x" RETURN path', 'Path query is not allowed to use dynamic property access; index with an integer literal only.'];
         yield 'parameter as property map' => ['MATCH path=(n:User $props) RETURN path', 'Path query is not allowed to use a parameter as property map; list the properties instead.'];
     }

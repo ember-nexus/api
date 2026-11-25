@@ -12,6 +12,7 @@ use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
 use App\Service\AccessGrantingRelationGuardService;
+use App\Service\ElementAccessGuardService;
 use App\Service\CreateElementFromRawDataService;
 use App\Service\ElementManager;
 use App\Service\RequestUtilService;
@@ -27,6 +28,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 class PostIndexController extends AbstractController
 {
     public function __construct(
+        private ElementAccessGuardService $elementAccessGuardService,
         private AuthProvider $authProvider,
         private AccessChecker $accessChecker,
         private ElementManager $elementManager,
@@ -76,9 +78,7 @@ class PostIndexController extends AbstractController
         if (array_key_exists('start', $body)) {
             $startId = $this->requestUtilService->getUuidFromBody('start', $body);
             $startElement = $this->elementManager->getElementOrFail($startId);
-            if (!$this->accessChecker->hasAccessToElement($userId, $startId, AccessType::CREATE)) {
-                throw $this->client404NotFoundExceptionFactory->createFromTemplate();
-            }
+            $this->elementAccessGuardService->assertHasAccessToElement($userId, $startId, $this->accessGrantingRelationGuardService->getRequiredAccessTypeOnStartNode($type));
             if (!($startElement instanceof NodeElementInterface)) {
                 throw $this->client400BadContentExceptionFactory->createFromTemplate('start', 'id of a node', 'id of a relation');
             }
@@ -97,7 +97,7 @@ class PostIndexController extends AbstractController
         }
 
         if (null !== $endId) {
-            $this->accessGrantingRelationGuardService->assertMayCreate($userId, $type, $endId);
+            $this->accessGrantingRelationGuardService->assertMayCreate($userId, $type, $endId, $startId);
         }
 
         $element = $this->createElementFromRawDataService->createElementFromRawData(

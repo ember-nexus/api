@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\UnitTests\Service\Mphf;
 
 use App\Factory\Type\RedisKeyFactory;
+use EmberNexusBundle\Service\EmberNexusConfiguration;
 use App\Service\GraphStructureService;
 use App\Service\Index\IndexEnsurer;
 use App\Service\MaintenanceLockService;
@@ -16,6 +17,8 @@ use App\Service\Mphf\MphfStorageService;
 use App\Service\Mphf\SystemBucketService;
 use App\Type\MaintenanceLock;
 use App\Type\MaintenanceLockType;
+use App\Type\MphfBuildMode;
+use App\Type\MphfOverlaySlot;
 use Laudis\Neo4j\Contracts\ClientInterface;
 use Laudis\Neo4j\Databags\SummarizedResult;
 use Laudis\Neo4j\Types\CypherMap;
@@ -64,6 +67,8 @@ class MphfBuildServiceTest extends TestCase
         $this->bucket->ensureBucketExists();
         $this->bucket->list('mphf/')->willReturn([]);
         $this->redis = $this->prophesize(Client::class);
+        $this->redis->get(Argument::cetera())->willReturn(null);
+        $this->redis->set(Argument::cetera())->willReturn(new \Predis\Response\Status('OK'));
         $this->indexEnsurer = $this->prophesize(IndexEnsurer::class);
         $this->idFilter = $this->prophesize(ElementIdFilterService::class);
         $this->idFilter->isEnabled()->willReturn(false);
@@ -93,7 +98,7 @@ class MphfBuildServiceTest extends TestCase
     /**
      * @param array<string, string[]> $idsByType rows by exported type; the first element of each batch list is returned
      */
-    private function create(string $builder, array $idsByType = ['Data' => ['a', 'b'], 'OWNS' => ['r']], int $batchSize = 10, int $retention = 7): MphfBuildService
+    private function create(string $builder, array $idsByType = ['Data' => ['a', 'b'], 'OWNS' => ['r']], int $batchSize = 10, int $retention = 7, int $interval = 86400, int $variance = 10800, int $threshold = 100000): MphfBuildService
     {
         $test = $this;
         $client = $this->prophesize(ClientInterface::class);
@@ -140,6 +145,10 @@ class MphfBuildServiceTest extends TestCase
             $batchSize,
             $builder,
             'test',
+            (new EmberNexusConfiguration())
+                ->setMphfIntervalInSeconds($interval)
+                ->setMphfVarianceIntervalInSeconds($variance)
+                ->setMphfOverlayThresholdInElements($threshold),
         );
     }
 
@@ -172,10 +181,10 @@ class MphfBuildServiceTest extends TestCase
 
             return \App\Type\MphfOverlaySlot::B;
         });
-        $this->bucket->upload(Argument::that(fn (string $key) => 1 === preg_match('#^mphf/\d{8}-\d{4}\.mphf$#', $key)), Argument::type('string'))->will(function () use (&$order) {
+        $this->bucket->upload(Argument::that(fn (string $key) => 1 === preg_match('#^mphf/\d{8}-\d{6}\.mphf$#', $key)), Argument::type('string'))->will(function () use (&$order) {
             $order[] = 'upload';
         })->shouldBeCalledOnce();
-        $this->redis->set('mphf-version', Argument::that(fn (string $version) => 1 === preg_match('/^\d{8}-\d{4}\.mphf$/', $version)))->will(function () use (&$order) {
+        $this->redis->set('mphf-version', Argument::that(fn (string $version) => 1 === preg_match('/^\d{8}-\d{6}\.mphf$/', $version)))->will(function () use (&$order) {
             $order[] = 'set-version';
         })->shouldBeCalledOnce();
         $this->overlay->clearInactive()->will(function () use (&$order) {
@@ -194,7 +203,7 @@ class MphfBuildServiceTest extends TestCase
         $this->assertSame(filesize($this->directory.'/fixture'), $result->getSizeInBytes());
         $this->assertSame(['switch', 'upload', 'set-version', 'clear'], $order);
         $this->assertNotEmpty($lines);
-        $this->assertMatchesRegularExpression('/^\d{8}-\d{4}\.mphf$/', (string) $result->getVersion());
+        $this->assertMatchesRegularExpression('/^\d{8}-\d{6}\.mphf$/', (string) $result->getVersion());
         $args = trim((string) file_get_contents($this->directory.'/args'));
         $this->assertMatchesRegularExpression('/^build --input \S+ --output \S+ --watermark-ms \d+ --generator Ember Nexus API test$/', $args);
     }
@@ -223,7 +232,7 @@ class MphfBuildServiceTest extends TestCase
         $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::B);
         $this->indexEnsurer->ensureWithLock(Argument::cetera())->willReturn(null);
         $this->bucket->upload(Argument::cetera())->shouldNotBeCalled();
-        $this->redis->set(Argument::cetera())->shouldNotBeCalled();
+        $this->redis->set('mphf-version', Argument::any())->shouldNotBeCalled();
         $this->locks->release($this->lock)->shouldBeCalledOnce()->willReturn(true);
 
         $this->expectException(RuntimeException::class);
@@ -247,7 +256,7 @@ class MphfBuildServiceTest extends TestCase
         $this->indexEnsurer->ensureWithLock(Argument::cetera())->willReturn(null);
         $this->locks->isStillOwned($this->lock)->willReturn(false);
         $this->bucket->upload(Argument::cetera())->shouldNotBeCalled();
-        $this->redis->set(Argument::cetera())->shouldNotBeCalled();
+        $this->redis->set('mphf-version', Argument::any())->shouldNotBeCalled();
 
         $this->expectExceptionMessage('was lost during the build');
         $this->create($this->fakeBuilder(true))->build();
@@ -268,6 +277,189 @@ class MphfBuildServiceTest extends TestCase
         $result = $this->create($this->fakeBuilder(true), retention: 2)->build();
 
         $this->assertSame(1, $result->getDeletedFileCount());
+    }
+
+    public function testVersionNameContainsSeconds(): void
+    {
+        $this->prepareSuccessfulBuild();
+
+        $result = $this->create($this->fakeBuilder(true))->build();
+
+        $this->assertMatchesRegularExpression('/^\d{8}-\d{6}\.mphf$/', $result->getVersion());
+    }
+
+    private function prepareSuccessfulBuild(): void
+    {
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::B);
+        $this->overlay->clearInactive();
+        $this->overlay->countActive()->willReturn(0);
+        $this->bucket->upload(Argument::cetera());
+        $this->bucket->list(Argument::cetera())->willReturn([]);
+        $this->indexEnsurer->ensureWithLock(Argument::cetera())->willReturn(null);
+    }
+
+    private function expectNoBuild(): void
+    {
+        $this->overlay->switchActive()->shouldNotBeCalled();
+        $this->bucket->upload(Argument::cetera())->shouldNotBeCalled();
+    }
+
+    private function stubRedis(?string $next = null, ?string $last = null): void
+    {
+        $this->redis->get('mphf-next-build')->willReturn($next);
+        $this->redis->get('mphf-last-build')->willReturn($last);
+    }
+
+    public function testScheduledRunSkipsIfNothingIsDue(): void
+    {
+        $this->expectNoBuild();
+        $this->overlay->countActive()->willReturn(5);
+        $this->stubRedis((string) (time() + 3600));
+
+        $result = $this->create($this->fakeBuilder(true))->build(mode: MphfBuildMode::SCHEDULED);
+
+        $this->assertTrue($result->isSkipped());
+        $this->assertSame('no build is due yet', $result->getMessage());
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function dueSchedules(): iterable
+    {
+        yield 'missing' => [null];
+        yield 'in the past' => ['1000000000'];
+        yield 'now' => [(string) time()];
+        yield 'not a number' => ['soon'];
+        yield 'further away than ever scheduled' => [(string) (time() + 8 * 86400)];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('dueSchedules')]
+    public function testScheduledRunBuildsIfTheNextBuildTimeIsDue(?string $next): void
+    {
+        $this->prepareSuccessfulBuild();
+        $this->stubRedis($next);
+
+        $result = $this->create($this->fakeBuilder(true))->build(mode: MphfBuildMode::SCHEDULED);
+
+        $this->assertFalse($result->isSkipped());
+    }
+
+    public function testScheduledRunBuildsIfTheOverlayIsTooBig(): void
+    {
+        $this->prepareSuccessfulBuild();
+        $this->overlay->countActive()->willReturn(101);
+        $this->stubRedis((string) (time() + 3600));
+
+        $result = $this->create($this->fakeBuilder(true), threshold: 100)->build(mode: MphfBuildMode::SCHEDULED);
+
+        $this->assertFalse($result->isSkipped());
+    }
+
+    public function testOverlayAtTheThresholdIsNotTooBig(): void
+    {
+        $this->expectNoBuild();
+        $this->overlay->countActive()->willReturn(100);
+        $this->stubRedis((string) (time() + 3600));
+
+        $this->assertTrue($this->create($this->fakeBuilder(true), threshold: 100)->build(mode: MphfBuildMode::SCHEDULED)->isSkipped());
+    }
+
+    public function testDisabledScheduleNeverBuildsAndIsNotChanged(): void
+    {
+        $this->expectNoBuild();
+        $this->overlay->countActive()->willReturn(0);
+        $this->stubRedis('false');
+        $this->redis->set('mphf-next-build', Argument::any())->shouldNotBeCalled();
+
+        $this->assertTrue($this->create($this->fakeBuilder(true))->build(mode: MphfBuildMode::SCHEDULED)->isSkipped());
+    }
+
+    public function testDisabledScheduleStaysDisabledAfterABuildWhichTheOverlayTriggered(): void
+    {
+        $this->prepareSuccessfulBuild();
+        $this->overlay->countActive()->willReturn(1000);
+        $this->stubRedis('false');
+        $this->redis->set('mphf-next-build', Argument::any())->shouldNotBeCalled();
+
+        $result = $this->create($this->fakeBuilder(true), threshold: 10)->build(mode: MphfBuildMode::SCHEDULED);
+
+        $this->assertFalse($result->isSkipped());
+    }
+
+    public function testForcedRunBuildsWhateverTheSchedule(): void
+    {
+        $this->prepareSuccessfulBuild();
+        $this->stubRedis('false');
+
+        $this->assertFalse($this->create($this->fakeBuilder(true))->build(mode: MphfBuildMode::FORCED)->isSkipped());
+    }
+
+    /**
+     * @return iterable<string, array{MphfBuildMode}>
+     */
+    public static function skippingModes(): iterable
+    {
+        yield 'forced' => [MphfBuildMode::FORCED];
+        yield 'scheduled' => [MphfBuildMode::SCHEDULED];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('skippingModes')]
+    public function testRunsSkipIfTheLastBuildIsLessThanTwoSecondsAgo(MphfBuildMode $mode): void
+    {
+        $this->expectNoBuild();
+        $this->overlay->countActive()->willReturn(1000000);
+        $this->stubRedis(null, sprintf('%.3F', microtime(true) - 0.5));
+
+        $result = $this->create($this->fakeBuilder(true))->build(mode: $mode);
+
+        $this->assertTrue($result->isSkipped());
+        $this->assertStringContainsString('at least 2 seconds apart', (string) $result->getMessage());
+    }
+
+    public function testRequiredBuildWaitsOutTheMinimumTimeInsteadOfSkipping(): void
+    {
+        $this->prepareSuccessfulBuild();
+        $this->stubRedis(null, sprintf('%.3F', microtime(true) - 1.5));
+        $start = microtime(true);
+
+        $result = $this->create($this->fakeBuilder(true))->build();
+
+        $this->assertFalse($result->isSkipped());
+        $this->assertGreaterThanOrEqual(0.4, microtime(true) - $start);
+    }
+
+    public function testBuildSchedulesTheNextBuildWithinTheVarianceAndRemembersWhenItEnded(): void
+    {
+        $this->prepareSuccessfulBuild();
+        $this->stubRedis();
+        $before = time();
+        $next = null;
+        $last = null;
+        $this->redis->set('mphf-next-build', Argument::any())->will(function (array $args) use (&$next) {
+            $next = $args[1];
+
+            return new \Predis\Response\Status('OK');
+        })->shouldBeCalledOnce();
+        $this->redis->set('mphf-last-build', Argument::any())->will(function (array $args) use (&$last) {
+            $last = $args[1];
+
+            return new \Predis\Response\Status('OK');
+        })->shouldBeCalledOnce();
+
+        $this->create($this->fakeBuilder(true), interval: 1000, variance: 100)->build();
+
+        $this->assertGreaterThanOrEqual($before + 900, (int) $next);
+        $this->assertLessThanOrEqual(time() + 1100, (int) $next);
+        $this->assertEqualsWithDelta(microtime(true), (float) $last, 5.0);
+    }
+
+    public function testIntervalOfSevenDaysWithEqualVarianceIsAccepted(): void
+    {
+        $this->prepareSuccessfulBuild();
+        $this->stubRedis();
+
+        $this->assertFalse($this->create($this->fakeBuilder(true), interval: 604800, variance: 604800)->build()->isSkipped());
     }
 
     public function testIndexCreationBeingSkippedDoesNotStopTheBuild(): void

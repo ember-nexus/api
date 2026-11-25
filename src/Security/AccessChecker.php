@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security;
 
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
+use App\Helper\AccessGrantingRelationTypeHelper;
 use App\Helper\CypherHelper;
 use App\Helper\ReadAccessCypherHelper;
 use App\Service\AccessResultCacheService;
@@ -105,6 +106,55 @@ class AccessChecker
     }
 
     /**
+     * Whether the user holds the access on the node without any condition (onLabel, onParentLabel, onState,
+     * onCreatedByUser): through their own user node, ownership, group membership and unconditional access relations
+     * only. Access which depends on a condition may only cover a part of what the node owns, so it must not be passed
+     * on or edited by its holder, as that could widen it.
+     */
+    public function hasUnconditionalAccessToNode(Uuid $userId, Uuid $nodeId, AccessType $accessType): bool
+    {
+        if ($userId->toString() === $nodeId->toString()) {
+            return true;
+        }
+        $label = $this->getEscapedNodeLabel($nodeId);
+        if (null === $label) {
+            return false;
+        }
+        if (AccessType::READ === $accessType) {
+            return $this->hasUnconditionalReadAccessToNode($userId, $nodeId, $label);
+        }
+        $accessRelation = sprintf('HAS_%s_ACCESS', $accessType->value);
+        $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
+            "MATCH (user:User {id: \$userId})\n".
+            'MATCH (element:'.$label." {id: \$elementId})\n".
+            sprintf('OPTIONAL MATCH path=(element)<-[:OWNS|%s*%d..]-()<-[:IS_IN_GROUP*0..]-(user)'."\n", $accessRelation, $this->getMinimumAccessRelationsHops($accessType)).
+            "WHERE\n".
+            "  ALL(relation IN relationships(path) WHERE\n".
+            "    type(relation) = \"IS_IN_GROUP\"\n".
+            "    OR\n".
+            "    type(relation) = \"OWNS\"\n".
+            "    OR\n".
+            "    (\n".
+            '      type(relation) = "'.$accessRelation."\"\n".
+            "      AND relation.onLabel IS NULL\n".
+            "      AND relation.onParentLabel IS NULL\n".
+            "      AND relation.onState IS NULL\n".
+            "      AND relation.onCreatedByUser IS NULL\n".
+            "    )\n".
+            "  )\n".
+            "WITH path\n".
+            "WHERE path IS NOT NULL\n".
+            'RETURN count(path) AS count;',
+            [
+                'userId' => $userId->toString(),
+                'elementId' => $nodeId->toString(),
+            ]
+        ));
+
+        return $res->count() > 0 && $res->first()->get('count') > 0;
+    }
+
+    /**
      * Answers are remembered for the rest of the request, see AccessResultCacheService.
      */
     public function hasAccessToElement(Uuid $userId, Uuid $elementId, AccessType $accessType): bool
@@ -167,8 +217,22 @@ class AccessChecker
             throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return properties start.id and end.id as string, not %s and %s.', get_debug_type($rawStartId), get_debug_type($rawEndId))); // @codeCoverageIgnore
         }
 
-        return $this->hasGeneralAccessToNode($userId, Uuid::fromString($rawStartId), $accessType)
-            && $this->hasReadAccessToNode($userId, Uuid::fromString($rawEndId));
+        $startId = Uuid::fromString($rawStartId);
+        $endId = Uuid::fromString($rawEndId);
+        $ordinaryAccess = $this->hasGeneralAccessToNode($userId, $startId, $accessType) && $this->hasReadAccessToNode($userId, $endId);
+        $type = $this->elementTypeService->resolveRelationType($elementId);
+        if (null === $type || !AccessGrantingRelationTypeHelper::isAccessGrantingRelationType($type)) {
+            return $ordinaryAccess;
+        }
+        // Grant relations (OWNS, IS_IN_GROUP, HAS_X_ACCESS) are statements about their end node. Whoever may see
+        // the relation, i.e. both of its nodes, may delete it if they govern the end node, even without delete access
+        // to the start node. Changing it needs the same plus the checks of AccessGrantingRelationGuardService, which
+        // answer with 403; here, seeing the relation is enough.
+        if (AccessType::UPDATE === $accessType) {
+            return $this->hasReadAccessToRelation($userId, $elementId);
+        }
+
+        return $ordinaryAccess || ($this->hasReadAccessToRelation($userId, $elementId) && $this->hasUnconditionalAccessToNode($userId, $endId, AccessType::GOVERN));
     }
 
     /**
@@ -190,11 +254,11 @@ class AccessChecker
     }
 
     /**
-     * UPDATE/DELETE require an explicit OWNS/HAS_X_ACCESS relation, not just group membership.
+     * UPDATE/DELETE/GOVERN require an explicit OWNS/HAS_X_ACCESS relation, not just group membership.
      */
     private function getMinimumAccessRelationsHops(AccessType $accessType): int
     {
-        if (AccessType::UPDATE === $accessType || AccessType::DELETE === $accessType) {
+        if (AccessType::UPDATE === $accessType || AccessType::DELETE === $accessType || AccessType::GOVERN === $accessType) {
             return 1;
         }
 
@@ -278,7 +342,7 @@ class AccessChecker
             "      (\n".
             "        relation.onParentLabel IS NULL\n".
             "        OR\n".
-            "        relation.onParentLabel IN labels(element)\n".
+            "        ".ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
             "      )\n".
             "      AND\n".
             "      (\n".
@@ -345,7 +409,7 @@ class AccessChecker
             "        (\n".
             "          startRelation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          startRelation.onParentLabel IN labels(start)\n".
+            "          ".ReadAccessCypherHelper::parentLabelMatches('startRelation', 'start')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -385,7 +449,7 @@ class AccessChecker
             "        (\n".
             "          endRelation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          endRelation.onParentLabel IN labels(end)\n".
+            "          ".ReadAccessCypherHelper::parentLabelMatches('endRelation', 'end')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -462,7 +526,7 @@ class AccessChecker
             "        (\n".
             "          startRelation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          startRelation.onParentLabel IN labels(start)\n".
+            "          ".ReadAccessCypherHelper::parentLabelMatches('startRelation', 'start')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -502,7 +566,7 @@ class AccessChecker
             "        (\n".
             "          endRelation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          endRelation.onParentLabel IN labels(end)\n".
+            "          ".ReadAccessCypherHelper::parentLabelMatches('endRelation', 'end')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -636,7 +700,7 @@ class AccessChecker
             "      (\n".
             "        relation.onParentLabel IS NULL\n".
             "        OR\n".
-            "        relation.onParentLabel IN labels(element)\n".
+            "        ".ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
             "      )\n".
             "      AND\n".
             "      (\n".
@@ -700,7 +764,7 @@ class AccessChecker
             "        (\n".
             "          relation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          relation.onParentLabel IN labels(start)\n".
+            "          ".ReadAccessCypherHelper::parentLabelMatches('relation', 'start')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -736,7 +800,7 @@ class AccessChecker
             "        (\n".
             "          relation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          relation.onParentLabel IN labels(end)\n".
+            "          ".ReadAccessCypherHelper::parentLabelMatches('relation', 'end')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -828,7 +892,7 @@ class AccessChecker
             "        (\n".
             "          relation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          relation.onParentLabel IN labels(element)\n".
+            "          ".ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -913,7 +977,7 @@ class AccessChecker
             "          (\n".
             "            relation.onParentLabel IS NULL\n".
             "            OR\n".
-            "            relation.onParentLabel IN labels(start)\n".
+            "            ".ReadAccessCypherHelper::parentLabelMatches('relation', 'start')."\n".
             "          )\n".
             "          AND\n".
             "          (\n".
@@ -965,7 +1029,7 @@ class AccessChecker
             "          (\n".
             "            relation.onParentLabel IS NULL\n".
             "            OR\n".
-            "            relation.onParentLabel IN labels(end)\n".
+            "            ".ReadAccessCypherHelper::parentLabelMatches('relation', 'end')."\n".
             "          )\n".
             "          AND\n".
             "          (\n".

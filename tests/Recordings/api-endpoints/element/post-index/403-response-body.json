@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNrJEwCgQc56ClL9NmqlHyOMmivmK3TmYa",
+  "detail": "Creating a HAS_UPDATE_ACCESS relation requires unconditional GOVERN access to the target element."
+}

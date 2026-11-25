@@ -114,6 +114,9 @@ Environment variables, all optional:
 - `MPHF_EXPORT_BATCH_SIZE`: ids fetched per query while building. Default 10000.
 - `MPHF_CLI_DOWNLOAD_TIMEOUT`: seconds a command waits for a table download. Default 120.
 - `MPHF_BUILDER_BINARY`: path of the builder executable. Default `/usr/local/bin/mphf-builder`.
+- The schedule of [`mphf:build`](/command/mphf-build) is configured in the [YML configuration](#yml-configuration), section
+  `mphf`: `intervalInSeconds` (default 24 hours, at most 7 days), `varianceIntervalInSeconds` (default 3 hours, not
+  bigger than the interval) and `overlayThresholdInElements` (default 100000).
 - `ELEMENT_ID_FILTER_ENABLED`: set to `false` to not build or use the Bloom filter of element ids (needs Redis 8 or the
   RedisBloom module; without it the filter is skipped automatically). Default `true`.
 - `ELEMENT_ID_FILTER_ERROR_RATE`: false positive rate of the filter. Default `0.001`.

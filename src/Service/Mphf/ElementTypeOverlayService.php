@@ -149,6 +149,14 @@ class ElementTypeOverlayService
         return MphfOverlaySlot::from(is_string($slot) ? $slot : 'A');
     }
 
+    /**
+     * Number of elements which are tracked in the active overlay key, i.e. created since the last build started.
+     */
+    public function countActive(): int
+    {
+        return $this->redisClient->hlen((string) $this->redisKeyFactory->getMphfOverlayRedisKey($this->getActiveSlot()));
+    }
+
     public function getActiveSlot(): MphfOverlaySlot
     {
         return 'B' === $this->redisClient->get((string) $this->redisKeyFactory->getMphfOverlayActiveRedisKey()) ? MphfOverlaySlot::B : MphfOverlaySlot::A;

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\UnitTests\Controller\File;
 
 use App\Controller\File\PostElementFileController;
+use App\Exception\Client403ForbiddenException;
 use App\Exception\Client404NotFoundException;
 use App\Exception\Client409ConflictException;
+use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
+use App\Service\ElementAccessGuardService;
 use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Service\FileCreationLockService;
@@ -65,15 +68,18 @@ class PostElementFileControllerTest extends TestCase
         $client409 = $this->prophesize(Client409ConflictExceptionFactory::class);
         $client409->createFromDetail(Argument::cetera())->willReturn(new Client409ConflictException('type'));
 
+        $client403 = $this->prophesize(Client403ForbiddenExceptionFactory::class);
+        $client403->createFromTemplate()->willReturn(new Client403ForbiddenException('type'));
+        $guard = new ElementAccessGuardService($this->accessChecker->reveal(), $client404->reveal(), $client403->reveal());
+
         return new PostElementFileController(
+            $guard,
             $authProvider->reveal(),
-            $this->accessChecker->reveal(),
             $this->uploadCreationService->reveal(),
             $this->elementManager->reveal(),
             $this->elementService->reveal(),
             $this->fileCreationLockService->reveal(),
             $this->uploadService->reveal(),
-            $client404->reveal(),
             $client409->reveal(),
         );
     }
@@ -89,13 +95,13 @@ class PostElementFileControllerTest extends TestCase
         $this->assertSame($response, $controller->postElementFile(self::ID, $request));
     }
 
-    public function testWithoutUpdateAccessAnswers404AndDoesNotLock(): void
+    public function testWithoutUpdateAccessOnAReadableElementAnswers403AndDoesNotLock(): void
     {
         $controller = $this->buildController();
         $this->accessChecker->hasAccessToElement(Argument::any(), Argument::any(), AccessType::UPDATE)->willReturn(false);
         $this->fileCreationLockService->acquire(Argument::any())->shouldNotBeCalled();
 
-        $this->expectException(Client404NotFoundException::class);
+        $this->expectException(Client403ForbiddenException::class);
         $controller->postElementFile(self::ID, new Request());
     }
 

@@ -10,7 +10,7 @@ use function Safe\fclose;
 use function Safe\fopen;
 
 /**
- * Access to the system bucket, which holds the `mphf/<yyyymmdd-hhii>.mphf` builds. It is separate from the buckets of
+ * Access to the system bucket, which holds the `mphf/<yyyymmdd-hhiiss>.mphf` builds. It is separate from the buckets of
  * the user files and never mixed with them.
  *
  * @codeCoverageIgnore thin wrapper around the S3 client, whose results can't be mocked

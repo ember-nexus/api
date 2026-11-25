@@ -39,6 +39,8 @@ services:
       - PHP_INI_SCAN_DIR=/usr/local/etc/php/conf.d:${SERVER_TEST_INI_DIR:-/server-test-ini/default}
       # the production image has no default .env file: secret of the Symfony kernel (test value only) and the id of the
       # anonymous user
+      # cron commands would otherwise run whenever the scheduler triggers them during the test run
+      - DISABLE_CRON=true
       - APP_SECRET=test-secret-which-is-not-used-in-production
       - ANONYMOUS_USER_UUID=02IiNr0GOoKiPMLSxpKrArvUWmaEqZ5h7Uybr
       - CYPHER_AUTH=bolt://neo4j:password@neo4j

@@ -108,13 +108,13 @@ class FileEndpointAccessControlTest extends BaseRequestTestCase
 
         $file = \Safe\fopen(__DIR__.'/../Asset/cherry-blossoms.jpg', 'r');
         $postResponse = $this->runUploadRequest('POST', sprintf('/%s/file', self::READ_ONLY_DATA_ID), $file, self::TOKEN_READ_ONLY);
-        $this->assertIsProblemResponse($postResponse, 404);
+        $this->assertIsProblemResponse($postResponse, 403);
 
         $file = \Safe\fopen(__DIR__.'/../Asset/cherry-blossoms.jpg', 'r');
         $putResponse = $this->runUploadRequest('PUT', sprintf('/%s/file', self::READ_ONLY_DATA_ID), $file, self::TOKEN_READ_ONLY);
-        $this->assertIsProblemResponse($putResponse, 404);
+        $this->assertIsProblemResponse($putResponse, 403);
 
         $deleteResponse = $this->runDeleteRequest(sprintf('/%s/file', self::READ_ONLY_DATA_ID), self::TOKEN_READ_ONLY);
-        $this->assertIsProblemResponse($deleteResponse, 404);
+        $this->assertIsProblemResponse($deleteResponse, 403);
     }
 }

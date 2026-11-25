@@ -1,0 +1,44 @@
+---
+// Table of who may hand out which access, rendered from the rows which the e2e test GrantMatrixTest asserts
+// (tests/Recordings/security/grant-matrix.json), so the table can not drift from the verified behavior.
+// Markdown counterpart: `src/mdmx/registry/GrantMatrix.ts`.
+import Check from './Check.astro';
+import Missing from './Missing.astro';
+import { describeHolds, describeRequest, filterCells, isAllowed } from '../mdmx/grantMatrix.ts';
+import type { GrantMatrix, Segment } from '../mdmx/grantMatrix.ts';
+
+interface Props {
+    matrix: GrantMatrix;
+    /** Only rows which hand out one of these relation types, e.g. ["IS_IN_GROUP"]; all rows if omitted. */
+    types?: string[];
+}
+
+const {matrix, types} = Astro.props;
+const cells = filterCells(matrix, types);
+---
+<div class="overflow-x-auto my-4">
+    <table class="w-full text-sm border-collapse">
+        <thead>
+            <tr class="text-left">
+                <th class="border-b border-hairline px-3 py-2">The giver holds</th>
+                <th class="border-b border-hairline px-3 py-2">and hands out</th>
+                <th class="border-b border-hairline px-3 py-2">Result</th>
+            </tr>
+        </thead>
+        <tbody>
+            {cells.map((cell) => (
+                <tr>
+                    <td class="border-b border-hairline px-3 py-2">
+                        {describeHolds(cell).map((s: Segment) => s.code ? <code>{s.text}</code> : s.text)}
+                    </td>
+                    <td class="border-b border-hairline px-3 py-2">
+                        {describeRequest(cell).map((s: Segment) => s.code ? <code>{s.text}</code> : s.text)}
+                    </td>
+                    <td class="border-b border-hairline px-3 py-2 whitespace-nowrap">
+                        {isAllowed(cell) ? <Check /> : <Missing />} ({cell.expectedStatus})
+                    </td>
+                </tr>
+            ))}
+        </tbody>
+    </table>
+</div>

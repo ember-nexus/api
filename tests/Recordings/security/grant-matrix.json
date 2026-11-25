@@ -1,0 +1,2555 @@
+{
+  "description": "Who may hand out which access. One row per request; each row has its own giver and target in the reference dataset scenario security.grantMatrix, so the rows do not influence each other. The recipient is shared.",
+  "cells": [
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_READ_ACCESS to a user -> forbidden",
+      "token": "secret-token:oZJPLLnklE5Uwh9vfIQbvZ",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkxTmm9etCPzu7dTRVZCrkyjjdj"
+      },
+      "giverHolds": [],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_READ_ACCESS to a group -> forbidden",
+      "token": "secret-token:618nJDrvAYIk9CBxVh1asC",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCkxWuUaKGNqZ1jpNMBtkv7coqur"
+      },
+      "giverHolds": [],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN hands out HAS_READ_ACCESS to a user -> allowed",
+      "token": "secret-token:CcNKFno83T7JA0JuaYLneL",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkxa0vWFOF7p8FzpA2BJdRGvDWO"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN through a group, READ through a group hands out HAS_READ_ACCESS to a user -> allowed",
+      "token": "secret-token:yNlrmZQVPT8tvUJwWYo9yl",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkxdeuM7oiokkxsjYQn4c7tMalP"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "group",
+          "conditional": false
+        },
+        {
+          "access": "READ",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, READ through a group hands out HAS_READ_ACCESS to a user -> allowed",
+      "token": "secret-token:oNuS7Lh4lbNhdYbs2h5H8a",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkxiJSmFkwx7rPT3gjmH9Y0u8SO"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "READ",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, READ (conditional) hands out HAS_READ_ACCESS to a user -> forbidden",
+      "token": "secret-token:9YlrXa6nB86AO8G2iIPShu",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkxmyi57cBBF4E2zMl08SLpIs6e"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, READ (conditional) hands out HAS_READ_ACCESS to a group -> forbidden",
+      "token": "secret-token:G1dR6ecvRH8eluG6zT1MNo",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCkxqcrVcwp8y5XAqxzTNpcubbtD"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, READ (conditional) through a group hands out HAS_READ_ACCESS to a user -> forbidden",
+      "token": "secret-token:Q98kiF2l0Bev9Cn70ubeUj",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkxuFcWtic3yF6yvURJsmxjS5xJ"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "READ",
+          "path": "group",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, READ (conditional), READ through a group hands out HAS_READ_ACCESS to a user -> allowed",
+      "token": "secret-token:V2tSTc3mIsiavbvRVu9xmk",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkxyucSsRhEtGrl8TABMiTTQThg"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": true
+        },
+        {
+          "access": "READ",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_READ_ACCESS to a user -> allowed",
+      "token": "secret-token:z7mgjUn8qJbcbctJWTd6Bu",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCky46vKMQ5KVYefd4ZYxem0PUIE"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_READ_ACCESS to a group -> allowed",
+      "token": "secret-token:MecItCwzt0oU7v4jQFSl5z",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCky7EDBetBHJ5HqV3t0vo6NWb3Q"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_CREATE_ACCESS to a user -> forbidden",
+      "token": "secret-token:F5gVyD6rqPOtbQtDqhXPUG",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkyALXKfv0kMq53LDF9gdSxfna5"
+      },
+      "giverHolds": [],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_CREATE_ACCESS to a group -> forbidden",
+      "token": "secret-token:clkKjpJPqiZaKXXJ9T2lkB",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCkyDRO1FiXCU6pFZ2HzqmBKNQe5"
+      },
+      "giverHolds": [],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with CREATE hands out HAS_CREATE_ACCESS to a user -> forbidden",
+      "token": "secret-token:1fMHME2U8QULPzPKWyVe3I",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkyGYj4l75fvHsJoFTIpKyyuc5O"
+      },
+      "giverHolds": [
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN hands out HAS_CREATE_ACCESS to a user -> forbidden",
+      "token": "secret-token:BgeZnMCkSpihIJSKZCQ5jW",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkyKCDzfJLxoaPJAEQ4nvXc0wXj"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, CREATE hands out HAS_CREATE_ACCESS to a user -> allowed",
+      "token": "secret-token:cSm54eXJx2Q8JuKqdG7Wcp",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkyNprYQQ7YUNB0U68r0qq08rkV"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, CREATE hands out HAS_CREATE_ACCESS to a group -> allowed",
+      "token": "secret-token:ac7PDJiCU3Dt8QwvjC1Euy",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCkyRytUynXomieqANiGikX4673F"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN through a group, CREATE through a group hands out HAS_CREATE_ACCESS to a user -> allowed",
+      "token": "secret-token:VtNdef1lyMrncY5nFbHZI4",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkyW8FcUsIUgXmX0OIqgfslLLfA"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "group",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, CREATE through a group hands out HAS_CREATE_ACCESS to a user -> allowed",
+      "token": "secret-token:vvXw81OQIEW3jqEMQqOE1K",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkybKTHHn7zbOU4YfJhXh6UhzlS"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, CREATE (conditional) hands out HAS_CREATE_ACCESS to a user -> forbidden",
+      "token": "secret-token:cPNwpDeVU90OXIHKKiiDT5",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkygVXeiQBiiLY68M0bXwpZOlH2"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, CREATE (conditional) hands out HAS_CREATE_ACCESS to a group -> forbidden",
+      "token": "secret-token:bzmnkyAnEcspi8YVM6Z0Z1",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCkykfDV07jF76bd1RWyvVrYLcBL"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, CREATE (conditional) through a group hands out HAS_CREATE_ACCESS to a user -> forbidden",
+      "token": "secret-token:yRufFOSzSEdZqh6B5GHRin",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkyonwS5t6Q5cwlIdOci9r9SeLj"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "group",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, CREATE (conditional), CREATE through a group hands out HAS_CREATE_ACCESS to a user -> allowed",
+      "token": "secret-token:WtrkGqNEcQqsHCMbTM8ggx",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkyu0TPB94UQczaCjJCrQdKxoX7"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": true
+        },
+        {
+          "access": "CREATE",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_CREATE_ACCESS to a user -> allowed",
+      "token": "secret-token:rwgBSyHyid4iAnZSnoc4LP",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkyzhAWzQrRjwtexU1w2lOGuSuJ"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_CREATE_ACCESS to a group -> allowed",
+      "token": "secret-token:nh6ED3X2jnsKqX6sFw0onE",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCkz2oA8FDykMx8zmlSFmJ3wtbeB"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_UPDATE_ACCESS to a user -> forbidden",
+      "token": "secret-token:JxO5jpnsJkIpUpmFuQ6KDe",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkz5vA2FQhEZFhu5n2XKIQDVWX1"
+      },
+      "giverHolds": [],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_UPDATE_ACCESS to a group -> forbidden",
+      "token": "secret-token:pvuANpCruhXlohqct3ZL9y",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCkz92A20irhW5wWLYGcU4Al6MFJ"
+      },
+      "giverHolds": [],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with UPDATE hands out HAS_UPDATE_ACCESS to a user -> forbidden",
+      "token": "secret-token:lOHkybEOqMVT2BphdkuGLw",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkzC9et94xtEWJMUnV2HfnzpXUQ"
+      },
+      "giverHolds": [
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN hands out HAS_UPDATE_ACCESS to a user -> forbidden",
+      "token": "secret-token:WP0DiOuttfj76gHzRWSssl",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkzFmPn1JHyFbLwP5pBQ7USdUBC"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, UPDATE hands out HAS_UPDATE_ACCESS to a user -> allowed",
+      "token": "secret-token:wRURSm1KoZ6ZQ2Sn6YXaYW",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkzJQ2vKjBEIaaf1iVzf52GsmQj"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, UPDATE hands out HAS_UPDATE_ACCESS to a group -> allowed",
+      "token": "secret-token:IhdDfYk2Kum7Q1Ml1xhOhh",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCkzNaIzCxNcqdzP8QWP0DUIa36l"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN through a group, UPDATE through a group hands out HAS_UPDATE_ACCESS to a user -> allowed",
+      "token": "secret-token:wTuBJHmEeeSIkeuC6MUJAv",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkzRig5KRZUf73JwcYVUgLXAfh9"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "group",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, UPDATE through a group hands out HAS_UPDATE_ACCESS to a user -> allowed",
+      "token": "secret-token:dLBAbXUqPJ3ufUY1DAWMMQ",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkzWv3qeUjGEjB3yJFFxvtbVZ76"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, UPDATE (conditional) hands out HAS_UPDATE_ACCESS to a user -> forbidden",
+      "token": "secret-token:Ocna7uLwG0K2rUqH2lKfws",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkzc6nHXw9lpW9Kcqz9kMswb6Cs"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, UPDATE (conditional) hands out HAS_UPDATE_ACCESS to a group -> forbidden",
+      "token": "secret-token:JAieQgBQW7YrYRUfv5xG8a",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCkzgFBvyW51kr2hJcnqV2hug2e3"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, UPDATE (conditional) through a group hands out HAS_UPDATE_ACCESS to a user -> forbidden",
+      "token": "secret-token:d1EyPZ98P6nSWurLFt6SIJ",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkzkOO0p0EFtS2ffS5VcXs0RY1Q"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "group",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, UPDATE (conditional), UPDATE through a group hands out HAS_UPDATE_ACCESS to a user -> allowed",
+      "token": "secret-token:hkN7yhaSbdVR17bScPcJzy",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkzpbNfNXhjZDAfGJfNVHl1QQ4K"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": true
+        },
+        {
+          "access": "UPDATE",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_UPDATE_ACCESS to a user -> allowed",
+      "token": "secret-token:4VVlvEPGHo7jXA5VjElZfp",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCkzvI2mg5gwHXb1A5EFlOFsWF33"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_UPDATE_ACCESS to a group -> allowed",
+      "token": "secret-token:j49jfHjvyvzHIH4ml9N7je",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCkzyOiVhP4uW59GwjDMLlZvhSZA"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_DELETE_ACCESS to a user -> forbidden",
+      "token": "secret-token:OZ6XLeZE5A5IgBz3umNlBR",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl01WFeIbYVRP8kgIce9SL5v5Gi"
+      },
+      "giverHolds": [],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_DELETE_ACCESS to a group -> forbidden",
+      "token": "secret-token:RxYZpIK5SHSUCLDPEShSQ7",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCl04dv0VEvJFaDyPCX58dz84xDT"
+      },
+      "giverHolds": [],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with DELETE hands out HAS_DELETE_ACCESS to a user -> forbidden",
+      "token": "secret-token:oWzjhAjVVDwAtGzZWFKzdh",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl07l90ES8bNfsd3Ur2lu2aotpD"
+      },
+      "giverHolds": [
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN hands out HAS_DELETE_ACCESS to a user -> forbidden",
+      "token": "secret-token:JX6fpk2MeGhfokamXrJj3U",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl0BNiOj9QmMrHTFbDAAuSTgkw9"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, DELETE hands out HAS_DELETE_ACCESS to a user -> allowed",
+      "token": "secret-token:0fw7BOOsVd8xQ1wUUOFlwd",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl0F0iF0t0x5V36977ZRqI39ntD"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, DELETE hands out HAS_DELETE_ACCESS to a group -> allowed",
+      "token": "secret-token:1eXNDlxgiuFWneeVlJ7X3f",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCl0JAkfYVSAdPjo0Jf768l78que"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN through a group, DELETE through a group hands out HAS_DELETE_ACCESS to a user -> allowed",
+      "token": "secret-token:VCzwXwPl17Crw9F7DAztEn",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl0NJSyvhVU4s7ttNQOsvLG3U03"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "group",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, DELETE through a group hands out HAS_DELETE_ACCESS to a user -> allowed",
+      "token": "secret-token:VRusoEPBSuKgtKPo346Vhn",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl0SVB4rxyJfaBHVwu7hww6UcM9"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, DELETE (conditional) hands out HAS_DELETE_ACCESS to a user -> forbidden",
+      "token": "secret-token:3vD6fgIBQd3vw2GTBdKMAR",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl0XgSZdNsDtBMCyEVpqH0TuLlz"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, DELETE (conditional) hands out HAS_DELETE_ACCESS to a group -> forbidden",
+      "token": "secret-token:wEcVyZXr8SUl8SiVL7Tb0T",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCl0bqKTDeRL8scOdIENF21GgDEL"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, DELETE (conditional) through a group hands out HAS_DELETE_ACCESS to a user -> forbidden",
+      "token": "secret-token:O8zNQ3nRtWzspUU0uslqVH",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl0g0I7T2jn91d5mzeb1AYMn9S3"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "group",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, DELETE (conditional), DELETE through a group hands out HAS_DELETE_ACCESS to a user -> allowed",
+      "token": "secret-token:Ertl9udWGv7EGoAx3bFhQY",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl0lCNNOHDRLiD4XlxNQQK0dcgI"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": true
+        },
+        {
+          "access": "DELETE",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_DELETE_ACCESS to a user -> allowed",
+      "token": "secret-token:n59yAiYc1r6WgUnDiaGdND",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl0qtcxEourfIJvnZHnpu8d4C9O"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_DELETE_ACCESS to a group -> allowed",
+      "token": "secret-token:IBfSdcudsuQOAQb4uClq5O",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCl0u1Or4HnB61wHyPtgtGZEPGEw"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_SEARCH_ACCESS to a user -> forbidden",
+      "token": "secret-token:HaczOShTVGRxiK1CA3BJt1",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl0x7rN9GbgzViTpqNmeCkjNB02"
+      },
+      "giverHolds": [],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_SEARCH_ACCESS to a group -> forbidden",
+      "token": "secret-token:PcA1VIQn7Em9OQcF5sBz02",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCl10F6FZvTM8VVcf3GZVBBv7OSj"
+      },
+      "giverHolds": [],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with SEARCH hands out HAS_SEARCH_ACCESS to a user -> forbidden",
+      "token": "secret-token:rXfX6fyBxW1HsMMhMqep9D",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl13LuPNAiLxxALWd5f0SHRXCGa"
+      },
+      "giverHolds": [
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN hands out HAS_SEARCH_ACCESS to a user -> forbidden",
+      "token": "secret-token:r96oaFi6OCp8pndc7xhgtX",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl16zIxtU7fzzDeZGeVvSwfTe68"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, SEARCH hands out HAS_SEARCH_ACCESS to a user -> allowed",
+      "token": "secret-token:ANybMSzNHxJakPEG8dbThC",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl1Ac987aQvuHg79ewFhgfvWWWO"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, SEARCH hands out HAS_SEARCH_ACCESS to a group -> allowed",
+      "token": "secret-token:ZPkVFHi5HbeSS9F9eFWv2W",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCl1Elynx9xkNR1FO7jcqTltO61R"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN through a group, SEARCH through a group hands out HAS_SEARCH_ACCESS to a user -> allowed",
+      "token": "secret-token:0CA8F7THvHao1cZVNtdQEg",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl1IumkQpaO6DtMZ6zwTJGKeQ18"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "group",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, SEARCH through a group hands out HAS_SEARCH_ACCESS to a user -> allowed",
+      "token": "secret-token:RyXWy9pWMeGmOCDs3TgVST",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl1O5pbXYGqnx4P9hIpvVEudBf7"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_SEARCH_ACCESS to a user -> allowed",
+      "token": "secret-token:BZD7BWZPbyNfslNkdkzS9y",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl1THbLyDWPsMt2AAcBDl4i7ZKz"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_SEARCH_ACCESS to a group -> allowed",
+      "token": "secret-token:ykCYenW8oR5mhm8EbHjAxd",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCl1WPb4U1TjCqeqPJt23p972aGs"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_GOVERN_ACCESS to a user -> forbidden",
+      "token": "secret-token:5HplyZIzNpOcDTdmPBTDNg",
+      "request": {
+        "type": "HAS_GOVERN_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl1ZX90AZtO1hh0n4IglxWwyTF6"
+      },
+      "giverHolds": [],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with only read access and nothing else hands out HAS_GOVERN_ACCESS to a group -> forbidden",
+      "token": "secret-token:iRTMW8MbzXdNKxkYQ6vCkl",
+      "request": {
+        "type": "HAS_GOVERN_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCl1cdLMEwbTes9yiRXdqYpxjZgg"
+      },
+      "giverHolds": [],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN hands out HAS_GOVERN_ACCESS to a user -> allowed",
+      "token": "secret-token:Ruwya9UOqOK8ctzuQ5viss",
+      "request": {
+        "type": "HAS_GOVERN_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl1fkC2ZXEN8vpbc73yglBUjEly"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN hands out HAS_GOVERN_ACCESS to a group -> allowed",
+      "token": "secret-token:H7WGskaLuKima3CVOz1dLg",
+      "request": {
+        "type": "HAS_GOVERN_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCl1jO3O9DDIgIB8DERuSbDFobCJ"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN through a group, GOVERN through a group hands out HAS_GOVERN_ACCESS to a user -> allowed",
+      "token": "secret-token:HDaFUIFz2AfTd6glaYt45g",
+      "request": {
+        "type": "HAS_GOVERN_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl1n1OqCknLpTsQS2cv2JtQW0ya"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "group",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "group",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_GOVERN_ACCESS to a user -> allowed",
+      "token": "secret-token:IPVbMJ8NKEL0HUfLFvrRzb",
+      "request": {
+        "type": "HAS_GOVERN_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl1sDEBIZLzXRBKrxZGY8SOLf5G"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with ownership hands out HAS_GOVERN_ACCESS to a group -> allowed",
+      "token": "secret-token:USxB9dQnlD7VOqEVT03IH7",
+      "request": {
+        "type": "HAS_GOVERN_ACCESS",
+        "start": "02IiNr0FNRCkxRiC7QUAyF1Z7fLVa5mDVZF83",
+        "end": "02IiNr0FNRCl1vIoyqJdYf0MZvN96V4lQ3qid"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "group",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, READ hands out HAS_READ_ACCESS with the condition onLabel to a user -> allowed",
+      "token": "secret-token:yKjcWukQEZ0Gd2rtEhTXNp",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl1yQFda4p6NBr4dSwbpRiHbPB2",
+        "data": {
+          "onLabel": "Data"
+        }
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, READ (conditional) hands out HAS_READ_ACCESS with the condition onLabel to a user -> forbidden",
+      "token": "secret-token:hSR1sO29AsJFQ7611CXFzn",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2237Prwgt0ScyPmFPhePp720N",
+        "data": {
+          "onLabel": "Data"
+        }
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, CREATE hands out HAS_CREATE_ACCESS with the condition onLabel to a user -> allowed",
+      "token": "secret-token:M5QCFuW21AClru7dCISAKB",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl25hSALjwOpkkxcwWfVpVOo3X7",
+        "data": {
+          "onLabel": "Data"
+        }
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, CREATE (conditional) hands out HAS_CREATE_ACCESS with the condition onLabel to a user -> forbidden",
+      "token": "secret-token:jc3DNuSz2NKt0WGkB3qhwX",
+      "request": {
+        "type": "HAS_CREATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl29r2kDB0FXSXju2p2clB0LE1E",
+        "data": {
+          "onLabel": "Data"
+        }
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, UPDATE hands out HAS_UPDATE_ACCESS with the condition onLabel to a user -> allowed",
+      "token": "secret-token:cKNfMFhV79UJi1L96XFn5Y",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2DyzdjPFO11KWQP5F3iZjuKxY",
+        "data": {
+          "onLabel": "Data"
+        }
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, UPDATE (conditional) hands out HAS_UPDATE_ACCESS with the condition onLabel to a user -> forbidden",
+      "token": "secret-token:LBc9oA3nHVuE21SQzdjLse",
+      "request": {
+        "type": "HAS_UPDATE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2I9pfu5cDJZ0GEVNccuL8F2Q3",
+        "data": {
+          "onLabel": "Data"
+        }
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, DELETE hands out HAS_DELETE_ACCESS with the condition onLabel to a user -> allowed",
+      "token": "secret-token:IVS3kOc9O0jo8XQtfzNeXM",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2MHlmPELfYYzFEhhkDMKJyezv",
+        "data": {
+          "onLabel": "Data"
+        }
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with GOVERN, DELETE (conditional) hands out HAS_DELETE_ACCESS with the condition onLabel to a user -> forbidden",
+      "token": "secret-token:RI9jwLA1dcpivQKK73yEIt",
+      "request": {
+        "type": "HAS_DELETE_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2QQq2I2bsmRYEA2SdJwNZ8ZNu",
+        "data": {
+          "onLabel": "Data"
+        }
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": true
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with GOVERN, SEARCH hands out HAS_SEARCH_ACCESS with the condition onLabel to a user, which is not possible for this type -> refused as invalid",
+      "token": "secret-token:yDrrAlXSNgypjsm2gmXAbc",
+      "request": {
+        "type": "HAS_SEARCH_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2UbELSwPfSahBe3BEf59oNzcl",
+        "data": {
+          "onLabel": "Data"
+        }
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 400
+    },
+    {
+      "name": "A giver with GOVERN hands out HAS_GOVERN_ACCESS with the condition onLabel to a user, which is not possible for this type -> refused as invalid",
+      "token": "secret-token:uFGtNxe3euFFzhhxZKX2mA",
+      "request": {
+        "type": "HAS_GOVERN_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2YlGFqORCR4uulexYWWgM1uJ3",
+        "data": {
+          "onLabel": "Data"
+        }
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 400
+    },
+    {
+      "name": "A giver with GOVERN, READ who can not read the recipient hands out HAS_READ_ACCESS to a user -> not found",
+      "token": "secret-token:dQ7ikgDEWC0Abv4gqmN8bG",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2cNXkrRuN5OBGQIeDyMZLBKVa"
+      },
+      "giverHolds": [
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [],
+      "targetKind": "Data",
+      "expectedStatus": 404
+    },
+    {
+      "name": "A giver who can not read the target element hands out HAS_READ_ACCESS to a user -> not found",
+      "token": "secret-token:losjmPQYLFUHogdrpAj4Hn",
+      "request": {
+        "type": "HAS_READ_ACCESS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2fTcciHLRdaiuUznOCxhZ1ojk"
+      },
+      "giverHolds": [],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 404
+    },
+    {
+      "name": "A giver with every access but READ on a group adds a user to it (IS_IN_GROUP) -> not found",
+      "token": "secret-token:rtwufP58b74nivm2RDFHAv",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2i6O0GMkorGutOl9JgXvm0q3g"
+      },
+      "giverHolds": [
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 404
+    },
+    {
+      "name": "A giver with every access but CREATE on a group adds a user to it (IS_IN_GROUP) -> forbidden",
+      "token": "secret-token:pv3x7ni6lpCWvgNlx7Lscn",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2nHqZqsJCYMf4SnTYwUOC8cDP"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with every access but UPDATE on a group adds a user to it (IS_IN_GROUP) -> forbidden",
+      "token": "secret-token:0zgOgNbvubaOoilVybxpWb",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2sSRP1qh9jGZdDl5unr9c1t2c"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with every access but DELETE on a group adds a user to it (IS_IN_GROUP) -> forbidden",
+      "token": "secret-token:YeE5Xty2smvdlkp4menjbR",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl2xeiWxDnd73A1B6vkA5qT0UUC"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with every access but SEARCH on a group adds a user to it (IS_IN_GROUP) -> forbidden",
+      "token": "secret-token:D9A5kfD69w6mMqzlrzO66o",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl32pG88Kz29zUhFLdzNHMWduGf"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with every access but GOVERN on a group adds a user to it (IS_IN_GROUP) -> forbidden",
+      "token": "secret-token:aUXfoIqSAeWkOiFpQ1uljs",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl381YK0OfQcVNjgnljhBHlWj30"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with all six accesses on a group adds a user to it (IS_IN_GROUP) -> allowed",
+      "token": "secret-token:xOaUznu3BPMcBdw11nGUX7",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl3DDHGqFL1S94Z65noDx3POhQ9"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with all six accesses on a group, UPDATE being conditional, adds a user to it (IS_IN_GROUP) -> forbidden",
+      "token": "secret-token:b331MoQsenjdBLidsjCLDI",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl3IwWNuDonfPf1Ffrpis59Y5uP"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": true
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver who owns a group adds a user to it (IS_IN_GROUP) -> allowed",
+      "token": "secret-token:evGgv293mhwzquZE1qv1Va",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl3OdGWaZyxkzmFVVh73zsoRDX9"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver who is only a member of a group adds a user to it (IS_IN_GROUP) -> forbidden",
+      "token": "secret-token:lCVei9JRgbJOa04Yjk8kem",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl3RkINKU1ODv8XCn57w8z4hmG3"
+      },
+      "giverHolds": [
+        {
+          "access": "MEMBER",
+          "path": "member",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with all six accesses on an element and CREATE on the new owner hands out OWNS -> allowed",
+      "token": "secret-token:0iU5aTkDWfXTBgIZfXQwRG",
+      "request": {
+        "type": "OWNS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl3UrW6BwUgPHMZQsQTTtWUkYdO"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ",
+        "CREATE"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    },
+    {
+      "name": "A giver with all six accesses on an element but only READ on the new owner hands out OWNS -> forbidden",
+      "token": "secret-token:Ij69NvKReU9B5eLPfYi5vu",
+      "request": {
+        "type": "OWNS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl3b4ev5mwH5COnSgqSCkQJtIgh"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with all accesses but GOVERN on an element and CREATE on the new owner hands out OWNS -> forbidden",
+      "token": "secret-token:cURq776lF14S8b4IMDWolI",
+      "request": {
+        "type": "OWNS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl3gnLBaHvT7YcKa8mTCiQ2D5sb"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ",
+        "CREATE"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver who owns an element and has CREATE on the new owner hands out OWNS -> allowed",
+      "token": "secret-token:k9SdxOjrpdB1sdhkGzDTbD",
+      "request": {
+        "type": "OWNS",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0FNRCl3mUuIqtooxykWa3owuR8t6WPq"
+      },
+      "giverHolds": [
+        {
+          "access": "OWNS",
+          "path": "owner",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ",
+        "CREATE"
+      ],
+      "targetKind": "Data",
+      "expectedStatus": 201
+    }
+  ]
+}

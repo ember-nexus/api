@@ -22,7 +22,7 @@ class MphfBuildTest extends BaseCommandTestCase
     public function testMphfBuild(): void
     {
         $commandOutput = $this->runCommand(sprintf(
-            'APP_ENV=prod VERSION=%s php bin/console mphf:build --ansi | aha -s --black --css "./cli-style.css"',
+            'APP_ENV=prod VERSION=%s php bin/console mphf:build --force --ansi | aha -s --black --css "./cli-style.css"',
             $this->getCurrentVersion()
         ));
         $this->assertCommandOutputIsIdenticalToDocumentedCommandOutput(

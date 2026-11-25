@@ -19,7 +19,7 @@ the replacement.
 
 Conditional requests: `If-Match: *` and `If-None-Match: *` are supported, a failing precondition answers `412`
 (evaluated before any `409`), and `If-Match` on an element without file answers `412`. Without the required access,
-conditional requests answer `404`.
+conditional requests answer `403` (element readable) or `404` (element not readable).
 
 <Note>
     Because a replacement is destructive, this endpoint supports `If-Match` against the current file's `ETag`,

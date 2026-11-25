@@ -1,0 +1,73 @@
+---
+type: reference
+title: Handing out access
+---
+
+import grantMatrix from '../../../../../../tests/Recordings/security/grant-matrix.json';
+
+### Pointer relations and grant relations
+
+The table above describes **pointer relations**, which is every relation except the ones listed below. A pointer
+relation belongs to its **start** node: it points from something the user may change to something the user may merely
+read. This allows, for example, an external user with read access to someone else's tree to attach their own notes to
+it, without the owners of the tree being informed, being able to see the notes, or being able to remove them.
+
+**Grant relations** are `OWNS`, `IS_IN_GROUP` and the `HAS_X_ACCESS` relations, including `HAS_GOVERN_ACCESS`. They are
+statements about their **end** node, as they confer rights over it. Therefore they follow different rules than the table
+above, and both of their nodes matter, in different ways. To create a grant relation `(recipient)-[:HAS_X_ACCESS]->(element)`
+the user needs:
+
+- **`HAS_GOVERN_ACCESS` to the element** (or ownership), i.e. the permission to hand out access to it at all. Without
+  it, no one may share an element, however much access they have.
+- **The access which is handed out**, i.e. `HAS_X_ACCESS` for `X` (or ownership). `OWNS` and `IS_IN_GROUP` hand out
+  everything, so they require all access types, including `HAS_GOVERN_ACCESS`. A user can only pass on what they hold.
+- **Read access to the recipient** (the start node). The user does not need create access to the recipient, as handing
+  out access does not create anything inside of it. `OWNS` is the exception: it places the element inside of the start
+  node and therefore requires create access to it, as other relations which are created by users do.
+- Both accesses have to be **unconditional**: a path which contains a condition (`onLabel`, `onParentLabel`,
+  `onState`, `onCreatedByUser`) is not good enough, unless a parallel path without conditions exists - the lowest link
+  in a path counts, the best path overall wins.
+- `OWNS` relations to `Token` elements are always refused, as tokens are owned by their user only.
+- `HAS_STATE` relations additionally need update access to their start node, as they change which conditional grants
+  apply to it.
+
+Editing and deleting grant relations has its own rules, as the recipient and the element's governors have different
+interests:
+
+| Operation | Allowed for |
+|---|---|
+| Update (`PATCH`, `PUT`) | Users who can see the relation and meet the creation rules above (`HAS_GOVERN_ACCESS` and the granted access, unconditional). The recipient can not edit their own grant by default, as editing may remove conditions. |
+| Delete (`DELETE`) | Users who can delete the start node, as for every relation, **and** users who can see the relation and hold `HAS_GOVERN_ACCESS` to the end node. |
+
+<Note title="Recipients can delete their own grants">
+    Users have full access to their own user node, so recipients can give up access and leave groups without help from
+    others, e.g. by deleting their `IS_IN_GROUP` relation, as long as they can see the relation, i.e. read both of its
+    nodes. A recipient who holds `HAS_GOVERN_ACCESS` can also "move" a grant to a node they control, by creating a
+    parallel relation and deleting the original one.
+</Note>
+
+Users can only see relations if they can read both of their nodes. Access to only one end, or to neither, does not
+reveal the relation; the answer is `404` as if it did not exist.
+Revoking or leaving does not cascade: access which somebody has passed on to others stays until it is revoked as well.
+
+This way users can only pass on access they hold in full, can not widen a conditional grant they received into an
+unconditional one, and only users who are meant to share an element can do so. `HAS_GOVERN_ACCESS` is not given by group
+membership, see [writing to group nodes](/reference/access-model#writing-to-group-nodes).
+
+### Handing out access, by example
+
+The following tables are rendered from the cases which the end-to-end test `GrantMatrixTest` asserts against a static
+dataset, so they always show the verified behavior. Every row is one request: the giver holds the listed access to the
+element, can read the recipient, and tries to create the given relation.
+`UPDATE` stands for the other access types, which behave the same way, with two exceptions: `HAS_SEARCH_ACCESS` and
+`HAS_GOVERN_ACCESS` can not carry conditions, and handing out `HAS_GOVERN_ACCESS` needs nothing besides `GOVERN`.
+
+<GrantMatrix matrix={grantMatrix} types={["HAS_UPDATE_ACCESS"]} />
+
+Adding a user to a group (`IS_IN_GROUP`) hands out everything, so it needs every access type to the group:
+
+<GrantMatrix matrix={grantMatrix} types={["IS_IN_GROUP"]} />
+
+`OWNS` needs every access type to the element, and create access to the new owner:
+
+<GrantMatrix matrix={grantMatrix} types={["OWNS"]} />

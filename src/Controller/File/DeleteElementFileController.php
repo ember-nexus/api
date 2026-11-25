@@ -9,9 +9,9 @@ use App\EventSystem\ElementFileDelete\Event\ElementFileDeleteEvent;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Helper\Regex;
-use App\Security\AccessChecker;
 use App\Security\AuthProvider;
 use App\Service\ElementFileDeletionService;
+use App\Service\ElementAccessGuardService;
 use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Type\AccessType;
@@ -25,8 +25,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 class DeleteElementFileController extends AbstractController
 {
     public function __construct(
+        private ElementAccessGuardService $elementAccessGuardService,
         private AuthProvider $authProvider,
-        private AccessChecker $accessChecker,
         private ElementFileDeletionService $elementFileDeletionService,
         private ElementManager $elementManager,
         private ElementService $elementService,
@@ -50,9 +50,7 @@ class DeleteElementFileController extends AbstractController
         $elementId = Uuid::fromString($id);
         $userId = $this->authProvider->getUserId();
 
-        if (!$this->accessChecker->hasAccessToElement($userId, $elementId, AccessType::UPDATE)) {
-            throw $this->client404NotFoundExceptionFactory->createFromTemplate();
-        }
+        $this->elementAccessGuardService->assertHasAccessToElement($userId, $elementId, AccessType::UPDATE);
 
         $element = $this->elementManager->getElementOrFail($elementId);
         if (!$this->elementService->hasFile($element)) {

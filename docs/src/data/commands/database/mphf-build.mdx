@@ -3,14 +3,14 @@ command: mphf:build
 name: mphf:build
 helpCommand: php bin/console mphf:build --help
 helpOutput: mphf-build-help.html
-exampleCommand: php bin/console mphf:build
+exampleCommand: php bin/console mphf:build --force
 exampleOutput: mphf-build.html
 ---
 
 Builds the element type index: a compact, read-only table (a minimal perfect hash) which maps an element id to its node
 label or relationship type, so that requests can address elements with a typed query and use the id indices created by
 [`index:ensure`](/command/index-ensure). The table needs about one byte per element, is stored in the system bucket
-(`S3_SYSTEM_BUCKET`, default `ember-nexus-system`, key `mphf/<yyyymmdd-hhii>.mphf`) and loaded into memory-mapped
+(`S3_SYSTEM_BUCKET`, default `ember-nexus-system`, key `mphf/<yyyymmdd-hhiiss>.mphf`) and loaded into memory-mapped
 storage by every API instance.
 
 How it works:
@@ -30,10 +30,25 @@ database query, otherwise the database decides as before. The filter is only tru
 a missing filter key silently falls back to the database check. Deleted elements stay in the filter, which only costs a
 database check if their id is reused.
 
-The command runs on every instance once a day (03:17 UTC) and takes the lock `lock:maintenance:mphf`, so only one build
-runs at a time; it is skipped (successfully) if another build, a backup load or a database reset is running. A failed
-build exits with a non-zero code and publishes nothing. Until a table exists the API resolves elements with a slower
-untyped query, so a fresh instance works without it.
+The command runs on every instance every 5 minutes, and most runs end right away. A run builds only if one of these
+is true:
+
+- the Redis overlay tracks more than `mphf.overlayThresholdInElements` elements (default 100000),
+- the time of the next scheduled build (Redis key `mphf-next-build`, a Unix timestamp) has come. A missing or invalid value
+  counts as "has come", and so does one which is further in the future than a build could ever have scheduled it,
+- the `--force` option is used.
+
+After every build the next time is set to now + `mphf.intervalInSeconds` + `mphf.varianceIntervalInSeconds` * a random number between -1 and 1
+(default 24 hours and 3 hours), so the builds of parallel instances spread over the day. Set `mphf-next-build` to the string `false`
+to disable the scheduled builds of a Redis (the overlay threshold and `--force` still apply); the value is then never
+changed by builds.
+
+Builds are never started less than 2 seconds after the last one ended (`mphf-last-build`), not even with `--force`, as
+the files are named by the second.
+
+The command takes the lock `lock:maintenance:mphf`, so only one build runs at a time; it is skipped (successfully) if
+another build, a backup load or a database reset is running. A failed build exits with a non-zero code and publishes
+nothing. Until a table exists the API resolves elements with a slower untyped query, so a fresh instance works without it.
 
 <Note title="Redis requirements">
     The overlay and the version live in Redis and must not be evicted: configure Redis with

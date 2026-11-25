@@ -144,6 +144,29 @@ class RedisKeyFactory
     }
 
     /**
+     * Unix timestamp of the next scheduled MPHF build; the string `false` disables the scheduled builds, absent means
+     * that a build is due.
+     */
+    public function getMphfNextBuildRedisKey(): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::MPHF_NEXT_BUILD,
+            ''
+        );
+    }
+
+    /**
+     * Unix timestamp (with milliseconds) of the end of the last MPHF build.
+     */
+    public function getMphfLastBuildRedisKey(): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::MPHF_LAST_BUILD,
+            ''
+        );
+    }
+
+    /**
      * One of the two parent keys of the overlay, a hash which maps element ids to their types. Which one takes new
      * writes is stored in {@see getMphfOverlayActiveRedisKey()}.
      */

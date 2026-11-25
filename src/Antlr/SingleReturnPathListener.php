@@ -19,6 +19,7 @@ use Context\LabelNameContext;
 use Context\LabelNameIsContext;
 use Context\MapContext;
 use Context\NodePatternContext;
+use Context\PatternContext;
 use Context\PropertiesContext;
 use Context\PropertyContext;
 use Context\PropertyKeyNameContext;
@@ -27,6 +28,7 @@ use Context\RelationshipPatternContext;
 use Context\ReturnClauseContext;
 use Context\ReturnItemsContext;
 use Context\UnescapedLabelSymbolicNameStringContext;
+use Context\UnwindClauseContext;
 use Exception;
 use LogicException;
 
@@ -59,6 +61,14 @@ class SingleReturnPathListener implements ParseTreeListenerInterface
     private array $forbiddenPropertyAccesses = [];
 
     private int $numberOfReturnClauses = 0;
+
+    /**
+     * Whether the MATCH pattern is assigned to the variable `path` (`MATCH path=(...)`). Conditions are evaluated on
+     * all nodes of the pattern, and the caller only gets the ones of the returned `path`. If `path` came from somewhere
+     * else (e.g. `UNWIND [1] AS path`), conditions could test any node of the database while the response still tells
+     * whether a row matched.
+     */
+    private bool $pathIsBoundByPattern = false;
 
     /**
      * Character range (inclusive) of the return item `path`, if it can be replaced by its ids.
@@ -136,6 +146,21 @@ class SingleReturnPathListener implements ParseTreeListenerInterface
 
     private function assertNoForbiddenConstruct(ParserRuleContext $ctx): void
     {
+        if ($ctx instanceof PatternContext) {
+            $variable = $ctx->variable();
+            if (null !== $variable && 'path' === $this->normalizeVariable($variable->getText())) {
+                $this->pathIsBoundByPattern = true;
+            }
+
+            return;
+        }
+        if ($ctx instanceof UnwindClauseContext) {
+            if ('path' === $this->normalizeVariable((string) $ctx->variable()?->getText())) {
+                throw new Exception("Path query is not allowed to use 'path' as UNWIND variable.");
+            }
+
+            return;
+        }
         if ($ctx instanceof NodePatternContext || $ctx instanceof RelationshipPatternContext) {
             $this->registerPatternVariable($ctx);
 
@@ -326,6 +351,9 @@ class SingleReturnPathListener implements ParseTreeListenerInterface
     {
         if (1 !== $this->numberOfReturnClauses) {
             throw new Exception("Path query requires exactly one return clause. Add 'RETURN path'."); // @codeCoverageIgnore
+        }
+        if (!$this->pathIsBoundByPattern) {
+            throw new Exception("Path query requires 'path' to be bound by the MATCH pattern, use 'MATCH path=(...)'.");
         }
         // property accesses are checked after the whole query is known, as variables can be bound after their first use
         foreach ($this->forbiddenPropertyAccesses as $variable) {

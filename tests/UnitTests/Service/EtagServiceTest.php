@@ -12,7 +12,10 @@ use App\EventSystem\Etag\Event\ParentsCollectionEtagEvent;
 use App\EventSystem\Etag\Event\RelatedCollectionEtagEvent;
 use App\Exception\Client404NotFoundException;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
+use App\Exception\Client403ForbiddenException;
+use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Security\AccessChecker;
+use App\Service\ElementAccessGuardService;
 use App\Security\AuthProvider;
 use App\Service\EtagService;
 use App\Type\AccessType;
@@ -41,6 +44,14 @@ class EtagServiceTest extends TestCase
         return $accessChecker->reveal();
     }
 
+    private function createGuard(AccessChecker $accessChecker): ElementAccessGuardService
+    {
+        $forbiddenFactory = $this->prophesize(Client403ForbiddenExceptionFactory::class);
+        $forbiddenFactory->createFromTemplate()->willReturn(new Client403ForbiddenException('type'));
+
+        return new ElementAccessGuardService($accessChecker, $this->createNotFoundFactory(), $forbiddenFactory->reveal());
+    }
+
     private function createNotFoundFactory(): Client404NotFoundExceptionFactory
     {
         $factory = $this->prophesize(Client404NotFoundExceptionFactory::class);
@@ -65,8 +76,7 @@ class EtagServiceTest extends TestCase
         $etagService = new EtagService(
             $eventDispatcher->reveal(),
             $this->createAuthProviderWithUser(),
-            $this->createAccessCheckerWithAccess(false),
-            $this->createNotFoundFactory()
+            $this->createGuard($this->createAccessCheckerWithAccess(false))
         );
 
         $this->expectException(Client404NotFoundException::class);
@@ -96,8 +106,7 @@ class EtagServiceTest extends TestCase
             $etagService = new EtagService(
                 $eventDispatcher->reveal(),
                 $this->createAuthProviderWithUser(),
-                $accessChecker->reveal(),
-                $this->createNotFoundFactory()
+                $this->createGuard($accessChecker->reveal())
             );
             $etagService->setCurrentRequestEtagFromRequestAndEtagType(
                 new Request(attributes: ['id' => '02IiNr0G8viOVKjbsoLbAzNdbleW5NVJZSwLP'], server: ['REQUEST_METHOD' => $method]),
@@ -126,8 +135,7 @@ class EtagServiceTest extends TestCase
         $etagService = new EtagService(
             $eventDispatcher->reveal(),
             $this->createAuthProviderWithUser(),
-            $this->createAccessCheckerWithAccess(true),
-            $this->createNotFoundFactory()
+            $this->createGuard($this->createAccessCheckerWithAccess(true))
         );
 
         $returnedEtag = $etagService->setCurrentRequestEtagFromRequestAndEtagType($request, EtagType::ELEMENT);
@@ -153,8 +161,7 @@ class EtagServiceTest extends TestCase
         $etagService = new EtagService(
             $eventDispatcher->reveal(),
             $this->createAuthProviderWithUser(),
-            $this->createAccessCheckerWithAccess(true),
-            $this->createNotFoundFactory()
+            $this->createGuard($this->createAccessCheckerWithAccess(true))
         );
 
         $returnedEtag = $etagService->setCurrentRequestEtagFromRequestAndEtagType($request, EtagType::CHILDREN_COLLECTION);
@@ -180,8 +187,7 @@ class EtagServiceTest extends TestCase
         $etagService = new EtagService(
             $eventDispatcher->reveal(),
             $this->createAuthProviderWithUser(),
-            $this->createAccessCheckerWithAccess(true),
-            $this->createNotFoundFactory()
+            $this->createGuard($this->createAccessCheckerWithAccess(true))
         );
 
         $returnedEtag = $etagService->setCurrentRequestEtagFromRequestAndEtagType($request, EtagType::PARENTS_COLLECTION);
@@ -207,8 +213,7 @@ class EtagServiceTest extends TestCase
         $etagService = new EtagService(
             $eventDispatcher->reveal(),
             $this->createAuthProviderWithUser(),
-            $this->createAccessCheckerWithAccess(true),
-            $this->createNotFoundFactory()
+            $this->createGuard($this->createAccessCheckerWithAccess(true))
         );
 
         $returnedEtag = $etagService->setCurrentRequestEtagFromRequestAndEtagType($request, EtagType::RELATED_COLLECTION);
@@ -234,8 +239,7 @@ class EtagServiceTest extends TestCase
         $etagService = new EtagService(
             $eventDispatcher->reveal(),
             $this->createAuthProviderWithUser(),
-            $this->createAccessCheckerWithAccess(true),
-            $this->createNotFoundFactory()
+            $this->createGuard($this->createAccessCheckerWithAccess(true))
         );
 
         $returnedEtag = $etagService->setCurrentRequestEtagFromRequestAndEtagType($request, EtagType::FILE);
@@ -263,8 +267,7 @@ class EtagServiceTest extends TestCase
         $etagService = new EtagService(
             $eventDispatcher->reveal(),
             $authProvider->reveal(),
-            $this->createAccessCheckerWithAccess(true),
-            $this->createNotFoundFactory()
+            $this->createGuard($this->createAccessCheckerWithAccess(true))
         );
 
         $returnedEtag = $etagService->setCurrentRequestEtagFromRequestAndEtagType($request, EtagType::INDEX_COLLECTION);
@@ -280,8 +283,7 @@ class EtagServiceTest extends TestCase
         $etagService = new EtagService(
             $eventDispatcher->reveal(),
             $this->createAuthProviderWithUser(),
-            $this->createAccessCheckerWithAccess(true),
-            $this->createNotFoundFactory()
+            $this->createGuard($this->createAccessCheckerWithAccess(true))
         );
 
         $this->expectExceptionMessage('Route should have attribute id.');

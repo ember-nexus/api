@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\UnitTests\Command;
 
 use App\Command\IndexEnsureCommand;
+use App\Service\CronExecutionGateService;
 use App\Service\Index\IndexEnsurer;
 use App\Service\Index\IndexEnsureResult;
 use App\Service\MaintenanceLockService;
@@ -25,11 +26,25 @@ class IndexEnsureCommandTest extends TestCase
 
     private ObjectProphecy $ensurer;
 
+    private ObjectProphecy $gate;
+
     private function tester(): CommandTester
     {
         $this->ensurer = $this->prophesize(IndexEnsurer::class);
+        $this->gate = $this->prophesize(CronExecutionGateService::class);
+        $this->gate->shouldSkipExecution()->willReturn(false);
 
-        return new CommandTester(new IndexEnsureCommand($this->ensurer->reveal(), $this->prophesize(MaintenanceLockService::class)->reveal()));
+        return new CommandTester(new IndexEnsureCommand($this->ensurer->reveal(), $this->prophesize(MaintenanceLockService::class)->reveal(), $this->gate->reveal()));
+    }
+
+    public function testDoesNothingIfCronIsSkipped(): void
+    {
+        $tester = $this->tester();
+        $this->gate->shouldSkipExecution()->willReturn(true);
+        $this->ensurer->ensureWithLock(Argument::cetera())->shouldNotBeCalled();
+
+        $this->assertSame(Command::SUCCESS, $tester->execute([]));
+        $this->assertStringContainsString('terminates early', $tester->getDisplay());
     }
 
     public function testReportsCreatedIndices(): void

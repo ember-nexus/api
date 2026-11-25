@@ -23,6 +23,9 @@ to the parent, and the parent must itself be a node - a relation can not own chi
 `}</script>
 </g6-graph>
 
+The current user needs create access to the parent node. A parent which the user can read but not create under answers
+`403 Forbidden`, a parent which does not exist or can not be read answers `404 Not Found`.
+
 <Note>
     Endpoint can not be used to create relations, as the behavior of a relation "owning" other elements is undefined.
     Use the [`POST /`](/api/post-index) endpoint to create relations instead. A handful of properties can not be set

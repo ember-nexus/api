@@ -50,6 +50,8 @@ class PostTokenController extends AbstractController
         }
 
         $this->securityUtilService->validatePasswordMatches($userElement, $currentPassword);
+        // the anonymous account is the identity of requests without token; a token for it would not be anonymous any more
+        $this->securityUtilService->validateUserIsNotAnonymousUser($userId);
 
         $lifetimeInSeconds = $this->getLifetimeInSecondsFromBody($body);
         $data = $this->requestUtilService->getDataFromBody($body);

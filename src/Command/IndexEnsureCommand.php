@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Service\Index\IndexEnsurer;
+use App\Service\CronExecutionGateService;
 use App\Service\MaintenanceLockService;
 use App\Style\EmberNexusStyle;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -24,6 +25,7 @@ class IndexEnsureCommand extends Command
     public function __construct(
         private IndexEnsurer $indexEnsurer,
         private MaintenanceLockService $maintenanceLockService,
+        private CronExecutionGateService $cronExecutionGateService,
     ) {
         parent::__construct();
     }
@@ -54,6 +56,11 @@ class IndexEnsureCommand extends Command
             pcntl_signal(15, $release);
         }
         $io->title('Index ensure');
+        if ($this->cronExecutionGateService->shouldSkipExecution()) {
+            $io->finalMessage('Cron is disabled or a backup load or database reset is running; this command terminates early.');
+
+            return Command::SUCCESS;
+        }
 
         $nodesOnly = (bool) $input->getOption('nodes-only');
         $relationsOnly = (bool) $input->getOption('relations-only');

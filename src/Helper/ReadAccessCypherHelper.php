@@ -41,7 +41,7 @@ final class ReadAccessCypherHelper
             "      (\n".
             "        relation.onParentLabel IS NULL\n".
             "        OR\n".
-            "        relation.onParentLabel IN labels($element)\n".
+            "        ".self::parentLabelMatches('relation', $element)."\n".
             "      )\n".
             "      AND\n".
             "      (\n".
@@ -97,7 +97,7 @@ final class ReadAccessCypherHelper
             "  OR\n".
             "  (\n".
             "    ($relation.onLabel IS NULL OR $relation.onLabel IN labels($element))\n".
-            "    AND ($relation.onParentLabel IS NULL OR $relation.onParentLabel IN labels($element))\n".
+            "    AND ($relation.onParentLabel IS NULL OR ".self::parentLabelMatches($relation, $element).")\n".
             "    AND (\n".
             "      $relation.onState IS NULL\n".
             "      OR ($element)<-[:OWNS*0..]-()-[:HAS_STATE]->(:State {id: $relation.onState})\n".
@@ -105,5 +105,18 @@ final class ReadAccessCypherHelper
             "    AND ($relation.onCreatedByUser IS NULL OR $element.createdBy = user.id)\n".
             "  )\n".
             ")\n";
+    }
+
+    /**
+     * Condition that the element is a child of a node with the label `$relation.onParentLabel`, i.e. that a node with
+     * this label owns it directly (`OWNS`). The label of the element itself is irrelevant, that is what `onLabel` is for.
+     */
+    public static function parentLabelMatches(string $relation, string $element): string
+    {
+        return sprintf(
+            'ANY(grantParentLabels IN [(%2$s)<-[:OWNS]-(grantParent) | labels(grantParent)] WHERE %1$s.onParentLabel IN grantParentLabels)',
+            $relation,
+            $element
+        );
     }
 }

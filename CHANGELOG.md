@@ -5,6 +5,54 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Added
+- New access operation `HAS_GOVERN_ACCESS`: the permission to hand out, change and revoke access to an element. `OWNS`
+  implies it, group membership alone does not. See the new guide "Sharing access and managing groups" and the
+  distinction between pointer relations and grant relations in the access model.
+- `mphf:build` is run every five minutes by the scheduler, but only builds if the next scheduled build time has
+  passed, if more than `mphf.overlayThresholdInElements` (default 100000) elements were created since the last build,
+  or if the new option `--force` is used. After each build the next build time is set to
+  `now + mphf.intervalInSeconds + mphf.varianceIntervalInSeconds * random(-1..1)`, so instances which run side by side
+  do not build at the same time. Builds are skipped if another build holds the lock or the last build finished less
+  than two seconds ago. The settings are part of the bundle configuration (`ember_nexus.yaml`), see the
+  [configuration reference](https://ember-nexus.github.io/api/reference/configuration): `intervalInSeconds` (default
+  24 hours, at most 7 days), `varianceIntervalInSeconds` (default 3 hours, at most the interval) and
+  `overlayThresholdInElements`.
+
+### Changed
+- **BREAKING CHANGE**: Creating `OWNS`, `IS_IN_GROUP` and `HAS_<ACCESS>_ACCESS` relations (grant relations) now requires
+  `HAS_GOVERN_ACCESS` (or ownership) to the end node, in addition to holding the granted access without conditions.
+  Before, holding the access was enough, e.g. everybody with read access could pass on read access. Users who share
+  elements through `HAS_*_ACCESS` relations need `HAS_GOVERN_ACCESS` granted first.
+- Grant relations only need read access to the recipient (the start node) instead of create access, except `OWNS`.
+  This also applies to adding users to groups with `IS_IN_GROUP`.
+- Changing grant relations (`PATCH`, `PUT`) requires `HAS_GOVERN_ACCESS` and the granted access, so recipients can no
+  longer edit their own grants or the grants of groups they own. Deleting grant relations is additionally allowed for
+  users who hold `HAS_GOVERN_ACCESS` to the end node and can see the relation; recipients can still delete their own.
+- Bugfix: `onParentLabel` compared the label with the element itself, as `onLabel` does, instead of with the nodes which own the element directly. It now matches the owners' labels, as documented. Access relations with `onParentLabel` may grant different elements than before.
+- `HAS_SEARCH_ACCESS` and `HAS_GOVERN_ACCESS` relations can not carry the conditions `onLabel`, `onParentLabel`,
+  `onState` and `onCreatedByUser` anymore, requests which set them are answered with `400`.
+- **BREAKING CHANGE**: `PATCH`, `PUT`, `DELETE`, the file endpoints and the creating endpoints (`POST /`, `POST /<uuid>`) answer with `403 Forbidden` instead of `404 Not Found` if the element
+  is an element which the user can see (nodes: read access, relations: read access to both nodes) but may not change or
+  delete. Elements which the user can not see are still answered with `404`.
+- The lookup files created by `mphf:build` are named with seconds, `<yyyymmdd-hhiiss>.mphf`, so builds within the same
+  minute do not collide.
+- All cron commands, including `mphf:build` and `index:ensure`, are skipped while a backup load or a database reset
+  is running, and `mphf:build` and `index:ensure` honour `DISABLE_CRON` like the other cron commands. Before, only the
+  lookup table build and the index creation checked for a running backup load, and the other cron commands could
+  run against a half-loaded database.
+
+### Security
+- Creating or changing `OWNS`, `IS_IN_GROUP` and `HAS_<ACCESS>_ACCESS` relations requires the access on the target
+  without conditions (`onLabel`, `onParentLabel`, `onState`, `onCreatedByUser`) on the path. Before, a user with
+  conditional access could remove the conditions of their own grants with `PATCH`/`PUT`, or create an unconditional
+  grant for an element they only reach through a conditional one.
+- `HAS_STATE` relations require update access to their start element, as they change which conditional grants apply.
+- `OWNS` relations pointing to a `Token` are refused with `403`, tokens are owned by their user only.
+- Properties whose name starts with `_` are internal and can not be written, they are refused with `400`.
+- Tokens can not be created for the anonymous user, `POST /token` answers with `403`.
+- Cypher path searches have to bind the variable `path` with `MATCH path=(...)`, and `UNWIND ... AS path` is refused,
+  so the paths a query returns are the ones the access filter checks.
 
 ## 0.2.0 - 2026-11-23
 ### Added

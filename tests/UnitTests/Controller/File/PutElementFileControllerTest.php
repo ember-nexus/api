@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Tests\UnitTests\Controller\File;
 
 use App\Controller\File\PutElementFileController;
+use App\Exception\Client403ForbiddenException;
 use App\Exception\Client404NotFoundException;
 use App\Exception\Client409ConflictException;
+use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
+use App\Service\ElementAccessGuardService;
 use App\Service\FileCreationLockService;
 use App\Service\UploadCreationService;
 use App\Type\Response\NoContentResponse;
+use App\Type\AccessType;
 use App\Type\Uuid;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
@@ -50,12 +54,15 @@ class PutElementFileControllerTest extends TestCase
         $client409 = $this->prophesize(Client409ConflictExceptionFactory::class);
         $client409->createFromDetail(Argument::cetera())->willReturn(new Client409ConflictException('type'));
 
+        $client403 = $this->prophesize(Client403ForbiddenExceptionFactory::class);
+        $client403->createFromTemplate()->willReturn(new Client403ForbiddenException('type'));
+        $guard = new ElementAccessGuardService($this->accessChecker->reveal(), $client404->reveal(), $client403->reveal());
+
         return new PutElementFileController(
+            $guard,
             $authProvider->reveal(),
-            $this->accessChecker->reveal(),
             $this->uploadCreationService->reveal(),
             $this->fileCreationLockService->reveal(),
-            $client404->reveal(),
             $client409->reveal(),
         );
     }
@@ -71,12 +78,12 @@ class PutElementFileControllerTest extends TestCase
         $this->assertSame($response, $controller->putElementFile(self::ID, $request));
     }
 
-    public function testWithoutUpdateAccessAnswers404(): void
+    public function testWithoutUpdateAccessOnAReadableElementAnswers403(): void
     {
         $controller = $this->buildController();
-        $this->accessChecker->hasAccessToElement(Argument::cetera())->willReturn(false);
+        $this->accessChecker->hasAccessToElement(Argument::any(), Argument::any(), AccessType::UPDATE)->willReturn(false);
 
-        $this->expectException(Client404NotFoundException::class);
+        $this->expectException(Client403ForbiddenException::class);
         $controller->putElementFile(self::ID, new Request());
     }
 

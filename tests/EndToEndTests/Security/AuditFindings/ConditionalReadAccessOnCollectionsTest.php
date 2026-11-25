@@ -48,6 +48,7 @@ class ConditionalReadAccessOnCollectionsTest extends BaseRequestTestCase
         yield 'onLabel matching' => ['02IiNr0GOset2DB6EnkzbU6k0cKYgleQkX4Bm', true];
         yield 'onLabel not matching' => ['02IiNr0GOset2DAwm26Ct5FVYzgNLmE0Mmw4P', false];
         yield 'onParentLabel matching' => ['02IiNr0GOset2DAVzPyk0UOkgjFAgMDN3iuh6', true];
+        yield 'onParentLabel matching only the own label of the element' => ['02IiNr0FNRClINxLVlm8HErjUcYfJLYF4rQXb', false];
         yield 'onParentLabel not matching' => ['02IiNr0GOset2DBPAUYiNjbErttJGmalBJZ7H', false];
         yield 'onCreatedByUser matching' => ['02IiNr0GOset2DBQmVVGsFJK1mSwruQmd7AG0', true];
         yield 'onCreatedByUser not matching' => ['02IiNr0GOset2Dhnox9Olb5LdXCj8HfPNim2w', false];
