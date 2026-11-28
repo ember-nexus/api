@@ -70,7 +70,7 @@ class PostElementFileControllerTest extends TestCase
 
         $client403 = $this->prophesize(Client403ForbiddenExceptionFactory::class);
         $client403->createFromTemplate()->willReturn(new Client403ForbiddenException('type'));
-        $guard = new ElementAccessGuardService($this->accessChecker->reveal(), $client404->reveal(), $client403->reveal());
+        $guard = new ElementAccessGuardService($this->accessChecker->reveal(), $client403->reveal(), $client404->reveal());
 
         return new PostElementFileController(
             $guard,

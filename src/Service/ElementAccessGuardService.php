@@ -21,8 +21,8 @@ class ElementAccessGuardService
 {
     public function __construct(
         private AccessChecker $accessChecker,
-        private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
+        private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
     ) {
     }
 

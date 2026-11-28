@@ -81,9 +81,10 @@ class MphfBuildService
      */
     public function build(?callable $progress = null, bool $concurrentRequests = true, MphfBuildMode $mode = MphfBuildMode::ALWAYS): MphfBuildResult
     {
+        // without a listener the progress lines are dropped
         $progress ??= static function (string $line): void {
-        // no progress output requested
-    };
+            unset($line);
+        };
         $lock = $this->maintenanceLockService->claim(MaintenanceLockType::MPHF);
         if (null === $lock) {
             return MphfBuildResult::skipped('another process holds lock:maintenance:mphf, a build is running already');

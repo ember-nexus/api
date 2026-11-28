@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\EndToEndTests\Security\AuditFindings;
 
 use App\Tests\EndToEndTests\BaseRequestTestCase;
-use Throwable;
 
 /**
  * Audit finding "POST /token does not refuse the anonymous account": the account is the identity of everybody without
@@ -31,10 +30,7 @@ class AnonymousAccountTokenTest extends BaseRequestTestCase
             $response = $this->runPostRequest('/token', null, ['type' => 'Token', 'uniqueUserIdentifier' => $email, 'password' => '1234']);
             $this->assertSame(403, $response->getStatusCode(), 'a token for the anonymous account was created');
         } finally {
-            try {
-                $client->run('MATCH (u:User {id: $id}) SET u._passwordHash = $hash', ['id' => self::ANONYMOUS_USER_ID, 'hash' => $originalHash]);
-            } catch (Throwable) {
-            }
+            $client->run('MATCH (u:User {id: $id}) SET u._passwordHash = $hash', ['id' => self::ANONYMOUS_USER_ID, 'hash' => $originalHash]);
         }
     }
 }

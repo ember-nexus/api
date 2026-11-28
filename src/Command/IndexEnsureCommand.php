@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Service\Index\IndexEnsurer;
 use App\Service\CronExecutionGateService;
+use App\Service\Index\IndexEnsurer;
 use App\Service\MaintenanceLockService;
 use App\Style\EmberNexusStyle;
 use Symfony\Component\Console\Attribute\AsCommand;

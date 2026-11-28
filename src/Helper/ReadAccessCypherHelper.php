@@ -41,7 +41,7 @@ final class ReadAccessCypherHelper
             "      (\n".
             "        relation.onParentLabel IS NULL\n".
             "        OR\n".
-            "        ".self::parentLabelMatches('relation', $element)."\n".
+            '        '.self::parentLabelMatches('relation', $element)."\n".
             "      )\n".
             "      AND\n".
             "      (\n".

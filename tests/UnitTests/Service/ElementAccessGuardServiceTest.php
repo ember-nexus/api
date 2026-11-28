@@ -11,7 +11,6 @@ use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Security\AccessChecker;
 use App\Service\ElementAccessGuardService;
 use App\Type\AccessType;
-use App\Type\ElementType;
 use App\Type\Uuid;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
@@ -29,7 +28,7 @@ class ElementAccessGuardServiceTest extends TestCase
     /**
      * @param array<string, bool> $access access by access type name
      */
-    private function createService(?ElementType $elementType, array $access): ElementAccessGuardService
+    private function createService(array $access): ElementAccessGuardService
     {
         $accessChecker = $this->prophesize(AccessChecker::class);
         $accessChecker->hasAccessToElement(Argument::any(), Argument::any(), Argument::any())->will(
@@ -40,44 +39,32 @@ class ElementAccessGuardServiceTest extends TestCase
 
         return new ElementAccessGuardService(
             $accessChecker->reveal(),
-            new Client404NotFoundExceptionFactory($urlGenerator->reveal()),
-            new Client403ForbiddenExceptionFactory($urlGenerator->reveal())
+            new Client403ForbiddenExceptionFactory($urlGenerator->reveal()),
+            new Client404NotFoundExceptionFactory($urlGenerator->reveal())
         );
     }
 
     public function testGrantedAccessPasses(): void
     {
-        $this->createService(ElementType::RELATION, ['UPDATE' => true])->assertHasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::UPDATE);
+        $this->createService(['UPDATE' => true])->assertHasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::UPDATE);
         $this->addToAssertionCount(1);
     }
 
-    public function testVisibleRelationWithoutTheAccessIsForbidden(): void
+    public function testReadableElementWithoutTheAccessIsForbidden(): void
     {
         $this->expectException(Client403ForbiddenException::class);
-        $this->createService(ElementType::RELATION, ['READ' => true])->assertHasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::DELETE);
+        $this->createService(['READ' => true])->assertHasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::DELETE);
     }
 
-    public function testRelationWhichCanNotBeSeenDoesNotExist(): void
+    public function testElementWhichCanNotBeReadDoesNotExist(): void
     {
         $this->expectException(Client404NotFoundException::class);
-        $this->createService(ElementType::RELATION, [])->assertHasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::UPDATE);
-    }
-
-    public function testReadableNodeWithoutTheAccessIsForbidden(): void
-    {
-        $this->expectException(Client403ForbiddenException::class);
-        $this->createService(ElementType::NODE, ['READ' => true])->assertHasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::UPDATE);
-    }
-
-    public function testNodeWhichCanNotBeReadDoesNotExist(): void
-    {
-        $this->expectException(Client404NotFoundException::class);
-        $this->createService(ElementType::NODE, [])->assertHasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::UPDATE);
+        $this->createService([])->assertHasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::UPDATE);
     }
 
     public function testMissingReadAccessIsNeverForbidden(): void
     {
         $this->expectException(Client404NotFoundException::class);
-        $this->createService(ElementType::RELATION, ['READ' => false])->assertHasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::READ);
+        $this->createService(['READ' => false])->assertHasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::READ);
     }
 }

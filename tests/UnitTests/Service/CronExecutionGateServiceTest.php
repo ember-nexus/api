@@ -6,10 +6,11 @@ namespace App\Tests\UnitTests\Service;
 
 use App\Service\CronExecutionGateService;
 use App\Service\MaintenanceLockService;
-use App\Type\MaintenanceLockType;
 use App\Service\TtyDetectorService;
+use App\Type\MaintenanceLockType;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -39,7 +40,7 @@ class CronExecutionGateServiceTest extends TestCase
         yield 'cron disabled, tty' => [true, true];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('cronSettings')]
+    #[DataProvider('cronSettings')]
     public function testExecutionIsAlwaysSkippedWhileABackupLoadOrDatabaseResetIsRunning(bool $cronDisabled, bool $interactive): void
     {
         $bag = $this->prophesize(ParameterBagInterface::class);

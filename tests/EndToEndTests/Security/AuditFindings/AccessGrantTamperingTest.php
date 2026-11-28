@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * Audit finding "users can remove or launder the conditions of their own grants". A `HAS_<ACCESS>_ACCESS` relation
  * can carry the conditions `onLabel`, `onParentLabel`, `onState` and `onCreatedByUser`. Whoever holds such a conditional
- * grant must neither be able to
+ * grant must neither be able to.
  *
  * - edit the grant and drop its conditions (changing a relation only needs UPDATE on its start node, which every user
  *   has on their own user node), nor

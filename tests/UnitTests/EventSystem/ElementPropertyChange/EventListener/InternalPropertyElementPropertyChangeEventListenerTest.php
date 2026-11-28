@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\UnitTests\EventSystem\ElementPropertyChange\EventListener;
 
-use App\Exception\Client400ForbiddenPropertyException;
 use App\EventSystem\ElementPropertyChange\Event\ElementPropertyChangeEvent;
 use App\EventSystem\ElementPropertyChange\EventListener\InternalPropertyElementPropertyChangeEventListener;
+use App\Exception\Client400ForbiddenPropertyException;
 use App\Factory\Exception\Client400ForbiddenPropertyExceptionFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;

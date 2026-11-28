@@ -16,8 +16,8 @@ use App\Security\AuthProvider;
 use App\Service\ElementAccessGuardService;
 use App\Service\FileCreationLockService;
 use App\Service\UploadCreationService;
-use App\Type\Response\NoContentResponse;
 use App\Type\AccessType;
+use App\Type\Response\NoContentResponse;
 use App\Type\Uuid;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
@@ -56,7 +56,7 @@ class PutElementFileControllerTest extends TestCase
 
         $client403 = $this->prophesize(Client403ForbiddenExceptionFactory::class);
         $client403->createFromTemplate()->willReturn(new Client403ForbiddenException('type'));
-        $guard = new ElementAccessGuardService($this->accessChecker->reveal(), $client404->reveal(), $client403->reveal());
+        $guard = new ElementAccessGuardService($this->accessChecker->reveal(), $client403->reveal(), $client404->reveal());
 
         return new PutElementFileController(
             $guard,

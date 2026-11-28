@@ -342,7 +342,7 @@ class AccessChecker
             "      (\n".
             "        relation.onParentLabel IS NULL\n".
             "        OR\n".
-            "        ".ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
+            '        '.ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
             "      )\n".
             "      AND\n".
             "      (\n".
@@ -409,7 +409,7 @@ class AccessChecker
             "        (\n".
             "          startRelation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          ".ReadAccessCypherHelper::parentLabelMatches('startRelation', 'start')."\n".
+            '          '.ReadAccessCypherHelper::parentLabelMatches('startRelation', 'start')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -449,7 +449,7 @@ class AccessChecker
             "        (\n".
             "          endRelation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          ".ReadAccessCypherHelper::parentLabelMatches('endRelation', 'end')."\n".
+            '          '.ReadAccessCypherHelper::parentLabelMatches('endRelation', 'end')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -526,7 +526,7 @@ class AccessChecker
             "        (\n".
             "          startRelation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          ".ReadAccessCypherHelper::parentLabelMatches('startRelation', 'start')."\n".
+            '          '.ReadAccessCypherHelper::parentLabelMatches('startRelation', 'start')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -566,7 +566,7 @@ class AccessChecker
             "        (\n".
             "          endRelation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          ".ReadAccessCypherHelper::parentLabelMatches('endRelation', 'end')."\n".
+            '          '.ReadAccessCypherHelper::parentLabelMatches('endRelation', 'end')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -700,7 +700,7 @@ class AccessChecker
             "      (\n".
             "        relation.onParentLabel IS NULL\n".
             "        OR\n".
-            "        ".ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
+            '        '.ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
             "      )\n".
             "      AND\n".
             "      (\n".
@@ -764,7 +764,7 @@ class AccessChecker
             "        (\n".
             "          relation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          ".ReadAccessCypherHelper::parentLabelMatches('relation', 'start')."\n".
+            '          '.ReadAccessCypherHelper::parentLabelMatches('relation', 'start')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -800,7 +800,7 @@ class AccessChecker
             "        (\n".
             "          relation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          ".ReadAccessCypherHelper::parentLabelMatches('relation', 'end')."\n".
+            '          '.ReadAccessCypherHelper::parentLabelMatches('relation', 'end')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -892,7 +892,7 @@ class AccessChecker
             "        (\n".
             "          relation.onParentLabel IS NULL\n".
             "          OR\n".
-            "          ".ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
+            '          '.ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
             "        )\n".
             "        AND\n".
             "        (\n".
@@ -977,7 +977,7 @@ class AccessChecker
             "          (\n".
             "            relation.onParentLabel IS NULL\n".
             "            OR\n".
-            "            ".ReadAccessCypherHelper::parentLabelMatches('relation', 'start')."\n".
+            '            '.ReadAccessCypherHelper::parentLabelMatches('relation', 'start')."\n".
             "          )\n".
             "          AND\n".
             "          (\n".
@@ -1029,7 +1029,7 @@ class AccessChecker
             "          (\n".
             "            relation.onParentLabel IS NULL\n".
             "            OR\n".
-            "            ".ReadAccessCypherHelper::parentLabelMatches('relation', 'end')."\n".
+            '            '.ReadAccessCypherHelper::parentLabelMatches('relation', 'end')."\n".
             "          )\n".
             "          AND\n".
             "          (\n".

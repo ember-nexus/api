@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\UnitTests\Service\Mphf;
 
 use App\Factory\Type\RedisKeyFactory;
-use EmberNexusBundle\Service\EmberNexusConfiguration;
 use App\Service\GraphStructureService;
 use App\Service\Index\IndexEnsurer;
 use App\Service\MaintenanceLockService;
@@ -19,13 +18,16 @@ use App\Type\MaintenanceLock;
 use App\Type\MaintenanceLockType;
 use App\Type\MphfBuildMode;
 use App\Type\MphfOverlaySlot;
+use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Laudis\Neo4j\Contracts\ClientInterface;
 use Laudis\Neo4j\Databags\SummarizedResult;
 use Laudis\Neo4j\Types\CypherMap;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use Predis\Client;
+use Predis\Response\Status;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prophecy\ObjectProphecy;
@@ -68,7 +70,7 @@ class MphfBuildServiceTest extends TestCase
         $this->bucket->list('mphf/')->willReturn([]);
         $this->redis = $this->prophesize(Client::class);
         $this->redis->get(Argument::cetera())->willReturn(null);
-        $this->redis->set(Argument::cetera())->willReturn(new \Predis\Response\Status('OK'));
+        $this->redis->set(Argument::cetera())->willReturn(new Status('OK'));
         $this->indexEnsurer = $this->prophesize(IndexEnsurer::class);
         $this->idFilter = $this->prophesize(ElementIdFilterService::class);
         $this->idFilter->isEnabled()->willReturn(false);
@@ -179,7 +181,7 @@ class MphfBuildServiceTest extends TestCase
         $this->overlay->switchActive()->will(function () use (&$order) {
             $order[] = 'switch';
 
-            return \App\Type\MphfOverlaySlot::B;
+            return MphfOverlaySlot::B;
         });
         $this->bucket->upload(Argument::that(fn (string $key) => 1 === preg_match('#^mphf/\d{8}-\d{6}\.mphf$#', $key)), Argument::type('string'))->will(function () use (&$order) {
             $order[] = 'upload';
@@ -212,7 +214,7 @@ class MphfBuildServiceTest extends TestCase
     {
         $this->bucket->upload(Argument::cetera());
         $this->redis->set(Argument::cetera());
-        $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::B);
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::B);
         $this->overlay->clearInactive();
         $this->indexEnsurer->ensureWithLock(Argument::cetera())->willReturn(null);
 
@@ -229,7 +231,7 @@ class MphfBuildServiceTest extends TestCase
 
     public function testBuilderFailureThrowsAndReleasesLockWithoutPublishing(): void
     {
-        $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::B);
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::B);
         $this->indexEnsurer->ensureWithLock(Argument::cetera())->willReturn(null);
         $this->bucket->upload(Argument::cetera())->shouldNotBeCalled();
         $this->redis->set('mphf-version', Argument::any())->shouldNotBeCalled();
@@ -242,7 +244,7 @@ class MphfBuildServiceTest extends TestCase
 
     public function testCorruptBuilderOutputIsRejected(): void
     {
-        $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::B);
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::B);
         $this->indexEnsurer->ensureWithLock(Argument::cetera())->willReturn(null);
         $this->bucket->upload(Argument::cetera())->shouldNotBeCalled();
 
@@ -252,7 +254,7 @@ class MphfBuildServiceTest extends TestCase
 
     public function testLostLockPreventsPublishing(): void
     {
-        $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::B);
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::B);
         $this->indexEnsurer->ensureWithLock(Argument::cetera())->willReturn(null);
         $this->locks->isStillOwned($this->lock)->willReturn(false);
         $this->bucket->upload(Argument::cetera())->shouldNotBeCalled();
@@ -264,7 +266,7 @@ class MphfBuildServiceTest extends TestCase
 
     public function testRetentionKeepsNewestAndDeletesRest(): void
     {
-        $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::B);
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::B);
         $this->overlay->clearInactive();
         $this->indexEnsurer->ensureWithLock(Argument::cetera())->willReturn(null);
         $this->bucket->upload(Argument::cetera());
@@ -334,7 +336,7 @@ class MphfBuildServiceTest extends TestCase
         yield 'further away than ever scheduled' => [(string) (time() + 8 * 86400)];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('dueSchedules')]
+    #[DataProvider('dueSchedules')]
     public function testScheduledRunBuildsIfTheNextBuildTimeIsDue(?string $next): void
     {
         $this->prepareSuccessfulBuild();
@@ -404,7 +406,7 @@ class MphfBuildServiceTest extends TestCase
         yield 'scheduled' => [MphfBuildMode::SCHEDULED];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('skippingModes')]
+    #[DataProvider('skippingModes')]
     public function testRunsSkipIfTheLastBuildIsLessThanTwoSecondsAgo(MphfBuildMode $mode): void
     {
         $this->expectNoBuild();
@@ -439,12 +441,12 @@ class MphfBuildServiceTest extends TestCase
         $this->redis->set('mphf-next-build', Argument::any())->will(function (array $args) use (&$next) {
             $next = $args[1];
 
-            return new \Predis\Response\Status('OK');
+            return new Status('OK');
         })->shouldBeCalledOnce();
         $this->redis->set('mphf-last-build', Argument::any())->will(function (array $args) use (&$last) {
             $last = $args[1];
 
-            return new \Predis\Response\Status('OK');
+            return new Status('OK');
         })->shouldBeCalledOnce();
 
         $this->create($this->fakeBuilder(true), interval: 1000, variance: 100)->build();
@@ -464,7 +466,7 @@ class MphfBuildServiceTest extends TestCase
 
     public function testIndexCreationBeingSkippedDoesNotStopTheBuild(): void
     {
-        $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::B);
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::B);
         $this->overlay->clearInactive();
         $this->bucket->upload(Argument::cetera());
         $this->redis->set(Argument::cetera());
@@ -482,21 +484,21 @@ class MphfBuildServiceTest extends TestCase
         $this->overlay->switchActive()->will(function () use (&$order) {
             $order[] = 'switch';
 
-            return \App\Type\MphfOverlaySlot::B;
+            return MphfOverlaySlot::B;
         });
         // two counts of 1000 elements each, with a reserve of 20 %
         $this->idFilter->prepareBuild(2400)->will(function () use (&$order) {
             $order[] = 'prepare';
 
-            return \App\Type\MphfOverlaySlot::A;
+            return MphfOverlaySlot::A;
         })->shouldBeCalledOnce();
-        $this->idFilter->addMany(\App\Type\MphfOverlaySlot::A, ['a', 'b'])->will(function () use (&$order): void {
+        $this->idFilter->addMany(MphfOverlaySlot::A, ['a', 'b'])->will(function () use (&$order): void {
             $order[] = 'add-nodes';
         })->shouldBeCalledOnce();
-        $this->idFilter->addMany(\App\Type\MphfOverlaySlot::A, ['r'])->will(function () use (&$order): void {
+        $this->idFilter->addMany(MphfOverlaySlot::A, ['r'])->will(function () use (&$order): void {
             $order[] = 'add-relations';
         })->shouldBeCalledOnce();
-        $this->idFilter->finishBuild(\App\Type\MphfOverlaySlot::A)->will(function () use (&$order): void {
+        $this->idFilter->finishBuild(MphfOverlaySlot::A)->will(function () use (&$order): void {
             $order[] = 'finish';
         })->shouldBeCalledOnce();
         $this->overlay->clearInactive()->will(function () use (&$order): void {
@@ -516,12 +518,12 @@ class MphfBuildServiceTest extends TestCase
     public function testElementIdFilterIsFilledInTheBatchesOfTheExport(): void
     {
         $this->idFilter->isEnabled()->willReturn(true);
-        $this->idFilter->prepareBuild(Argument::any())->willReturn(\App\Type\MphfOverlaySlot::B);
-        $this->idFilter->addMany(\App\Type\MphfOverlaySlot::B, ['a', 'b'])->shouldBeCalledOnce();
-        $this->idFilter->addMany(\App\Type\MphfOverlaySlot::B, ['c'])->shouldBeCalledOnce();
-        $this->idFilter->addMany(\App\Type\MphfOverlaySlot::B, ['r'])->shouldBeCalledOnce();
+        $this->idFilter->prepareBuild(Argument::any())->willReturn(MphfOverlaySlot::B);
+        $this->idFilter->addMany(MphfOverlaySlot::B, ['a', 'b'])->shouldBeCalledOnce();
+        $this->idFilter->addMany(MphfOverlaySlot::B, ['c'])->shouldBeCalledOnce();
+        $this->idFilter->addMany(MphfOverlaySlot::B, ['r'])->shouldBeCalledOnce();
         $this->idFilter->finishBuild(Argument::any());
-        $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::A);
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::A);
         $this->overlay->clearInactive();
         $this->bucket->upload(Argument::cetera());
         $this->redis->set(Argument::cetera());
@@ -536,7 +538,7 @@ class MphfBuildServiceTest extends TestCase
         $this->idFilter->prepareBuild(Argument::any())->willThrow(new RuntimeException("ERR unknown command 'BF.RESERVE'"));
         $this->idFilter->addMany(Argument::cetera())->shouldNotBeCalled();
         $this->idFilter->finishBuild(Argument::any())->shouldNotBeCalled();
-        $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::B);
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::B);
         $this->overlay->clearInactive();
         $this->bucket->upload(Argument::cetera());
         $this->redis->set(Argument::cetera());
@@ -556,7 +558,7 @@ class MphfBuildServiceTest extends TestCase
         $this->idFilter->prepareBuild(Argument::any())->shouldNotBeCalled();
         $this->idFilter->addMany(Argument::cetera())->shouldNotBeCalled();
         $this->idFilter->finishBuild(Argument::any())->shouldNotBeCalled();
-        $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::B);
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::B);
         $this->overlay->clearInactive();
         $this->bucket->upload(Argument::cetera());
         $this->redis->set(Argument::cetera());
@@ -568,10 +570,10 @@ class MphfBuildServiceTest extends TestCase
     public function testElementIdFilterIsNotCompletedIfTheBuildFails(): void
     {
         $this->idFilter->isEnabled()->willReturn(true);
-        $this->idFilter->prepareBuild(Argument::any())->willReturn(\App\Type\MphfOverlaySlot::B);
+        $this->idFilter->prepareBuild(Argument::any())->willReturn(MphfOverlaySlot::B);
         $this->idFilter->addMany(Argument::cetera());
         $this->idFilter->finishBuild(Argument::any())->shouldNotBeCalled();
-        $this->overlay->switchActive()->willReturn(\App\Type\MphfOverlaySlot::A);
+        $this->overlay->switchActive()->willReturn(MphfOverlaySlot::A);
         $this->indexEnsurer->ensureWithLock(Argument::cetera())->willReturn(null);
 
         $this->expectException(RuntimeException::class);

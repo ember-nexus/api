@@ -6,11 +6,11 @@ namespace App\Tests\UnitTests\Service;
 
 use App\Exception\Client403ForbiddenException;
 use App\Factory\Exception\Client403ForbiddenExceptionFactory;
-use App\Type\RelationElement;
 use App\Security\AccessChecker;
 use App\Service\AccessGrantingRelationGuardService;
 use App\Service\ElementTypeService;
 use App\Type\AccessType;
+use App\Type\RelationElement;
 use App\Type\Uuid;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,8 +33,8 @@ class AccessGrantingRelationGuardServiceTest extends TestCase
 
         return new AccessGrantingRelationGuardService(
             $accessChecker ?? $this->prophesize(AccessChecker::class)->reveal(),
-            new Client403ForbiddenExceptionFactory($urlGenerator->reveal()),
-            $elementTypeService ?? $this->prophesize(ElementTypeService::class)->reveal()
+            $elementTypeService ?? $this->prophesize(ElementTypeService::class)->reveal(),
+            new Client403ForbiddenExceptionFactory($urlGenerator->reveal())
         );
     }
 

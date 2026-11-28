@@ -44,6 +44,17 @@ class UnconditionalAccessOnlyElementPropertyChangeEventListenerTest extends Test
         yield 'onCreatedByUser false' => ['onCreatedByUser', false];
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function conditionNames(): iterable
+    {
+        yield 'onLabel' => ['onLabel'];
+        yield 'onParentLabel' => ['onParentLabel'];
+        yield 'onState' => ['onState'];
+        yield 'onCreatedByUser' => ['onCreatedByUser'];
+    }
+
     #[DataProvider('conditions')]
     public function testConditionsAreForbiddenOnSearchAndGovernAccess(string $condition, mixed $value): void
     {
@@ -66,8 +77,8 @@ class UnconditionalAccessOnlyElementPropertyChangeEventListenerTest extends Test
         $this->addToAssertionCount(1);
     }
 
-    #[DataProvider('conditions')]
-    public function testNullRemovesAConditionAndIsAccepted(string $condition, mixed $ignoredValue): void
+    #[DataProvider('conditionNames')]
+    public function testNullRemovesAConditionAndIsAccepted(string $condition): void
     {
         foreach (['HAS_SEARCH_ACCESS', 'HAS_GOVERN_ACCESS'] as $type) {
             $this->createListener()->onElementPropertyChangeEvent(new ElementPropertyChangeEvent($type, null, [$condition => null]));

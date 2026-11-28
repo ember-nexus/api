@@ -52,7 +52,7 @@ class SearchForbiddenConstructsTest extends BaseRequestTestCase
         yield 'path not bound at all' => ['MATCH (u:User) WHERE u.email STARTS WITH "a" RETURN path', []];
         yield 'pattern bound to another variable' => ['MATCH other=(u:User) WHERE u.email STARTS WITH "a" RETURN path', []];
         yield 'path from UNWIND and a second binding' => ['UNWIND [1] AS path MATCH path=(u:User) RETURN path', []];
-                yield 'no match, path from UNWIND instead of the pattern' => ['UNWIND $p AS path MATCH (u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN DISTINCT path', ['p' => [1]]];
+        yield 'no match, path from UNWIND instead of the pattern' => ['UNWIND $p AS path MATCH (u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN DISTINCT path', ['p' => [1]]];
         yield 'no match, path from UNWIND, no DISTINCT' => ['UNWIND $p AS path MATCH (u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN path', ['p' => [1]]];
         yield 'no match, path from UNWIND of a literal' => ['UNWIND 1 AS path MATCH (u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN path', []];
         yield 'no match, path from UNWIND, escaped' => ['UNWIND [1] AS `path` MATCH (u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN `path`', []];

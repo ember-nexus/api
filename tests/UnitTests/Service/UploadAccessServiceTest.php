@@ -15,8 +15,8 @@ use App\Factory\Exception\Client410GoneExceptionFactory;
 use App\Factory\Type\UploadFactory;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
-use App\Service\ElementManager;
 use App\Service\ElementAccessGuardService;
+use App\Service\ElementManager;
 use App\Service\UploadAccessService;
 use App\Service\UploadCancellationService;
 use App\Service\UploadConsistencyService;
@@ -79,7 +79,7 @@ class UploadAccessServiceTest extends TestCase
 
         $forbidden = $this->prophesize(Client403ForbiddenExceptionFactory::class);
         $forbidden->createFromTemplate()->will(fn () => new Client403ForbiddenException('forbidden'));
-        $guard = new ElementAccessGuardService($this->accessChecker->reveal(), $notFound->reveal(), $forbidden->reveal());
+        $guard = new ElementAccessGuardService($this->accessChecker->reveal(), $forbidden->reveal(), $notFound->reveal());
 
         return new UploadAccessService(
             $guard,

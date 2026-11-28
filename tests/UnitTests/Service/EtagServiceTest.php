@@ -10,13 +10,13 @@ use App\EventSystem\Etag\Event\FileEtagEvent;
 use App\EventSystem\Etag\Event\IndexCollectionEtagEvent;
 use App\EventSystem\Etag\Event\ParentsCollectionEtagEvent;
 use App\EventSystem\Etag\Event\RelatedCollectionEtagEvent;
-use App\Exception\Client404NotFoundException;
-use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Exception\Client403ForbiddenException;
+use App\Exception\Client404NotFoundException;
 use App\Factory\Exception\Client403ForbiddenExceptionFactory;
+use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Security\AccessChecker;
-use App\Service\ElementAccessGuardService;
 use App\Security\AuthProvider;
+use App\Service\ElementAccessGuardService;
 use App\Service\EtagService;
 use App\Type\AccessType;
 use App\Type\Etag;
@@ -49,7 +49,7 @@ class EtagServiceTest extends TestCase
         $forbiddenFactory = $this->prophesize(Client403ForbiddenExceptionFactory::class);
         $forbiddenFactory->createFromTemplate()->willReturn(new Client403ForbiddenException('type'));
 
-        return new ElementAccessGuardService($accessChecker, $this->createNotFoundFactory(), $forbiddenFactory->reveal());
+        return new ElementAccessGuardService($accessChecker, $forbiddenFactory->reveal(), $this->createNotFoundFactory());
     }
 
     private function createNotFoundFactory(): Client404NotFoundExceptionFactory

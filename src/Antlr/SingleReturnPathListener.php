@@ -34,6 +34,9 @@ use LogicException;
 
 use function Safe\preg_match;
 
+/**
+ * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
+ */
 class SingleReturnPathListener implements ParseTreeListenerInterface
 {
     /**
