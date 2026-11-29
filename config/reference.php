@@ -1049,6 +1049,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     search?: array{ // Configures settings related to the search endpoint.
  *         explainFailures?: bool|Param, // If true, failed search steps and expressions are explained with the debug data and allowlisted diagnostics of the database. If false, only a short 400 error is returned, without debug data and failure details. // Default: true
  *     },
+ *     elementAccess?: array{ // Configures the GET /{id}/access endpoint, which lists who is allowed to do what with an element.
+ *         maxPrincipals?: int|Param, // Maximum number of distinct users and groups in one response. If more would be listed, the list is cut and "truncated" is set to true. // Default: 50
+ *     },
  *     mphf?: array{ // Configures the schedule of the element type index (id to type lookup table), which is built by the mphf:build command. The command runs every few minutes, but only builds if the next build time has come or the Redis overlay is big.
  *         intervalInSeconds?: int|Param, // Time between two scheduled builds. At most 7 days. // Default: 86400
  *         varianceIntervalInSeconds?: int|Param, // After each build, the next build time is moved by a random part of this value, earlier or later, so that instances which run side by side do not build at the same time. Must not be bigger than the interval. // Default: 10800

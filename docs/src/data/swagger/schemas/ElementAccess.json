@@ -1,0 +1,126 @@
+{
+  "components": {
+    "schemas": {
+      "ElementAccess": {
+        "type": "object",
+        "description": "Who is allowed to do what with one element. Not a collection: the entries are users and groups, not elements.",
+        "required": [
+          "type",
+          "id",
+          "element",
+          "public",
+          "truncated",
+          "access",
+          "principals"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_ElementAccess"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "The request path, including the `principal` query parameter if it was used."
+          },
+          "element": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "public": {
+            "type": "boolean",
+            "description": "True if the anonymous user can read the element, i.e. everybody can. False if there is no anonymous user, or it can not read the element."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "True if the list is cut because more users and groups would be listed than the instance allows, see `elementAccess.maxPrincipals`. The listed ones are still correct, the list is just incomplete."
+          },
+          "access": {
+            "type": "object",
+            "description": "The users and groups which hold the access type, ids sorted ascending. A group is listed instead of its members; a user is only listed if no listed group of the same access type covers them. Only users and groups which the current user can read are shown.",
+            "required": [
+              "read",
+              "search",
+              "create",
+              "update",
+              "delete",
+              "govern"
+            ],
+            "properties": {
+              "read": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ElementId"
+                }
+              },
+              "search": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ElementId"
+                }
+              },
+              "create": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ElementId"
+                }
+              },
+              "update": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ElementId"
+                }
+              },
+              "delete": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ElementId"
+                }
+              },
+              "govern": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ElementId"
+                }
+              }
+            }
+          },
+          "principals": {
+            "type": "object",
+            "description": "The users and groups listed in `access`, by id.",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "type",
+                "name"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "User",
+                    "Group"
+                  ]
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The `name` property of the user or group, null if it has none."
+                },
+                "anonymous": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ],
+                  "description": "Only present, and then true, for the anonymous user."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

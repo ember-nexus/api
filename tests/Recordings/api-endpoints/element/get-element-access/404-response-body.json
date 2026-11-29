@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/404/not-found",
+  "title": "Not found",
+  "status": 404,
+  "instance": "urn:uuid:02IiNr2eq2xWl5Hm4HisNLp1ikxmGibQ7eFxa",
+  "detail": "Requested element was not found."
+}

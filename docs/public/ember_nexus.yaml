@@ -43,6 +43,12 @@ ember_nexus:
     # If true, failed search steps and expressions are explained with the debug data and allowlisted diagnostics of the database. If false, only a short 400 error is returned, without debug data and failure details.
     explainFailures: true
 
+  # Configures the GET /{id}/access endpoint, which lists who is allowed to do what with an element.
+  elementAccess:
+
+    # Maximum number of distinct users and groups in one response. If more would be listed, the list is cut and "truncated" is set to true.
+    maxPrincipals: 50
+
   # Configures the schedule of the element type index (id to type lookup table), which is built by the mphf:build command. The command runs every few minutes, but only builds if the next build time has come or the Redis overlay is big.
   mphf:
 

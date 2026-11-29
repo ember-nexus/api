@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNr3YRLEn3DJBPohneBIvLsv9aq2yIxxmT",
+  "detail": "Query parameter \"principal\" must be \"me\" or the id of a user or group."
+}

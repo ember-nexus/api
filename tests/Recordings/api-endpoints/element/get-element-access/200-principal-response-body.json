@@ -1,0 +1,27 @@
+{
+  "type": "_ElementAccess",
+  "id": "/02IiNr0GPCDq6bIfaIK7rt5QIXdCSXQN3YgMt/access?principal=02IiNr0GPCDq6MkGxMyqwlXNGinOuJCHfGH92",
+  "element": "02IiNr0GPCDq6bIfaIK7rt5QIXdCSXQN3YgMt",
+  "public": false,
+  "truncated": false,
+  "access": {
+    "read": [
+      "02IiNr0GPCDq6MkGxMyqwlXNGinOuJCHfGH92"
+    ],
+    "search": [
+      "02IiNr0GPCDq6MkGxMyqwlXNGinOuJCHfGH92"
+    ],
+    "create": [],
+    "update": [
+      "02IiNr0GPCDq6MkGxMyqwlXNGinOuJCHfGH92"
+    ],
+    "delete": [],
+    "govern": []
+  },
+  "principals": {
+    "02IiNr0GPCDq6MkGxMyqwlXNGinOuJCHfGH92": {
+      "type": "User",
+      "name": "Bob"
+    }
+  }
+}
