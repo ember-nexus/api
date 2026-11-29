@@ -16,6 +16,7 @@
  *   11.  Graph chrome      — edges, labels, tooltips (referenced by Graph.ts)
  *   12.  Graph highlights  — manual hl-mode colors (referenced by Graph.ts)
  *   13.  JSON table        — syntax-highlight palette (referenced by JsonTable.ts)
+ *   14.  Element id fields — UUIDsv2a7 field palette (ElementIdTool.astro)
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
@@ -517,4 +518,34 @@
     --c-json-num:               #fbbf24;  /* amber-400 */
     --c-json-bool:              #f472b6;  /* pink-400 */
     --c-json-null:              #94a3b8;  /* slate-400 */
+}
+
+
+/* ─── 14. Element id fields (ElementIdTool.astro) ───────────────────────── */
+/*
+ *  One colour per UUIDsv2a7 field, used for the colour-coded base62sort /
+ *  base16 output, the bit bar and the field breakdown.
+ *  Light: −600/−700 tones for contrast on white; dark: −400 tones.
+ */
+
+:root {
+    --c-eid-block:              #7c3aed;  /* violet-600 */
+    --c-eid-timestamp:          #2563eb;  /* blue-600 */
+    --c-eid-version:            #ea580c;  /* orange-600 */
+    --c-eid-rand-a:             #15803d;  /* green-700 */
+    --c-eid-variant:            #db2777;  /* pink-600 */
+    --c-eid-rand-b:             #a16207;  /* yellow-700 */
+    --c-eid-rand-c:             #0e7490;  /* cyan-700 */
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --c-eid-block:          #a78bfa;  /* violet-400 */
+        --c-eid-timestamp:      #60a5fa;  /* blue-400 */
+        --c-eid-version:        #fb923c;  /* orange-400 */
+        --c-eid-rand-a:         #4ade80;  /* green-400 */
+        --c-eid-variant:        #f472b6;  /* pink-400 */
+        --c-eid-rand-b:         #facc15;  /* yellow-400 */
+        --c-eid-rand-c:         #22d3ee;  /* cyan-400 */
+    }
 }

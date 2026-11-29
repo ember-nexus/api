@@ -37,7 +37,7 @@ Support for this is planned - see [ticket #477](https://github.com/ember-nexus/a
 The \`query\` of the step can be written in two ways:
 
 - **Short form**: the query itself, i.e. an object like \`{"match": {"description": "lily"}}\`. This is the Elasticsearch
-  [Query DSL](https://www.elastic.co/docs/reference/query-languages/query-dsl) query, without any wrapping.
+  [Query DSL](https://www.elastic.co/docs/explore-analyze/query-filter/languages/querydsl) query, without any wrapping.
 - **Long form**: an object with the property \`query\`, which contains the Elasticsearch query, and the optional
   properties \`highlight\` and \`sort\`:
   - \`query\`: Required, the Elasticsearch query, same as the short form.

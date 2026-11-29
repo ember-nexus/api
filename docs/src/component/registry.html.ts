@@ -14,6 +14,7 @@ import { Code } from "astro-expressive-code/components";
 import Check from "./Check.astro";
 import CommandGroupList from "./CommandGroupList.astro";
 import ComparisonCard from "./ComparisonCard.astro";
+import ElementIdTool from "./ElementIdTool.astro";
 import EndpointGroupList from "./EndpointGroupList.astro";
 import GrantMatrix from "./GrantMatrix.astro";
 import Iframe from "./Iframe.astro";
@@ -29,6 +30,7 @@ export const htmlComponents = {
   Code,
   CommandGroupList,
   ComparisonCard,
+  ElementIdTool,
   EndpointGroupList,
   GrantMatrix,
   Iframe,

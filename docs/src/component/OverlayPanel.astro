@@ -31,6 +31,9 @@ const {
 
 const hasTitle = Astro.slots.has('title');
 
+// The X buttons are switched off for now; flip this to render them again.
+const showCloseButton = false;
+
 // Translate classes based on side
 const startPos = side === 'right' ? 'translate-x-full'  : '-translate-x-full';
 const anchorX  = side === 'right' ? 'right-0'           : 'left-0';
@@ -59,14 +62,16 @@ const closeBtn = "shrink-0 inline-flex cursor-pointer items-center justify-cente
                 <div class="min-w-0 flex-1">
                     <slot name="title" />
                 </div>
-                <button
-                    type="button"
-                    data-overlay-close={id}
-                    aria-label="Close"
-                    class:list={[closeBtn, hideCloseOnDesktop && 'sm:hidden']}
-                >
-                    <Icon name="x" class="size-4" />
-                </button>
+                {showCloseButton && (
+                    <button
+                        type="button"
+                        data-overlay-close={id}
+                        aria-label="Close"
+                        class:list={[closeBtn, hideCloseOnDesktop && 'min-[1100px]:hidden']}
+                    >
+                        <Icon name="x" class="size-4" />
+                    </button>
+                )}
             </div>
             <div class="flex-1 overflow-y-auto overscroll-contain p-4">
                 <slot />
@@ -78,18 +83,20 @@ const closeBtn = "shrink-0 inline-flex cursor-pointer items-center justify-cente
             <div class="flex-1 overflow-y-auto overscroll-contain p-4">
                 <slot />
             </div>
-            <button
-                type="button"
-                data-overlay-close={id}
-                aria-label="Close"
-                class:list={[
-                    "absolute top-4 right-4 z-50",
-                    closeBtn,
-                    hideCloseOnDesktop && 'sm:hidden',
-                ]}
-            >
-                <Icon name="x" class="size-4" />
-            </button>
+            {showCloseButton && (
+                <button
+                    type="button"
+                    data-overlay-close={id}
+                    aria-label="Close"
+                    class:list={[
+                        "absolute top-4 right-4 z-50",
+                        closeBtn,
+                        hideCloseOnDesktop && 'min-[1100px]:hidden',
+                    ]}
+                >
+                    <Icon name="x" class="size-4" />
+                </button>
+            )}
         </>
     )}
 </aside>
@@ -98,6 +105,8 @@ const closeBtn = "shrink-0 inline-flex cursor-pointer items-center justify-cente
     // Track which panel ids have already had their window listeners registered,
     // so re-initialisation on astro:page-load doesn't pile up duplicate listeners.
     const _registeredPanels = new Set<string>();
+    const WIDE_QUERY = '(min-width: 1100px)';
+    let _wideListenerRegistered = false;
     // Dedup close-button click listeners (new DOM nodes after navigation are not in this set).
     const _registeredCloseBtns = new WeakSet<HTMLElement>();
 
@@ -128,7 +137,7 @@ const closeBtn = "shrink-0 inline-flex cursor-pointer items-center justify-cente
                 el.classList.remove(closeClass);
                 el.classList.add(openClass);
                 if (panelId === 'sidebar') {
-                    document.getElementById('main-content')?.classList.add('sm:pl-64');
+                    document.getElementById('main-content')?.classList.remove('sidebar-closed');
                 }
             } else {
                 el.classList.remove(openClass);
@@ -144,7 +153,7 @@ const closeBtn = "shrink-0 inline-flex cursor-pointer items-center justify-cente
                 el.classList.remove(openClass);
                 el.classList.add(closeClass);
                 if (panelId === 'sidebar') {
-                    document.getElementById('main-content')?.classList.remove('sm:pl-64');
+                    document.getElementById('main-content')?.classList.add('sidebar-closed');
                 }
             }
         });
@@ -181,7 +190,9 @@ const closeBtn = "shrink-0 inline-flex cursor-pointer items-center justify-cente
         // so the event system is in sync before transitions are re-enabled.
         //
         // Only the sidebar gets special treatment — all other panels start closed.
-        const isDesktop = window.matchMedia('(min-width: 640px)').matches;
+        // Below 1100px the sidebar and the table of contents would squeeze the content, so both
+        // are overlays there; keep the value in sync with `min-[1100px]` classes and grid.css.
+        const isDesktop = window.matchMedia(WIDE_QUERY).matches;
 
         document.querySelectorAll<HTMLElement>('[data-overlay-panel]').forEach(panel => {
             const panelId    = panel.dataset.overlayPanel!;
@@ -194,10 +205,13 @@ const closeBtn = "shrink-0 inline-flex cursor-pointer items-center justify-cente
             if (shouldBeOpen) {
                 panel.classList.add(openClass);
                 panel.classList.remove(closeClass);
-                document.getElementById('main-content')?.classList.add('sm:pl-64');
             } else {
                 panel.classList.remove(openClass);
                 panel.classList.add(closeClass);
+            }
+            // `.sidebar-closed` cancels the content offset that global.css applies on wide screens.
+            if (panelId === 'sidebar') {
+                document.getElementById('main-content')?.classList.toggle('sidebar-closed', !shouldBeOpen);
             }
         });
     }
@@ -206,6 +220,11 @@ const closeBtn = "shrink-0 inline-flex cursor-pointer items-center justify-cente
         document.querySelectorAll<HTMLElement>('[data-overlay-panel]').forEach(initOverlayPanel);
         initToggles();
         syncPanelStateFromCSS();
+        if (!_wideListenerRegistered) {
+            _wideListenerRegistered = true;
+            // Crossing the breakpoint (resize, rotate): open the sidebar when wide, close it when narrow.
+            window.matchMedia(WIDE_QUERY).addEventListener('change', syncPanelStateFromCSS);
+        }
         // Re-enable transitions now that JS state matches what's on screen.
         requestAnimationFrame(() => {
             document.documentElement.classList.remove('no-transitions');

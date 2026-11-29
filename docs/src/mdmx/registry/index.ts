@@ -6,6 +6,7 @@ import { Check } from "./Check.ts";
 import { Code } from "./Code.ts";
 import { CommandGroupList } from "./CommandGroupList.ts";
 import { ComparisonCard } from "./ComparisonCard.ts";
+import { ElementIdTool } from "./ElementIdTool.ts";
 import { EndpointGroupList } from "./EndpointGroupList.ts";
 import { GrantMatrix } from "./GrantMatrix.ts";
 import { Iframe } from "./Iframe.ts";
@@ -21,6 +22,7 @@ export const mdComponents = {
   Code,
   CommandGroupList,
   ComparisonCard,
+  ElementIdTool,
   EndpointGroupList,
   GrantMatrix,
   Iframe,

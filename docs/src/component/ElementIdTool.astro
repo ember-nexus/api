@@ -1,0 +1,370 @@
+---
+// Interactive element id generator and reader, runs client side only.
+// Logic: `src/lib/elementId.ts` (port of the API's `Uuid.php`).
+// Markdown counterpart: `src/mdmx/registry/ElementIdTool.ts` (a short note, the tool needs JS).
+// Field colours: section 14 of `src/styles/colors.css`.
+import { Icon } from 'astro-icon/components';
+---
+<div class="element-id-tool api-card not-prose my-6 flex flex-col divide-y divide-gray-200 dark:divide-zinc-800" data-element-id-tool>
+    <div class="flex flex-col gap-3 p-4">
+        <label class="text-sm font-medium" for="element-id-input">Element id</label>
+        <div class="flex flex-col gap-2 sm:flex-row">
+            <input
+                id="element-id-input"
+                type="text"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                placeholder="base62sort or base16 element id"
+                class="min-w-0 flex-1 rounded-lg border border-hairline bg-transparent px-3 py-1.5 font-mono text-sm focus:outline-2 focus:outline-offset-2 focus:outline-focus"
+                data-input
+            />
+            <div class="flex gap-2">
+                <button type="button" class="eid-btn" data-generate>
+                    <Icon name="refresh-cw" class="size-4" aria-hidden="true" />
+                    Generate
+                </button>
+                <button type="button" class="eid-btn" data-nil>NIL</button>
+            </div>
+        </div>
+        <p class="text-sm" role="status" aria-live="polite" data-status></p>
+    </div>
+
+    <div class="flex flex-col gap-4 p-4" data-output hidden>
+        <dl class="flex flex-col gap-3">
+            <div class="eid-row">
+                <dt class="eid-label">base62sort</dt>
+                <dd class="eid-content">
+                    <span class="eid-value" data-base62></span>
+                    <button type="button" class="eid-btn eid-copy" data-copy="base62" aria-label="Copy base62sort">
+                        <Icon name="copy" class="size-5" aria-hidden="true" />
+                    </button>
+                </dd>
+            </div>
+            <div class="eid-row">
+                <dt class="eid-label">base16</dt>
+                <dd class="eid-content">
+                    <span class="eid-value" data-hex></span>
+                    <button type="button" class="eid-btn eid-copy" data-copy="hex" aria-label="Copy base16">
+                        <Icon name="copy" class="size-5" aria-hidden="true" />
+                    </button>
+                </dd>
+            </div>
+        </dl>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+            Colours in base16 are exact. In base62sort, each character carries about 5.95 bits and gets the colour
+            of the field it overlaps most; only the 6 character encoding block is exact.
+        </p>
+
+        <div class="eid-bar" aria-hidden="true" data-bar></div>
+        <pre class="eid-struct" data-struct></pre>
+
+        <dl class="eid-meta" data-meta></dl>
+    </div>
+</div>
+
+<style>
+    /* Fira Code would render "0x" as "0×" */
+    .element-id-tool {
+        font-variant-ligatures: none;
+        font-feature-settings: "calt" 0;
+    }
+    .element-id-tool :global(.eid-btn) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        padding: 0.375rem 0.75rem;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-lg);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+    .element-id-tool :global(.eid-btn:hover) {
+        background-color: var(--c-list-link-hover-bg);
+    }
+    .element-id-tool :global(.eid-btn:focus-visible) {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+    .element-id-tool :global(.eid-copy) {
+        flex-shrink: 0;
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+    }
+    .eid-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    .eid-label {
+        font-size: 0.875rem;
+        color: var(--c-toc);
+    }
+    .eid-content {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        min-width: 0;
+        margin: 0;
+    }
+    .eid-value {
+        flex: 1;
+        min-width: 0;
+        box-sizing: border-box;
+        min-height: 2rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: var(--radius-lg);
+        background-color: var(--c-code-bg);
+        font-family: "Fira Code", monospace;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        word-break: break-all;
+    }
+    /* Wide card: label to the left of the value. Narrow card: label above. */
+    .element-id-tool {
+        container-type: inline-size;
+    }
+    @container (min-width: 36rem) {
+        .eid-row {
+            flex-direction: row;
+            gap: 0.5rem;
+        }
+        .eid-label {
+            width: 6.5rem;
+            flex-shrink: 0;
+            padding-top: 0.3rem;
+        }
+        .eid-content {
+            flex: 1;
+        }
+    }
+    .eid-bar {
+        display: flex;
+        height: 0.5rem;
+        overflow: hidden;
+        border-radius: 9999px;
+    }
+    .eid-struct {
+        margin: 0;
+        padding: 0.75rem 1rem;
+        overflow-x: auto;
+        border-radius: var(--radius-lg);
+        background-color: var(--c-code-block-bg);
+        font-family: "Fira Code", monospace;
+        font-size: 0.875rem;
+        line-height: 1.6;
+    }
+    .eid-meta {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.25rem 1rem;
+        margin: 0;
+        font-size: 0.875rem;
+    }
+    .eid-meta :global(dt) {
+        color: var(--c-toc);
+    }
+    .eid-meta :global(dd) {
+        margin: 0;
+        font-family: "Fira Code", monospace;
+        word-break: break-all;
+    }
+
+    /* Field colours (text + bar), tokens in colors.css section 14 */
+    .element-id-tool :global(.eid-block)     { --eid-c: var(--c-eid-block); }
+    .element-id-tool :global(.eid-timestamp) { --eid-c: var(--c-eid-timestamp); }
+    .element-id-tool :global(.eid-version)   { --eid-c: var(--c-eid-version); }
+    .element-id-tool :global(.eid-rand-a)    { --eid-c: var(--c-eid-rand-a); }
+    .element-id-tool :global(.eid-variant)   { --eid-c: var(--c-eid-variant); }
+    .element-id-tool :global(.eid-rand-b)    { --eid-c: var(--c-eid-rand-b); }
+    .element-id-tool :global(.eid-rand-c)    { --eid-c: var(--c-eid-rand-c); }
+    .element-id-tool :global(.eid-text) {
+        color: var(--eid-c);
+    }
+    .element-id-tool :global(.eid-bar > span) {
+        display: block;
+        background-color: var(--eid-c);
+    }
+    /* Toast is appended to <body>: the card's containment would otherwise trap `position: fixed`. */
+    :global(.eid-toast) {
+        position: fixed;
+        bottom: 1.5rem;
+        left: 50%;
+        z-index: 100;
+        max-width: calc(100vw - 2rem);
+        padding: 0.5rem 1rem;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-lg);
+        background-color: var(--c-code-block-bg);
+        box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+        font-size: 0.875rem;
+        opacity: 0;
+        transform: translate(-50%, 0.5rem);
+        transition: opacity 0.15s ease, transform 0.15s ease;
+        pointer-events: none;
+    }
+    :global(.eid-toast[data-visible]) {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+    :global(.eid-toast.eid-error) {
+        border-color: var(--c-note-border);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        :global(.eid-toast) {
+            transition: none;
+        }
+    }
+    .element-id-tool :global(.eid-error) {
+        color: var(--c-note-border);
+    }
+</style>
+
+<script>
+    import { ElementId, InvalidElementIdError, type ElementIdPart, toFieldHex } from '../lib/elementId.ts';
+
+    function span(text: string, key: ElementIdPart['key'] | null): HTMLSpanElement {
+        const el = document.createElement('span');
+        el.textContent = text;
+        if (key) el.className = `eid-text eid-${key}`;
+        return el;
+    }
+
+    function render(root: HTMLElement, id: ElementId): void {
+        const q = <T extends HTMLElement>(sel: string): T => root.querySelector<T>(sel)!;
+
+        q('[data-base62]').replaceChildren(...id.base62Segments().map((s) => span(s.text, s.key)));
+        q('[data-hex]').replaceChildren(...id.hexSegments().map((s) => span(s.text, s.key)));
+
+        const parts = id.parts();
+        q('[data-bar]').replaceChildren(
+            ...parts.map((p) => {
+                const el = document.createElement('span');
+                el.className = `eid-${p.key}`;
+                el.style.flex = String(p.bits);
+                el.title = `${p.label} (${p.bits})`;
+                return el;
+            }),
+        );
+
+        const struct = q('[data-struct]');
+        struct.replaceChildren(document.createTextNode('UUIDsv2a7 {\n'));
+        for (const p of parts) {
+            struct.append('  ', span(`${p.label} (${p.bits})`, p.key), ` = 0x${toFieldHex(p.value, p.bits)},\n`);
+        }
+        struct.append('}');
+
+        const meta: [string, string | Node[]][] = [
+            ['Created (UTC)', new Date(id.timestampMs()).toISOString()],
+            ['Random bytes', ['0x', ...id.randomParts().map((p) => span(toFieldHex(p.value, p.bits), p.key))]],
+        ];
+        if (id.isInFuture()) {
+            meta.push(['Note', 'Timestamp lies in the future, the API rejects it as a custom id.']);
+        }
+        q('[data-meta]').replaceChildren(
+            ...meta.flatMap(([k, v]) => {
+                const dt = document.createElement('dt');
+                dt.textContent = k;
+                const dd = document.createElement('dd');
+                if (typeof v === 'string') dd.textContent = v;
+                else dd.append(...v);
+                return [dt, dd];
+            }),
+        );
+
+        q('[data-output]').hidden = false;
+    }
+
+    let toast: HTMLDivElement | null = null;
+    let toastTimer: number | undefined;
+
+    function showToast(text: string, isError = false): void {
+        if (!toast || !toast.isConnected) {
+            toast = document.createElement('div');
+            toast.className = 'eid-toast';
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            document.body.append(toast);
+        }
+        toast.textContent = text;
+        toast.classList.toggle('eid-error', isError);
+        // force a reflow so the transition also runs when the toast is re-shown
+        void toast.offsetWidth;
+        toast.dataset.visible = '';
+        window.clearTimeout(toastTimer);
+        const el = toast;
+        toastTimer = window.setTimeout(() => delete el.dataset.visible, 2000);
+    }
+
+    function initElementIdTool(root: HTMLElement): void {
+        if (root.dataset.initialized) return;
+        root.dataset.initialized = 'true';
+
+        const input = root.querySelector<HTMLInputElement>('[data-input]')!;
+        const status = root.querySelector<HTMLElement>('[data-status]')!;
+        let current: ElementId | null = null;
+
+        const setStatus = (text: string, isError = false): void => {
+            status.textContent = text;
+            status.classList.toggle('eid-error', isError);
+        };
+
+        const show = (id: ElementId): void => {
+            current = id;
+            input.value = id.toBase62Sort();
+            setStatus('');
+            render(root, id);
+        };
+
+        root.querySelector('[data-generate]')!.addEventListener('click', () => show(ElementId.generate()));
+        root.querySelector('[data-nil]')!.addEventListener('click', () => show(ElementId.nil()));
+
+        input.addEventListener('input', () => {
+            const value = input.value.trim();
+            if (value === '') {
+                setStatus('');
+                return;
+            }
+            try {
+                const id = ElementId.parse(value);
+                current = id;
+                const format = value.length === 37 ? 'base62sort' : 'base16';
+                setStatus(`Valid element id, read as ${format}.`);
+                render(root, id);
+            } catch (error) {
+                if (!(error instanceof InvalidElementIdError)) throw error;
+                setStatus(`${error.reason}: ${error.message}`, true);
+            }
+        });
+
+        root.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+            button.addEventListener('click', async () => {
+                if (!current) return;
+                const text = button.dataset.copy === 'hex' ? current.toHex() : current.toBase62Sort();
+                try {
+                    await navigator.clipboard.writeText(text);
+                    showToast('Copied to clipboard.');
+                } catch {
+                    showToast('Copying is not available here, select the value instead.', true);
+                }
+            });
+        });
+
+        show(ElementId.generate());
+    }
+
+    function initAll(): void {
+        document.querySelectorAll<HTMLElement>('[data-element-id-tool]').forEach(initElementIdTool);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAll);
+    } else {
+        initAll();
+    }
+    document.addEventListener('astro:page-load', initAll);
+</script>

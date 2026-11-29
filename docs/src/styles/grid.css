@@ -56,6 +56,8 @@
        at root font size. right = (viewport - sidebar - 2×breakout - main - toc-gap - toc) / 2 */
     right: max(0px, calc((100vw - 16rem - 16ch - 85ch - 1.5rem - 20ch) / 2));
     width: 20ch;
+    /* Follows the content when the sidebar is toggled; same timing as the #main-content padding transition. */
+    transition: right 200ms ease-in-out;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 4px;
@@ -119,13 +121,18 @@
     width: calc(100% + 2 * var(--breakout-pad));
 }
 
-@media (min-width: 769px) {
+@media (min-width: 1100px) {
     .toc-sidebar {
         display: block;
     }
+
+    /* Sidebar closed: the grid is centred in the full viewport, so drop the 16rem sidebar from the offset. */
+    #main-content.sidebar-closed .toc-sidebar {
+        right: max(0px, calc((100vw - 16ch - 85ch - 1.5rem - 20ch) / 2));
+    }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1099px) {
     .content-grid {
         --breakout-pad: 0ch;
         --toc-gap:      0rem;
