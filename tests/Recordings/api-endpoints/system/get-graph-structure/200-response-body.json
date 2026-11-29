@@ -27,6 +27,7 @@
     "IS_MEMBER_OF",
     "LIKES",
     "OWNS",
+    "REFERENCES",
     "RELATED",
     "RELATION",
     "SOME_RELATION"
