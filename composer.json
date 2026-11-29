@@ -1,6 +1,6 @@
 {
   "type": "project",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "license": "LicenseRef-Source-First-License-1.1",
   "minimum-stability": "dev",
   "prefer-stable": true,
