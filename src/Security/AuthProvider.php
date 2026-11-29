@@ -15,6 +15,10 @@ class AuthProvider
     private Uuid $userId;
     private ?Uuid $tokenId = null;
     private ?string $hashedToken = null;
+    /**
+     * @var list<string>
+     */
+    private array $tokenCapabilities = [];
 
     public function __construct(
         private ParameterBagInterface $bag,
@@ -43,16 +47,21 @@ class AuthProvider
         return $this->getRedisTokenKeyFromHashedToken($this->tokenGenerator->hashToken($rawToken));
     }
 
+    /**
+     * @param list<string> $tokenCapabilities capabilities which were requested when the token was issued
+     */
     public function setUserAndToken(
         Uuid $userId,
         ?Uuid $tokenId = null,
         ?string $hashedToken = null,
         bool $isAnonymous = false,
+        array $tokenCapabilities = [],
     ): static {
         $this->userId = $userId;
         $this->tokenId = $tokenId;
         $this->hashedToken = $hashedToken;
         $this->isAnonymous = $isAnonymous;
+        $this->tokenCapabilities = $tokenCapabilities;
 
         return $this;
     }
@@ -70,6 +79,17 @@ class AuthProvider
     public function getHashedToken(): ?string
     {
         return $this->hashedToken;
+    }
+
+    /**
+     * Capabilities of the current token, as set at issuance. Empty without token. Not the same as the effective
+     * capabilities of the request, see {@see \App\Service\CapabilityService}.
+     *
+     * @return list<string>
+     */
+    public function getTokenCapabilities(): array
+    {
+        return $this->tokenCapabilities;
     }
 
     public function getTokenId(): ?Uuid

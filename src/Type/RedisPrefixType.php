@@ -7,6 +7,7 @@ namespace App\Type;
 enum RedisPrefixType: string
 {
     case TOKEN = 'token:';
+    case USER_ROLES = 'user-roles:';
     case VALIDATED_QUERY_CYPHER_PATH_SUBSET = 'validated-query:cypher-path-subset:';
     case GRAPH_STRUCTURE = 'graph-structure:';
     case REWRITTEN_QUERY_CYPHER_PATH_SUBSET = 'rewritten-query:cypher-path-subset:';

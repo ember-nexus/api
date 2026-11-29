@@ -9,6 +9,10 @@ class UserIdAndTokenIdObject
     public function __construct(
         private Uuid $userId,
         private Uuid $tokenId,
+        /**
+         * @var list<string>
+         */
+        private array $tokenCapabilities = [],
     ) {
     }
 
@@ -34,5 +38,13 @@ class UserIdAndTokenIdObject
         $this->tokenId = $tokenId;
 
         return $this;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getTokenCapabilities(): array
+    {
+        return $this->tokenCapabilities;
     }
 }

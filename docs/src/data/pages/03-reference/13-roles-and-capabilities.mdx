@@ -1,0 +1,69 @@
+---
+type: reference
+title: Roles and capabilities
+---
+
+Access to elements is controlled by the [access model](/reference/access-model). Roles and capabilities are
+independent of it: they control who may use instance-wide functionality, e.g. handing out roles. A capability never
+grants access to an element.
+
+## Capabilities
+
+A capability is a named permission which endpoints check. The following capabilities exist:
+
+| Capability     | Meaning                                              |
+| -------------- | ---------------------------------------------------- |
+| `role.assign`  | Assign, remove and list the roles of users.          |
+| `user.manage`  | Reserved for managing users.                         |
+| `group.manage` | Reserved for managing groups.                        |
+| `index.manage` | Reserved for managing indices.                       |
+| `*`            | Wildcard, stands for every capability.               |
+
+Custom capabilities and partial wildcards like `index.*` are not supported.
+
+## Roles
+
+A role is a named set of capabilities, defined in the [instance configuration](/reference/configuration):
+
+```yaml
+ember_nexus:
+  roles:
+    admin:
+      capabilities: ['*']
+    role-manager:
+      capabilities: ['role.assign']
+```
+
+By default only the role `admin` with the capability `*` exists. Defining `roles` replaces the default completely, so
+a configuration without `admin` has no admin role. Role names consist of letters, digits, `_` and `-`.
+
+## Role assignments
+
+Roles are assigned to users. Every assignment records the role, its issuer and the time of the assignment. The issuer
+is `cli` for assignments through the CLI and `api:user:<uuid>` for assignments through the API. The assignments are
+stored in the internal property `_roles` of the user, which is neither readable nor writable through the element
+endpoints. Like all properties they are part of backups: loading a backup restores the privileges it contains, so the
+`backup:load` command warns if the anonymous user holds roles. The anonymous user never has capabilities.
+
+Roles can be handled through the CLI ([`user:create --role`](/command/user-create),
+[`user:role:add`](/command/user-role-add), [`user:role:remove`](/command/user-role-remove),
+[`user:role:list`](/command/user-role-list)) and through the endpoints
+[`GET`](/api/get-user-roles)/[`POST`](/api/post-user-role) `/user/<uuid>/roles` and
+[`DELETE /user/<uuid>/roles/<role>`](/api/delete-user-role).
+
+An actor may only assign or remove roles whose capabilities the actor holds itself. The check uses the capabilities
+of the actor's user, i.e. it does not matter which capabilities the used token was restricted to.
+
+Roles which are no longer defined in the configuration grant no capabilities. They stay assigned and can be removed.
+
+## Token capabilities
+
+Tokens carry a list of capabilities, which is empty by default. It can be set when the token is created, through
+[`POST /token`](/api/post-token) or [`token:create --capability`](/command/token-create). The list is write once:
+it can not be changed afterwards. The wildcard can not be requested, and a token can only be limited to capabilities
+the user holds at the time of creation.
+
+The effective capabilities of a request are the intersection of the token's capabilities and the **current**
+capabilities of the user, evaluated on every request. Removing a role from a user therefore takes effect immediately,
+for all tokens of the user. Because tokens have no capabilities by default, a leaked ordinary token of an admin can
+not be used to hand out roles.

@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrYvlnEgmIlRIJvftnw9lm0HsVj5ytogU",
+  "detail": "Role 'doesNotExist' is not defined in the instance configuration."
+}

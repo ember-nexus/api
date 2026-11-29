@@ -1,0 +1,48 @@
+{
+  "components": {
+    "schemas": {
+      "RoleAssignmentCollection": {
+        "type": "object",
+        "required": [
+          "type",
+          "roles"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_RoleAssignmentCollection"
+            ],
+            "example": "_RoleAssignmentCollection"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "role",
+                "issuer",
+                "assigned"
+              ],
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "example": "admin"
+                },
+                "issuer": {
+                  "type": "string",
+                  "example": "cli"
+                },
+                "assigned": {
+                  "type": "string",
+                  "format": "date-time",
+                  "example": "2026-11-29T21:00:00+00:00"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

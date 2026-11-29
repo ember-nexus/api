@@ -47,6 +47,7 @@ use Prophecy\Prophecy\ObjectProphecy;
 use Psr\Log\NullLogger;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
 use Syndesi\ElasticEntityManager\Type\EntityManager as ElasticEntityManager;
@@ -127,7 +128,10 @@ class BackupLoadCommandTest extends TestCase
         return ['hash' => ['sha256' => hash('sha256', $content)], 'extension' => 'bin'];
     }
 
+    private const string ANONYMOUS_USER_ID = '02IiNr0GOoKiPMLSxpKrArvUWmaEqZ5h7Uybr';
+
     private bool $mphfBuildFails = false;
+    private ?NodeElement $anonymousUser = null;
     private ObjectProphecy $locks;
     private ObjectProphecy $indexEnsurer;
     private ObjectProphecy $mphfBuildService;
@@ -164,6 +168,9 @@ class BackupLoadCommandTest extends TestCase
 
             return $elementManager->reveal();
         });
+        $elementManager->getNode(Argument::any())->will(
+            fn (array $args) => self::ANONYMOUS_USER_ID === $args[0]->toString() ? $test->anonymousUser : null
+        );
         $elementManager->getElement(Argument::any())->will(
             fn (array $args) => $test->elements[$args[0]->toString()] ?? null
         );
@@ -227,6 +234,9 @@ class BackupLoadCommandTest extends TestCase
             return (new RelationElement())->setId(Uuid::fromString($args[0]['id']));
         });
 
+        $bag = $this->prophesize(ParameterBagInterface::class);
+        $bag->get('anonymousUserUUID')->willReturn(self::ANONYMOUS_USER_ID);
+
         $command = new BackupLoadCommand(
             $elementManager->reveal(),
             $cypherEntityManager->reveal(),
@@ -248,6 +258,7 @@ class BackupLoadCommandTest extends TestCase
             $indexEnsurer->reveal(),
             $mphfBuildService->reveal(),
             $this->graphStructureService->reveal(),
+            $bag->reveal(),
             $this->prophesize(Server500LogicErrorExceptionFactory::class)->reveal(),
         );
 
@@ -256,6 +267,39 @@ class BackupLoadCommandTest extends TestCase
         $this->assertSame($expectedStatusCode, $statusCode);
 
         return $tester;
+    }
+
+    public function testAnonymousUserWithRoleAssignmentsOnlyWarns(): void
+    {
+        $this->anonymousUser = (new NodeElement())
+            ->setId(Uuid::fromString(self::ANONYMOUS_USER_ID))
+            ->setLabel('User')
+            ->addProperty('_roles', [['role' => 'admin', 'issuer' => 'cli', 'assigned' => '2026-11-29T21:00:00+00:00']]);
+
+        $tester = $this->runCommand();
+
+        $this->assertStringContainsString('has role assignments in the loaded backup', $tester->getDisplay());
+        $this->assertStringContainsString('Backup successfully loaded.', $tester->getDisplay());
+    }
+
+    public function testAnonymousUserWithoutRoleAssignmentsDoesNotWarn(): void
+    {
+        $this->anonymousUser = (new NodeElement())
+            ->setId(Uuid::fromString(self::ANONYMOUS_USER_ID))
+            ->setLabel('User')
+            ->addProperty('_roles', []);
+
+        $tester = $this->runCommand();
+
+        $this->assertStringNotContainsString('role assignments', $tester->getDisplay());
+    }
+
+    public function testMissingAnonymousUserIsIgnored(): void
+    {
+        $tester = $this->runCommand();
+
+        $this->assertStringNotContainsString('role assignments', $tester->getDisplay());
+        $this->assertStringContainsString('Backup successfully loaded.', $tester->getDisplay());
     }
 
     public function testFileWithMatchingHashIsLoaded(): void

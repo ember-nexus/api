@@ -42,13 +42,14 @@ body         {color: white; background-color: black;}
   Creates a new user.
 
 <span class="yellow ">Usage:</span>
-  user:create &lt;identifier&gt; &lt;password&gt;
+  user:create [options] [--] &lt;identifier&gt; &lt;password&gt;
 
 <span class="yellow ">Arguments:</span>
   <span class="green ">identifier</span>            Identifier of the user, email, must be unique
   <span class="green ">password</span>              Password of the user
 
 <span class="yellow ">Options:</span>
+  <span class="green ">    --role=ROLE</span>       Role to assign to the user, can be given multiple times; roles are defined in the instance configuration<span class="yellow "> (multiple values allowed)</span>
   <span class="green ">-h, --help</span>            Display help for the given command. When no command is given display help for the <span class="green ">list</span> command
   <span class="green ">    --silent</span>          Do not output any message
   <span class="green ">-q, --quiet</span>           Only errors are displayed. All other output is suppressed

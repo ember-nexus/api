@@ -9,6 +9,7 @@ use App\Exception\Client400BadContentException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client401UnauthorizedExceptionFactory;
 use App\Security\TokenGenerator;
+use App\Service\CapabilityService;
 use App\Service\RequestUtilService;
 use App\Service\SecurityUtilService;
 use App\Type\Response\JsonResponse;
@@ -21,6 +22,7 @@ class PostTokenController extends AbstractController
     public function __construct(
         private TokenGenerator $tokenGenerator,
         private RequestUtilService $requestUtilService,
+        private CapabilityService $capabilityService,
         private SecurityUtilService $securityUtilService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client401UnauthorizedExceptionFactory $client401UnauthorizedExceptionFactory,
@@ -55,7 +57,11 @@ class PostTokenController extends AbstractController
 
         $lifetimeInSeconds = $this->getLifetimeInSecondsFromBody($body);
         $data = $this->requestUtilService->getDataFromBody($body);
-        $token = $this->tokenGenerator->createNewToken($userId, $data, $lifetimeInSeconds);
+        $capabilities = [];
+        if (array_key_exists('capabilities', $body)) {
+            $capabilities = $this->capabilityService->validateRequestedTokenCapabilities($body['capabilities'], $userId);
+        }
+        $token = $this->tokenGenerator->createNewToken($userId, $data, $lifetimeInSeconds, $capabilities);
 
         return $this->createTokenResponse($token);
     }

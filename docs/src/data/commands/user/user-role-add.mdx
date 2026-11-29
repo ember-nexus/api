@@ -1,0 +1,14 @@
+---
+command: user:role:add
+name: user:role:add
+helpCommand: php bin/console user:role:add --help
+helpOutput: user-role-add-help.html
+exampleCommand: php bin/console user:role:add user-role-command-test@localhost.dev admin
+exampleOutput: user-role-add.html
+---
+
+Assigns a role to a user, issued by the CLI.
+
+The `user` argument is the unique identifier of the user or its UUID. The `role` must be defined in the instance configuration. Assigning a role which the user already holds from the CLI replaces the earlier assignment. The anonymous user can not hold roles.
+
+See [roles and capabilities](/reference/roles-and-capabilities) for the concept.

@@ -12,9 +12,10 @@ class TokenElementPropertyChangeEventListener
 {
     /**
      * Properties of a token which are only ever written by the application itself: the secret's hash, the lifecycle
-     * (`state`, `expirationDate`) and the legacy names.
+     * (`state`, `expirationDate`), the `capabilities` which are set once at issuance (tokens are write once, read many)
+     * and the legacy names.
      */
-    public const array PROTECTED_PROPERTIES = ['token', '_tokenHash', 'hash', 'state', 'expirationDate'];
+    public const array PROTECTED_PROPERTIES = ['token', '_tokenHash', 'hash', 'state', 'expirationDate', 'capabilities'];
 
     public function __construct(
         private Client400ForbiddenPropertyExceptionFactory $client400ForbiddenPropertyExceptionFactory,

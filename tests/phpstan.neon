@@ -11,12 +11,14 @@ parameters:
     -
       identifier: function.alreadyNarrowedType
       paths:
+        - ../src/Command/BackupLoadCommand.php
         - ../src/Controller/Element/GetElementAccessController.php
         - ../src/EventSystem/Controller/EventListener/AnonymousUserReadonlyControllerEventListener.php
         - ../src/Security/AuthProvider.php
         - ../src/Service/CronExecutionGateService.php
         - ../src/Service/ElementAccessListService.php
         - ../src/Service/SecurityUtilService.php
+        - ../src/Service/UserRoleService.php
     -
       identifier: typePerfect.narrowReturnObjectType
       paths:

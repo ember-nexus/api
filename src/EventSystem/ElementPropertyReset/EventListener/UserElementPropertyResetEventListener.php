@@ -21,5 +21,6 @@ class UserElementPropertyResetEventListener
             return;
         }
         $event->addPropertyNameToBeKept('_passwordHash');
+        $event->addPropertyNameToBeKept('_roles');
     }
 }

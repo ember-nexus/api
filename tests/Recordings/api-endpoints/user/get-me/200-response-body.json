@@ -2,12 +2,14 @@
   "type": "User",
   "id": "02IiNr0GOoKiPMLSxpKrArvUWmaEqZ5h7Uybr",
   "data": {
-    "created": "2026-11-21T09:30:56+00:00",
+    "created": "2026-11-29T22:54:58+00:00",
     "name": "User",
-    "updated": "2026-11-21T09:30:56+00:00",
+    "updated": "2026-11-29T22:54:58+00:00",
     "email": "anonymous-user@localhost.dev",
     "note": "User contains password only due to testing purposes.",
     "password": "1234",
     "scenario": "general.anonymousUser"
-  }
+  },
+  "roles": [],
+  "capabilities": []
 }

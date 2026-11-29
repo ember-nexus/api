@@ -1,0 +1,10 @@
+Access-Control-Allow-Headers: *
+Access-Control-Allow-Methods: DELETE, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Location
+Allow: DELETE, OPTIONS
+Cache-Control: no-cache, private
+Content-Type: application/problem+json; charset=utf-8
+Date: Sun, 29 Nov 2026 23:02:21 GMT
+Transfer-Encoding: chunked
+X-Powered-By: Ember Nexus API

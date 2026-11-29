@@ -57,6 +57,16 @@
                     "example": {
                       "key": "value"
                     }
+                  },
+                  "capabilities": {
+                    "type": "array",
+                    "description": "Optional capabilities of the token. Tokens have no capabilities by default. The wildcard `*` can not be requested, and capabilities which the user does not hold are refused. Write once, can not be changed afterwards.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "role.assign"
+                    ]
                   }
                 }
               }

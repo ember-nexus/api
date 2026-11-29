@@ -7,6 +7,9 @@ namespace EmberNexusBundle\DependencyInjection;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+
+use function Safe\preg_match;
 
 class Configuration implements ConfigurationInterface
 {
@@ -31,6 +34,25 @@ class Configuration implements ConfigurationInterface
         $rootNode = $treeBuilder->getRootNode();
         $rootNode
             ->children()
+
+            ->arrayNode(EmberNexusConfiguration::ROLES)
+                ->info('Roles are named sets of capabilities, which can be assigned to users. Capabilities unlock instance-wide features, they never grant access to elements. Defining roles replaces the default roles completely, e.g. to define a limited admin role or none at all. Allowed capabilities are role.assign, user.manage, group.manage, index.manage and the wildcard "*", which stands for all capabilities.')
+                ->normalizeKeys(false)
+                ->useAttributeAsKey('name', false)
+                ->defaultValue([EmberNexusConfiguration::DEFAULT_ADMIN_ROLE => [EmberNexusConfiguration::ROLES_CAPABILITIES => [EmberNexusConfiguration::CAPABILITY_WILDCARD]]])
+                ->arrayPrototype()
+                    ->children()
+                        ->arrayNode(EmberNexusConfiguration::ROLES_CAPABILITIES)
+                            ->info('Capabilities of the role.')
+                            ->isRequired()
+                            ->scalarPrototype()->end()
+                        ->end()
+                    ->end()
+                ->end()
+                ->validate()
+                    ->always(self::validateRoles(...))
+                ->end()
+            ->end()
 
             ->arrayNode(EmberNexusConfiguration::PAGE_SIZE)
                 ->info('Affects how many elements can be returned in collection responses.')
@@ -279,5 +301,28 @@ class Configuration implements ConfigurationInterface
         ;
 
         return $treeBuilder;
+    }
+
+    /**
+     * @param array<array-key, array{capabilities: array<array-key, mixed>}> $roles
+     *
+     * @return array<array-key, array{capabilities: array<array-key, mixed>}>
+     */
+    private static function validateRoles(array $roles): array
+    {
+        foreach ($roles as $roleName => $role) {
+            $roleName = (string) $roleName;
+            if (!preg_match(EmberNexusConfiguration::ROLE_NAME_REGEX, $roleName)) {
+                throw new InvalidConfigurationException(sprintf("Role name '%s' is invalid, it must match %s.", $roleName, EmberNexusConfiguration::ROLE_NAME_REGEX));
+            }
+            /** @psalm-suppress MixedAssignment */
+            foreach ($role[EmberNexusConfiguration::ROLES_CAPABILITIES] as $capability) {
+                if (EmberNexusConfiguration::CAPABILITY_WILDCARD !== $capability && !in_array($capability, EmberNexusConfiguration::BUILT_IN_CAPABILITIES, true)) {
+                    throw new InvalidConfigurationException(sprintf("Role '%s' references the unknown capability '%s'; known capabilities are %s and the wildcard '%s'.", $roleName, is_string($capability) ? $capability : get_debug_type($capability), implode(', ', EmberNexusConfiguration::BUILT_IN_CAPABILITIES), EmberNexusConfiguration::CAPABILITY_WILDCARD));
+                }
+            }
+        }
+
+        return $roles;
     }
 }

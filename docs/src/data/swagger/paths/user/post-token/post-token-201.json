@@ -81,6 +81,12 @@
                       "type": "_TokenResponse",
                       "token": "secret-token:PIPeJGUt7c00ENn8a5uDlc"
                     }
+                  },
+                  "withCapabilities": {
+                    "value": {
+                      "type": "_TokenResponse",
+                      "token": "secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                    }
                   }
                 }
               }

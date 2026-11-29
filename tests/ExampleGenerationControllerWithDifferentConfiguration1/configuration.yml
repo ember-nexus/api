@@ -6,3 +6,10 @@ ember_nexus:
   file:
     maxFileSizeInBytes: 1024
     uploadExpiresAfterFirstRequestInSeconds: 3
+  roles:
+    admin:
+      capabilities: ['*']
+    role-manager:
+      capabilities: ['role.assign']
+    indexer:
+      capabilities: ['index.manage']

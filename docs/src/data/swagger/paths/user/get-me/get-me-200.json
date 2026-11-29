@@ -76,11 +76,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Element"
+                  "$ref": "#/components/schemas/MeResponse"
                 },
                 "examples": {
                   "default": {
                     "x-ember-nexus-recording": "api-endpoints/user/get-me/200-response-body.json"
+                  },
+                  "withRoles": {
+                    "x-ember-nexus-recording": "api-endpoints/user/get-me/200-roles-response-body.json"
                   }
                 }
               }

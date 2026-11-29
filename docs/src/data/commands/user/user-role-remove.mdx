@@ -1,0 +1,14 @@
+---
+command: user:role:remove
+name: user:role:remove
+helpCommand: php bin/console user:role:remove --help
+helpOutput: user-role-remove-help.html
+exampleCommand: php bin/console user:role:remove user-role-command-test@localhost.dev admin
+exampleOutput: user-role-remove.html
+---
+
+Removes a role from a user. All assignments of the role are removed, independent of their issuer. This is also the way to clean up roles which are no longer defined in the instance configuration.
+
+The command fails if the user does not hold the role.
+
+See [roles and capabilities](/reference/roles-and-capabilities) for the concept.

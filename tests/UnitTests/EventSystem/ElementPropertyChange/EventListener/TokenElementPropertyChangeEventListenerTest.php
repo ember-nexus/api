@@ -97,4 +97,15 @@ class TokenElementPropertyChangeEventListenerTest extends TestCase
         $this->expectException(Exception::class);
         $eventListener->onElementPropertyChangeEvent($event);
     }
+
+    public function testCapabilitiesOfTokensAreWriteOnce(): void
+    {
+        $this->assertContains('capabilities', TokenElementPropertyChangeEventListener::PROTECTED_PROPERTIES);
+        $event = new ElementPropertyChangeEvent('Token', null, ['capabilities' => ['index.manage']]);
+        $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
+        $urlGenerator->generate(Argument::cetera())->willReturn('http://example.com/url-to-error');
+        $eventListener = new TokenElementPropertyChangeEventListener(new Client400ForbiddenPropertyExceptionFactory($urlGenerator->reveal()));
+        $this->expectException(Exception::class);
+        $eventListener->onElementPropertyChangeEvent($event);
+    }
 }

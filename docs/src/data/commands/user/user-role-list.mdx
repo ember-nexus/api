@@ -1,0 +1,12 @@
+---
+command: user:role:list
+name: user:role:list
+helpCommand: php bin/console user:role:list --help
+helpOutput: user-role-list-help.html
+exampleCommand: php bin/console user:role:list user-role-command-test@localhost.dev
+exampleOutput: user-role-list.html
+---
+
+Lists the role assignments of a user together with their issuer and assignment time. Roles which are no longer defined in the instance configuration are listed as well, so that they can be removed.
+
+See [roles and capabilities](/reference/roles-and-capabilities) for the concept.

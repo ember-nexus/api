@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Added
+- User roles and capabilities. Roles are named sets of capabilities (`role.assign`, `user.manage`, `group.manage`,
+  `index.manage`, wildcard `*`), defined by the new `roles` instance configuration; by default only `admin` (`*`)
+  exists. Roles are assigned to users (internal property `_roles`, recorded with issuer and time), tokens carry a
+  write-once `capabilities` list (empty by default), and the effective capabilities of a request are the intersection
+  of both, evaluated on every request. New endpoints `GET`/`POST /user/<uuid>/roles` and
+  `DELETE /user/<uuid>/roles/<role>` (capability `role.assign`; actors can only hand out or take away roles whose
+  capabilities they hold), `GET /me` additionally returns `roles` and `capabilities`, `POST /token` accepts
+  `capabilities`. New commands `user:role:add`, `user:role:remove`, `user:role:list`, options `user:create --role` and
+  `token:create --capability`. `backup:load` warns if the anonymous user holds roles. See the new reference page
+  "Roles and capabilities".
 - Saved searches. New reserved node type `SavedSearch`: the search pipeline (`steps` and optional default `parameters`)
   is stored in `data.query`, every other property is free user data. Saved searches are managed through the existing
   element endpoints and access model; the query is validated on every write to `query` and again before each run, and

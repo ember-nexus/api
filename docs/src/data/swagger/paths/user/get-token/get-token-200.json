@@ -81,6 +81,9 @@
                 "examples": {
                   "node": {
                     "x-ember-nexus-recording": "api-endpoints/user/get-token/200-response-body.json"
+                  },
+                  "withCapabilities": {
+                    "x-ember-nexus-recording": "api-endpoints/user/get-token/200-capabilities-response-body.json"
                   }
                 }
               }

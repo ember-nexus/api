@@ -16,5 +16,8 @@ depending on the instance's configured unique identifier field) or the user's UU
 `password` is that user's plaintext password. The command looks up the user, verifies the password
 against the stored hash, and on success prints a newly generated token.
 
+The option `--capability` limits the token to the given capability and can be repeated. The wildcard `*` is refused,
+and so are capabilities which the user does not hold.
+
 The command exits with a failure status (without creating a token) if the identifier can't be
 resolved to exactly one user, if the user has no password set, or if the password doesn't match.

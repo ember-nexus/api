@@ -17,8 +17,12 @@ class ElementResponseService
     ) {
     }
 
+    /**
+     * @param array<string, mixed> $additionalData additional top-level properties of the response, next to `type`, `id` and `data`
+     */
     public function buildElementResponseFromId(
         Uuid $id,
+        array $additionalData = [],
     ): ElementResponse {
         $element = $this->elementManager->getElement($id);
         if (null === $element) {
@@ -27,7 +31,7 @@ class ElementResponseService
         $rawData = $this->elementToRawService->elementToRaw($element);
 
         return new ElementResponse(
-            $rawData
+            [...$rawData, ...$additionalData]
         );
     }
 }

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Exception\ProblemJsonException;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Helper\Regex;
 use App\Security\TokenGenerator;
 use App\Security\UserPasswordHasher;
+use App\Service\CapabilityService;
 use App\Service\ElementManager;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
@@ -18,6 +20,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\OutputStyle;
 use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
@@ -40,6 +43,7 @@ class TokenCreateCommand extends Command
         private TokenGenerator $tokenGenerator,
         private UserPasswordHasher $userPasswordHasher,
         private EmberNexusConfiguration $emberNexusConfiguration,
+        private CapabilityService $capabilityService,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
         parent::__construct();
@@ -56,6 +60,7 @@ class TokenCreateCommand extends Command
             )
         );
         $this->addArgument('password', InputArgument::REQUIRED, 'Password of the user');
+        $this->addOption('capability', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Capability of the token, e.g. index.manage; can be given multiple times. Tokens have no capabilities by default, the wildcard * can not be requested, and the user must hold the capabilities');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -144,7 +149,15 @@ class TokenCreateCommand extends Command
             return Command::FAILURE;
         }
 
-        $token = $this->tokenGenerator->createNewToken($identifier);
+        try {
+            $capabilities = $this->capabilityService->validateRequestedTokenCapabilities(array_values((array) $input->getOption('capability')), $identifier);
+        } catch (ProblemJsonException $exception) {
+            $this->io->finalMessage(sprintf('Error: %s', $exception->getDetail()));
+
+            return Command::FAILURE;
+        }
+
+        $token = $this->tokenGenerator->createNewToken($identifier, [], null, $capabilities);
 
         $this->io->finalMessage(
             sprintf(

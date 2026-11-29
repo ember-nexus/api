@@ -22,7 +22,7 @@ class SensitivePropertiesElasticFragmentizeEventListener
      * @var array<string, list<string>>
      */
     public const array SENSITIVE_PROPERTIES_BY_LABEL = [
-        'User' => ['_passwordHash'],
+        'User' => ['_passwordHash', '_roles'],
         'Token' => ['hash', '_tokenHash'],
     ];
 

@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNr7JH5FMDQ9LzlsrX1d2ywRctstiz3TNh",
+  "detail": "The anonymous user can not be assigned roles."
+}
