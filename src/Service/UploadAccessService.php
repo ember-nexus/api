@@ -21,6 +21,7 @@ use Safe\DateTime;
 class UploadAccessService
 {
     public function __construct(
+        private ElementAccessGuardService $elementAccessGuardService,
         private AuthProvider $authProvider,
         private AccessChecker $accessChecker,
         private ElementManager $elementManager,
@@ -49,7 +50,7 @@ class UploadAccessService
             // the owner lost access to the target, so the upload is cancelled as well
             $this->uploadCancellationService->cancelUpload($upload);
 
-            throw $this->client404NotFoundExceptionFactory->createFromTemplate();
+            $this->elementAccessGuardService->assertHasAccessToElement($userId, $upload->getUploadTarget(), AccessType::UPDATE);
         }
 
         // an expired upload is gone even if the cron job did not remove it yet

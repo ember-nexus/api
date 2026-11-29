@@ -3,6 +3,16 @@ type: reference
 title: Security
 ---
 
+## Authorization
+
+Authentication only identifies the user. What a user may read, change, hand out or delete is decided by the
+[access model](/reference/access-model): ownership, groups and access relations form paths in the graph, and elements
+without such a path do not exist for the user. Further pages cover
+[access to nodes and relations](/reference/access-model/access-to-elements) (including which status code is answered
+if access is missing), [handing out access](/reference/access-model/handing-out-access),
+[conditional access](/reference/access-model/conditional-access) and the
+[anonymous user](/reference/access-model/anonymous-user).
+
 ## Password hashing
 
 User accounts store a password hash, never the plaintext password. Hashing uses PHP's

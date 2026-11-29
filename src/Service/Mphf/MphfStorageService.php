@@ -23,7 +23,7 @@ use function Safe\unlink;
 class MphfStorageService
 {
     public const string BUCKET_PREFIX = 'mphf/';
-    private const string VERSION_PATTERN = '/^\d{8}-\d{4}\.mphf$/';
+    private const string VERSION_PATTERN = '/^\d{8}-\d{4}(\d{2})?\.mphf$/';
     private const int MAX_PREFACE_SIZE = 1024;
     private const int ALIGNMENT = 64;
 
@@ -44,7 +44,7 @@ class MphfStorageService
 
     /**
      * The version is read from Redis and ends up in file paths and bucket keys, so only the exact build file name
-     * pattern (`yyyymmdd-hhii.mphf`) is accepted.
+     * pattern (`yyyymmdd-hhiiss.mphf`, or the older `yyyymmdd-hhii.mphf`) is accepted.
      */
     public function isValidVersion(string $version): bool
     {

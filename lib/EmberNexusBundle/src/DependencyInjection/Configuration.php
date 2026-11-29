@@ -22,6 +22,8 @@ class Configuration implements ConfigurationInterface
     public const int SIZE_OF_101MIB_IN_BYTES = 101 * 1024 * 1024;
     public const int SIZE_OF_5MIB_IN_BYTES = 5 * 1024 * 1024;
     public const int ONE_HOUR_IN_SECONDS = 3600;
+    public const int ONE_DAY_IN_SECONDS = 86400;
+    public const int ONE_WEEK_IN_SECONDS = 604800;
 
     public function getConfigTreeBuilder(): TreeBuilder
     {
@@ -104,6 +106,33 @@ class Configuration implements ConfigurationInterface
                         ->info('If true, failed search steps and expressions are explained with the debug data and allowlisted diagnostics of the database. If false, only a short 400 error is returned, without debug data and failure details.')
                         ->defaultTrue()
                     ->end()
+                ->end()
+            ->end()
+
+            ->arrayNode(EmberNexusConfiguration::MPHF)
+                ->info('Configures the schedule of the element type index (id to type lookup table), which is built by the mphf:build command. The command runs every few minutes, but only builds if the next build time has come or the Redis overlay is big.')
+                ->addDefaultsIfNotSet()
+                ->children()
+                    ->integerNode(EmberNexusConfiguration::MPHF_INTERVAL_IN_SECONDS)
+                        ->info('Time between two scheduled builds. At most 7 days.')
+                        ->min(1)
+                        ->max(self::ONE_WEEK_IN_SECONDS)
+                        ->defaultValue(self::ONE_DAY_IN_SECONDS)
+                    ->end()
+                    ->integerNode(EmberNexusConfiguration::MPHF_VARIANCE_INTERVAL_IN_SECONDS)
+                        ->info('After each build, the next build time is moved by a random part of this value, earlier or later, so that instances which run side by side do not build at the same time. Must not be bigger than the interval.')
+                        ->min(0)
+                        ->defaultValue(self::THREE_HOURS_IN_SECONDS)
+                    ->end()
+                    ->integerNode(EmberNexusConfiguration::MPHF_OVERLAY_THRESHOLD_IN_ELEMENTS)
+                        ->info('If more elements than this were created since the last build, the next run of mphf:build builds right away, whatever the next build time is.')
+                        ->min(0)
+                        ->defaultValue(100000)
+                    ->end()
+                ->end()
+                ->validate()
+                    ->ifTrue(static fn (array $mphf): bool => $mphf[EmberNexusConfiguration::MPHF_VARIANCE_INTERVAL_IN_SECONDS] > $mphf[EmberNexusConfiguration::MPHF_INTERVAL_IN_SECONDS])
+                    ->thenInvalid(sprintf('"%s" must not be bigger than "%s", the next build could be scheduled in the past.', EmberNexusConfiguration::MPHF_VARIANCE_INTERVAL_IN_SECONDS, EmberNexusConfiguration::MPHF_INTERVAL_IN_SECONDS))
                 ->end()
             ->end()
 

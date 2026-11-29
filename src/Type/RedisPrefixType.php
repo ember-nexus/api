@@ -23,6 +23,8 @@ enum RedisPrefixType: string
     case LOCK_ELEMENT_REQUEST = 'lock:element-request:';
     case CRON_DELETE_EXPIRED_UPLOAD = 'cron:delete-expired-upload:';
     case MPHF_VERSION = 'mphf-version';
+    case MPHF_NEXT_BUILD = 'mphf-next-build';
+    case MPHF_LAST_BUILD = 'mphf-last-build';
     case MPHF_OVERLAY = 'mphf-overlay:';
     case ELEMENT_ID_FILTER = 'element-id-filter:';
     case LOCK_MAINTENANCE = 'lock:maintenance:';

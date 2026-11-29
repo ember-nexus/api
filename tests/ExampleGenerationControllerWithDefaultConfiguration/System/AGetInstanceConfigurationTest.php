@@ -18,7 +18,9 @@ class AGetInstanceConfigurationTest extends BaseRequestTestCase
         $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
             self::PATH_TO_ROOT,
             $documentationHeadersPath,
-            $response
+            $response,
+            // the body contains the version of the instance, whose length changes the content length
+            ['Content-Length']
         );
         $this->assertBodyInDocumentationIsIdenticalToBodyFromRequest(
             self::PATH_TO_ROOT,

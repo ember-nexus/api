@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Controller\Element;
 
 use App\Attribute\EndpointSupportsEtag;
-use App\Factory\Exception\Client404NotFoundExceptionFactory;
+use App\Contract\RelationElementInterface;
 use App\Helper\Regex;
-use App\Security\AccessChecker;
 use App\Security\AuthProvider;
+use App\Service\AccessGrantingRelationGuardService;
+use App\Service\ElementAccessGuardService;
 use App\Service\ElementManager;
 use App\Service\RequestUtilService;
 use App\Service\UpdateElementFromRawDataService;
@@ -25,10 +26,10 @@ class PatchElementController extends AbstractController
     public function __construct(
         private ElementManager $elementManager,
         private AuthProvider $authProvider,
-        private AccessChecker $accessChecker,
+        private ElementAccessGuardService $elementAccessGuardService,
         private UpdateElementFromRawDataService $updateElementFromRawDataService,
         private RequestUtilService $requestUtilService,
-        private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
+        private AccessGrantingRelationGuardService $accessGrantingRelationGuardService,
     ) {
     }
 
@@ -46,11 +47,12 @@ class PatchElementController extends AbstractController
         $elementId = Uuid::fromString($id);
         $userId = $this->authProvider->getUserId();
 
-        if (!$this->accessChecker->hasAccessToElement($userId, $elementId, AccessType::UPDATE)) {
-            throw $this->client404NotFoundExceptionFactory->createFromTemplate();
-        }
+        $this->elementAccessGuardService->assertHasAccessToElement($userId, $elementId, AccessType::UPDATE);
 
         $element = $this->elementManager->getElementOrFail($elementId);
+        if ($element instanceof RelationElementInterface) {
+            $this->accessGrantingRelationGuardService->assertMayModify($userId, $element);
+        }
 
         $rawData = $this->requestUtilService->getJsonBodyFromRequest($request);
 

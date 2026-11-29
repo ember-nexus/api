@@ -33,8 +33,8 @@ class RelationTypeEscalationTest extends BaseRequestTestCase
      */
     public static function accessGrantingRelationTypesAReaderMayNotCreate(): iterable
     {
-        // HAS_READ_ACCESS is missing on purpose: whoever may read an element may pass on read access
         yield 'OWNS' => ['OWNS'];
+        yield 'HAS_GOVERN_ACCESS' => ['HAS_GOVERN_ACCESS'];
         yield 'HAS_UPDATE_ACCESS' => ['HAS_UPDATE_ACCESS'];
         yield 'HAS_DELETE_ACCESS' => ['HAS_DELETE_ACCESS'];
         yield 'HAS_CREATE_ACCESS' => ['HAS_CREATE_ACCESS'];
@@ -82,22 +82,26 @@ class RelationTypeEscalationTest extends BaseRequestTestCase
         $this->assertSame(201, $response->getStatusCode());
     }
 
-    public function testReaderCanPassOnReadAccess(): void
+    public function testReaderWithoutGovernAccessCanNotPassOnReadAccess(): void
     {
         $response = $this->runPostRequest('/', self::READER_TOKEN, ['type' => 'HAS_READ_ACCESS', 'start' => self::READER_NODE, 'end' => self::DOCUMENT]);
 
-        $this->assertSame(201, $response->getStatusCode());
+        $this->assertSame(403, $response->getStatusCode());
     }
 
-    public function testUserCanOnlyGrantTheAccessTheyHold(): void
+    /**
+     * The delegate may read and update the document, but only owners and holders of `HAS_GOVERN_ACCESS` may hand out
+     * access, whatever the delegate holds. The tests for users with govern access are in `AccessGoverning`.
+     */
+    public function testUserWithoutGovernAccessCanNotGrantAnyAccessTheyHold(): void
     {
         $post = fn (string $type): int => $this->runPostRequest('/', self::DELEGATE_TOKEN, ['type' => $type, 'start' => self::DELEGATE_NODE, 'end' => self::DOCUMENT])->getStatusCode();
 
         $this->assertSame(403, $post('HAS_DELETE_ACCESS'));
         $this->assertSame(403, $post('OWNS'));
         $this->assertSame(403, $post('IS_IN_GROUP'));
-        $this->assertSame(201, $post('HAS_UPDATE_ACCESS'));
-        $this->assertSame(201, $post('HAS_READ_ACCESS'));
+        $this->assertSame(403, $post('HAS_UPDATE_ACCESS'));
+        $this->assertSame(403, $post('HAS_READ_ACCESS'));
     }
 
     public function testOrdinaryRelationsStillNeedOnlyReadAccessToTheTarget(): void

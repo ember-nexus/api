@@ -46,7 +46,7 @@ As the `updatedAt` timestamp uses microsecond precision, the resulting `Etag` wi
 happen at least one microsecond apart.
 
 `If-Match: *` and `If-None-Match: *` are supported as well. On write endpoints a failing precondition answers `412`
-before any `409 Conflict` is evaluated, and without the required access a conditional request answers `404`. See the
+before any `409 Conflict` is evaluated, and without the required access a conditional request answers `404` (`403` for elements which the user can see but not change). See the
 [file reference](/reference/file#conditional-requests) for the file-specific rules.
 
 ## Using `If-None-Match` to avoid a second request

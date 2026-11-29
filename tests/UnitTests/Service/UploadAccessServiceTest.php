@@ -6,13 +6,16 @@ namespace App\Tests\UnitTests\Service;
 
 use App\Contract\NodeElementInterface;
 use App\Contract\UploadInterface;
+use App\Exception\Client403ForbiddenException;
 use App\Exception\Client404NotFoundException;
 use App\Exception\Client410GoneException;
+use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Client410GoneExceptionFactory;
 use App\Factory\Type\UploadFactory;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
+use App\Service\ElementAccessGuardService;
 use App\Service\ElementManager;
 use App\Service\UploadAccessService;
 use App\Service\UploadCancellationService;
@@ -64,6 +67,7 @@ class UploadAccessServiceTest extends TestCase
         $authProvider->getUserId()->willReturn($userId);
         $this->accessChecker = $this->prophesize(AccessChecker::class);
         $this->accessChecker->hasAccessToElement($userId, $targetId, AccessType::UPDATE)->willReturn($hasAccess);
+        $this->accessChecker->hasAccessToElement($userId, $targetId, AccessType::READ)->willReturn(false);
 
         $this->uploadCancellationService = $this->prophesize(UploadCancellationService::class);
         $this->uploadConsistencyService = $this->prophesize(UploadConsistencyService::class);
@@ -73,7 +77,12 @@ class UploadAccessServiceTest extends TestCase
         $gone = $this->prophesize(Client410GoneExceptionFactory::class);
         $gone->createFromTemplate()->will(fn () => new Client410GoneException('gone'));
 
+        $forbidden = $this->prophesize(Client403ForbiddenExceptionFactory::class);
+        $forbidden->createFromTemplate()->will(fn () => new Client403ForbiddenException('forbidden'));
+        $guard = new ElementAccessGuardService($this->accessChecker->reveal(), $forbidden->reveal(), $notFound->reveal());
+
         return new UploadAccessService(
+            $guard,
             $authProvider->reveal(),
             $this->accessChecker->reveal(),
             $elementManager->reveal(),

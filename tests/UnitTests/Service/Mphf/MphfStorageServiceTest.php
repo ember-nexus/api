@@ -49,6 +49,8 @@ class MphfStorageServiceTest extends TestCase
         $service = new MphfStorageService('memory', $this->directory);
 
         $this->assertTrue($service->isValidVersion('20260101-0317.mphf'));
+        $this->assertTrue($service->isValidVersion('20260101-031742.mphf'));
+        $this->assertFalse($service->isValidVersion('20260101-03174.mphf'));
         $this->assertFalse($service->isValidVersion('../20260101-0317.mphf'));
         $this->assertFalse($service->isValidVersion('20260101-0317.mphf.tmp'));
         $this->assertFalse($service->isValidVersion(''));

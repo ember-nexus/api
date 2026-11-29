@@ -42,9 +42,10 @@ body         {color: white; background-color: black;}
   Builds and publishes a new element type index (id to node label / relationship type).
 
 <span class="yellow ">Usage:</span>
-  mphf:build
+  mphf:build [options]
 
 <span class="yellow ">Options:</span>
+  <span class="green ">-f, --force</span>           Build even if no build is due (the overlay is small and the next scheduled time has not come yet).
   <span class="green ">-h, --help</span>            Display help for the given command. When no command is given display help for the <span class="green ">list</span> command
   <span class="green ">    --silent</span>          Do not output any message
   <span class="green ">-q, --quiet</span>           Only errors are displayed. All other output is suppressed

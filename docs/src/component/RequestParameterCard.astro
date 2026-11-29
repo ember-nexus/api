@@ -60,9 +60,14 @@ const queryCount = parameters.filter((p) => p.location === "query").length;
                             </span>
                     )}
                     {param.constraints.map((chip) => (
-                        <span class="font-mono rounded-md bg-gray-100 dark:bg-zinc-800 px-1.5 py-0.5 text-gray-500 dark:text-zinc-400">
-                                {chip}
-                            </span>
+                        <button
+                            type="button"
+                            class="constraint-chip font-mono rounded-md bg-gray-100 dark:bg-zinc-800 px-1.5 py-0.5 text-gray-500 dark:text-zinc-400 inline-block max-w-[20ch] truncate align-bottom cursor-copy"
+                            title={chip}
+                            data-copy={chip.startsWith("pattern ") ? chip.slice("pattern ".length) : chip}
+                        >
+                            {chip}
+                        </button>
                     ))}
                 </div>
 
@@ -86,3 +91,12 @@ const queryCount = parameters.filter((p) => p.location === "query").length;
     </div>
 </div>
     )}
+
+<script>
+    // Click on a constraint chip copies its full value; long values (e.g. patterns) are shortened in the page.
+    document.querySelectorAll<HTMLElement>('.constraint-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            void navigator.clipboard?.writeText(chip.dataset.copy ?? chip.textContent ?? '');
+        });
+    });
+</script>

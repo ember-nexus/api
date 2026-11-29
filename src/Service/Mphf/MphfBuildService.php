@@ -12,8 +12,10 @@ use App\Service\MaintenanceLockService;
 use App\Type\ElementKind;
 use App\Type\MaintenanceLock;
 use App\Type\MaintenanceLockType;
+use App\Type\MphfBuildMode;
 use App\Type\MphfOverlaySlot;
 use App\Type\ResolvedType;
+use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Exception;
 use Laudis\Neo4j\Databags\Statement;
 use Predis\Client as RedisClient;
@@ -42,6 +44,10 @@ use function Safe\unlink;
  */
 class MphfBuildService
 {
+    /** Builds are named by the second; twice that resolution keeps the names of consecutive builds apart. */
+    public const int MIN_SECONDS_BETWEEN_BUILDS = 2;
+    public const int MAX_INTERVAL_IN_SECONDS = 604800;
+
     public function __construct(
         private CypherEntityManager $cypherEntityManager,
         private GraphStructureService $graphStructureService,
@@ -60,6 +66,7 @@ class MphfBuildService
         private int $mphfExportBatchSize,
         private string $mphfBuilderBinary,
         private string $appVersion,
+        private EmberNexusConfiguration $emberNexusConfiguration,
     ) {
     }
 
@@ -72,9 +79,12 @@ class MphfBuildService
      * @throws Exception if the build failed; the lock is released and nothing was published (or the new file stays
      *                   unreferenced in the system bucket, which is harmless)
      */
-    public function build(?callable $progress = null, bool $concurrentRequests = true): MphfBuildResult
+    public function build(?callable $progress = null, bool $concurrentRequests = true, MphfBuildMode $mode = MphfBuildMode::ALWAYS): MphfBuildResult
     {
-        $progress ??= static function (): void {};
+        // without a listener the progress lines are dropped
+        $progress ??= static function (string $line): void {
+            unset($line);
+        };
         $lock = $this->maintenanceLockService->claim(MaintenanceLockType::MPHF);
         if (null === $lock) {
             return MphfBuildResult::skipped('another process holds lock:maintenance:mphf, a build is running already');
@@ -83,6 +93,17 @@ class MphfBuildService
         try {
             if ($this->maintenanceLockService->isHeld(MaintenanceLockType::DATABASE)) {
                 return MphfBuildResult::skipped('backup load or reset in progress');
+            }
+            $tooRecent = $this->waitOrSkipIfLastBuildIsTooRecent($mode);
+            if (null !== $tooRecent) {
+                return $tooRecent;
+            }
+            if (MphfBuildMode::SCHEDULED === $mode) {
+                $reason = $this->getReasonForScheduledBuild();
+                if (null === $reason) {
+                    return MphfBuildResult::skipped('no build is due yet');
+                }
+                $progress(sprintf('Build is due: %s.', $reason));
             }
 
             return $this->buildWithLock($lock, $progress, $workDirectory, $concurrentRequests);
@@ -95,12 +116,81 @@ class MphfBuildService
     }
 
     /**
+     * Builds are named by the second, so two builds must never start within the same one: the new name would equal
+     * the published one and API instances would not reload the table. Builds are serialized by the maintenance lock,
+     * but one can start right after another has finished.
+     */
+    private function waitOrSkipIfLastBuildIsTooRecent(MphfBuildMode $mode): ?MphfBuildResult
+    {
+        $last = $this->redisClient->get((string) $this->redisKeyFactory->getMphfLastBuildRedisKey());
+        if (!is_string($last) || !is_numeric($last)) {
+            return null;
+        }
+        $secondsSince = microtime(true) - (float) $last;
+        if ($secondsSince >= self::MIN_SECONDS_BETWEEN_BUILDS) {
+            return null;
+        }
+        if (MphfBuildMode::ALWAYS === $mode) {
+            // the build is required; a clock which went backwards must not make it wait for long
+            usleep((int) ceil(min((float) self::MIN_SECONDS_BETWEEN_BUILDS, (float) self::MIN_SECONDS_BETWEEN_BUILDS - $secondsSince) * 1_000_000.0));
+
+            return null;
+        }
+
+        return MphfBuildResult::skipped(sprintf('the last build finished %.1f seconds ago, builds need to be at least %d seconds apart', max(0.0, $secondsSince), self::MIN_SECONDS_BETWEEN_BUILDS));
+    }
+
+    /**
+     * Why a scheduled run should build, null if it should not: the overlay is big, or the next build time has come (it
+     * is missing, in the past, or implausibly far in the future). The next build time `false` disables the schedule.
+     */
+    private function getReasonForScheduledBuild(): ?string
+    {
+        $overlaySize = $this->overlayService->countActive();
+        if ($overlaySize > $this->emberNexusConfiguration->getMphfOverlayThresholdInElements()) {
+            return sprintf('%d elements are tracked in the Redis overlay, more than the %d allowed', $overlaySize, $this->emberNexusConfiguration->getMphfOverlayThresholdInElements());
+        }
+        $next = $this->redisClient->get((string) $this->redisKeyFactory->getMphfNextBuildRedisKey());
+        if ('false' === $next) {
+            return null;
+        }
+        if (!is_string($next) || !is_numeric($next)) {
+            return 'no next build is scheduled';
+        }
+        $secondsUntilNext = (float) $next - (float) time();
+        if ($secondsUntilNext <= 0) {
+            return 'the scheduled time has passed';
+        }
+        // the latest time the schedule can legitimately contain is one interval and variance away
+        if ($secondsUntilNext > max(self::MAX_INTERVAL_IN_SECONDS, $this->emberNexusConfiguration->getMphfIntervalInSeconds() + $this->emberNexusConfiguration->getMphfVarianceIntervalInSeconds())) {
+            return 'the scheduled time is too far in the future';
+        }
+
+        return null;
+    }
+
+    /**
+     * Schedules the next build at now + interval + variance * random(-1..1), so that instances which were started together
+     * do not all build at the same time. A next build time of `false` is left alone.
+     */
+    private function scheduleNextBuild(): void
+    {
+        $this->redisClient->set((string) $this->redisKeyFactory->getMphfLastBuildRedisKey(), sprintf('%.3F', microtime(true)));
+        if ('false' === $this->redisClient->get((string) $this->redisKeyFactory->getMphfNextBuildRedisKey())) {
+            return;
+        }
+        $random = (float) mt_rand() / (float) mt_getrandmax() * 2.0 - 1.0;
+        $next = time() + $this->emberNexusConfiguration->getMphfIntervalInSeconds() + (int) round((float) $this->emberNexusConfiguration->getMphfVarianceIntervalInSeconds() * $random);
+        $this->redisClient->set((string) $this->redisKeyFactory->getMphfNextBuildRedisKey(), (string) $next);
+    }
+
+    /**
      * @param callable(string): void $progress
      */
     private function buildWithLock(MaintenanceLock $lock, callable $progress, string &$workDirectory, bool $concurrentRequests): MphfBuildResult
     {
         $start = microtime(true);
-        $version = gmdate('Ymd-Hi').'.mphf';
+        $version = gmdate('Ymd-His').'.mphf';
         $this->systemBucketService->ensureBucketExists();
 
         $progress('Switching the Redis overlay, new elements are tracked there from now on.');
@@ -155,6 +245,7 @@ class MphfBuildService
         }
 
         $deleted = $this->applyRetention($version);
+        $this->scheduleNextBuild();
 
         return new MphfBuildResult(false, null, $version, $keyCount, $size, microtime(true) - $start, $deleted);
     }

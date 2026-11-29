@@ -52,7 +52,7 @@ class ExpireTokensCommand extends Command
         $this->io->title('Cron');
 
         if ($this->cronExecutionGateService->shouldSkipExecution()) {
-            $this->io->finalMessage('Cron is disabled; this command terminates early.');
+            $this->io->finalMessage('Cron is disabled or a backup load or database reset is running; this command terminates early.');
 
             return Command::SUCCESS;
         }

@@ -74,6 +74,7 @@ uuidrev
 # Redis configuration directives, madvise hint and the timestamp placeholder of the MPHF file names
 appendonly
 hhii
+hhiiss
 madvise
 maxmemory
 noeviction

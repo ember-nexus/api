@@ -43,6 +43,22 @@ class SearchForbiddenConstructsTest extends BaseRequestTestCase
         yield 'parameter as property map' => ['MATCH path=(n:User $props) RETURN path', ['props' => ['_passwordHash' => 'x']]];
         yield 'parameter as relationship property map' => ['MATCH path=(a)-[r:OWNS $props]->(b) RETURN path', ['props' => ['_x' => 'x']]];
         yield 'map projection' => ['MATCH path=(n:User) WHERE n {.*} = {} RETURN path', []];
+        // `path` has to be bound by the MATCH pattern: otherwise the WHERE clause can test any node of the database while
+        // the returned `path` is a value of the caller's choosing, and whether rows come back is an oracle
+        yield 'path from UNWIND instead of the pattern' => ['UNWIND $p AS path MATCH (u:User) WHERE u.email STARTS WITH "a" RETURN DISTINCT path', ['p' => [1]]];
+        yield 'path from UNWIND, no DISTINCT' => ['UNWIND $p AS path MATCH (u:User) WHERE u.email STARTS WITH "a" RETURN path', ['p' => [1]]];
+        yield 'path from UNWIND of a literal' => ['UNWIND 1 AS path MATCH (u:User) WHERE u.email STARTS WITH "a" RETURN path', []];
+        yield 'path from UNWIND, escaped' => ['UNWIND [1] AS `path` MATCH (u:User) WHERE u.email STARTS WITH "a" RETURN `path`', []];
+        yield 'path not bound at all' => ['MATCH (u:User) WHERE u.email STARTS WITH "a" RETURN path', []];
+        yield 'pattern bound to another variable' => ['MATCH other=(u:User) WHERE u.email STARTS WITH "a" RETURN path', []];
+        yield 'path from UNWIND and a second binding' => ['UNWIND [1] AS path MATCH path=(u:User) RETURN path', []];
+        yield 'no match, path from UNWIND instead of the pattern' => ['UNWIND $p AS path MATCH (u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN DISTINCT path', ['p' => [1]]];
+        yield 'no match, path from UNWIND, no DISTINCT' => ['UNWIND $p AS path MATCH (u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN path', ['p' => [1]]];
+        yield 'no match, path from UNWIND of a literal' => ['UNWIND 1 AS path MATCH (u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN path', []];
+        yield 'no match, path from UNWIND, escaped' => ['UNWIND [1] AS `path` MATCH (u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN `path`', []];
+        yield 'no match, path not bound at all' => ['MATCH (u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN path', []];
+        yield 'no match, pattern bound to another variable' => ['MATCH other=(u:User) WHERE u.email STARTS WITH "does-not-exist-" RETURN path', []];
+        yield 'no match, path from UNWIND and a second binding' => ['UNWIND [1] AS path MATCH path=(u:User) RETURN path', []];
         yield 'map projection of one property' => ['MATCH path=(n:User) WHERE n {._passwordHash}._passwordHash IS NOT NULL RETURN path', []];
     }
 
@@ -63,6 +79,7 @@ class SearchForbiddenConstructsTest extends BaseRequestTestCase
         yield 'bounded star' => ['MATCH path=(a)-[*..3]->(b) RETURN path LIMIT 1', []];
         yield 'bounded star range at the limit' => ['MATCH path=(a)-[*1..5]->(b) RETURN path LIMIT 1', []];
         yield 'fixed length' => ['MATCH path=(a)-[*2]->(b) RETURN path LIMIT 1', []];
+        yield 'UNWIND of another variable' => ['UNWIND $ids AS id MATCH path=(n:User {id: id}) RETURN path LIMIT 1', ['ids' => ['02IiNr0GOoKiPMLSxpKrArvUWmaEqZ5h7Uybr']]];
         yield 'property named like an internal one without prefix' => ['MATCH path=(n:Data) WHERE n.passwordHash IS NULL RETURN path LIMIT 1', []];
     }
 

@@ -10,8 +10,6 @@ use App\EventSystem\Etag\Event\FileEtagEvent;
 use App\EventSystem\Etag\Event\IndexCollectionEtagEvent;
 use App\EventSystem\Etag\Event\ParentsCollectionEtagEvent;
 use App\EventSystem\Etag\Event\RelatedCollectionEtagEvent;
-use App\Factory\Exception\Client404NotFoundExceptionFactory;
-use App\Security\AccessChecker;
 use App\Security\AuthProvider;
 use App\Type\AccessType;
 use App\Type\Etag;
@@ -28,8 +26,7 @@ class EtagService
     public function __construct(
         private EventDispatcherInterface $eventDispatcher,
         private AuthProvider $authProvider,
-        private AccessChecker $accessChecker,
-        private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
+        private ElementAccessGuardService $elementAccessGuardService,
     ) {
     }
 
@@ -48,9 +45,7 @@ class EtagService
             $requestId = Uuid::fromString($rawRequestId);
             // Conditional requests must not reveal whether an element exists or changed, so the user needs the same
             // access as the controller requires; answers exactly like the controller does without access.
-            if (!$this->accessChecker->hasAccessToElement($this->authProvider->getUserId(), $requestId, $this->getRequiredAccessType($request, $etagType))) {
-                throw $this->client404NotFoundExceptionFactory->createFromTemplate();
-            }
+            $this->elementAccessGuardService->assertHasAccessToElement($this->authProvider->getUserId(), $requestId, $this->getRequiredAccessType($request, $etagType));
             switch ($etagType) {
                 case EtagType::ELEMENT:
                     $event = new ElementEtagEvent($requestId);

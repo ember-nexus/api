@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Controller\File;
 
 use App\Attribute\EndpointSupportsEtag;
-use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Helper\Regex;
-use App\Security\AccessChecker;
 use App\Security\AuthProvider;
+use App\Service\ElementAccessGuardService;
 use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Service\FileCreationLockService;
@@ -26,14 +25,13 @@ use Symfony\Component\Routing\Attribute\Route;
 class PostElementFileController extends AbstractController
 {
     public function __construct(
+        private ElementAccessGuardService $elementAccessGuardService,
         private AuthProvider $authProvider,
-        private AccessChecker $accessChecker,
         private UploadCreationService $uploadCreationService,
         private ElementManager $elementManager,
         private ElementService $elementService,
         private FileCreationLockService $fileCreationLockService,
         private UploadService $uploadService,
-        private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
     }
@@ -52,9 +50,7 @@ class PostElementFileController extends AbstractController
         $elementId = Uuid::fromString($id);
         $userId = $this->authProvider->getUserId();
 
-        if (!$this->accessChecker->hasAccessToElement($userId, $elementId, AccessType::UPDATE)) {
-            throw $this->client404NotFoundExceptionFactory->createFromTemplate();
-        }
+        $this->elementAccessGuardService->assertHasAccessToElement($userId, $elementId, AccessType::UPDATE);
 
         // POST creates the file: only one creation per element at a time, the lock is released as soon as the request
         // ends (also on errors), or expires on its own if the process dies

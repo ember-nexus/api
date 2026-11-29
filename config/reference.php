@@ -1049,6 +1049,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     search?: array{ // Configures settings related to the search endpoint.
  *         explainFailures?: bool|Param, // If true, failed search steps and expressions are explained with the debug data and allowlisted diagnostics of the database. If false, only a short 400 error is returned, without debug data and failure details. // Default: true
  *     },
+ *     mphf?: array{ // Configures the schedule of the element type index (id to type lookup table), which is built by the mphf:build command. The command runs every few minutes, but only builds if the next build time has come or the Redis overlay is big.
+ *         intervalInSeconds?: int|Param, // Time between two scheduled builds. At most 7 days. // Default: 86400
+ *         varianceIntervalInSeconds?: int|Param, // After each build, the next build time is moved by a random part of this value, earlier or later, so that instances which run side by side do not build at the same time. Must not be bigger than the interval. // Default: 10800
+ *         overlayThresholdInElements?: int|Param, // If more elements than this were created since the last build, the next run of mphf:build builds right away, whatever the next build time is. // Default: 100000
+ *     },
  *     instanceConfiguration?: array{ // Configures the /instance-configuration endpoint.
  *         enabled?: bool|Param, // If true, enables the endpoint. If false, 403 error messages are returned. // Default: true
  *         showVersion?: bool|Param, // If false, the version number is omitted. // Default: true

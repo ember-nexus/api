@@ -9,6 +9,26 @@ Elasticsearch database. This guide walks through building and running a query; s
 [reference page](/reference/search/elasticsearch-query-dsl-mixin) for the full list of supported features and security
 constraints.
 
+## A first query
+
+The following request searches all elements which are accessible to the user for the word `lily` in the property
+`description`, and hydrates the results into elements:
+
+import firstQuery from '../../03-reference/04-search/01-elasticsearch-query-dsl-mixin/01-full-text-search/query.sh?raw';
+import firstQueryBody from '../../03-reference/04-search/01-elasticsearch-query-dsl-mixin/01-full-text-search/result.json';
+import firstQueryHeaders from '../../03-reference/04-search/01-elasticsearch-query-dsl-mixin/01-full-text-search/header.txt?raw';
+
+<Code code={firstQuery} lang="bash" />
+
+<SearchResponseCard
+    responseBody={firstQueryBody}
+    responseHeaders={firstQueryHeaders}
+    graphLayout="grid"
+></SearchResponseCard>
+
+The Debug tab shows how the query was executed, including the relevance score of every result. More examples can be
+found in the [reference](/reference/search/elasticsearch-query-dsl-mixin#examples).
+
 ## With access to Kibana
 
 If you have access to the Elasticsearch database and Kibana, then you can use [Kibana's console](https://www.elastic.co/docs/explore-analyze/query-filter/tools/console)

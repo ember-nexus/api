@@ -6,11 +6,11 @@ namespace App\Controller\Element;
 
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client400MissingPropertyExceptionFactory;
-use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Helper\Regex;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
 use App\Service\CreateElementFromRawDataService;
+use App\Service\ElementAccessGuardService;
 use App\Service\ElementManager;
 use App\Service\RequestUtilService;
 use App\Type\AccessType;
@@ -26,6 +26,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 class PostElementController extends AbstractController
 {
     public function __construct(
+        private ElementAccessGuardService $elementAccessGuardService,
         private AuthProvider $authProvider,
         private AccessChecker $accessChecker,
         private ElementManager $elementManager,
@@ -34,7 +35,6 @@ class PostElementController extends AbstractController
         private RequestUtilService $requestUtilService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client400MissingPropertyExceptionFactory $client400MissingPropertyExceptionFactory,
-        private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
     ) {
     }
 
@@ -53,10 +53,8 @@ class PostElementController extends AbstractController
 
         $parentType = $this->accessChecker->getElementType($parentElementId);
 
-        if (!$this->accessChecker->hasAccessToElement($userId, $parentElementId, AccessType::CREATE)) {
-            // covers both a non-existent parent and a parent the user has no create access to
-            throw $this->client404NotFoundExceptionFactory->createFromTemplate();
-        }
+        // a parent which does not exist or can not be read answers 404, a readable parent without create access 403
+        $this->elementAccessGuardService->assertHasAccessToElement($userId, $parentElementId, AccessType::CREATE);
 
         if (ElementType::NODE !== $parentType) {
             // the user has access to the parent, but it is a relation, not a node - relations can not own nodes

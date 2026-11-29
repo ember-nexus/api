@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Controller\Element;
 
 use App\Attribute\EndpointSupportsEtag;
-use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Helper\Regex;
-use App\Security\AccessChecker;
 use App\Security\AuthProvider;
 use App\Service\DeletionService;
+use App\Service\ElementAccessGuardService;
 use App\Service\ElementFileDeletionService;
 use App\Service\ElementManager;
 use App\Service\UploadService;
@@ -25,11 +24,10 @@ class DeleteElementController extends AbstractController
     public function __construct(
         private ElementManager $elementManager,
         private AuthProvider $authProvider,
-        private AccessChecker $accessChecker,
+        private ElementAccessGuardService $elementAccessGuardService,
         private UploadService $uploadService,
         private ElementFileDeletionService $elementFileDeletionService,
         private DeletionService $deletionService,
-        private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
     ) {
     }
 
@@ -47,9 +45,7 @@ class DeleteElementController extends AbstractController
         $elementId = Uuid::fromString($id);
         $userId = $this->authProvider->getUserId();
 
-        if (!$this->accessChecker->hasAccessToElement($userId, $elementId, AccessType::DELETE)) {
-            throw $this->client404NotFoundExceptionFactory->createFromTemplate();
-        }
+        $this->elementAccessGuardService->assertHasAccessToElement($userId, $elementId, AccessType::DELETE);
 
         $element = $this->elementManager->getElementOrFail($elementId);
         $fileOperations = $this->elementFileDeletionService->getFileOperationsForDeletionOfElement($element);

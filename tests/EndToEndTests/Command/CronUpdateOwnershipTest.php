@@ -151,10 +151,10 @@ class CronUpdateOwnershipTest extends BaseCronTestCase
     }
 
     /**
-     * Grants self::TOKEN's user direct CREATE/DELETE access to the given (otherwise unrelated) user by writing
+     * Grants self::TOKEN's user direct READ/CREATE/DELETE access to the given (otherwise unrelated) user by writing
      * the relation straight into the graph, as a test precondition only; the relation actually under test in
      * each scenario is always created afterwards through the real HTTP endpoint. Uses HAS_CREATE_ACCESS/
-     * HAS_DELETE_ACCESS rather than OWNS so that each test's cleanup delete of this user doesn't also trigger a
+     * HAS_DELETE_ACCESS rather than OWNS (read access is what handing out access, e.g. `IS_IN_GROUP`, needs on the user) so that each test's cleanup delete of this user doesn't also trigger a
      * real search-access recalculation of the shared fixture user. A minimal Elasticsearch stub document is
      * indexed for each relation too, since the cascading cleanup delete fails if it's missing entirely.
      */
@@ -162,7 +162,7 @@ class CronUpdateOwnershipTest extends BaseCronTestCase
     {
         $ownerUserId = $this->getUserIdForToken(self::TOKEN);
         $now = (new DateTimeImmutable())->format(DateTimeImmutable::ATOM);
-        foreach (['HAS_CREATE_ACCESS', 'HAS_DELETE_ACCESS'] as $relationType) {
+        foreach (['HAS_READ_ACCESS', 'HAS_CREATE_ACCESS', 'HAS_DELETE_ACCESS'] as $relationType) {
             $newRelationId = Uuid::generate()->toString();
             $result = $this->getCypherClient()->run(
                 sprintf(

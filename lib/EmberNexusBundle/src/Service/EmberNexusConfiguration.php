@@ -34,6 +34,11 @@ class EmberNexusConfiguration
     public const string SEARCH = 'search';
     public const string SEARCH_EXPLAIN_FAILURES = 'explainFailures';
 
+    public const string MPHF = 'mphf';
+    public const string MPHF_INTERVAL_IN_SECONDS = 'intervalInSeconds';
+    public const string MPHF_VARIANCE_INTERVAL_IN_SECONDS = 'varianceIntervalInSeconds';
+    public const string MPHF_OVERLAY_THRESHOLD_IN_ELEMENTS = 'overlayThresholdInElements';
+
     public const string INSTANCE_CONFIGURATION = 'instanceConfiguration';
     public const string INSTANCE_CONFIGURATION_ENABLED = 'enabled';
     public const string INSTANCE_CONFIGURATION_SHOW_VERSION = 'showVersion';
@@ -73,6 +78,9 @@ class EmberNexusConfiguration
     private int $expressionMaxLength;
     private ?int $expressionTimeoutInMilliseconds = null;
     private bool $searchExplainFailures = true;
+    private int $mphfIntervalInSeconds = 86400;
+    private int $mphfVarianceIntervalInSeconds = 10800;
+    private int $mphfOverlayThresholdInElements = 100000;
     private bool $instanceConfigurationEnabled;
     private bool $instanceConfigurationShowVersion;
     private int $tokenMinLifetimeInSeconds;
@@ -301,6 +309,10 @@ class EmberNexusConfiguration
                 self::SEARCH_EXPLAIN_FAILURES,
             ]
         ));
+
+        $emberNexusConfiguration->setMphfIntervalInSeconds(self::getIntValueFromConfig($configuration, [self::MPHF, self::MPHF_INTERVAL_IN_SECONDS]));
+        $emberNexusConfiguration->setMphfVarianceIntervalInSeconds(self::getIntValueFromConfig($configuration, [self::MPHF, self::MPHF_VARIANCE_INTERVAL_IN_SECONDS]));
+        $emberNexusConfiguration->setMphfOverlayThresholdInElements(self::getIntValueFromConfig($configuration, [self::MPHF, self::MPHF_OVERLAY_THRESHOLD_IN_ELEMENTS]));
 
         $emberNexusConfiguration->setInstanceConfigurationEnabled((bool) self::getValueFromConfig(
             $configuration,
@@ -647,6 +659,42 @@ class EmberNexusConfiguration
     public function setSearchExplainFailures(bool $searchExplainFailures): static
     {
         $this->searchExplainFailures = $searchExplainFailures;
+
+        return $this;
+    }
+
+    public function getMphfIntervalInSeconds(): int
+    {
+        return $this->mphfIntervalInSeconds;
+    }
+
+    public function setMphfIntervalInSeconds(int $mphfIntervalInSeconds): static
+    {
+        $this->mphfIntervalInSeconds = $mphfIntervalInSeconds;
+
+        return $this;
+    }
+
+    public function getMphfVarianceIntervalInSeconds(): int
+    {
+        return $this->mphfVarianceIntervalInSeconds;
+    }
+
+    public function setMphfVarianceIntervalInSeconds(int $mphfVarianceIntervalInSeconds): static
+    {
+        $this->mphfVarianceIntervalInSeconds = $mphfVarianceIntervalInSeconds;
+
+        return $this;
+    }
+
+    public function getMphfOverlayThresholdInElements(): int
+    {
+        return $this->mphfOverlayThresholdInElements;
+    }
+
+    public function setMphfOverlayThresholdInElements(int $mphfOverlayThresholdInElements): static
+    {
+        $this->mphfOverlayThresholdInElements = $mphfOverlayThresholdInElements;
 
         return $this;
     }

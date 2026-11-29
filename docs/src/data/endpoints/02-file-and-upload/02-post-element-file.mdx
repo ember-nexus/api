@@ -50,7 +50,7 @@ direct upload's `201 Created` response carries none of these headers, since ther
 
 `If-Match: *` and `If-None-Match: *` are supported; `If-None-Match: *` makes this create-only. A failing precondition
 answers `412 Precondition Failed`, evaluated **before** the `409 Conflict` for an existing file. `If-Match` on an
-element without file answers `412`. Without the required access, conditional requests answer `404`.
+element without file answers `412`. Without the required access, conditional requests answer `403` (element readable) or `404` (element not readable).
 
 ## Verifying upload integrity
 

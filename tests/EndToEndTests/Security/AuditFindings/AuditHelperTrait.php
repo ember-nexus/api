@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\EndToEndTests\Security\AuditFindings;
 
+use App\Factory\Type\RedisKeyFactory;
+use App\Service\Mphf\ElementTypeOverlayService;
+use App\Type\ElementKind;
+use App\Type\ResolvedType;
 use App\Type\Uuid;
+use Predis\Client as RedisClient;
+use Predis\Connection\Parameters;
 
 /**
  * Shared set-up for the security audit regression tests: every test works with freshly registered users, so no test
@@ -55,9 +61,15 @@ trait AuditHelperTrait
      * Writes an access relation straight into the graph, as a test precondition (the API is the thing under test).
      *
      * @param array<string, mixed> $properties
+     *
+     * @return string id of the new relation
      */
-    private function grantInGraph(string $relationType, string $startId, string $endId, array $properties = []): void
+    private function grantInGraph(string $relationType, string $startId, string $endId, array $properties = []): string
     {
+        $relationId = Uuid::generate()->toString();
+        // the API resolves the type of an element through the type index; what is written behind its back has to be
+        // registered there, otherwise the relation does not exist for the API as soon as an index file is loaded
+        $this->registerRelationInTypeIndex($relationId, $relationType);
         $this->getCypherClient()->run(
             sprintf(
                 'MATCH (s {id: $startId}), (e {id: $endId}) '.
@@ -68,10 +80,31 @@ trait AuditHelperTrait
             [
                 'startId' => $startId,
                 'endId' => $endId,
-                'relationId' => Uuid::generate()->toString(),
+                'relationId' => $relationId,
                 ...([] === $properties ? [] : ['properties' => $properties]),
             ]
         );
+
+        return $relationId;
+    }
+
+    private function registerRelationInTypeIndex(string $relationId, string $relationType): void
+    {
+        $redis = new RedisClient(Parameters::parse((string) $_ENV['REDIS_AUTH']));
+        (new ElementTypeOverlayService($redis, new RedisKeyFactory()))->register(
+            $relationId,
+            (new ResolvedType(ElementKind::RELATION, $relationType))->encode()
+        );
+    }
+
+    /**
+     * @return array<string, mixed> stored properties of the relation
+     */
+    private function storedRelationProperties(string $relationId): array
+    {
+        $row = $this->getCypherClient()->run('MATCH ()-[r {id: $id}]->() RETURN properties(r) AS p', ['id' => $relationId])->first();
+
+        return $row->get('p')->toArray();
     }
 
     private function countRelationsInGraph(string $type, string $startId, string $endId): int

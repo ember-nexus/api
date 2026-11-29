@@ -10,6 +10,11 @@ class DeleteElementTest extends BaseRequestTestCase
 {
     private const string PATH_TO_ROOT = __DIR__.'/../../../';
 
+    // the token reads both nodes of the relation, but has no other access: the relation exists for it, so it may not
+    // change or delete it (403), see scenario security.relationAccessMatrix
+    private const string TOKEN_WHICH_CAN_ONLY_READ = 'secret-token:XFXbImPnyORfLPqaH7jBUr';
+    private const string RELATION_WHICH_CAN_ONLY_BE_READ = '02IiNr0GOoKiPMMBhjxh5W1zmqGtDXJrPewvq';
+
     private const string TOKEN = 'secret-token:CevJS3ZkDtJcCdqEhFKqWF';
     private const string ELEMENT = '02IiNr0GOoKiPMLmiVsBdAPtibfrpZE8uLou8';
     private const string NON_EXISTENT_ELEMENT = '02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7Bq';
@@ -68,6 +73,24 @@ class DeleteElementTest extends BaseRequestTestCase
         $this->assertIsProblemResponse($response, 404);
         $documentationHeadersPath = 'tests/Recordings/api-endpoints/element/delete-element/404-response-header.txt';
         $documentationBodyPath = 'tests/Recordings/api-endpoints/element/delete-element/404-response-body.json';
+        $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
+            self::PATH_TO_ROOT,
+            $documentationHeadersPath,
+            $response
+        );
+        $this->assertBodyInDocumentationIsIdenticalToBodyFromRequest(
+            self::PATH_TO_ROOT,
+            $documentationBodyPath,
+            $response
+        );
+    }
+
+    public function testDeleteElementError403(): void
+    {
+        $response = $this->runDeleteRequest(sprintf('/%s', self::RELATION_WHICH_CAN_ONLY_BE_READ), self::TOKEN_WHICH_CAN_ONLY_READ);
+        $this->assertIsProblemResponse($response, 403);
+        $documentationHeadersPath = 'tests/Recordings/api-endpoints/element/delete-element/403-response-header.txt';
+        $documentationBodyPath = 'tests/Recordings/api-endpoints/element/delete-element/403-response-body.json';
         $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
             self::PATH_TO_ROOT,
             $documentationHeadersPath,

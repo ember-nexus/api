@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Controller\File;
 
 use App\Attribute\EndpointSupportsEtag;
-use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Helper\Regex;
-use App\Security\AccessChecker;
 use App\Security\AuthProvider;
+use App\Service\ElementAccessGuardService;
 use App\Service\FileCreationLockService;
 use App\Service\UploadCreationService;
 use App\Type\AccessType;
@@ -23,11 +22,10 @@ use Symfony\Component\Routing\Attribute\Route;
 class PutElementFileController extends AbstractController
 {
     public function __construct(
+        private ElementAccessGuardService $elementAccessGuardService,
         private AuthProvider $authProvider,
-        private AccessChecker $accessChecker,
         private UploadCreationService $uploadCreationService,
         private FileCreationLockService $fileCreationLockService,
-        private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
     }
@@ -46,9 +44,7 @@ class PutElementFileController extends AbstractController
         $elementId = Uuid::fromString($id);
         $userId = $this->authProvider->getUserId();
 
-        if (!$this->accessChecker->hasAccessToElement($userId, $elementId, AccessType::UPDATE)) {
-            throw $this->client404NotFoundExceptionFactory->createFromTemplate();
-        }
+        $this->elementAccessGuardService->assertHasAccessToElement($userId, $elementId, AccessType::UPDATE);
 
         // parallel PUT requests may race each other, but not a running POST which creates the file
         if ($this->fileCreationLockService->isLocked($elementId)) {

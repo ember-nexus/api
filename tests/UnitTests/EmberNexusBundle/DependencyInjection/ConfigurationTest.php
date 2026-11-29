@@ -27,6 +27,44 @@ class ConfigurationTest extends TestCase
         return (new Processor())->processConfiguration(new Configuration(), [$config]);
     }
 
+    public function testMphfDefaults(): void
+    {
+        $this->assertSame([
+            EmberNexusConfiguration::MPHF_INTERVAL_IN_SECONDS => 86400,
+            EmberNexusConfiguration::MPHF_VARIANCE_INTERVAL_IN_SECONDS => 3 * 3600,
+            EmberNexusConfiguration::MPHF_OVERLAY_THRESHOLD_IN_ELEMENTS => 100000,
+        ], $this->process([])[EmberNexusConfiguration::MPHF]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, int>}>
+     */
+    public static function invalidMphfSchedules(): iterable
+    {
+        yield 'variance bigger than interval' => [['intervalInSeconds' => 100, 'varianceIntervalInSeconds' => 101]];
+        yield 'interval longer than 7 days' => [['intervalInSeconds' => 604801, 'varianceIntervalInSeconds' => 10]];
+        yield 'zero interval' => [['intervalInSeconds' => 0, 'varianceIntervalInSeconds' => 0]];
+        yield 'negative variance' => [['intervalInSeconds' => 100, 'varianceIntervalInSeconds' => -1]];
+        yield 'negative threshold' => [['overlayThresholdInElements' => -1]];
+    }
+
+    /**
+     * @param array<string, int> $mphf
+     */
+    #[DataProvider('invalidMphfSchedules')]
+    public function testInvalidMphfScheduleIsRejected(array $mphf): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process([EmberNexusConfiguration::MPHF => $mphf]);
+    }
+
+    public function testMphfIntervalOfSevenDaysWithEqualVarianceIsAccepted(): void
+    {
+        $config = $this->process([EmberNexusConfiguration::MPHF => ['intervalInSeconds' => 604800, 'varianceIntervalInSeconds' => 604800]]);
+
+        $this->assertSame(604800, $config[EmberNexusConfiguration::MPHF][EmberNexusConfiguration::MPHF_VARIANCE_INTERVAL_IN_SECONDS]);
+    }
+
     public function testFileDefaults(): void
     {
         $config = $this->process([]);
