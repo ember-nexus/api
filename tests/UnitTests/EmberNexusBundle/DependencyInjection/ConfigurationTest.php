@@ -27,6 +27,20 @@ class ConfigurationTest extends TestCase
         return (new Processor())->processConfiguration(new Configuration(), [$config]);
     }
 
+    public function testElementAccessDefaults(): void
+    {
+        $this->assertSame(
+            [EmberNexusConfiguration::ELEMENT_ACCESS_MAX_PRINCIPALS => 50],
+            $this->process([])[EmberNexusConfiguration::ELEMENT_ACCESS]
+        );
+    }
+
+    public function testElementAccessNeedsAtLeastOnePrincipal(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process([EmberNexusConfiguration::ELEMENT_ACCESS => ['maxPrincipals' => 0]]);
+    }
+
     public function testMphfDefaults(): void
     {
         $this->assertSame([

@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Added
+- New endpoint [`GET /<uuid>/access`](https://ember-nexus.github.io/api/api/get-element-access): lists which users and
+  groups may read, search, create, update, delete and govern an element (node or relation), as a short list in which
+  groups cover their members. Only users and groups which the caller can read are shown. With `?principal=<id>` or
+  `?principal=me` the answer is limited to a single user or group. New configuration `elementAccess.maxPrincipals`
+  (default 50) cuts the list and sets `truncated`. For relations, at most 50 group members per access type and node are
+  considered when combining the access of both nodes; if there are more, `truncated` is set (#524).
+### Fixed
+- Groups were listed as holders of update, delete and govern access to their own node, although their members do not
+  get these through membership. Only affects the internal calculation of direct holders, the search access is unchanged
+  (#524).
 
 ## 0.2.1 - 2026-11-29
 ### Added

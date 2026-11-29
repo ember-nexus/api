@@ -1,0 +1,49 @@
+{
+  "type": "_ElementAccess",
+  "id": "/02IiNr0GPCDq6bIfaIK7rt5QIXdCSXQN3YgMt/access",
+  "element": "02IiNr0GPCDq6bIfaIK7rt5QIXdCSXQN3YgMt",
+  "public": false,
+  "truncated": false,
+  "access": {
+    "read": [
+      "02IiNr0GPCDq6KfeDDF2xpddEIw4o60H70HI6",
+      "02IiNr0GPCDq6LhrEqKZGZSqVv0utssJw3uo0",
+      "02IiNr0GPCDq6QOyrnRIQQxXDq3l3RPKTUZ2k"
+    ],
+    "search": [
+      "02IiNr0GPCDq6KfeDDF2xpddEIw4o60H70HI6",
+      "02IiNr0GPCDq6QOyrnRIQQxXDq3l3RPKTUZ2k"
+    ],
+    "create": [
+      "02IiNr0GPCDq6KfeDDF2xpddEIw4o60H70HI6"
+    ],
+    "update": [
+      "02IiNr0GPCDq6KfeDDF2xpddEIw4o60H70HI6",
+      "02IiNr0GPCDq6MkGxMyqwlXNGinOuJCHfGH92"
+    ],
+    "delete": [
+      "02IiNr0GPCDq6KfeDDF2xpddEIw4o60H70HI6"
+    ],
+    "govern": [
+      "02IiNr0GPCDq6KfeDDF2xpddEIw4o60H70HI6"
+    ]
+  },
+  "principals": {
+    "02IiNr0GPCDq6KfeDDF2xpddEIw4o60H70HI6": {
+      "type": "User",
+      "name": "Alice"
+    },
+    "02IiNr0GPCDq6LhrEqKZGZSqVv0utssJw3uo0": {
+      "type": "User",
+      "name": "Viewer"
+    },
+    "02IiNr0GPCDq6MkGxMyqwlXNGinOuJCHfGH92": {
+      "type": "User",
+      "name": "Bob"
+    },
+    "02IiNr0GPCDq6QOyrnRIQQxXDq3l3RPKTUZ2k": {
+      "type": "Group",
+      "name": "Editors"
+    }
+  }
+}

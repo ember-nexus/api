@@ -34,6 +34,9 @@ class EmberNexusConfiguration
     public const string SEARCH = 'search';
     public const string SEARCH_EXPLAIN_FAILURES = 'explainFailures';
 
+    public const string ELEMENT_ACCESS = 'elementAccess';
+    public const string ELEMENT_ACCESS_MAX_PRINCIPALS = 'maxPrincipals';
+
     public const string MPHF = 'mphf';
     public const string MPHF_INTERVAL_IN_SECONDS = 'intervalInSeconds';
     public const string MPHF_VARIANCE_INTERVAL_IN_SECONDS = 'varianceIntervalInSeconds';
@@ -78,6 +81,7 @@ class EmberNexusConfiguration
     private int $expressionMaxLength;
     private ?int $expressionTimeoutInMilliseconds = null;
     private bool $searchExplainFailures = true;
+    private int $elementAccessMaxPrincipals = 50;
     private int $mphfIntervalInSeconds = 86400;
     private int $mphfVarianceIntervalInSeconds = 10800;
     private int $mphfOverlayThresholdInElements = 100000;
@@ -309,6 +313,8 @@ class EmberNexusConfiguration
                 self::SEARCH_EXPLAIN_FAILURES,
             ]
         ));
+
+        $emberNexusConfiguration->setElementAccessMaxPrincipals(self::getIntValueFromConfig($configuration, [self::ELEMENT_ACCESS, self::ELEMENT_ACCESS_MAX_PRINCIPALS]));
 
         $emberNexusConfiguration->setMphfIntervalInSeconds(self::getIntValueFromConfig($configuration, [self::MPHF, self::MPHF_INTERVAL_IN_SECONDS]));
         $emberNexusConfiguration->setMphfVarianceIntervalInSeconds(self::getIntValueFromConfig($configuration, [self::MPHF, self::MPHF_VARIANCE_INTERVAL_IN_SECONDS]));
@@ -659,6 +665,18 @@ class EmberNexusConfiguration
     public function setSearchExplainFailures(bool $searchExplainFailures): static
     {
         $this->searchExplainFailures = $searchExplainFailures;
+
+        return $this;
+    }
+
+    public function getElementAccessMaxPrincipals(): int
+    {
+        return $this->elementAccessMaxPrincipals;
+    }
+
+    public function setElementAccessMaxPrincipals(int $elementAccessMaxPrincipals): static
+    {
+        $this->elementAccessMaxPrincipals = $elementAccessMaxPrincipals;
 
         return $this;
     }

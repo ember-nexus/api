@@ -1,0 +1,70 @@
+---
+endpoint: get-element-access
+group: element
+method: get
+name: Get element access
+endpointUrl: /<uuid>/access
+swaggerUrl: /{uuid}/access
+---
+
+Endpoint answers two questions about a single element, which can be a node or a relation:
+
+1. What may I do with the element?
+2. Which users and groups may do what with the element?
+
+The answer is a short list per access type (`read`, `search`, `create`, `update`, `delete` and `govern`), which fits
+into user interfaces like "Alice and Editors can edit", "public" or "read only for group Y". It follows the rules of the
+[access model](/reference/access-model), nothing else is decided here.
+
+Anybody who can read the element may ask. Elements which the current user can not read do not exist for them, the answer
+is `404`.
+
+## Reading the list
+
+For every access type the response lists the users and groups which hold it. The list is kept short:
+
+- A group is listed instead of its members. Users and groups which are (also through other groups) a member of a listed
+  group are not listed again for the same access type.
+- This is done per access type: a user who can read the element through a group, but who was also granted update access
+  directly, is only listed under `update`.
+- Only users and groups which the current user can read are shown. If a group which holds the access is hidden from the
+  current user, its members which the current user can read are listed instead. The anonymous user is always shown.
+- Ids are sorted ascending. `principals` contains exactly the listed ids, with their type and name.
+- A group does not hold update, delete or govern access to its own node, as its members do not get these through
+  membership. The same applies to a user, who holds all access types to their own user node.
+
+`public` is `true` if the anonymous user can read the element, i.e. everybody can. It does not depend on what the current
+user can see.
+
+If more than `elementAccess.maxPrincipals` different users and groups would be listed, the list is cut and `truncated`
+is `true`. The listed users and groups are still correct, the list is just incomplete.
+
+### Relations
+
+For relations the access of both nodes is combined, as it is when the relation is requested, changed or deleted: reading
+needs read access to both nodes, changing or deleting only modifies the start node and therefore needs the access to the
+start node and read access to the end node. Access granting relations (`OWNS`, `IS_IN_GROUP` and `HAS_<ACCESS>_ACCESS`)
+can additionally be deleted by whoever can read them and govern their end node without conditions. Groups are listed if
+all of their members hold the access on both sides. To keep this cheap, at most 50 members of the groups holding an
+access type on one node are considered; if there are more, the list may be incomplete and `truncated` is `true`.
+
+## What may a specific user or group do?
+
+With the `principal` query parameter the response is limited to a single user or group: every access type contains at
+most that id. The value is the id of a user or group which the current user can read, or `me` for the current user:
+
+```text
+GET /<uuid>/access?principal=me
+GET /<uuid>/access?principal=<user or group id>
+```
+
+For a user, all ways to the element are considered, including all groups. For a group, the access is listed if the
+members of the group get it through the group, i.e. if the group, or a group it is a member of, holds it. If the
+principal does not exist, is neither a user nor a group, or can not be read by the current user, the answer is `404`; a
+value which is not an id is answered with `400`.
+
+## Notes
+
+- The response is not cached and has no `ETag`: it depends on grants and memberships anywhere in the graph.
+- Changing access is done by creating and deleting access granting relations, see the guide
+  [sharing access and managing groups](/guide/sharing-access-and-managing-groups).

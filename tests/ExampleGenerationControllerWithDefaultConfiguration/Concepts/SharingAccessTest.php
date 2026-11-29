@@ -31,6 +31,20 @@ class SharingAccessTest extends BaseRequestTestCase
     private const string LEAVE_GROUP_GROUP = '02IiNr0FNRCl612c0XRRxqzDXGCabReTO2nal';
     private const string LEAVE_GROUP_MEMBERSHIP = '02IiNr0FNRCl61YZCrE71vHKVG06pUGHvkKj8';
 
+    private const string LIST_ACCESS_TOKEN = 'secret-token:m645AtdO7nx1vOhLE5DPxA';
+    private const string LIST_ACCESS_ELEMENT = '02IiNr0GPCDq6bIfaIK7rt5QIXdCSXQN3YgMt';
+
+    public function testListAccess(): void
+    {
+        $response = $this->runGetRequest(sprintf('/%s/access', self::LIST_ACCESS_ELEMENT), self::LIST_ACCESS_TOKEN);
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertBodyInDocumentationIsIdenticalToBodyFromRequest(
+            self::PATH_TO_ROOT,
+            self::RECORDINGS.'list-access-response-body.json',
+            $response
+        );
+    }
+
     public function testShareElement(): void
     {
         $response = $this->runPostRequest('/', self::SHARE_ELEMENT_TOKEN, [
@@ -54,32 +68,17 @@ class SharingAccessTest extends BaseRequestTestCase
             'end' => self::ADD_USER_TO_GROUP_GROUP,
         ]);
         $this->assertIsCreatedResponse($response);
-        $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
-            self::PATH_TO_ROOT,
-            self::RECORDINGS.'add-user-to-group-response-header.txt',
-            $response
-        );
     }
 
     public function testRemoveUserFromGroup(): void
     {
         $response = $this->runDeleteRequest(sprintf('/%s', self::REMOVE_USER_FROM_GROUP_MEMBERSHIP), self::REMOVE_USER_FROM_GROUP_TOKEN);
         $this->assertIsDeletedResponse($response);
-        $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
-            self::PATH_TO_ROOT,
-            self::RECORDINGS.'remove-user-from-group-response-header.txt',
-            $response
-        );
     }
 
     public function testLeaveGroup(): void
     {
         $response = $this->runDeleteRequest(sprintf('/%s', self::LEAVE_GROUP_MEMBERSHIP), self::LEAVE_GROUP_TOKEN);
         $this->assertIsDeletedResponse($response);
-        $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
-            self::PATH_TO_ROOT,
-            self::RECORDINGS.'leave-group-response-header.txt',
-            $response
-        );
     }
 }

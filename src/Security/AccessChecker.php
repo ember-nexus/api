@@ -672,18 +672,21 @@ class AccessChecker
      * @note will only return direct groups. I.e. if group a has access to the element through group b, then only group
      *       b will be returned.
      *
-     * @return array<Uuid>
+     * Groups only count if they hold the access themselves: UPDATE, DELETE and GOVERN need at least one explicit
+     * relation, so a group is not listed for its own node, as its members do not get these accesses through it.
      *
-     * @todo check if element is a group itself?
+     * @param bool $unconditionalOnly if true, only access relations without any condition count
+     *
+     * @return array<Uuid>
      */
-    public function getDirectGroupsWithAccessToNode(Uuid $elementId, AccessType $accessType): array
+    public function getDirectGroupsWithAccessToNode(Uuid $elementId, AccessType $accessType, bool $unconditionalOnly = false): array
     {
         $label = $this->getEscapedNodeLabel($elementId);
         if (null === $label) {
             return [];
         }
         $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
-            'MATCH (group:Group)-[relations:OWNS|HAS_'.$accessType->value.'_ACCESS*0..]->(element:'.$label." {id: \$elementId})\n".
+            sprintf('MATCH (group:Group)-[relations:OWNS|HAS_%s_ACCESS*%d..]->(element:', $accessType->value, $this->getMinimumAccessRelationsHops($accessType)).$label." {id: \$elementId})\n".
             "WHERE\n".
             "  ALL(relation in relations WHERE\n".
             "    type(relation) = \"OWNS\"\n".
@@ -691,23 +694,25 @@ class AccessChecker
             "    (\n".
             '      type(relation) = "HAS_'.$accessType->value."_ACCESS\"\n".
             "      AND\n".
-            "      (\n".
-            "        relation.onLabel IS NULL\n".
-            "        OR\n".
-            "        relation.onLabel IN labels(element)\n".
-            "      )\n".
-            "      AND\n".
-            "      (\n".
-            "        relation.onParentLabel IS NULL\n".
-            "        OR\n".
-            '        '.ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
-            "      )\n".
-            "      AND\n".
-            "      (\n".
-            "        relation.onState IS NULL\n".
-            "        OR\n".
-            "        (element)<-[:OWNS*0..]-()-[:HAS_STATE]->(:State {id: relation.onState})\n".
-            "      )\n".
+            ($unconditionalOnly
+                ? "      relation.onLabel IS NULL\n      AND relation.onParentLabel IS NULL\n      AND relation.onState IS NULL\n"
+                : "      (\n".
+                "        relation.onLabel IS NULL\n".
+                "        OR\n".
+                "        relation.onLabel IN labels(element)\n".
+                "      )\n".
+                "      AND\n".
+                "      (\n".
+                "        relation.onParentLabel IS NULL\n".
+                "        OR\n".
+                '        '.ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
+                "      )\n".
+                "      AND\n".
+                "      (\n".
+                "        relation.onState IS NULL\n".
+                "        OR\n".
+                "        (element)<-[:OWNS*0..]-()-[:HAS_STATE]->(:State {id: relation.onState})\n".
+                "      )\n").
             "      AND\n".
             "      relation.onCreatedByUser IS NULL\n".
             "    )\n".
@@ -863,9 +868,11 @@ class AccessChecker
      * @note will only return direct users. I.e. only users which are connected via OWNS-chain. Also, if the user is
      *       connected via groups & owns *and also* satisfies an onCreatedByUser test.
      *
+     * @param bool $unconditionalOnly if true, only access relations without any condition count
+     *
      * @return array<Uuid>
      */
-    public function getDirectUsersWithAccessToNode(Uuid $elementId, AccessType $accessType): array
+    public function getDirectUsersWithAccessToNode(Uuid $elementId, AccessType $accessType, bool $unconditionalOnly = false): array
     {
         $label = $this->getEscapedNodeLabel($elementId);
         if (null === $label) {
@@ -882,7 +889,9 @@ class AccessChecker
             "      OR\n".
             "      (\n".
             '        type(relation) = "HAS_'.$accessType->value."_ACCESS\"\n".
-            "        AND\n".
+            ($unconditionalOnly
+                ? "        AND relation.onLabel IS NULL\n        AND relation.onParentLabel IS NULL\n        AND relation.onState IS NULL\n        AND relation.onCreatedByUser IS NULL\n"
+                : "        AND\n".
             "        (\n".
             "          relation.onLabel IS NULL\n".
             "          OR\n".
@@ -905,18 +914,20 @@ class AccessChecker
             "          relation.onCreatedByUser IS NULL\n".
             "          OR\n".
             "          element.createdBy = user.id\n".
-            "        )\n".
+            "        )\n"
+            ).
             "      )\n".
             "    )\n".
             "    AND\n".
             "    (\n".
             "      isEmpty(groups)\n".
+            ($unconditionalOnly ? '' :
             "      OR\n".
             "      ANY(relation in relations WHERE\n".
             '        type(relation) = "HAS_'.$accessType->value."_ACCESS\"\n".
             "        AND\n".
             "        element.createdBy = user.id\n".
-            "      )\n".
+            "      )\n").
             "    )\n".
             "  )\n".
             "WITH user, element, relations\n".

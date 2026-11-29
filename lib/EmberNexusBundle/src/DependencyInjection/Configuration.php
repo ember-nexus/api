@@ -109,6 +109,18 @@ class Configuration implements ConfigurationInterface
                 ->end()
             ->end()
 
+            ->arrayNode(EmberNexusConfiguration::ELEMENT_ACCESS)
+                ->info('Configures the GET /{id}/access endpoint, which lists who is allowed to do what with an element.')
+                ->addDefaultsIfNotSet()
+                ->children()
+                    ->integerNode(EmberNexusConfiguration::ELEMENT_ACCESS_MAX_PRINCIPALS)
+                        ->info('Maximum number of distinct users and groups in one response. If more would be listed, the list is cut and "truncated" is set to true.')
+                        ->min(1)
+                        ->defaultValue(50)
+                    ->end()
+                ->end()
+            ->end()
+
             ->arrayNode(EmberNexusConfiguration::MPHF)
                 ->info('Configures the schedule of the element type index (id to type lookup table), which is built by the mphf:build command. The command runs every few minutes, but only builds if the next build time has come or the Redis overlay is big.')
                 ->addDefaultsIfNotSet()

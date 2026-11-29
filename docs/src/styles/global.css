@@ -103,14 +103,21 @@ main.content-grid {
     max-height: 400px;
 }
 
+/* Opt-in for long code blocks in prose (<Code class="scrollable-code" />), same limit as the response cards */
+.expressive-code.scrollable-code pre {
+    max-height: 400px;
+}
+
 /* Fix last-line padding inside constrained code blocks */
 .response-card .expressive-code pre code,
-.search-response-card .expressive-code pre code {
+.search-response-card .expressive-code pre code,
+.expressive-code.scrollable-code pre code {
     padding-bottom: 0 !important;
 }
 
 .response-card .expressive-code pre code .ec-line:last-child,
-.search-response-card .expressive-code pre code .ec-line:last-child {
+.search-response-card .expressive-code pre code .ec-line:last-child,
+.expressive-code.scrollable-code pre code .ec-line:last-child {
     padding-bottom: var(--ec-codePadBlk) !important;
 }
 

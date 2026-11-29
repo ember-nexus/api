@@ -1,0 +1,62 @@
+{
+  "paths": {
+    "/{uuid}/access": {
+      "get": {
+        "summary": "Get element access",
+        "description": "Lists who is allowed to do what with the specified element: per access type (`read`, `search`, `create`, `update`, `delete`, `govern`) the users and groups which hold it. Only the shortest list is returned: members of a listed group are not listed again for the same access type, and only users and groups which the current user can read are shown. The element can be a node or a relation. With `principal` the answer is limited to a single user or group, which answers what that user or group may do with the element.",
+        "operationId": "get-element-access",
+        "tags": [
+          "Element"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) with 16 random bytes, encoded as base62sort (37 characters); the base16-and-dash representation is accepted as well.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+            }
+          },
+          {
+            "name": "principal",
+            "in": "query",
+            "required": false,
+            "description": "Limits the response to a single user or group. Either the id of a user or group which the current user can read, or `me` for the current user.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:me|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
+              "example": "me"
+            }
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/02IiNr0GPCDq6bIfaIK7rt5QIXdCSXQN3YgMt/access",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:m645AtdO7nx1vOhLE5DPxA"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

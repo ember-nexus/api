@@ -4,9 +4,7 @@ title: Sharing access and managing groups
 ---
 
 import shareElementHeader from '../../../../../tests/Recordings/concepts/sharing-access/share-element-response-header.txt?raw';
-import addUserToGroupHeader from '../../../../../tests/Recordings/concepts/sharing-access/add-user-to-group-response-header.txt?raw';
-import removeUserFromGroupHeader from '../../../../../tests/Recordings/concepts/sharing-access/remove-user-from-group-response-header.txt?raw';
-import leaveGroupHeader from '../../../../../tests/Recordings/concepts/sharing-access/leave-group-response-header.txt?raw';
+import listAccessResponse from '../../../../../tests/Recordings/concepts/sharing-access/list-access-response-body.json';
 import forbiddenResponse from '../../../../../tests/Recordings/api-endpoints/element/post-index/403-response-body.json';
 
 This page walks through the everyday tasks of sharing elements with other users: giving users permissions, adding
@@ -56,7 +54,7 @@ curl \
 
 The answer points to the new relation:
 
-<Code lang="http" code={shareElementHeader} />
+<Code lang="http" code={shareElementHeader} mark={/^Location: .*/g} />
 
 The request succeeds if you can read the user and the element, and either own the element or hold both
 `HAS_GOVERN_ACCESS` and `HAS_READ_ACCESS` to it. If you can not see the user or the element, the answer is `404`; if
@@ -92,7 +90,7 @@ curl \
   https://api.example.com/
 ```
 
-<Code lang="http" code={addUserToGroupHeader} />
+<Code lang="http" code="HTTP/1.1 201 Created" />
 
 From then on the user has all rights the group has: members read and create inside of the group, and everything the
 group owns or has been granted is available to them. Members can not hand out access to the group, as membership alone
@@ -121,7 +119,7 @@ curl -X DELETE \
   https://api.example.com/02IiNr0FNRCl5yxwcGCtfo2LJLPd4aufELUgn
 ```
 
-<Code lang="http" code={removeUserFromGroupHeader} />
+<Code lang="http" code="HTTP/1.1 204 No Content" />
 
 You can delete the relation if you can see both the user and the group, and own the group or hold
 `HAS_GOVERN_ACCESS` to it. If you can see the relation but may not delete it, the answer is `403`; relations of which you
@@ -154,10 +152,29 @@ curl -X DELETE \
   https://api.example.com/02IiNr0FNRCl61YZCrE71vHKVG06pUGHvkKj8
 ```
 
-<Code lang="http" code={leaveGroupHeader} />
+<Code lang="http" code="HTTP/1.1 204 No Content" />
 
-The request succeeds with `204`. The same works for every other grant relation which starts at the user, e.g.
-`HAS_READ_ACCESS`; this does not need `HAS_GOVERN_ACCESS`.
+The same works for every other grant relation which starts at the user, e.g. `HAS_READ_ACCESS`; this does not need
+`HAS_GOVERN_ACCESS`.
+
+## Seeing who has access
+
+[`GET /<uuid>/access`](/api/get-element-access) lists, per access type, the users and groups which may do something with
+an element. Use it for sharing dialogs ("Alice and Editors can edit", "public"), and to find the grant relations you
+may want to delete when revoking access. Everybody who can read the element may ask; only users and groups which the
+asking user can read are listed.
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:m645AtdO7nx1vOhLE5DPxA' \
+  https://api.example.com/02IiNr0GPCDq6bIfaIK7rt5QIXdCSXQN3YgMt/access
+```
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(listAccessResponse, null, 2)} />
+
+Here a group can read and search, one user can update, and the owner holds everything; `principals` describes every
+listed id. To find out what a single user or group may do, add the `principal` parameter with its id, or `me` for the
+current user.
 
 ## Moving a grant to another node
 
