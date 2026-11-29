@@ -91,7 +91,12 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.url.origin).href;
 <Sidebar />
 
 {headings.length > 0 && (
-    <OverlayPanel id="toc-panel" side="right" label="Table of contents">
+    <OverlayPanel
+        id="toc-panel"
+        side="right"
+        label="Table of contents"
+        desktopClass="sm:top-16 sm:h-[calc(100dvh-4rem)] sm:w-80 sm:border-l sm:border-gray-200 sm:dark:border-zinc-800 min-[1100px]:hidden"
+    >
         <TocNav headings={headings} />
     </OverlayPanel>
 )}
@@ -323,7 +328,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.url.origin).href;
             link.addEventListener('click', (e) => {
                 e.preventDefault();
 
-                const isMobile = window.matchMedia('(max-width: 768px)').matches;
+                const isMobile = window.matchMedia('(max-width: 1099px)').matches;
                 if (isMobile) {
                     window.dispatchEvent(new CustomEvent('overlay-close', { detail: { id: 'toc-panel' } }));
                 }

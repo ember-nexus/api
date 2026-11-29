@@ -40,6 +40,14 @@ A fallback for humans, which can be used wherever an id is accepted. It has 60 c
 Internally, the id is converted to base62sort immediately, so responses and logs always contain the base62sort variant.
 Both formats are accepted in URLs, e.g. in `/<uuid>`, as well as in request bodies and search steps.
 
+## Generator and reader
+
+Generate a new id, show the NIL id, or paste an existing id in either format to see its parts. Everything runs in
+the browser; nothing is sent to a server. The NIL id is not defined by the draft: it keeps the encoding block, version
+and variant, and sets every other bit to zero.
+
+<ElementIdTool />
+
 ## Validation
 
 Ids are validated when they are parsed: the encoding block, the version (`7`) and the variant (`F`) have to match, and
