@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1e0356895599c0527cb6acad33af89be",
+    "content-hash": "5926a9a5d2c71ffee0a437b88ce73fe8",
     "packages": [
         {
             "name": "antlr/antlr4-php-runtime",
@@ -430,22 +430,22 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "7.16.5",
+            "version": "7.17.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "b0605f32e77a13cf98bc5e75b1d71877b6814e17"
+                "reference": "f61ba5ea0a55032a55ddbb72cab7d307c1043654"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/b0605f32e77a13cf98bc5e75b1d71877b6814e17",
-                "reference": "b0605f32e77a13cf98bc5e75b1d71877b6814e17",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/f61ba5ea0a55032a55ddbb72cab7d307c1043654",
+                "reference": "f61ba5ea0a55032a55ddbb72cab7d307c1043654",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
-                "guzzlehttp/promises": "^2.6.1",
-                "guzzlehttp/psr7": "^2.13.5",
+                "guzzlehttp/promises": "^2.6.2",
+                "guzzlehttp/psr7": "^2.13.6",
                 "php": "^7.2.5 || ^8.0",
                 "psr/http-client": "^1.0",
                 "symfony/deprecation-contracts": "^2.5 || ^3.0",
@@ -538,7 +538,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/7.16.5"
+                "source": "https://github.com/guzzle/guzzle/tree/7.17.0"
             },
             "funding": [
                 {
@@ -554,8 +554,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-20T22:56:33+00:00",
-            "published-time": "2026-11-20T22:57:55+00:00"
+            "time": "2026-11-22T16:49:11+00:00",
+            "published-time": "2026-11-22T16:50:19+00:00"
         },
         {
             "name": "guzzlehttp/promises",
@@ -644,16 +644,16 @@
         },
         {
             "name": "guzzlehttp/psr7",
-            "version": "2.13.5",
+            "version": "2.13.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/psr7.git",
-                "reference": "5aa00c5418afbe3f435910af0e98cb03d659c49d"
+                "reference": "2bd3dccf56e99cdacf74b1ad5e06a08a5a7739f2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/psr7/zipball/5aa00c5418afbe3f435910af0e98cb03d659c49d",
-                "reference": "5aa00c5418afbe3f435910af0e98cb03d659c49d",
+                "url": "https://api.github.com/repos/guzzle/psr7/zipball/2bd3dccf56e99cdacf74b1ad5e06a08a5a7739f2",
+                "reference": "2bd3dccf56e99cdacf74b1ad5e06a08a5a7739f2",
                 "shasum": ""
             },
             "require": {
@@ -743,7 +743,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/psr7/issues",
-                "source": "https://github.com/guzzle/psr7/tree/2.13.5"
+                "source": "https://github.com/guzzle/psr7/tree/2.13.6"
             },
             "funding": [
                 {
@@ -759,8 +759,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-19T20:34:53+00:00",
-            "published-time": "2026-11-19T20:36:04+00:00"
+            "time": "2026-11-21T23:48:40+00:00",
+            "published-time": "2026-11-21T23:49:39+00:00"
         },
         {
             "name": "laudis/neo4j-php-client",
@@ -1397,16 +1397,16 @@
         },
         {
             "name": "open-telemetry/api",
-            "version": "1.12.0",
+            "version": "1.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/opentelemetry-php/api.git",
-                "reference": "b0884741f3f9d5dc60477784c8671bd2acef4ceb"
+                "reference": "2dace793114f43ce879c15cbbd34411add11272d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/opentelemetry-php/api/zipball/b0884741f3f9d5dc60477784c8671bd2acef4ceb",
-                "reference": "b0884741f3f9d5dc60477784c8671bd2acef4ceb",
+                "url": "https://api.github.com/repos/opentelemetry-php/api/zipball/2dace793114f43ce879c15cbbd34411add11272d",
+                "reference": "2dace793114f43ce879c15cbbd34411add11272d",
                 "shasum": ""
             },
             "require": {
@@ -1433,7 +1433,7 @@
                     ]
                 },
                 "branch-alias": {
-                    "dev-main": "1.12.x-dev"
+                    "dev-main": "1.13.x-dev"
                 }
             },
             "autoload": {
@@ -1470,8 +1470,8 @@
                 "issues": "https://github.com/open-telemetry/opentelemetry-php/issues",
                 "source": "https://github.com/open-telemetry/opentelemetry-php"
             },
-            "time": "2026-11-19T08:10:15+00:00",
-            "published-time": "2026-11-19T08:15:35+00:00"
+            "time": "2026-11-26T01:07:02+00:00",
+            "published-time": "2026-11-26T01:12:13+00:00"
         },
         {
             "name": "open-telemetry/context",
@@ -1686,16 +1686,16 @@
         },
         {
             "name": "php-http/discovery",
-            "version": "1.20.0",
+            "version": "1.21.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-http/discovery.git",
-                "reference": "82fe4c73ef3363caed49ff8dd1539ba06044910d"
+                "reference": "ada129ac8a187eadcd9ebaaa48ff6f989bd179f6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-http/discovery/zipball/82fe4c73ef3363caed49ff8dd1539ba06044910d",
-                "reference": "82fe4c73ef3363caed49ff8dd1539ba06044910d",
+                "url": "https://api.github.com/repos/php-http/discovery/zipball/ada129ac8a187eadcd9ebaaa48ff6f989bd179f6",
+                "reference": "ada129ac8a187eadcd9ebaaa48ff6f989bd179f6",
                 "shasum": ""
             },
             "require": {
@@ -1715,12 +1715,11 @@
             },
             "require-dev": {
                 "composer/composer": "^1.0.2|^2.0",
-                "graham-campbell/phpspec-skip-example-extension": "^5.0",
                 "php-http/httplug": "^1.0 || ^2.0",
                 "php-http/message-factory": "^1.0",
-                "phpspec/phpspec": "^5.1 || ^6.1 || ^7.3",
+                "phpspec/phpspec": "^5.1 || ^6.1 || ^7.3 || ^8.0",
                 "sebastian/comparator": "^3.0.5 || ^4.0.8",
-                "symfony/phpunit-bridge": "^6.4.4 || ^7.0.1"
+                "symfony/phpunit-bridge": "^6.4.4 || ^7.0.1 || ^8.0"
             },
             "type": "composer-plugin",
             "extra": {
@@ -1759,10 +1758,10 @@
             ],
             "support": {
                 "issues": "https://github.com/php-http/discovery/issues",
-                "source": "https://github.com/php-http/discovery/tree/1.20.0"
+                "source": "https://github.com/php-http/discovery/tree/1.21.0"
             },
-            "time": "2024-10-02T11:20:13+00:00",
-            "published-time": "2024-10-02T11:21:00+00:00"
+            "time": "2026-11-29T13:21:59+00:00",
+            "published-time": "2026-11-29T13:22:22+00:00"
         },
         {
             "name": "php-http/httplug",
@@ -2594,26 +2593,27 @@
         },
         {
             "name": "stefanak-michal/bolt",
-            "version": "v7.5.3",
+            "version": "v7.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/stefanak-michal/php-bolt-driver.git",
-                "reference": "b3fc15d42413ce335515eb5c0b2dc40d27b0eb34"
+                "reference": "c8ba7ac0e81030f0dc12e476a0cd41a2f90a36b8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/stefanak-michal/php-bolt-driver/zipball/b3fc15d42413ce335515eb5c0b2dc40d27b0eb34",
-                "reference": "b3fc15d42413ce335515eb5c0b2dc40d27b0eb34",
+                "url": "https://api.github.com/repos/stefanak-michal/php-bolt-driver/zipball/c8ba7ac0e81030f0dc12e476a0cd41a2f90a36b8",
+                "reference": "c8ba7ac0e81030f0dc12e476a0cd41a2f90a36b8",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "ext-mbstring": "*",
-                "php": "^8.1",
+                "php": "^8.3",
                 "psr/log": "^3.0",
                 "psr/simple-cache": "^3.0"
             },
             "require-dev": {
+                "dresscode/dresscode": "^1.4",
                 "phpunit/phpunit": "^9"
             },
             "suggest": {
@@ -2660,8 +2660,8 @@
                     "type": "ko-fi"
                 }
             ],
-            "time": "2026-11-10T14:19:57+00:00",
-            "published-time": "2026-11-10T14:20:31+00:00"
+            "time": "2026-11-25T08:05:39+00:00",
+            "published-time": "2026-11-25T08:06:25+00:00"
         },
         {
             "name": "symfony/asset",
@@ -5934,20 +5934,20 @@
         },
         {
             "name": "syndesi/cypher-data-structures",
-            "version": "0.4.0",
+            "version": "0.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/neo4j-php/cypher-data-structures.git",
-                "reference": "af498d5e0a9f32139e414d4e13d2ac5557ece56d"
+                "reference": "403a4376dc6f0bce60ca7f3b689b19544a5ed8c1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/neo4j-php/cypher-data-structures/zipball/af498d5e0a9f32139e414d4e13d2ac5557ece56d",
-                "reference": "af498d5e0a9f32139e414d4e13d2ac5557ece56d",
+                "url": "https://api.github.com/repos/neo4j-php/cypher-data-structures/zipball/403a4376dc6f0bce60ca7f3b689b19544a5ed8c1",
+                "reference": "403a4376dc6f0bce60ca7f3b689b19544a5ed8c1",
                 "shasum": ""
             },
             "require": {
-                "php": "^8.0"
+                "php": "^8.3"
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.48",
@@ -5985,31 +5985,31 @@
             ],
             "support": {
                 "issues": "https://github.com/neo4j-php/cypher-data-structures/issues",
-                "source": "https://github.com/neo4j-php/cypher-data-structures/tree/0.4.0"
+                "source": "https://github.com/neo4j-php/cypher-data-structures/tree/0.5.0"
             },
-            "time": "2025-02-15T12:19:24+00:00",
-            "published-time": "2025-02-15T12:23:49+00:00"
+            "time": "2026-11-29T19:32:31+00:00",
+            "published-time": "2026-11-29T19:37:11+00:00"
         },
         {
             "name": "syndesi/cypher-entity-manager",
-            "version": "0.2.0",
+            "version": "0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/neo4j-php/cypher-entity-manager.git",
-                "reference": "490b695e82d622ebc046ce59ce5be45ac91a99b6"
+                "reference": "5403e80051e20b316f4e43d76352c812761ddf2b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/neo4j-php/cypher-entity-manager/zipball/490b695e82d622ebc046ce59ce5be45ac91a99b6",
-                "reference": "490b695e82d622ebc046ce59ce5be45ac91a99b6",
+                "url": "https://api.github.com/repos/neo4j-php/cypher-entity-manager/zipball/5403e80051e20b316f4e43d76352c812761ddf2b",
+                "reference": "5403e80051e20b316f4e43d76352c812761ddf2b",
                 "shasum": ""
             },
             "require": {
                 "laudis/neo4j-php-client": "^3.0",
-                "php": "^8.1",
+                "php": "^8.3",
                 "psr/event-dispatcher": "^1.0",
                 "psr/log": "^3.0",
-                "syndesi/cypher-data-structures": "^0.4.0"
+                "syndesi/cypher-data-structures": "^0.5.0"
             },
             "require-dev": {
                 "crell/tukio": "^2.0",
@@ -6051,27 +6051,27 @@
             ],
             "support": {
                 "issues": "https://github.com/neo4j-php/cypher-entity-manager/issues",
-                "source": "https://github.com/neo4j-php/cypher-entity-manager/tree/0.2.0"
+                "source": "https://github.com/neo4j-php/cypher-entity-manager/tree/0.3.0"
             },
-            "time": "2025-02-15T13:28:40+00:00",
-            "published-time": "2025-02-15T13:35:38+00:00"
+            "time": "2026-11-29T19:42:42+00:00",
+            "published-time": "2026-11-29T19:43:13+00:00"
         },
         {
             "name": "syndesi/elastic-data-structures",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Syndesi/elastic-data-structures.git",
-                "reference": "e7635b7929f06f457e676d736c36cb568833129b"
+                "reference": "34dc49b1e907c02ae57806d813dc121e2e300a7c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Syndesi/elastic-data-structures/zipball/e7635b7929f06f457e676d736c36cb568833129b",
-                "reference": "e7635b7929f06f457e676d736c36cb568833129b",
+                "url": "https://api.github.com/repos/Syndesi/elastic-data-structures/zipball/34dc49b1e907c02ae57806d813dc121e2e300a7c",
+                "reference": "34dc49b1e907c02ae57806d813dc121e2e300a7c",
                 "shasum": ""
             },
             "require": {
-                "php": "^8.0"
+                "php": "^8.3"
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.48",
@@ -6107,31 +6107,31 @@
             ],
             "support": {
                 "issues": "https://github.com/Syndesi/elastic-data-structures/issues",
-                "source": "https://github.com/Syndesi/elastic-data-structures/tree/0.1.0"
+                "source": "https://github.com/Syndesi/elastic-data-structures/tree/0.2.0"
             },
-            "time": "2025-02-16T22:27:49+00:00",
-            "published-time": "2025-02-16T22:29:55+00:00"
+            "time": "2026-11-29T19:54:38+00:00",
+            "published-time": "2026-11-29T19:55:10+00:00"
         },
         {
             "name": "syndesi/elastic-entity-manager",
-            "version": "0.1.0",
+            "version": "0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Syndesi/elastic-entity-manager.git",
-                "reference": "8e86fdd4ef5a89fb857f3c9aa64a3e7fb13c7861"
+                "reference": "ec671bd68cd9580074d3c6e8e942ad75be326617"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Syndesi/elastic-entity-manager/zipball/8e86fdd4ef5a89fb857f3c9aa64a3e7fb13c7861",
-                "reference": "8e86fdd4ef5a89fb857f3c9aa64a3e7fb13c7861",
+                "url": "https://api.github.com/repos/Syndesi/elastic-entity-manager/zipball/ec671bd68cd9580074d3c6e8e942ad75be326617",
+                "reference": "ec671bd68cd9580074d3c6e8e942ad75be326617",
                 "shasum": ""
             },
             "require": {
                 "elasticsearch/elasticsearch": "^8.17",
-                "php": "^8.1",
+                "php": "^8.3",
                 "psr/event-dispatcher": "^1.0",
                 "psr/log": "^3.0",
-                "syndesi/elastic-data-structures": "^0.1"
+                "syndesi/elastic-data-structures": "^0.2"
             },
             "require-dev": {
                 "crell/tukio": "^2.0",
@@ -6173,27 +6173,27 @@
             ],
             "support": {
                 "issues": "https://github.com/Syndesi/elastic-entity-manager/issues",
-                "source": "https://github.com/Syndesi/elastic-entity-manager/tree/0.1.0"
+                "source": "https://github.com/Syndesi/elastic-entity-manager/tree/0.3.0"
             },
-            "time": "2025-02-16T22:50:01+00:00",
-            "published-time": "2025-02-16T22:51:41+00:00"
+            "time": "2026-11-29T19:58:34+00:00",
+            "published-time": "2026-11-29T20:03:58+00:00"
         },
         {
             "name": "syndesi/mongo-data-structures",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Syndesi/mongo-data-structures.git",
-                "reference": "dffbd909c3606d60c2155879b69f820eafb1dc2f"
+                "reference": "c9c6bb0618fd3f299a343e1fb9bcdb57ab39da7f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Syndesi/mongo-data-structures/zipball/dffbd909c3606d60c2155879b69f820eafb1dc2f",
-                "reference": "dffbd909c3606d60c2155879b69f820eafb1dc2f",
+                "url": "https://api.github.com/repos/Syndesi/mongo-data-structures/zipball/c9c6bb0618fd3f299a343e1fb9bcdb57ab39da7f",
+                "reference": "c9c6bb0618fd3f299a343e1fb9bcdb57ab39da7f",
                 "shasum": ""
             },
             "require": {
-                "php": "^8.0"
+                "php": "^8.3"
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.48",
@@ -6229,23 +6229,23 @@
             ],
             "support": {
                 "issues": "https://github.com/Syndesi/mongo-data-structures/issues",
-                "source": "https://github.com/Syndesi/mongo-data-structures/tree/0.1.0"
+                "source": "https://github.com/Syndesi/mongo-data-structures/tree/0.2.0"
             },
-            "time": "2025-02-16T16:53:56+00:00",
-            "published-time": "2025-02-16T16:56:48+00:00"
+            "time": "2026-11-29T19:45:56+00:00",
+            "published-time": "2026-11-29T19:46:36+00:00"
         },
         {
             "name": "syndesi/mongo-entity-manager",
-            "version": "0.2.0",
+            "version": "0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Syndesi/mongo-entity-manager.git",
-                "reference": "0b7fcb8e51aeeac8a77d90c6644f2f7ca197200a"
+                "reference": "85aa2cf6a036c6e2886640fe349d5abaf394edde"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Syndesi/mongo-entity-manager/zipball/0b7fcb8e51aeeac8a77d90c6644f2f7ca197200a",
-                "reference": "0b7fcb8e51aeeac8a77d90c6644f2f7ca197200a",
+                "url": "https://api.github.com/repos/Syndesi/mongo-entity-manager/zipball/85aa2cf6a036c6e2886640fe349d5abaf394edde",
+                "reference": "85aa2cf6a036c6e2886640fe349d5abaf394edde",
                 "shasum": ""
             },
             "require": {
@@ -6253,7 +6253,7 @@
                 "php": "^8.3",
                 "psr/event-dispatcher": "^1.0",
                 "psr/log": "^3.0",
-                "syndesi/mongo-data-structures": "^0.1"
+                "syndesi/mongo-data-structures": "^0.2"
             },
             "require-dev": {
                 "crell/tukio": "^2.0",
@@ -6295,10 +6295,10 @@
             ],
             "support": {
                 "issues": "https://github.com/Syndesi/mongo-entity-manager/issues",
-                "source": "https://github.com/Syndesi/mongo-entity-manager/tree/0.2.0"
+                "source": "https://github.com/Syndesi/mongo-entity-manager/tree/0.3.0"
             },
-            "time": "2025-12-19T12:24:42+00:00",
-            "published-time": "2025-12-19T12:26:39+00:00"
+            "time": "2026-11-29T19:50:30+00:00",
+            "published-time": "2026-11-29T19:51:05+00:00"
         },
         {
             "name": "thecodingmachine/safe",

@@ -7,6 +7,7 @@ namespace App\EventSystem\SearchStep\EventListener;
 use App\EventSystem\SearchStep\Event\SearchStepEvent;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Server500InternalServerErrorExceptionFactory;
+use App\Helper\ElasticsearchClientHelper;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
 use App\Service\ExpressionService;
@@ -335,7 +336,7 @@ class ElasticsearchQueryDslMixinSearchStepEventListener
         /**
          * @psalm-suppress InvalidArgument
          */
-        $response = $this->elasticEntityManager->getClient()->search([
+        $response = ElasticsearchClientHelper::requireClient($this->elasticEntityManager->getClient())->search([
             'index' => $indices,
             'body' => $combinedQuery,
         ]);

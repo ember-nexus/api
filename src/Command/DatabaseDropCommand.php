@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Helper\ElasticsearchClientHelper;
 use App\Service\Index\IndexEnsurer;
 use App\Service\MaintenanceLockService;
 use App\Service\Mphf\MphfStorageService;
@@ -250,13 +251,14 @@ class DatabaseDropCommand extends Command
     {
         $this->io->startSection('Task 4 of 6: Elastic Search');
         $this->io->writeln('Deleting Elastic data...');
+        $elasticClient = ElasticsearchClientHelper::requireClient($this->elasticEntityManager->getClient());
         /**
          * @psalm-suppress PossiblyUndefinedMethod
          * @psalm-suppress InvalidArgument
          *
          * @phpstan-ignore-next-line method.notFound
          */
-        $rawIndices = explode("\n", (string) $this->elasticEntityManager->getClient()->cat()->indices(['index' => '*'])->asString());
+        $rawIndices = explode("\n", (string) $elasticClient->cat()->indices(['index' => '*'])->asString());
         $indices = [];
         foreach ($rawIndices as $rawIndex) {
             $parts = explode(' ', $rawIndex);
@@ -268,7 +270,7 @@ class DatabaseDropCommand extends Command
         sort($indices);
         foreach ($indices as $index) {
             try {
-                $this->elasticEntityManager->getClient()->indices()->delete(['index' => $index]);
+                $elasticClient->indices()->delete(['index' => $index]);
             } catch (Throwable $t) {
                 $this->io->warning(sprintf(
                     "Unable to delete Elasticsearch index '%s'.\n%s",
