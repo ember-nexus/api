@@ -203,6 +203,13 @@ The following access operations exist:
   themselves, see [pointer relations and grant relations](/reference/access-model/handing-out-access#pointer-relations-and-grant-relations). `OWNS` implies it,
   group membership alone does not.
 
+- `HAS_EXECUTE_ACCESS`: Grants the permission to run an executable element, currently saved searches (type
+  `SavedSearch`, see [saved searches](/guide/search/saved-searches)) through [`POST /search/<uuid>`](/api/post-saved-search).
+  It is independent of read access: neither implies the other, so a query can be hidden from the users who may run it,
+  or be readable without being runnable. Like the other access relations it is inherited through `OWNS` chains and
+  groups and can carry conditions; `OWNS` includes it, group membership alone does not. It has no effect on other
+  elements, is only checked by execution endpoints and is not part of the search index.
+
 ### Limitations and Exceptions
 
 Regardless of access operations, overall permissions etc., there are a few element types and properties which can not be accessed, read or changed. These are usually only relevant for the API itself, or are dangerous to be changed by any user.

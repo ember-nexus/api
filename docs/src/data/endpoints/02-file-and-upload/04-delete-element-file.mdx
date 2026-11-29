@@ -15,7 +15,7 @@ The element itself is not deleted, and a new file can be attached to it afterwar
 Supports `If-Match`/`If-None-Match` (incl. `*`): a failing precondition, or `If-Match` on an element without file,
 answers `412`.
 
-<Note>
+<Info>
     Deleting an element with [`DELETE /<uuid>`](/api/delete-element) already deletes its file as a side effect.
     Call this endpoint only when the element itself should be kept, just without its file.
-</Note>
+</Info>

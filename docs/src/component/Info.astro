@@ -1,0 +1,75 @@
+---
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+    title?: string;
+}
+
+const { title } = Astro.props;
+---
+<div class="info">
+    {title ? (
+        <>
+            <div class="info-header">
+                <Icon name="info" class="info-icon" aria-hidden="true" />
+                <p class="info-title">{title}</p>
+            </div>
+            <div class="info-content">
+                <slot />
+            </div>
+        </>
+    ) : (
+        <div class="info-inline">
+            <Icon name="info" class="info-icon" aria-hidden="true" />
+            <div class="info-content">
+                <slot />
+            </div>
+        </div>
+    )}
+</div>
+
+<style>
+    .info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        border: 2px solid var(--c-info-border);
+        background: var(--c-info-bg);
+        border-radius: 0.5rem;
+        padding: 0.75rem 1rem 0.55rem;
+        margin-block: 1.5rem;
+    }
+    .info-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .info-inline {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    .info-icon {
+        width: 1.1em;
+        height: 1.1em;
+        flex-shrink: 0;
+        color: var(--c-info-icon);
+    }
+    .info-inline .info-icon {
+        margin-top: 0.15em;
+    }
+    .info-title {
+        font-weight: 600;
+        margin: 0;
+        color: var(--tw-prose-headings);
+    }
+    .info-content {
+        font-size: 0.9375rem;
+    }
+    .info-content :global(> :first-child) {
+        margin-top: 0;
+    }
+    .info-content :global(> :last-child) {
+        margin-bottom: 0;
+    }
+</style>

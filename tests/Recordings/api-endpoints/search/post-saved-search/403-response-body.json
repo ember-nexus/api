@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNrOdaupnPqXMB75MHeqgDjQ19kRzTIVGA",
+  "detail": "Running a saved search requires execute access to it."
+}

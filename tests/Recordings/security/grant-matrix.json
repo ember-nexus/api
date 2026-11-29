@@ -2033,6 +2033,11 @@
           "access": "GOVERN",
           "path": "direct",
           "conditional": false
+        },
+        {
+          "access": "EXECUTE",
+          "path": "direct",
+          "conditional": false
         }
       ],
       "recipientKind": "user",
@@ -2073,6 +2078,11 @@
         },
         {
           "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "EXECUTE",
           "path": "direct",
           "conditional": false
         }
@@ -2117,6 +2127,11 @@
           "access": "GOVERN",
           "path": "direct",
           "conditional": false
+        },
+        {
+          "access": "EXECUTE",
+          "path": "direct",
+          "conditional": false
         }
       ],
       "recipientKind": "user",
@@ -2157,6 +2172,11 @@
         },
         {
           "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "EXECUTE",
           "path": "direct",
           "conditional": false
         }
@@ -2201,6 +2221,11 @@
           "access": "GOVERN",
           "path": "direct",
           "conditional": false
+        },
+        {
+          "access": "EXECUTE",
+          "path": "direct",
+          "conditional": false
         }
       ],
       "recipientKind": "user",
@@ -2243,6 +2268,11 @@
           "access": "SEARCH",
           "path": "direct",
           "conditional": false
+        },
+        {
+          "access": "EXECUTE",
+          "path": "direct",
+          "conditional": false
         }
       ],
       "recipientKind": "user",
@@ -2253,7 +2283,54 @@
       "expectedStatus": 403
     },
     {
-      "name": "A giver with all six accesses on a group adds a user to it (IS_IN_GROUP) -> allowed",
+      "name": "A giver with every access but EXECUTE on a group adds a user to it (IS_IN_GROUP) -> forbidden",
+      "token": "secret-token:Nn6MiNKZSsfumLgyWfZr2Q",
+      "request": {
+        "type": "IS_IN_GROUP",
+        "start": "02IiNr0FNRCkxRCHEPHSxFSGU8CxUAk56rBhy",
+        "end": "02IiNr0GPD22Z3u1mRnxcFo48ZeRYgzTqfdzu"
+      },
+      "giverHolds": [
+        {
+          "access": "READ",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "CREATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "UPDATE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "DELETE",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        }
+      ],
+      "recipientKind": "user",
+      "recipientAccess": [
+        "READ"
+      ],
+      "targetKind": "Group",
+      "expectedStatus": 403
+    },
+    {
+      "name": "A giver with all seven accesses on a group adds a user to it (IS_IN_GROUP) -> allowed",
       "token": "secret-token:xOaUznu3BPMcBdw11nGUX7",
       "request": {
         "type": "IS_IN_GROUP",
@@ -2290,6 +2367,11 @@
           "access": "GOVERN",
           "path": "direct",
           "conditional": false
+        },
+        {
+          "access": "EXECUTE",
+          "path": "direct",
+          "conditional": false
         }
       ],
       "recipientKind": "user",
@@ -2300,7 +2382,7 @@
       "expectedStatus": 201
     },
     {
-      "name": "A giver with all six accesses on a group, UPDATE being conditional, adds a user to it (IS_IN_GROUP) -> forbidden",
+      "name": "A giver with all seven accesses on a group, UPDATE being conditional, adds a user to it (IS_IN_GROUP) -> forbidden",
       "token": "secret-token:b331MoQsenjdBLidsjCLDI",
       "request": {
         "type": "IS_IN_GROUP",
@@ -2335,6 +2417,11 @@
         },
         {
           "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "EXECUTE",
           "path": "direct",
           "conditional": false
         }
@@ -2391,7 +2478,7 @@
       "expectedStatus": 403
     },
     {
-      "name": "A giver with all six accesses on an element and CREATE on the new owner hands out OWNS -> allowed",
+      "name": "A giver with all seven accesses on an element and CREATE on the new owner hands out OWNS -> allowed",
       "token": "secret-token:0iU5aTkDWfXTBgIZfXQwRG",
       "request": {
         "type": "OWNS",
@@ -2428,6 +2515,11 @@
           "access": "GOVERN",
           "path": "direct",
           "conditional": false
+        },
+        {
+          "access": "EXECUTE",
+          "path": "direct",
+          "conditional": false
         }
       ],
       "recipientKind": "user",
@@ -2439,7 +2531,7 @@
       "expectedStatus": 201
     },
     {
-      "name": "A giver with all six accesses on an element but only READ on the new owner hands out OWNS -> forbidden",
+      "name": "A giver with all seven accesses on an element but only READ on the new owner hands out OWNS -> forbidden",
       "token": "secret-token:Ij69NvKReU9B5eLPfYi5vu",
       "request": {
         "type": "OWNS",
@@ -2474,6 +2566,11 @@
         },
         {
           "access": "GOVERN",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "EXECUTE",
           "path": "direct",
           "conditional": false
         }
@@ -2516,6 +2613,11 @@
         },
         {
           "access": "SEARCH",
+          "path": "direct",
+          "conditional": false
+        },
+        {
+          "access": "EXECUTE",
           "path": "direct",
           "conditional": false
         }

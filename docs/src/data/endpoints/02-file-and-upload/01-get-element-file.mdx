@@ -14,10 +14,10 @@ The filename is built from the element's `name` property, if it has one and it i
 element's id otherwise. The extension is taken from the file that was actually uploaded (see
 [`POST /<uuid>/file`](/api/post-element-file)), or `bin` if none could be determined.
 
-<Note>
+<Info>
     Returns `404` both when the element does not exist (or is not accessible to the current user) and when the
     element exists but has no file attached - the two cases cannot be told apart from the response alone.
-</Note>
+</Info>
 
 Like most other element endpoints, this endpoint supports conditional requests via `If-Match` and `If-None-Match`,
 using an `ETag` derived from the file's content. `If-Match: *` and `If-None-Match: *` are supported; `If-Match` on an

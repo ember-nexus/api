@@ -33,7 +33,7 @@ class GetElementAccessTest extends BaseRequestTestCase
     private const string REFERENCE_RELATION = '02IiNr0GPCDq7c4CR6VY68KScJn3mkTPqXlSN';
     private const string GRANT_RELATION = '02IiNr0GPCDq7d6nieRnwADHWmiBUVdbI8NSW';
     private const string ELEMENT_WHICH_DOES_NOT_EXIST = '02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA';
-    private const array ACCESS_TYPES = ['read', 'search', 'create', 'update', 'delete', 'govern'];
+    private const array ACCESS_TYPES = ['read', 'search', 'create', 'update', 'delete', 'govern', 'execute'];
 
     /**
      * Users which are (transitively) a member of the groups of the scenario.
@@ -178,6 +178,7 @@ class GetElementAccessTest extends BaseRequestTestCase
         $this->assertAccess(self::TOKEN_ALICE, self::REFERENCE_RELATION, [
             'read' => [self::ALICE, self::EDITORS],
             'update' => [self::ALICE, self::BOB],
+            'execute' => [self::ALICE],
         ]);
     }
 
@@ -187,6 +188,7 @@ class GetElementAccessTest extends BaseRequestTestCase
             'read' => [self::ALICE, self::CAROL],
             'update' => [self::ALICE, self::CAROL],
             'delete' => [self::ALICE, self::CAROL],
+            'execute' => [self::ALICE],
         ]);
     }
 
@@ -204,6 +206,7 @@ class GetElementAccessTest extends BaseRequestTestCase
             'update' => [self::BOB],
             'delete' => [],
             'govern' => [],
+            'execute' => [],
         ], false, '?principal='.self::BOB);
         // through the groups on the way to the outer group
         $this->assertAccess(self::TOKEN_ALICE, self::NESTED, $this->nobody('read', self::BOB), false, '?principal='.self::BOB);
@@ -218,6 +221,7 @@ class GetElementAccessTest extends BaseRequestTestCase
             'update' => [],
             'delete' => [],
             'govern' => [],
+            'execute' => [],
         ], false, '?principal='.self::EDITORS);
         // the group is a member of the outer group, which holds the access
         $this->assertAccess(self::TOKEN_ALICE, self::NESTED, $this->nobody('read', self::EDITORS), false, '?principal='.self::EDITORS);

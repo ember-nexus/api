@@ -254,11 +254,11 @@ class AccessChecker
     }
 
     /**
-     * UPDATE/DELETE/GOVERN require an explicit OWNS/HAS_X_ACCESS relation, not just group membership.
+     * UPDATE/DELETE/GOVERN/EXECUTE require an explicit OWNS/HAS_X_ACCESS relation, not just group membership.
      */
     private function getMinimumAccessRelationsHops(AccessType $accessType): int
     {
-        if (AccessType::UPDATE === $accessType || AccessType::DELETE === $accessType || AccessType::GOVERN === $accessType) {
+        if (in_array($accessType, [AccessType::UPDATE, AccessType::DELETE, AccessType::GOVERN, AccessType::EXECUTE], true)) {
             return 1;
         }
 

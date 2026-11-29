@@ -30,6 +30,7 @@ class AccessGrantingRelationTypeHelperTest extends TestCase
         yield 'delete' => ['HAS_DELETE_ACCESS', [AccessType::DELETE]];
         yield 'search' => ['HAS_SEARCH_ACCESS', [AccessType::SEARCH]];
         yield 'govern' => ['HAS_GOVERN_ACCESS', [AccessType::GOVERN]];
+        yield 'execute' => ['HAS_EXECUTE_ACCESS', [AccessType::EXECUTE]];
         yield 'owns' => ['OWNS', AccessType::cases()];
         yield 'group' => ['IS_IN_GROUP', AccessType::cases()];
     }

@@ -28,12 +28,12 @@ Both modes use the same request headers:
 - `Upload-Length` (optional, resumable uploads only) - total size in bytes of the finished file, once all chunks have
   been appended.
 
-<Note title="Resumable uploads follow the IETF draft, not tus.io">
+<Info title="Resumable uploads follow the IETF draft, not tus.io">
     The header names (`Upload-Offset`, `Upload-Length`, `Upload-Complete`, `Upload-Limit`) come from the
     [IETF "resumable uploads for HTTP" draft](https://datatracker.ietf.org/doc/draft-ietf-httpbis-resumable-upload/),
     not the older tus.io protocol - there is no `Tus-Resumable` header, and `Upload-Complete` uses the structured
     boolean values `?0`/`?1` rather than a plain string.
-</Note>
+</Info>
 
 Whenever a resumable upload is created (or continued via [`PATCH /upload/<uuid>`](/api/patch-upload)), the response includes an
 `Upload-Limit` header describing the current server limits: how long an unfinished upload is kept alive, the maximum
@@ -41,10 +41,10 @@ total file size, and the minimum and maximum size of an individual chunk. A chun
 rejected with `400 Bad Request`, unless it is the upload's last chunk (`Upload-Complete: ?1`) or has exactly zero length. A
 direct upload's `201 Created` response carries none of these headers, since there is no ongoing upload to describe.
 
-<Note>
+<Info>
     Since a zero-length chunk is accepted as a no-op, `Upload-Complete: ?0` with an empty body can be used purely to
     create the resumable upload and read back its `Upload-Limit`, before deciding on a chunking strategy.
-</Note>
+</Info>
 
 ## Conditional requests
 
@@ -59,7 +59,7 @@ SHA-256 digest of the file, in [RFC 9530](https://datatracker.ietf.org/doc/html/
 (`sha-256=:[base64]:`). Once the upload finishes, the server recomputes the digest and compares it; a mismatch fails
 with `400 Bad Request` and the file is not stored. `Content-Digest` is accepted as a fallback header name.
 
-<Note>
+<Info>
     This only verifies a direct upload's complete body. For a resumable upload, send the digest on the completing
     [`PATCH /upload/<uuid>`](/api/patch-upload) request instead, once the full file has been reassembled server-side.
-</Note>
+</Info>

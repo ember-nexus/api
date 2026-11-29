@@ -56,6 +56,7 @@ trait GoverningScenarioTrait
             'DELETE' => ['DELETE'],
             'SEARCH' => ['SEARCH'],
             'GOVERN' => ['GOVERN'],
+            'EXECUTE' => ['EXECUTE'],
         ];
     }
 

@@ -1,0 +1,84 @@
+{
+  "paths": {
+    "/search/{uuid}": {
+      "post": {
+        "summary": "Post saved search",
+        "description": "Runs the pipeline of a saved search (an element of the type `SavedSearch`) as the current user. Running it requires execute access (`HAS_EXECUTE_ACCESS`), which is independent of read access: the query can be hidden from the people who may run it. The request can only provide `parameters`, which override the stored defaults, and `debug`; the steps are the ones of the saved search. Responses and errors are the same as for `POST /search`.",
+        "operationId": "post-saved-search",
+        "tags": [
+          "Search"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "Id of the saved search: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) with 16 random bytes, encoded as base62sort (37 characters); the base16-and-dash representation is accepted as well.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "parameters": {
+                    "type": "object",
+                    "description": "Arbitrary data, injected as global parameters to the search steps; overrides the parameters which are stored in the saved search. Parameters which are set on a step of the saved search stay fixed.",
+                    "additionalProperties": true,
+                    "example": {
+                      "term": "beta"
+                    }
+                  },
+                  "debug": {
+                    "type": "boolean",
+                    "description": "If true, the search response includes additional debug and meta data. Ignored if the current user can not read the saved search, as the debug data would reveal the query.",
+                    "example": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-ember-nexus-har-example": [
+          {
+            "x-ember-nexus-recording": "api-endpoints/search/post-saved-search/request-payload.json",
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/search/02IiNr0GPCxzIN6hmvSLRX0Rd8SeJCE6GcOJw",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:0FRdQiGVBRB3eoUl42crKA"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

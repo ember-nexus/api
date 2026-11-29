@@ -18,9 +18,9 @@ expires. Uploads that were explicitly deleted with [`DELETE /upload/<uuid>`](/ap
 or removed automatically because their target element was deleted, are skipped since there is
 nothing left to clean up.
 
-<Note>
+<Info>
     Every API instance already schedules this on its own interval (see
     [Background tasks](/reference/configuration#background-tasks)), so it does not need to be
     invoked manually. It's safe to run at any time, though - it only ever touches uploads that are
     already expired.
-</Note>
+</Info>

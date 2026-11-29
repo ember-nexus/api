@@ -17,7 +17,7 @@ class ElementAccessTest extends TestCase
     public function testToArray(): void
     {
         $elementId = Uuid::generate();
-        $access = ['read' => ['a'], 'search' => [], 'create' => [], 'update' => [], 'delete' => [], 'govern' => []];
+        $access = ['read' => ['a'], 'search' => [], 'create' => [], 'update' => [], 'delete' => [], 'govern' => [], 'execute' => []];
         $principals = ['a' => ['type' => 'User', 'name' => null]];
         $elementAccess = new ElementAccess($elementId, true, false, $access, $principals);
 

@@ -16,8 +16,8 @@ command drains that queue, recalculating each element and, if its access actuall
 its children as well - so search access can lag behind the graph by a short delay, bounded by how
 often this command runs.
 
-<Note>
+<Info>
     Every API instance already schedules this on its own interval (see
     [Background tasks](/reference/configuration#background-tasks)), so it does not need to be
     invoked manually.
-</Note>
+</Info>

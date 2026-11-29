@@ -61,8 +61,9 @@ The request succeeds if you can read the user and the element, and either own th
 you can see both but are not allowed to hand out the access, it is `403`.
 
 The access operations are `HAS_READ_ACCESS`, `HAS_CREATE_ACCESS`, `HAS_UPDATE_ACCESS`, `HAS_DELETE_ACCESS`,
-`HAS_SEARCH_ACCESS` and `HAS_GOVERN_ACCESS`. `HAS_GOVERN_ACCESS` lets the recipient hand out access to the element
-themselves, which is why it is not part of the other operations. Prefer granting access to a group instead of to
+`HAS_SEARCH_ACCESS`, `HAS_GOVERN_ACCESS` and `HAS_EXECUTE_ACCESS`. `HAS_GOVERN_ACCESS` lets the recipient hand out access to
+the element themselves, which is why it is not part of the other operations. `HAS_EXECUTE_ACCESS` lets the recipient run
+the element, which only makes sense for [saved searches](/guide/search/saved-searches), and is independent of read access. Prefer granting access to a group instead of to
 single users, see [organizing and sharing data](/guide/organizing-and-sharing-data).
 
 `HAS_SEARCH_ACCESS` and `HAS_GOVERN_ACCESS` can not carry conditions, as who may find an element is calculated in advance; requests which
@@ -139,10 +140,10 @@ person they passed it on to stays untouched until it is revoked as well.
 
 ## Users removing themselves from groups
 
-<Note title="Recipients can delete their own grants">
+<Info title="Recipients can delete their own grants">
     A user can delete a relation which starts at their own user node, so they can leave a group or give up access
     without anybody's help, as long as they can see the relation. They do not need to be able to hand out the access.
-</Note>
+</Info>
 
 A user leaves a group by deleting their own `IS_IN_GROUP` relation, in the same way as in the previous section:
 

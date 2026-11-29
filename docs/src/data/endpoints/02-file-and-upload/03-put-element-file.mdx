@@ -21,14 +21,14 @@ Conditional requests: `If-Match: *` and `If-None-Match: *` are supported, a fail
 (evaluated before any `409`), and `If-Match` on an element without file answers `412`. Without the required access,
 conditional requests answer `403` (element readable) or `404` (element not readable).
 
-<Note>
+<Info>
     Because a replacement is destructive, this endpoint supports `If-Match` against the current file's `ETag`,
     letting concurrent writers detect that the file changed since it was last read. `POST` has no such check, since
     it can only ever create a file, never overwrite one.
-</Note>
+</Info>
 
-<Note>
+<Info>
     If a `Repr-Digest` (or `Content-Digest`) sent with the upload does not match the uploaded content, the request
     fails with `400 Bad Request` and the existing file is left untouched - a failed replacement never leaves the
     element without a file, or with a partially-written one.
-</Note>
+</Info>

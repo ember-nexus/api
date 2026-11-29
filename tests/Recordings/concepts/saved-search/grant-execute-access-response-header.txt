@@ -1,0 +1,11 @@
+Access-Control-Allow-Headers: *
+Access-Control-Allow-Methods: GET, HEAD, OPTIONS, POST
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Location
+Allow: GET, HEAD, OPTIONS, POST
+Cache-Control: no-cache, private
+Content-Length: 0
+Content-Type: text/html; charset=UTF-8
+Date: Sun, 29 Nov 2026 15:44:39 GMT
+Location: /02IiNr0GPCzvwyboBosjw0GIdu1Evd7bP5TtM
+X-Powered-By: Ember Nexus API
