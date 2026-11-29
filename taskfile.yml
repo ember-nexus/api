@@ -41,6 +41,16 @@ tasks:
     cmds:
       - docker compose -f ./tools/docker-compose.yml exec api composer test:meta
 
+  test:quick:
+    desc: Run the quick static checks (php-cs-fixer, psalm, phpstan, phpmd, swagger.json up to date, docs spellcheck); needs the dev stack from dev:up. Stops at the first failing check.
+    cmds:
+      - docker compose -f ./tools/docker-compose.yml exec api composer cs:list
+      - docker compose -f ./tools/docker-compose.yml exec api composer psalm
+      - docker compose -f ./tools/docker-compose.yml exec api composer phpstan
+      - docker compose -f ./tools/docker-compose.yml exec api composer mess
+      - task: docs:check:swagger
+      - task: docs:check:spellcheck
+
   test:unit:go:uuid-to-type-mphf-lookup:
     desc: Run vet and the unit tests of the Go module lib/UuidToTypeMphfLookup (without its cgo extension package) in a throwaway Go container; the version is the one of its go.mod.
     dir: ./lib/UuidToTypeMphfLookup
@@ -109,6 +119,22 @@ tasks:
   docs:check:spellcheck:
     cmds:
       - docker compose -f ./tools/docker-compose.yml exec --user astro docs sh -c "cd /docs && pnpm run spellcheck"
+
+  docs:check:swagger:
+    desc: Regenerate docs/src/data/swagger.json and fail if that changes it, i.e. if the committed version is out of date (same check as CI).
+    cmds:
+      - |
+        docker compose -f ./tools/docker-compose.yml exec --user astro docs sh -c '
+          cd /docs
+          before="$(sha256sum src/data/swagger.json)"
+          pnpm run swagger:generate
+          after="$(sha256sum src/data/swagger.json)"
+          if [ "$before" != "$after" ]; then
+            echo "docs/src/data/swagger.json was out of date and has been regenerated; commit the result."
+            exit 1
+          fi
+          echo "docs/src/data/swagger.json is up to date."
+        '
 
   docs:check:e2e:
     desc: Run Playwright e2e tests (Chromium, in the separate `e2e` container) against a preview server of docs/dist.
