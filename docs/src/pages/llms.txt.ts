@@ -6,7 +6,7 @@
 // silently drift out of sync with the actual site nav.
 import type { APIRoute } from "astro";
 
-import { apiVersion, buildLlmsBody } from "../lib/index.ts";
+import { SITE_URL, apiVersion, buildLlmsBody } from "../lib/index.ts";
 import { serialize } from "../mdmx/serialize.ts";
 
 const staticHeader = `# Ember Nexus API
@@ -15,12 +15,12 @@ const staticHeader = `# Ember Nexus API
 > the relations between them, with user accounts, permissions, file storage and search built in.
 
 This site's documentation is also available as plain Markdown: append \`.md\` to any page's URL
-(the homepage is available at [/index.md](/index.md)).
+(the homepage is available at [${SITE_URL}/index.md](${SITE_URL}/index.md)).
 
 ## Links
 
-- [Homepage](/): Documentation home
-- [OpenAPI / Swagger spec](/swagger.json): Full API specification
+- [Homepage](${SITE_URL}/): Documentation home
+- [OpenAPI / Swagger spec](${SITE_URL}/swagger.json): Full API specification
 - [GitHub](https://github.com/ember-nexus/api): Source code
 - [Docker Hub](https://hub.docker.com/r/embernexus/api): Container image
 - [Discord](https://discord.gg/qbQFBrJrRC): Community chat`;

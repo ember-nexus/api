@@ -37,6 +37,7 @@ import {footnoteBackrefAugmentation, httpMethodAugmentation, inlineCodeAttrs, li
 import mdRobotsHeaders from "./src/plugins/mdRobotsHeaders.ts";
 import pagefind from "./src/plugins/pagefind.ts";
 import trailingSlashRedirect from "./src/plugins/trailingSlashRedirect.ts";
+import { buildLastmodMap, schemaLastmod } from "./src/lib/lastmod.ts";
 
 import mdxRollup from '@mdx-js/rollup';
 import remarkFrontmatter from 'remark-frontmatter';
@@ -90,6 +91,22 @@ function mdxMarkdownPlugin() {
   };
 }
 
+const lastmods = buildLastmodMap();
+const schemaDate = schemaLastmod();
+
+/**
+ * Sitemap entries use the same slash-free canonical URLs as `<link rel="canonical">` (the
+ * server 301-redirects `/foo/` to `/foo`), plus `<lastmod>` from the page's source file.
+ */
+function serializeSitemapItem(item) {
+  const url = new URL(item.url);
+  if (url.pathname !== '/') url.pathname = url.pathname.replace(/\/$/, '');
+  item.url = url.href;
+  const date = url.pathname.startsWith('/openapi-schema/') ? schemaDate : lastmods.get(url.pathname);
+  if (date) item.lastmod = date;
+  return item;
+}
+
 export default defineConfig({
   vite: {
     plugins: [tailwindcss(), copySwaggerPlugin(), mdxMarkdownPlugin()],
@@ -136,7 +153,7 @@ export default defineConfig({
     mdRobotsHeaders(),
     expressiveCode(),
     mdx(),
-    sitemap(),
+    sitemap({ serialize: serializeSitemapItem }),
     alpinejs(),
     icon(),
     pagefind(),

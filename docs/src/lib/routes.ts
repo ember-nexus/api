@@ -6,6 +6,9 @@
 // Convention: `*Param` returns the bare route param; `*Path` returns the full
 // absolute href. Routes use the param helpers, the sidebar uses the path helpers.
 
+/** Absolute base URL of the deployed docs; mirrors `site` in astro.config.mjs. */
+export const SITE_URL = "https://api.docs.ember-nexus.dev";
+
 /**
  * Strip a leading ordering prefix like "01-" or "1_" from a path segment.
  * This lets you order files lexically on disk (01-intro.md, 02-auth.md…) without

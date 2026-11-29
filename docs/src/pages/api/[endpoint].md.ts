@@ -68,11 +68,10 @@ export const GET: APIRoute = async ({ props: { entry } }) => {
   // intended behavior, so `responseCard` always keeps them fully inline.
   const schemaRefCounts = new Map<string, number>();
   for (const e of responseExamples) {
-    if (e.httpStatusCode >= 400 && e.schemaRefName !== null) {
-      schemaRefCounts.set(
-        e.schemaRefName,
-        (schemaRefCounts.get(e.schemaRefName) ?? 0) + 1,
-      );
+    if (e.httpStatusCode >= 400) {
+      for (const name of e.schemaRefNames) {
+        schemaRefCounts.set(name, (schemaRefCounts.get(name) ?? 0) + 1);
+      }
     }
   }
   const dedupedSchemaNames = new Set(

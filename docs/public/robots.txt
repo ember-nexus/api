@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 
+# LLM index: https://api.docs.ember-nexus.dev/llms.txt
 Sitemap: https://api.docs.ember-nexus.dev/sitemap-index.xml
