@@ -53,7 +53,10 @@ async function expectOnPage(page: Page, target: Representative): Promise<void> {
   await expect(page).toHaveURL(
     new RegExp(`${target.url.replace(/\/$/, "")}/?$`),
   );
-  await expect(page).toHaveTitle(target.title);
+  // Every page title carries the site name, except the homepage whose title already names the product.
+  const expectedTitle =
+    target.url === "/" ? target.title : `${target.title} · Ember Nexus API`;
+  await expect(page).toHaveTitle(expectedTitle);
 }
 
 test.describe("cross-group sidebar navigation", () => {
