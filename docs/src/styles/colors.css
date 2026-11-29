@@ -119,6 +119,23 @@
 }
 
 
+/* ─── 2c. Info callout (Info.astro): like the note, but blue, for hints which are not warnings ─── */
+
+:root {
+    --c-info-bg:                #ffffff;
+    --c-info-border:            #3b82f6;  /* blue-500 */
+    --c-info-icon:              #3b82f6;  /* blue-500 */
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --c-info-bg:            #18181b;  /* zinc-900, as the note */
+        --c-info-border:        #93c5fd;  /* blue-300 */
+        --c-info-icon:          #93c5fd;  /* blue-300 */
+    }
+}
+
+
 /* ─── 3b. List-link cards (EndpointGroupList, CommandGroupList, SchemaList) ─ */
 /*
  *  These share a common pattern: a hairline-bordered card with a subtle

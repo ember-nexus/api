@@ -53,6 +53,46 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
         $this->assertTrue(true);
     }
 
+    /**
+     * Builds the curl command of a recorded request, as shown in the documentation, and compares it with the recording.
+     * If FIX_CONTROLLER_OUTPUT is set, the recording gets updated.
+     *
+     * @param array<string, mixed>|null $payload
+     */
+    protected function assertCurlCommandInDocumentationIsIdenticalToRequest(
+        string $pathToProjectRoot,
+        string $pathToDocumentationFile,
+        string $path,
+        string $token,
+        ?array $payload,
+    ): void {
+        $lines = [
+            'curl -X POST \\',
+            sprintf("  -H 'Authorization: Bearer %s' \\", $token),
+            "  -H 'Content-Type: application/json' \\",
+        ];
+        if (null !== $payload) {
+            $json = \Safe\json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $json = \Safe\preg_replace_callback('/^( +)/m', static fn (array $match): string => str_repeat(' ', intdiv(strlen($match[1]), 2)), $json);
+            $lines[] = "  -d '".str_replace("\n", "\n      ", $json)."' \\";
+        }
+        $lines[] = '  https://api.example.com'.$path;
+        $expected = implode("\n", $lines)."\n";
+
+        $actual = \Safe\file_get_contents($pathToProjectRoot.$pathToDocumentationFile);
+        if ($actual === $expected) {
+            $this->assertTrue(true);
+
+            return;
+        }
+        if ($this->isFixControllerOutputEnabled()) {
+            $this->fixDocumentationFile($pathToProjectRoot, $pathToDocumentationFile, $expected);
+
+            return;
+        }
+        $this->assertSame($expected, $actual, sprintf('Content of file %s should be as following.', $pathToDocumentationFile));
+    }
+
     protected function createDocumentedElement(string $id, string $name, string $token): void
     {
         $response = $this->runPostRequest(
@@ -367,6 +407,9 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
         }
         unset($result);
         $this->sortResultsByIdUnlessSorted($responseData['results']);
+        if (!array_key_exists('debug', $responseData)) {
+            $responseData['debug'] = [];
+        }
         foreach ($responseData['debug'] as &$debug) {
             unset($debug['start']);
             unset($debug['end']);
@@ -394,6 +437,9 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
         }
         unset($result);
         $this->sortResultsByIdUnlessSorted($documentationData['results']);
+        if (!array_key_exists('debug', $documentationData)) {
+            $documentationData['debug'] = [];
+        }
         foreach ($documentationData['debug'] as &$debug) {
             unset($debug['start']);
             unset($debug['end']);

@@ -39,12 +39,12 @@ interests:
 | Update (`PATCH`, `PUT`) | Users who can see the relation and meet the creation rules above (`HAS_GOVERN_ACCESS` and the granted access, unconditional). The recipient can not edit their own grant by default, as editing may remove conditions. |
 | Delete (`DELETE`) | Users who can delete the start node, as for every relation, **and** users who can see the relation and hold `HAS_GOVERN_ACCESS` to the end node. |
 
-<Note title="Recipients can delete their own grants">
+<Info title="Recipients can delete their own grants">
     Users have full access to their own user node, so recipients can give up access and leave groups without help from
     others, e.g. by deleting their `IS_IN_GROUP` relation, as long as they can see the relation, i.e. read both of its
     nodes. A recipient who holds `HAS_GOVERN_ACCESS` can also "move" a grant to a node they control, by creating a
     parallel relation and deleting the original one.
-</Note>
+</Info>
 
 Users can only see relations if they can read both of their nodes. Access to only one end, or to neither, does not
 reveal the relation; the answer is `404` as if it did not exist.

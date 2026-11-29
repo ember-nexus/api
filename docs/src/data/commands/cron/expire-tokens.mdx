@@ -15,8 +15,8 @@ Keeps the stored state of [tokens](/reference/security#token-lifecycle) truthful
 
 Takes no arguments or options.
 
-<Note>
+<Info>
     Expired tokens are already rejected during authentication, independent of this command - it only cleans up. Every
     API instance schedules it every 10 minutes on its own (see
     [Background tasks](/reference/configuration#background-tasks)), so it does not need to be invoked manually.
-</Note>
+</Info>

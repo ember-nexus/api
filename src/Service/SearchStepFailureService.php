@@ -32,6 +32,10 @@ use Throwable;
  *   be diagnosed, the source, an ember nexus code and the allowlisted database output in `failedStep.diagnostics`.
  *
  * Raw exception messages are never part of the response, as they can contain stored data; they only get logged.
+ *
+ * Callers which run a saved search without being allowed to read it must not learn anything about its query. Every
+ * failure of a step is then answered as short as if `search.explainFailures` were disabled, and that includes the `400`
+ * problems created by the steps themselves, which name the offending part of the query.
  */
 class SearchStepFailureService
 {
@@ -76,11 +80,21 @@ class SearchStepFailureService
 
     /**
      * @param array<int, array<string, mixed>> $debugDataOfPreviousSteps
+     * @param bool                             $revealQuery              false if the caller must not learn anything about the query of the step
      */
-    public function createException(int $stepIndex, SearchStepEvent $event, array $debugDataOfPreviousSteps, Throwable $failure): ProblemJsonException
+    public function createException(int $stepIndex, SearchStepEvent $event, array $debugDataOfPreviousSteps, Throwable $failure, bool $revealQuery = true): ProblemJsonException
     {
         $type = $event->getType();
-        $explainFailures = $this->emberNexusConfiguration->isSearchExplainFailures();
+        $explainFailures = $revealQuery && $this->emberNexusConfiguration->isSearchExplainFailures();
+
+        if (!$revealQuery && $failure instanceof ProblemJsonException && 400 === $failure->getStatus()) {
+            $this->logger->error($this->createLogMessage($stepIndex, $type, $failure));
+
+            return $this->client400BadContentExceptionFactory->createFromDetail(
+                sprintf('Search step %d (type %s) failed.', $stepIndex + 1, $type->value),
+                $failure
+            );
+        }
 
         if ($failure instanceof ProblemJsonException) {
             // already a helpful response, e.g. bad content; other statuses, e.g. the 422 of an expression timeout, are not

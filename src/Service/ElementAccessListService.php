@@ -90,7 +90,7 @@ class ElementAccessListService
      */
     public static function getAccessTypes(): array
     {
-        return [AccessType::READ, AccessType::SEARCH, AccessType::CREATE, AccessType::UPDATE, AccessType::DELETE, AccessType::GOVERN];
+        return [AccessType::READ, AccessType::SEARCH, AccessType::CREATE, AccessType::UPDATE, AccessType::DELETE, AccessType::GOVERN, AccessType::EXECUTE];
     }
 
     private function wasTruncated(): bool
@@ -168,7 +168,7 @@ class ElementAccessListService
      * Mirrors the rules of {@see AccessChecker::hasAccessToElement()} for relations:
      *
      * - READ needs READ on both nodes.
-     * - SEARCH, CREATE and GOVERN need the access on both nodes.
+     * - SEARCH, CREATE, GOVERN and EXECUTE need the access on both nodes.
      * - UPDATE and DELETE only modify the start node, so they need the access on the start node and READ on the end node.
      * - Grant relations (OWNS, IS_IN_GROUP, HAS_X_ACCESS) are changed by whoever can read them, and deleted by whoever can
      *   additionally govern their end node without any condition, even without DELETE access to the start node.
@@ -182,7 +182,7 @@ class ElementAccessListService
 
         $members = match ($accessType) {
             AccessType::READ => $readBoth,
-            AccessType::SEARCH, AccessType::CREATE, AccessType::GOVERN => $this->intersect($this->getClosure($startId, $accessType), $this->getClosure($endId, $accessType)),
+            AccessType::SEARCH, AccessType::CREATE, AccessType::GOVERN, AccessType::EXECUTE => $this->intersect($this->getClosure($startId, $accessType), $this->getClosure($endId, $accessType)),
             AccessType::UPDATE => $isGrant ? $readBoth : $this->intersect($this->getClosure($startId, $accessType), $this->getClosure($endId, AccessType::READ)),
             AccessType::DELETE => $this->getRelationDeleteMembers($isGrant, $readBoth, $startId, $endId),
         };

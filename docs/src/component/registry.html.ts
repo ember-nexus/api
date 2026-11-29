@@ -18,6 +18,7 @@ import ElementIdTool from "./ElementIdTool.astro";
 import EndpointGroupList from "./EndpointGroupList.astro";
 import GrantMatrix from "./GrantMatrix.astro";
 import Iframe from "./Iframe.astro";
+import Info from "./Info.astro";
 import Link from "./Link.astro";
 import Missing from "./Missing.astro";
 import Note from "./Note.astro";
@@ -34,6 +35,7 @@ export const htmlComponents = {
   EndpointGroupList,
   GrantMatrix,
   Iframe,
+  Info,
   Link,
   Missing,
   Note,

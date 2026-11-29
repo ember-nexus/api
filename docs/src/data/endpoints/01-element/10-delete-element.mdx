@@ -14,13 +14,13 @@ To delete a relation the current user needs delete access to its start node and 
 [Access to relations](/reference/access-model/access-to-elements#access-to-relations). If the user can see the element (nodes: read access, relations: read access to both nodes) but may not delete it, the answer is `403 Forbidden`; elements which the user can not see are answered with `404 Not Found`. To delete a node, delete access to the node itself is
 sufficient; its relations are removed with it, regardless of the user's access to them.
 
-<Note title="Deleting grant relations">
+<Info title="Deleting grant relations">
     Relations which grant access (`OWNS`, `IS_IN_GROUP`, `HAS_<ACCESS>_ACCESS`) can additionally be deleted by users who
     can see the relation and hold `HAS_GOVERN_ACCESS` to its end node, so access can be revoked without having
     delete access to the recipient. **Recipients can always delete the grants which start at their own user node**,
     e.g. to leave a group, as long as they can see both of its nodes. See
     [sharing access and managing groups](/guide/sharing-access-and-managing-groups).
-</Note>
+</Info>
 
 <Note>
     Any resumable upload still in progress that targets this element (started via [`POST /<uuid>/file`](/api/post-element-file) or

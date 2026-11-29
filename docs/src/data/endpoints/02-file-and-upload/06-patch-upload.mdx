@@ -34,10 +34,10 @@ URL respond with `404`.
     upload has to be recreated from scratch via `POST` or `PUT`.
 </Note>
 
-<Note>
+<Info>
     This endpoint does not support `If-Match` or `If-None-Match`; unlike the element endpoints, requesting it with
     either header has no effect.
-</Note>
+</Info>
 
 On the chunk that sets `Upload-Complete: ?1`, a `Repr-Digest` header (or `Content-Digest`, as a fallback) can be sent
 with the SHA-256 digest of the complete, reassembled file, in

@@ -12,7 +12,7 @@ Endpoint answers two questions about a single element, which can be a node or a 
 1. What may I do with the element?
 2. Which users and groups may do what with the element?
 
-The answer is a short list per access type (`read`, `search`, `create`, `update`, `delete` and `govern`), which fits
+The answer is a short list per access type (`read`, `search`, `create`, `update`, `delete`, `govern` and `execute`), which fits
 into user interfaces like "Alice and Editors can edit", "public" or "read only for group Y". It follows the rules of the
 [access model](/reference/access-model), nothing else is decided here.
 
@@ -30,7 +30,9 @@ For every access type the response lists the users and groups which hold it. The
 - Only users and groups which the current user can read are shown. If a group which holds the access is hidden from the
   current user, its members which the current user can read are listed instead. The anonymous user is always shown.
 - Ids are sorted ascending. `principals` contains exactly the listed ids, with their type and name.
-- A group does not hold update, delete or govern access to its own node, as its members do not get these through
+- `execute` only has an effect for executable elements like [saved searches](/guide/search/saved-searches); it is always
+  empty for relations.
+- A group does not hold update, delete, govern or execute access to its own node, as its members do not get these through
   membership. The same applies to a user, who holds all access types to their own user node.
 
 `public` is `true` if the anonymous user can read the element, i.e. everybody can. It does not depend on what the current

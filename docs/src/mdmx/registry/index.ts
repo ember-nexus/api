@@ -10,6 +10,7 @@ import { ElementIdTool } from "./ElementIdTool.ts";
 import { EndpointGroupList } from "./EndpointGroupList.ts";
 import { GrantMatrix } from "./GrantMatrix.ts";
 import { Iframe } from "./Iframe.ts";
+import { Info } from "./Info.ts";
 import { Link } from "./Link.ts";
 import { Missing } from "./Missing.ts";
 import { Note } from "./Note.ts";
@@ -26,6 +27,7 @@ export const mdComponents = {
   EndpointGroupList,
   GrantMatrix,
   Iframe,
+  Info,
   Link,
   Missing,
   Note,

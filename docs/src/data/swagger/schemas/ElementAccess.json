@@ -44,7 +44,8 @@
               "create",
               "update",
               "delete",
-              "govern"
+              "govern",
+              "execute"
             ],
             "properties": {
               "read": {
@@ -79,6 +80,13 @@
               },
               "govern": {
                 "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ElementId"
+                }
+              },
+              "execute": {
+                "type": "array",
+                "description": "Only elements which can be executed, i.e. saved searches, have an effect for it.",
                 "items": {
                   "$ref": "#/components/schemas/ElementId"
                 }

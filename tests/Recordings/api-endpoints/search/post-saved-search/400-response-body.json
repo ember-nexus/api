@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/forbidden-property",
+  "title": "Forbidden property",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrcrF1Lx3badgyWIsmzb63jFGore6nxMV",
+  "detail": "Endpoint does not accept setting the property 'steps' in the request."
+}

@@ -116,7 +116,7 @@ class HandingOutAccessTest extends BaseRequestTestCase
 
     public function testHolderOfGovernAccessAndAllOtherAccessesCanHandOutOwnershipToAGroupTheyOwn(): void
     {
-        $scenario = $this->scenario(['READ', 'CREATE', 'UPDATE', 'DELETE', 'SEARCH', 'GOVERN']);
+        $scenario = $this->scenario(['READ', 'CREATE', 'UPDATE', 'DELETE', 'SEARCH', 'GOVERN', 'EXECUTE']);
         $ownGroup = $this->createNodeAs($scenario['giver']['token'], 'Group', 'group of the giver');
 
         $status = $this->postAs($scenario['giver']['token'], ['type' => 'OWNS', 'start' => $ownGroup, 'end' => $scenario['document']]);
@@ -126,7 +126,7 @@ class HandingOutAccessTest extends BaseRequestTestCase
 
     public function testHolderOfGovernAccessAndFourOfTheFiveOtherAccessesCanNotHandOutOwnership(): void
     {
-        $scenario = $this->scenario(['READ', 'CREATE', 'UPDATE', 'SEARCH', 'GOVERN']);
+        $scenario = $this->scenario(['READ', 'CREATE', 'UPDATE', 'SEARCH', 'GOVERN', 'EXECUTE']);
         $ownGroup = $this->createNodeAs($scenario['giver']['token'], 'Group', 'group of the giver');
 
         $status = $this->postAs($scenario['giver']['token'], ['type' => 'OWNS', 'start' => $ownGroup, 'end' => $scenario['document']]);
@@ -146,13 +146,13 @@ class HandingOutAccessTest extends BaseRequestTestCase
         $this->assertSame(1, $this->countRelationsInGraph('IS_IN_GROUP', $scenario['recipient']['id'], $groupOfTheGiver));
     }
 
-    public function testHolderOfAllSixAccessesCanAddAUserToTheGroupLikeAnOwner(): void
+    public function testHolderOfAllAccessesCanAddAUserToTheGroupLikeAnOwner(): void
     {
-        $scenario = $this->scenario(['READ', 'CREATE', 'UPDATE', 'DELETE', 'SEARCH', 'GOVERN']);
+        $scenario = $this->scenario(['READ', 'CREATE', 'UPDATE', 'DELETE', 'SEARCH', 'GOVERN', 'EXECUTE']);
 
         $status = $this->postAs($scenario['giver']['token'], ['type' => 'IS_IN_GROUP', 'start' => $scenario['recipient']['id'], 'end' => $scenario['document']]);
 
-        $this->assertSame(201, $status, 'all six accesses are equivalent to ownership, the same as through OWNS');
+        $this->assertSame(201, $status, 'all accesses are equivalent to ownership, the same as through OWNS');
     }
 
     #[DataProvider('conditions')]

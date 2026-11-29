@@ -5,6 +5,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Added
+- Saved searches. New reserved node type `SavedSearch`: the search pipeline (`steps` and optional default `parameters`)
+  is stored in `data.query`, every other property is free user data. Saved searches are managed through the existing
+  element endpoints and access model; the query is validated on every write to `query` and again before each run, and
+  is not indexed in Elasticsearch. New endpoint
+  [`POST /search/<uuid>`](https://ember-nexus.github.io/api/api/post-saved-search) runs a saved search as the caller,
+  with their permissions and access filter. It accepts only `parameters` (override the stored defaults, parameters of a
+  step stay fixed) and `debug`, and answers like `POST /search`. Callers without read access get `404`/`403` as
+  described in the endpoint documentation, no `debug` data and no failure details, as they would reveal the query. See
+  the new guide "Saved searches".
+- New access operation `HAS_EXECUTE_ACCESS`: the permission to run executable elements, currently saved searches. It is
+  independent of read access, inherited and conditional like the other `HAS_<ACCESS>_ACCESS` relations, included in
+  `OWNS` (group membership alone does not give it), only checked by execution endpoints and not part of the search
+  index. `GET /<uuid>/access` lists it as the new access type `execute`.
+
+### Changed
+- Updated the entity manager libraries: `syndesi/cypher-entity-manager` 0.3.0, `syndesi/mongo-entity-manager` 0.3.0 and
+  `syndesi/elastic-entity-manager` 0.3.0, including their data structure libraries. All require PHP 8.3 or newer.
+- Elasticsearch must allow inline painless scripts (the default), as removing properties from the search index is done
+  with a scripted update, see the installation guide.
+
 ### Fixed
 - Updating a property so that it moves between Neo4j (short scalars) and MongoDB (strings longer than 1024 bytes, arrays,
   objects) left the old value behind in the store it came from. A short string replaced by a long one kept being
@@ -14,16 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Elasticsearch's `_source`. They are now removed from both stores. The API output was not affected, as `null` values
   are not shown.
 
-### Changed
-- Updated the entity manager libraries: `syndesi/cypher-entity-manager` 0.3.0, `syndesi/mongo-entity-manager` 0.3.0 and
-  `syndesi/elastic-entity-manager` 0.3.0, including their data structure libraries. All require PHP 8.3 or newer.
-- Elasticsearch must allow inline painless scripts (the default), as removing properties from the search index is done
-  with a scripted update, see the installation guide.
-
 ## 0.2.2 - 2026-11-29
 ### Added
 - New endpoint [`GET /<uuid>/access`](https://ember-nexus.github.io/api/api/get-element-access): lists which users and
-  groups may read, search, create, update, delete and govern an element (node or relation), as a short list in which
+  groups may read, search, create, update, delete, govern and execute an element (node or relation), as a short list in which
   groups cover their members. Only users and groups which the caller can read are shown. With `?principal=<id>` or
   `?principal=me` the answer is limited to a single user or group. New configuration `elementAccess.maxPrincipals`
   (default 50) cuts the list and sets `truncated`. For relations, at most 50 group members per access type and node are

@@ -11,6 +11,8 @@ on:
           - patch
           - minor
           - major
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 permissions:
   contents: write
   packages: write
@@ -441,7 +443,7 @@ jobs:
       # see also https://github.com/Nautilus-Cyberneering/pygithub
       - name: Import GPG key
         id: import-gpg
-        uses: crazy-max/ghaction-import-gpg@v6
+        uses: crazy-max/ghaction-import-gpg@v7
         with:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.PASSPHRASE }}
@@ -567,7 +569,7 @@ jobs:
           operation: read
 
       - name: Update GitHub release changelog
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.NEW_VERSION }}
           body: ${{ steps.get-changelog.outputs.changelog }}

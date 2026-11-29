@@ -1,0 +1,110 @@
+{
+  "type": "_SearchResultResponse",
+  "results": [
+    {
+      "type": "Data",
+      "id": "02IiNr0GPCxzIN7fcgG5BuqZJi30Pcu4LtxB5",
+      "data": {
+        "created": "2026-11-29T16:25:43+00:00",
+        "name": "Quarterly report beta",
+        "updated": "2026-11-29T16:25:43+00:00",
+        "scenario": "endpoint.search.postSavedSearch"
+      },
+      "metadata": {
+        "score": 10.368293
+      }
+    }
+  ],
+  "debug": [
+    {
+      "input": {
+        "type": "elasticsearch-query-dsl-mixin",
+        "query": {
+          "match": {
+            "name": "{{term}}"
+          }
+        },
+        "parameters": {
+          "term": "beta",
+          "nodeTypes": [
+            "Data"
+          ],
+          "stepResults": []
+        }
+      },
+      "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
+      "start": 1795970617.591633,
+      "indices": "node_data",
+      "combinedQuery": {
+        "_source": [
+          "_id"
+        ],
+        "from": 0,
+        "size": 25,
+        "query": {
+          "bool": {
+            "must": [
+              {
+                "match": {
+                  "name": "beta"
+                }
+              },
+              {
+                "bool": {
+                  "should": [
+                    {
+                      "terms": {
+                        "_groupsWithSearchAccess.keyword": []
+                      }
+                    },
+                    {
+                      "term": {
+                        "_usersWithSearchAccess.keyword": {
+                          "value": "02IiNr0GPCxzIMazG2zjDm9W91ZRqkVtsJfT8"
+                        }
+                      }
+                    }
+                  ],
+                  "minimum_should_match": 1
+                }
+              }
+            ]
+          }
+        }
+      },
+      "end": 1795970617.71039,
+      "duration": 0.118757
+    },
+    {
+      "input": {
+        "type": "element-hydration",
+        "query": null,
+        "parameters": {
+          "term": "beta",
+          "stepResults": [
+            {
+              "elements": [
+                {
+                  "id": "02IiNr0GPCxzIN7fcgG5BuqZJi30Pcu4LtxB5",
+                  "type": "Data",
+                  "metadata": {
+                    "score": 10.368293
+                  }
+                }
+              ],
+              "totalHits": 1,
+              "maxScore": 10.368293
+            }
+          ]
+        }
+      },
+      "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
+      "start": 1795970617.710666,
+      "accessibleElementIds": [
+        "02IiNr0GPCxzIN7fcgG5BuqZJi30Pcu4LtxB5"
+      ],
+      "end": 1795970617.714521,
+      "duration": 0.003855
+    }
+  ]
+}

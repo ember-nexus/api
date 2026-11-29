@@ -1,0 +1,43 @@
+---
+endpoint: post-saved-search
+group: search
+method: post
+name: Post saved search
+endpointUrl: /search/<uuid>
+swaggerUrl: /search/{uuid}
+---
+
+Runs the pipeline of a [saved search](/guide/search/saved-searches), i.e. an element of the type `SavedSearch`, as the
+current user. Saved searches are created, changed and shared with the ordinary [element endpoints](/api/post-index);
+this endpoint only runs them.
+
+## Access
+
+Running a saved search requires execute access to it (`HAS_EXECUTE_ACCESS`, see the
+[access model](/reference/access-model)), which is independent of read access:
+
+- With execute access the search runs, whether the caller can read it or not.
+- Without execute access, the answer is `403` if the caller can read the saved search, and `404` if not. Elements which
+  do not exist and elements which are not saved searches are answered with `404` as well.
+
+The saved search always runs with the permissions and the access filter of the caller, never the ones of its author.
+Two callers can therefore get different results from the same saved search.
+
+## Request
+
+The request is optional and only accepts `parameters` and `debug`. The steps are the ones of the saved search, so
+sending `steps` is refused with `400`.
+
+- `parameters` are added to the parameters which are stored in the saved search, and override them if they have the same
+  name. Parameters which are set on a single step of the saved search stay fixed.
+- `debug` returns debug data of every step, like [`POST /search`](/api/post-search). The debug data contains the query,
+  so it is disabled for callers who are not allowed to read the saved search.
+
+## Response
+
+Responses and errors are the same as the ones of [`POST /search`](/api/post-search), see
+[understanding search errors](/guide/search/understanding-search-errors). If the caller can not read the saved search,
+failing steps are answered with a short `400` without details, as they would reveal parts of the query.
+
+The query of the saved search is validated again before every run, as the rules for queries can change between versions
+of the API. A saved search without a valid query is answered with `400`.

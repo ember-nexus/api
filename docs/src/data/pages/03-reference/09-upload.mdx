@@ -76,12 +76,12 @@ untouched, since the replacement only takes effect once the multipart upload act
 individual chunk objects are deleted from the upload bucket, and - if this upload replaces an existing file - the
 previous storage object is deleted as well.
 
-<Note>
+<Info>
     A **direct** upload (the request body is the complete file, `Upload-Complete: ?1` on the very first request)
     does not go through this multipart path at all - the body is written directly to the upload bucket and then
     copied into the storage bucket as a single object. The chunked multipart merge only happens for resumable
     uploads.
-</Note>
+</Info>
 
 ### Verifying integrity
 

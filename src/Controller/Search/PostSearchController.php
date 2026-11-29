@@ -5,154 +5,19 @@ declare(strict_types=1);
 namespace App\Controller\Search;
 
 use App\Attribute\EndpointCanBeUsedByReadonlyAnonymousUser;
-use App\EventSystem\SearchStep\Event\SearchStepEvent;
-use App\Factory\Exception\Client400BadContentExceptionFactory;
-use App\Factory\Exception\Client400MissingPropertyExceptionFactory;
 use App\Service\RequestUtilService;
-use App\Service\SearchStepFailureService;
+use App\Service\Search\SearchPipelineService;
 use App\Type\Response\JsonResponse;
-use App\Type\SearchStepType;
-use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
-use Throwable;
 
 class PostSearchController extends AbstractController
 {
     public function __construct(
-        private EventDispatcherInterface $eventDispatcher,
-        private SearchStepFailureService $searchStepFailureService,
+        private SearchPipelineService $searchPipelineService,
         private RequestUtilService $requestUtilService,
-        private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
-        private Client400MissingPropertyExceptionFactory $client400MissingPropertyExceptionFactory,
     ) {
-    }
-
-    /**
-     * @param array<string, mixed> $body
-     */
-    private function isDebugFromBody(array $body): bool
-    {
-        if (!array_key_exists('debug', $body)) {
-            return false;
-        }
-        $debug = $body['debug'];
-        if (!is_bool($debug)) {
-            throw $this->client400BadContentExceptionFactory->createFromTemplate('debug', 'bool', $debug);
-        }
-
-        return $debug;
-    }
-
-    /**
-     * @param array<string, mixed> $body
-     *
-     * @return array<string, mixed>
-     */
-    private function getGlobalParametersFromBody(array $body): array
-    {
-        $globalParameters = [];
-        if (!array_key_exists('parameters', $body)) {
-            /** @var array<string, mixed> $globalParameters */
-            return $globalParameters;
-        }
-        if (!is_array($body['parameters'])) {
-            throw $this->client400BadContentExceptionFactory->createFromTemplate('parameters', 'array', $body['parameters']);
-        }
-
-        /** @var array<string, mixed> $globalParameters */
-        $globalParameters = $body['parameters'];
-
-        return $globalParameters;
-    }
-
-    /**
-     * @param array<string, mixed> $body
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function getStepsFromBody(array $body): array
-    {
-        if (!array_key_exists('steps', $body)) {
-            throw $this->client400MissingPropertyExceptionFactory->createFromTemplate('steps', 'array');
-        }
-        $steps = $body['steps'];
-        if (!is_array($steps)) {
-            throw $this->client400BadContentExceptionFactory->createFromTemplate('steps', 'array', $steps);
-        }
-
-        // force non-associative array
-        $normalizedSteps = [];
-        foreach (array_values($steps) as $index => $step) {
-            if (!is_array($step)) {
-                throw $this->client400BadContentExceptionFactory->createFromTemplate(sprintf('steps[%d]', $index), 'object', $step);
-            }
-            /** @var array<string, mixed> $step */
-            $normalizedSteps[] = $step;
-        }
-
-        return $normalizedSteps;
-    }
-
-    /**
-     * @param array<string, mixed> $step
-     */
-    private function getTypeFromStepDefinition(array $step, int $stepIndex): SearchStepType
-    {
-        if (!array_key_exists('type', $step)) {
-            throw $this->client400MissingPropertyExceptionFactory->createFromTemplate(sprintf('steps[%d].type', $stepIndex), 'string');
-        }
-        $type = $step['type'];
-        if (!is_string($type)) {
-            throw $this->client400BadContentExceptionFactory->createFromTemplate(sprintf('steps[%d].type', $stepIndex), 'string', $type);
-        }
-
-        return SearchStepType::from($type);
-    }
-
-    /**
-     * @param array<string, mixed> $step
-     *
-     * @return string|array<string, mixed>|null
-     */
-    private function getQueryFromStepDefinition(array $step, int $stepIndex): string|array|null
-    {
-        $query = null;
-        if (!array_key_exists('query', $step)) {
-            /** @var string|array<string, mixed>|null $query */
-            return $query;
-        }
-        if (!(is_string($step['query']) || is_array($step['query']) || is_null($step['query']))) {
-            throw $this->client400BadContentExceptionFactory->createFromTemplate(sprintf('steps[%d].query', $stepIndex), 'null | string | array', $step['query']);
-        }
-
-        /** @var string|array<string, mixed>|null $query */
-        $query = $step['query'];
-
-        return $query;
-    }
-
-    /**
-     * @param array<string, mixed> $step
-     *
-     * @return array<string, mixed>
-     */
-    private function getStepParametersFromStepDefinition(array $step, int $stepIndex): array
-    {
-        $stepParameters = [];
-        if (!array_key_exists('parameters', $step)) {
-            /** @var array<string, mixed> $stepParameters */
-            return $stepParameters;
-        }
-        if (!is_array($step['parameters'])) {
-            throw $this->client400BadContentExceptionFactory->createFromTemplate(sprintf('steps[%d].parameters', $stepIndex), 'array', $step['parameters']);
-        }
-
-        /** @var array<string, mixed> $stepParameters */
-        $stepParameters = $step['parameters'];
-
-        return $stepParameters;
     }
 
     #[Route(
@@ -165,51 +30,16 @@ class PostSearchController extends AbstractController
     {
         $body = $this->requestUtilService->getJsonBodyFromRequest($request);
 
-        $debug = $this->isDebugFromBody($body);
-        $globalParameters = $this->getGlobalParametersFromBody($body);
-        $steps = $this->getStepsFromBody($body);
+        $debug = $this->searchPipelineService->parseDebug($body);
+        $globalParameters = $this->searchPipelineService->parseGlobalParameters($body);
+        $steps = $this->searchPipelineService->parseSteps($body);
 
-        $stepResults = [];
-        /** @var array<string, array<int, array<string, mixed>>> $elementMetadata */
-        $elementMetadata = [];
-        $lastStepResults = [];
-        $debugData = [];
-        foreach ($steps as $index => $step) {
-            $type = $this->getTypeFromStepDefinition($step, $index);
-            $query = $this->getQueryFromStepDefinition($step, $index);
-            $stepParameters = $this->getStepParametersFromStepDefinition($step, $index);
-
-            $parameters = [
-                ...$globalParameters,
-                ...$stepParameters,
-                'stepResults' => $stepResults,
-            ];
-
-            $event = new SearchStepEvent(
-                $type,
-                $query,
-                $parameters,
-                $elementMetadata
-            );
-            try {
-                $this->eventDispatcher->dispatch($event);
-            } catch (Throwable $t) {
-                throw $this->searchStepFailureService->createException($index, $event, $debugData, $t);
-            }
-
-            foreach ($event->getElementMetadata() as $elementId => $metadata) {
-                $elementMetadata[$elementId][$index] = $metadata;
-            }
-
-            $lastStepResults = $event->getResults();
-            $stepResults[] = $lastStepResults;
-            $debugData[] = $event->getDebugData();
-        }
+        $result = $this->searchPipelineService->run($steps, $globalParameters);
 
         $responseObject = [
             'type' => '_SearchResultResponse',
-            'results' => $lastStepResults,
-            'debug' => $debugData,
+            'results' => $result['results'],
+            'debug' => $result['debug'],
         ];
         if (!$debug) {
             unset($responseObject['debug']);
