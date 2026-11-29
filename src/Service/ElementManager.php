@@ -16,6 +16,7 @@ use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Helper\CypherHelper;
 use App\Helper\Neo4jClientHelper;
+use App\Helper\ReservedPropertyNameHelper;
 use App\Service\Mphf\ElementTypeOverlayService;
 use App\Type\ElementKind;
 use App\Type\FragmentGroup;
@@ -109,8 +110,10 @@ class ElementManager
             // table answers with a (wrong) candidate for ids it does not know and can't be asked whether it knows one
             $this->registerElementType($element);
             $fragmentGroup = $this->elementFragmentizeService->fragmentize($element);
+            $storedMongoDocument = $this->getStoredMongoDocument($fragmentGroup);
+            $this->logIfMongoDocumentMissing($element, $storedMongoDocument, 'updated');
+            $this->clearPropertiesWhichChangedTheirStore($fragmentGroup, $storedMongoDocument);
             $this->cypherEntityManager->merge($fragmentGroup->getCypherFragment());
-            $this->logIfMongoDocumentMissing($element, $fragmentGroup, 'updated');
             $this->logIfElasticDocumentMissing($element, $fragmentGroup, 'updated');
             // merging into Mongo/Elasticsearch upserts, so a missing document is created rather than left absent
             $this->mongoEntityManager->merge($fragmentGroup->getMongoFragment());
@@ -121,7 +124,7 @@ class ElementManager
             $this->eventDispatcher->dispatch(new ElementPreDeleteEvent($element));
             $fragmentGroup = $this->elementFragmentizeService->fragmentize($element);
             $this->cypherEntityManager->delete($fragmentGroup->getCypherFragment());
-            $this->logIfMongoDocumentMissing($element, $fragmentGroup, 'deleted');
+            $this->logIfMongoDocumentMissing($element, $this->getStoredMongoDocument($fragmentGroup), 'deleted');
             // deleting a missing Mongo document is a no-op, but the Elasticsearch client throws on a missing one, so
             // it is only called when the document actually exists
             $this->mongoEntityManager->delete($fragmentGroup->getMongoFragment());
@@ -202,15 +205,21 @@ class ElementManager
         return $value;
     }
 
-    /**
-     * Returns true if the element's Mongo document did not exist (and logged a notice for it).
-     */
-    private function logIfMongoDocumentMissing(NodeElementInterface|RelationElementInterface $element, FragmentGroup $fragmentGroup, string $verb): bool
+    private function getStoredMongoDocument(FragmentGroup $fragmentGroup): ?DocumentInterface
     {
         $mongoFragment = $fragmentGroup->getMongoFragment();
         $collection = $this->requireString($mongoFragment->getCollection(), 'mongo collection');
         $identifier = $this->requireString($mongoFragment->getIdentifier(), 'mongo document identifier');
-        if (null !== $this->mongoEntityManager->getOneByIdentifier($collection, $identifier)) {
+
+        return $this->mongoEntityManager->getOneByIdentifier($collection, $identifier);
+    }
+
+    /**
+     * Returns true if the element's Mongo document did not exist (and logged a notice for it).
+     */
+    private function logIfMongoDocumentMissing(NodeElementInterface|RelationElementInterface $element, ?DocumentInterface $storedMongoDocument, string $verb): bool
+    {
+        if (null !== $storedMongoDocument) {
             return false;
         }
         $this->logger->notice(sprintf(
@@ -220,6 +229,39 @@ class ElementManager
         ));
 
         return true;
+    }
+
+    /**
+     * A property is stored in exactly one place: short scalars in Neo4j, long strings, arrays and objects in MongoDB
+     * (with a placeholder in Neo4j). Neo4j merges with `SET += properties` and MongoDB with `$set`, neither removes a
+     * key which is missing in the update, so a property which moves from one store to the other is explicitly set to
+     * null in the store it left: a stale short value in Neo4j would otherwise shadow the new long value when reading,
+     * and a stale long value would stay in MongoDB.
+     *
+     * Neo4j drops a property set to null. The key is only written as null to MongoDB if the stored document actually
+     * holds it, so documents do not fill up with nulls for the many properties which never lived there.
+     */
+    private function clearPropertiesWhichChangedTheirStore(FragmentGroup $fragmentGroup, ?DocumentInterface $storedMongoDocument): void
+    {
+        $cypherFragment = $fragmentGroup->getCypherFragment();
+        $mongoFragment = $fragmentGroup->getMongoFragment();
+
+        foreach (array_keys(ReservedPropertyNameHelper::removeReservedPropertyNamesFromArray($mongoFragment->getProperties())) as $name) {
+            if (!array_key_exists($name, $cypherFragment->getProperties())) {
+                $cypherFragment->addProperty($name, null);
+            }
+        }
+
+        if (null === $storedMongoDocument) {
+            return;
+        }
+        // only keys which now live in Neo4j are cleared, other keys of the document are not this method's business
+        $storedNames = array_keys(ReservedPropertyNameHelper::removeReservedPropertyNamesFromArray($storedMongoDocument->getProperties()));
+        foreach (array_keys(ReservedPropertyNameHelper::removeReservedPropertyNamesFromArray($cypherFragment->getProperties())) as $name) {
+            if (in_array($name, $storedNames, true) && !array_key_exists($name, $mongoFragment->getProperties())) {
+                $mongoFragment->addProperty($name, null);
+            }
+        }
     }
 
     /**

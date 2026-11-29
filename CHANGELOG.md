@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Fixed
+- Updating a property so that it moves between Neo4j (short scalars) and MongoDB (strings longer than 1024 bytes, arrays,
+  objects) left the old value behind in the store it came from. A short string replaced by a long one kept being
+  returned in its old form, as the stale Neo4j value took precedence over the new MongoDB one; a long string replaced
+  by a short one or a number stayed in MongoDB. The old value is now cleared on `PUT` and `PATCH` (#478).
+- Properties which are removed or set to `null` stayed behind as explicit `null` values in MongoDB documents and in
+  Elasticsearch's `_source`. They are now removed from both stores. The API output was not affected, as `null` values
+  are not shown.
+
+### Changed
+- Updated the entity manager libraries: `syndesi/cypher-entity-manager` 0.3.0, `syndesi/mongo-entity-manager` 0.3.0 and
+  `syndesi/elastic-entity-manager` 0.3.0, including their data structure libraries. All require PHP 8.3 or newer.
+- Elasticsearch must allow inline painless scripts (the default), as removing properties from the search index is done
+  with a scripted update, see the installation guide.
 
 ## 0.2.2 - 2026-11-29
 ### Added

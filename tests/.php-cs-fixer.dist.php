@@ -5,6 +5,7 @@ require_once __DIR__.'/CsFixer/ConstructorExceptionFactoriesLastFixer.php';
 $finder = (new PhpCsFixer\Finder())
     ->in(__DIR__.'/../')
     ->exclude('var')
+    ->exclude('tools/volumes')
     ->notPath('config/reference.php')
 ;
 

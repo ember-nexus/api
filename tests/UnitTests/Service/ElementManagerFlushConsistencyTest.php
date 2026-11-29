@@ -32,7 +32,7 @@ use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prophecy\ObjectProphecy;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use stdClass;
-use Syndesi\CypherDataStructures\Contract\NodeInterface as CypherNodeInterface;
+use Syndesi\CypherDataStructures\Type\Node as CypherNode;
 use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
 use Syndesi\ElasticDataStructures\Type\Document as ElasticDocument;
 use Syndesi\ElasticEntityManager\Type\EntityManager as ElasticEntityManager;
@@ -148,7 +148,7 @@ class ElementManagerFlushConsistencyTest extends TestCase
         $mongoFragment = (new MongoDocument())->setCollection('Data')->setIdentifier($element->getId()->toString());
         $elasticFragment = (new ElasticDocument())->setIndex('node_data')->setIdentifier($element->getId()->toString());
         $fragmentGroup = new FragmentGroup(
-            $this->prophesize(CypherNodeInterface::class)->reveal(),
+            new CypherNode(),
             $mongoFragment,
             $elasticFragment,
         );
@@ -314,7 +314,7 @@ class ElementManagerFlushConsistencyTest extends TestCase
     {
         $relation = (new RelationElement())->setId(Uuid::generate())->setType('OWNS');
         $fragmentGroup = new FragmentGroup(
-            $this->prophesize(CypherNodeInterface::class)->reveal(),
+            new CypherNode(),
             (new MongoDocument())->setCollection('OWNS')->setIdentifier($relation->getId()->toString()),
             (new ElasticDocument())->setIndex('relation')->setIdentifier($relation->getId()->toString()),
         );

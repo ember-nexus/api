@@ -20,7 +20,15 @@ use App\Type\SearchStepType;
 use App\Type\Uuid;
 use Beste\Psr\Log\TestLogger;
 use Elastic\Elasticsearch\Client;
+use Elastic\Elasticsearch\ClientBuilder;
 use Elastic\Elasticsearch\Response\Elasticsearch;
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
+use Http\Client\HttpAsyncClient;
+use Http\Promise\FulfilledPromise;
+use Http\Promise\Promise;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -29,11 +37,15 @@ use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prophecy\ObjectProphecy;
+use Psr\Http\Message\RequestInterface;
 use ReflectionMethod;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Syndesi\ElasticEntityManager\Type\EntityManager as ElasticEntityManager;
 
+/**
+ * @SuppressWarnings(PHPMD.ExcessiveClassLength)
+ */
 #[Small]
 #[CoversClass(ElasticsearchQueryDslMixinSearchStepEventListener::class)]
 #[AllowMockObjectsWithoutExpectations]
@@ -925,10 +937,19 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
         $this->assertFalse($event->isPropagationStopped());
     }
 
+    /**
+     * The client is final and its endpoint methods are not part of the interface, so a real client answers from the
+     * given handler instead of a mock; the handler receives the request which was sent.
+     */
+    private function buildElasticsearchClient(callable $handler): Client
+    {
+        return ClientBuilder::create()
+            ->setHttpClient(new GuzzleClient(['handler' => HandlerStack::create(new MockHandler([$handler]))]))
+            ->build();
+    }
+
     public function testOnSearchStepEventThrowsIfResultOfElasticsearchQueryIsOfWrongType(): void
     {
-        $this->markTestSkipped('Implement test fully once https://github.com/Syndesi/elastic-entity-manager/issues/3 got fixed.');
-
         $parameterBagInterface = $this->prophesize(ParameterBagInterface::class);
         $parameterBagInterface
             ->get(Argument::is('kernel.environment'))
@@ -946,34 +967,44 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
             ->shouldBeCalledOnce()
             ->willReturn('https://mock.dev/123');
         $urlGenerator = $urlGenerator->reveal();
+        $logger = TestLogger::create();
         $server500InternalServerErrorExceptionFactory = new Server500InternalServerErrorExceptionFactory(
             $urlGenerator,
             $parameterBagInterface->reveal(),
-            TestLogger::create()
+            $logger
         );
 
-        $elasticClient = $this->prophesize(Client::class);
-        $elasticClient
-            ->search(Argument::cetera())
-            ->shouldBeCalledOnce()
-            ->willReturn($this->prophesize('not the correct return value')->reveal());
+        // an asynchronous client answers with a promise instead of a response, the stub never opens a connection
+        $asyncHttpClient = new class implements HttpAsyncClient {
+            public function sendAsyncRequest(RequestInterface $request): Promise
+            {
+                return new FulfilledPromise(new Response(200, ['X-Elastic-Product' => 'Elasticsearch'], '{}'));
+            }
+        };
+        $elasticClient = ClientBuilder::create()->setAsyncHttpClient($asyncHttpClient)->setHosts(['http://localhost:1'])->build();
+        $elasticClient->setAsync(true);
 
         $elasticEntityManager = $this->prophesize(ElasticEntityManager::class);
         $elasticEntityManager
             ->getClient()
             ->shouldBeCalledOnce()
-            ->willReturn($elasticClient->reveal());
+            ->willReturn($elasticClient);
+
+        $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->getUserId()->willReturn(Uuid::generate());
+        $accessChecker = $this->prophesize(AccessChecker::class);
+        $accessChecker->getUsersGroups(Argument::any())->willReturn([]);
 
         $elasticsearchQueryDslMixinSearchStepEventListener = $this->buildElasticsearchQueryDslMixinSearchStepEventListener(
+            authProvider: $authProvider->reveal(),
+            accessChecker: $accessChecker->reveal(),
             elasticEntityManager: $elasticEntityManager->reveal(),
             server500InternalServerErrorExceptionFactory: $server500InternalServerErrorExceptionFactory
         );
 
         $event = new SearchStepEvent(
             SearchStepType::ELASTICSEARCH_QUERY_DSL_MIXIN,
-            [
-                'key' => 'value',
-            ],
+            ['exists' => ['field' => 'name']],
             []
         );
 
@@ -981,12 +1012,87 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
             $elasticsearchQueryDslMixinSearchStepEventListener->onSearchStepEvent($event);
             $this->fail('Expected exception to be thrown.');
         } catch (Server500InternalServerErrorException $exception) {
-            $this->assertSame('---', $exception->getDetail());
+            // production hides the detail, the actual reason is only logged
+            $this->assertSame('Internal server error, see log.', $exception->getDetail());
         }
+        $loggedMessages = array_map(static fn ($record) => (string) $record->message, $logger->records->all());
+        $this->assertContains('Unknown response type for elastic search query.', $loggedMessages);
     }
 
     public function testOnSearchStepEventHandlesEventCorrectly(): void
     {
-        $this->markTestSkipped('Implement test fully once https://github.com/Syndesi/elastic-entity-manager/issues/3 got fixed.');
+        $firstId = Uuid::generate();
+        $secondId = Uuid::generate();
+        $sentRequest = null;
+        $elasticClient = $this->buildElasticsearchClient(static function (RequestInterface $request) use (&$sentRequest, $firstId, $secondId) {
+            $sentRequest = $request;
+
+            return new Response(
+                200,
+                ['X-Elastic-Product' => 'Elasticsearch', 'Content-Type' => 'application/json'],
+                (string) json_encode([
+                    'hits' => [
+                        'total' => ['value' => 2],
+                        'max_score' => 1.5,
+                        'hits' => [
+                            ['_id' => $firstId->toString(), '_index' => 'node_data', '_score' => 1.5, 'highlight' => ['name' => ['<em>a</em>']]],
+                            ['_id' => $secondId->toString(), '_index' => 'relation_owns', '_score' => 0.5, 'sort' => [3]],
+                        ],
+                    ],
+                ])
+            );
+        });
+
+        $elasticEntityManager = $this->prophesize(ElasticEntityManager::class);
+        $elasticEntityManager->getClient()->shouldBeCalledOnce()->willReturn($elasticClient);
+
+        $graphStructureService = $this->prophesize(GraphStructureService::class);
+        $graphStructureService->getTypeFromElasticIndex('node_data')->willReturn('Data');
+        $graphStructureService->getTypeFromElasticIndex('relation_owns')->willReturn('OWNS');
+
+        $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->getUserId()->willReturn(Uuid::generate());
+        $accessChecker = $this->prophesize(AccessChecker::class);
+        $accessChecker->getUsersGroups(Argument::any())->willReturn([]);
+
+        $elasticsearchQueryDslMixinSearchStepEventListener = $this->buildElasticsearchQueryDslMixinSearchStepEventListener(
+            authProvider: $authProvider->reveal(),
+            accessChecker: $accessChecker->reveal(),
+            elasticEntityManager: $elasticEntityManager->reveal(),
+            graphStructureService: $graphStructureService->reveal(),
+        );
+
+        $event = new SearchStepEvent(
+            SearchStepType::ELASTICSEARCH_QUERY_DSL_MIXIN,
+            ['exists' => ['field' => 'name']],
+            ['page' => 2, 'pageSize' => 10]
+        );
+
+        $elasticsearchQueryDslMixinSearchStepEventListener->onSearchStepEvent($event);
+
+        $this->assertTrue($event->isPropagationStopped());
+        $results = $event->getResults();
+        $this->assertSame(2, $results['totalHits']);
+        $this->assertSame(1.5, $results['maxScore']);
+        $this->assertCount(2, $results['elements']);
+        $this->assertTrue($firstId->equals($results['elements'][0]['id']));
+        $this->assertSame('Data', $results['elements'][0]['type']);
+        $this->assertSame(['score' => 1.5, 'highlight' => ['name' => ['<em>a</em>']]], $results['elements'][0]['metadata']);
+        $this->assertSame('OWNS', $results['elements'][1]['type']);
+        $this->assertSame(['score' => 0.5, 'sort' => [3]], $results['elements'][1]['metadata']);
+        $this->assertSame([
+            $firstId->toString() => ['score' => 1.5, 'highlight' => ['name' => ['<em>a</em>']]],
+            $secondId->toString() => ['score' => 0.5, 'sort' => [3]],
+        ], $event->getElementMetadata());
+        $this->assertArrayHasKey('duration', $event->getDebugData());
+
+        // the request which was sent: all indices, the requested page and the access restriction around the user query
+        $this->assertNotNull($sentRequest);
+        $this->assertSame('/%2A/_search', $sentRequest->getUri()->getPath());
+        $body = json_decode((string) $sentRequest->getBody(), true);
+        $this->assertSame(10, $body['from']);
+        $this->assertSame(10, $body['size']);
+        $this->assertSame(['_id'], $body['_source']);
+        $this->assertStringContainsString('"field":"name"', (string) json_encode($body['query']));
     }
 }

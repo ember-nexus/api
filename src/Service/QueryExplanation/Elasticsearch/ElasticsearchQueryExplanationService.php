@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\QueryExplanation\Elasticsearch;
 
+use App\Helper\ElasticsearchClientHelper;
 use App\Service\QueryExplanation\QueryExplanationPayloadService;
 use App\Type\QueryExplanation;
 use Elastic\Elasticsearch\Exception\ClientResponseException;
@@ -116,7 +117,7 @@ class ElasticsearchQueryExplanationService
             /**
              * @psalm-suppress InvalidArgument
              */
-            $response = $this->elasticEntityManager->getClient()->indices()->validateQuery([
+            $response = ElasticsearchClientHelper::requireClient($this->elasticEntityManager->getClient())->indices()->validateQuery([
                 'index' => $indices,
                 'explain' => true,
                 'body' => ['query' => $userQuery],
