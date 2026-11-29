@@ -64,10 +64,10 @@ curl \
 The response then contains the `Etag`-header.
 
 ```http /Etag:.*/
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
+Access-Control-Expose-Headers: ETag
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Cache-Control: no-cache, private
 Content-Type: application/json; charset=utf-8
@@ -112,10 +112,10 @@ curl \
 Response:
 
 ```http /Etag:.*/
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
+Access-Control-Expose-Headers: ETag
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Cache-Control: no-cache, private
 Date: Tue, 25 Aug 2026 11:53:50 GMT
@@ -140,10 +140,10 @@ curl \
 Response:
 
 ```http /Etag:.*/
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
+Access-Control-Expose-Headers: ETag
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Cache-Control: no-cache, private
 Content-Type: application/json; charset=utf-8
@@ -184,10 +184,10 @@ curl \
 The response then contains the `Etag`-header.
 
 ```http /Etag:.*/
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
+Access-Control-Expose-Headers: ETag
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Cache-Control: no-cache, private
 Content-Type: application/json; charset=utf-8
@@ -229,10 +229,10 @@ The condition matches, so the update is applied and the response is `204 No Cont
 changed as a side effect, so this same `If-Match` value can not be reused for a second update.
 
 ```http
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
+Access-Control-Expose-Headers: ETag
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Cache-Control: no-cache, private
 Date: Tue, 25 Aug 2026 12:52:00 GMT
@@ -257,10 +257,10 @@ curl -X PATCH \
 ```
 
 ```http
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
+Access-Control-Expose-Headers: ETag
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Cache-Control: no-cache, private
 Content-Type: application/problem+json; charset=utf-8

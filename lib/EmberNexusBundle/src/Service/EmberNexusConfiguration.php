@@ -46,6 +46,8 @@ class EmberNexusConfiguration
     public const string INSTANCE_CONFIGURATION_ENABLED = 'enabled';
     public const string INSTANCE_CONFIGURATION_SHOW_VERSION = 'showVersion';
 
+    public const string CORS = 'cors';
+    public const string CORS_ALLOWED_ORIGINS = 'allowedOrigins';
     public const string TOKEN = 'token';
     public const string TOKEN_MIN_LIFETIME_IN_SECONDS = 'minLifetimeInSeconds';
     public const string TOKEN_DEFAULT_LIFETIME_IN_SECONDS = 'defaultLifetimeInSeconds';
@@ -93,6 +95,11 @@ class EmberNexusConfiguration
     private int|false $tokenDeleteExpiredTokensAutomaticallyInSeconds;
     private string $cacheEtagSeed;
     private int $cacheEtagUpperLimitInCollectionEndpoints;
+
+    /**
+     * @var list<string>|null null = parrot mode
+     */
+    private ?array $corsAllowedOrigins;
 
     private int $fileMaxFileSizeInBytes;
     private int $fileUploadExpiresAfterFirstRequestInSeconds;
@@ -334,6 +341,12 @@ class EmberNexusConfiguration
                 self::INSTANCE_CONFIGURATION_SHOW_VERSION,
             ]
         ));
+
+        $corsAllowedOrigins = self::getValueFromConfig($configuration, [self::CORS, self::CORS_ALLOWED_ORIGINS]);
+        if (null !== $corsAllowedOrigins && !is_array($corsAllowedOrigins)) {
+            throw self::createInvalidTypeException([self::CORS, self::CORS_ALLOWED_ORIGINS], 'list of strings or null', $corsAllowedOrigins);
+        }
+        $emberNexusConfiguration->setCorsAllowedOrigins(null === $corsAllowedOrigins ? null : array_values(array_filter($corsAllowedOrigins, is_string(...))));
 
         $emberNexusConfiguration->setTokenMinLifetimeInSeconds(self::getIntValueFromConfig(
             $configuration,
@@ -737,6 +750,24 @@ class EmberNexusConfiguration
     public function setInstanceConfigurationShowVersion(bool $instanceConfigurationShowVersion): static
     {
         $this->instanceConfigurationShowVersion = $instanceConfigurationShowVersion;
+
+        return $this;
+    }
+
+    /**
+     * @return list<string>|null null if the origin of the request is sent back, "*" is a regular list entry
+     */
+    public function getCorsAllowedOrigins(): ?array
+    {
+        return $this->corsAllowedOrigins;
+    }
+
+    /**
+     * @param list<string>|null $corsAllowedOrigins
+     */
+    public function setCorsAllowedOrigins(?array $corsAllowedOrigins): static
+    {
+        $this->corsAllowedOrigins = $corsAllowedOrigins;
 
         return $this;
     }

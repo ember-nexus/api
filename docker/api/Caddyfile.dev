@@ -33,14 +33,13 @@
 }
 
 # headers of problem json responses which are created by the server instead of the application, they have to be
-# identical to the headers of the application's error responses, see public/index.php and ProblemJsonResponse;
+# consistent with the headers of the application's error responses, see ProblemJsonResponse; the origin is always `*` here, as the configured origins are not known to the web server
 # errors of the web server have no route, therefore no `Allow` header
 (problem_json_headers) {
 	header {
-		Access-Control-Allow-Headers "*"
+		Access-Control-Allow-Headers "Authorization, Content-Type"
 		Access-Control-Allow-Methods "GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE"
 		Access-Control-Allow-Origin "*"
-		Access-Control-Expose-Headers "ETag, Location"
 		Cache-Control "no-cache, private"
 		Content-Type "application/problem+json; charset=utf-8"
 		X-Powered-By "Ember Nexus API"

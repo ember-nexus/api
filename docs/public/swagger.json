@@ -565,10 +565,10 @@
         ]
       },
       "Access-Control-Allow-Headers": {
-        "description": "Specifies which HTTP headers can be used during a cross-origin request, returned in preflight responses.",
+        "description": "Lists the request headers which the endpoint reads and which browsers may send in cross-origin requests. Headers are listed explicitly, as the wildcard does not cover `Authorization`; resumable upload headers, for example, are only listed by upload endpoints.",
         "schema": {
           "type": "string",
-          "example": "*"
+          "example": "Authorization, Content-Type, If-Match, If-None-Match"
         },
         "x-ember-nexus-links": [
           {
@@ -601,7 +601,7 @@
         "required": true
       },
       "Access-Control-Allow-Origin": {
-        "description": "Specifies which origin(s) may access the resource.",
+        "description": "Specifies which origin may access the resource: the origin of the request (default), or `*` if `cors.allowedOrigins` is set to the wildcard. Not sent to origins which are not part of a configured list of `cors.allowedOrigins`.",
         "schema": {
           "type": "string",
           "example": "*"
@@ -619,10 +619,10 @@
         "required": true
       },
       "Access-Control-Expose-Headers": {
-        "description": "Lists the response headers that browsers are allowed to access from JavaScript beyond the default restricted set.",
+        "description": "Lists the response headers which the endpoint can send and which browsers may access from JavaScript beyond the default restricted set. Only headers of the endpoint are listed; the header is omitted if the endpoint has none.",
         "schema": {
           "type": "string",
-          "example": "ETag, Location"
+          "example": "ETag"
         },
         "x-ember-nexus-links": [
           {
@@ -634,7 +634,7 @@
             "name": "HTTP.dev"
           }
         ],
-        "required": true
+        "required": false
       },
       "Allow": {
         "description": "Lists the HTTP methods supported by the endpoint; returned alongside a `405 Method Not Allowed` response.",

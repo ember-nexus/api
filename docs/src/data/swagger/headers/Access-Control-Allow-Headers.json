@@ -2,10 +2,10 @@
   "components": {
     "headers": {
       "Access-Control-Allow-Headers": {
-        "description": "Specifies which HTTP headers can be used during a cross-origin request, returned in preflight responses.",
+        "description": "Lists the request headers which the endpoint reads and which browsers may send in cross-origin requests. Headers are listed explicitly, as the wildcard does not cover `Authorization`; resumable upload headers, for example, are only listed by upload endpoints.",
         "schema": {
           "type": "string",
-          "example": "*"
+          "example": "Authorization, Content-Type, If-Match, If-None-Match"
         },
         "x-ember-nexus-links": [
           {

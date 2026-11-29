@@ -3,3 +3,5 @@ ember_nexus:
     uniqueIdentifierRegex: '/^[0-9]+$/'
   expression:
     timeoutInMilliseconds: 100
+  cors:
+    allowedOrigins: '*'

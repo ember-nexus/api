@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Upload;
 
+use App\Attribute\EndpointCorsHeaders;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Factory\Type\Request\PartialUploadRequestFactory;
 use App\Factory\Type\Response\NoContentResponseFactory;
@@ -28,6 +29,10 @@ class PatchUploadController extends AbstractController
     ) {
     }
 
+    #[EndpointCorsHeaders(
+        requestHeaders: ['Repr-Digest', 'Upload-Complete', 'Upload-Offset'],
+        exposedHeaders: ['Upload-Complete', 'Upload-Length', 'Upload-Limit', 'Upload-Offset'],
+    )]
     #[Route(
         '/upload/{id}',
         name: 'patch-upload',
