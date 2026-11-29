@@ -51,6 +51,17 @@ runs:
       with:
         version: latest
 
+    # The image build context is docs/ only (no .git), so the sitemap's <lastmod> dates are
+    # generated here, on the host, from the full history (docs/scripts/generate-lastmod.mjs).
+    - name: Generate sitemap lastmod dates
+      shell: bash
+      run: |
+        set -eu
+        if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+          git fetch --unshallow --quiet
+        fi
+        node docs/scripts/generate-lastmod.mjs
+
     - name: Build and save docs Docker image - ${{ inputs.target }} ${{ inputs.arch }}
       shell: bash
       run: |

@@ -6,6 +6,7 @@ import OverlayPanel from '../component/OverlayPanel.astro'
 import PageNav from '../component/PageNav.astro'
 import Sidebar from '../component/Sidebar.astro'
 import TocNav from '../component/TocNav.astro'
+import { markdownPath } from '../lib/routes.ts'
 
 interface Props {
     title: string
@@ -13,9 +14,20 @@ interface Props {
     ogType?: 'website' | 'article'
     headings?: { depth: number; slug: string; text: string }[]
     hidden?: boolean
+    /** Set to false for pages without a `.md` twin (the 404 page). */
+    hasMarkdownTwin?: boolean
 }
 
-const { title, description, ogType = 'website', headings = [], hidden = false } = Astro.props
+const { title, description, ogType = 'website', headings = [], hidden = false, hasMarkdownTwin = true } = Astro.props
+
+const SITE_NAME = 'Ember Nexus API'
+const DEFAULT_DESCRIPTION =
+    'Ember Nexus API documentation, the self-hosted knowledge graph REST API for connected data.'
+
+const isHome = Astro.url.pathname === '/'
+// Browser tab / bookmark / search result title; the homepage title already names the product.
+const pageTitle = isHome ? title : `${title} · ${SITE_NAME}`
+const pageDescription = description ?? DEFAULT_DESCRIPTION
 
 // Derive the OG image URL from the current page path.
 // Convention: /open-graph/<slug>.png mirrors the public URL.
@@ -27,7 +39,10 @@ const getOgImagePath = (pathname: string): string => {
 
 const ogImagePath = getOgImagePath(Astro.url.pathname);
 const ogImageUrl = new URL(ogImagePath, Astro.url.origin).href;
-const canonicalUrl = new URL(Astro.url.pathname, Astro.url.origin).href;
+// Canonical URLs are slash-free (the server 301-redirects `/foo/` to `/foo`); same form as the sitemap.
+const canonicalPathname = Astro.url.pathname === '/' ? '/' : Astro.url.pathname.replace(/\/$/, '');
+const canonicalUrl = new URL(canonicalPathname, Astro.url.origin).href;
+const markdownUrl = new URL(markdownPath(canonicalPathname), Astro.url.origin).href;
 ---
 
 <!doctype html>
@@ -35,7 +50,10 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.url.origin).href;
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    {description && <meta name="description" content={description} />}
+    <meta name="description" content={pageDescription} />
+    <link rel="canonical" href={canonicalUrl} />
+    {hasMarkdownTwin && <link rel="alternate" type="text/markdown" href={markdownUrl} />}
+    <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -43,15 +61,18 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.url.origin).href;
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Ember Nexus API" />
     <link rel="manifest" href="/site.webmanifest" />
-    <title>{title}</title>
+    <title>{pageTitle}</title>
     <!-- Open Graph -->
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={title} />
-    {description && <meta property="og:description" content={description} />}
+    <meta property="og:description" content={pageDescription} />
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <!-- Twitter / X reads og:title, og:description and og:image as fallback; it only needs the card type. -->
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- Suppress transitions immediately so panels don't animate into position on first paint. -->
     <script is:inline>document.documentElement.classList.add('no-transitions');</script>
     <!--

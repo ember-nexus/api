@@ -8,13 +8,13 @@
 // (`markdownPath`), same helper the header button and footer nav use.
 import type { RootContent } from "mdast";
 
-import { markdownPath } from "./routes.ts";
+import { SITE_URL, markdownPath } from "./routes.ts";
 import { buildSidebar } from "./sidebar.ts";
 import type { SidebarItem } from "../type";
 
 const linkChild = (url: string, children: RootContent[]): RootContent => ({
   type: "link",
-  url: markdownPath(url),
+  url: SITE_URL + markdownPath(url),
   title: null,
   children,
 });

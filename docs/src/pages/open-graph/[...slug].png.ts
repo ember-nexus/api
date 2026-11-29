@@ -16,7 +16,12 @@ import type { APIRoute, GetStaticPaths, GetStaticPathsItem } from "astro";
 import { getCollection } from "astro:content";
 import type { OpenAPIObject } from "openapi3-ts/oas31";
 
-import { commandParam, endpointParam, pageSlug } from "../../lib/index.ts";
+import {
+  commandParam,
+  endpointParam,
+  humanize,
+  pageSlug,
+} from "../../lib/index.ts";
 import { extractSchemas } from "../../util/index.ts";
 import { generateOgImage } from "../../util/openGraph.ts";
 
@@ -27,9 +32,15 @@ export const getStaticPaths: GetStaticPaths = async () => {
   const pages = await getCollection("pages");
   for (const entry of pages) {
     const slug = entry.id === "index" ? "index" : pageSlug(entry.id);
+    // Top-level folder is the section ("getting-started", "guide", "reference"); loose pages have none.
+    const [first, ...rest] = entry.id.split("/");
     result.push({
       params: { slug },
-      props: { title: entry.data.title },
+      props: {
+        title: entry.data.title,
+        slug,
+        section: rest.length > 0 ? humanize(first) : "",
+      },
     });
   }
 
@@ -38,7 +49,11 @@ export const getStaticPaths: GetStaticPaths = async () => {
   for (const entry of endpoints) {
     result.push({
       params: { slug: `api/${endpointParam(entry.data.endpoint)}` },
-      props: { title: `${entry.data.name} endpoint` },
+      props: {
+        title: `${entry.data.name} endpoint`,
+        slug: `api/${endpointParam(entry.data.endpoint)}`,
+        section: humanize(entry.data.group),
+      },
     });
   }
 
@@ -48,7 +63,11 @@ export const getStaticPaths: GetStaticPaths = async () => {
     const name = entry.data.name ?? entry.data.command;
     result.push({
       params: { slug: `command/${commandParam(entry.data.command)}` },
-      props: { title: `${name} command` },
+      props: {
+        title: `${name} command`,
+        slug: `command/${commandParam(entry.data.command)}`,
+        section: "Commands",
+      },
     });
   }
 
@@ -59,15 +78,23 @@ export const getStaticPaths: GetStaticPaths = async () => {
   for (const schema of extractSchemas(spec)) {
     result.push({
       params: { slug: `openapi-schema/${schema.id}` },
-      props: { title: `${schema.name} schema` },
+      props: {
+        title: `${schema.name} schema`,
+        slug: `openapi-schema/${schema.id}`,
+        section: "Schemas",
+      },
     });
   }
 
   return result;
 };
 
-export const GET: APIRoute<{ title: string }> = async ({ props }) => {
-  const buffer = await generateOgImage(props.title);
+export const GET: APIRoute<{
+  title: string;
+  slug: string;
+  section: string;
+}> = async ({ props }) => {
+  const buffer = await generateOgImage(props);
   return new Response(buffer, {
     status: 200,
     headers: { "Content-Type": "image/png" },

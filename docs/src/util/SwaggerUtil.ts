@@ -414,6 +414,25 @@ function schemaRefName(
   return match ? match[1] : null;
 }
 
+/**
+ * Names of every `components.schemas` entry a response schema consists of,
+ * in the undereferenced spec: a bare `$ref` gives one name, a `oneOf`/`anyOf`
+ * made only of bare `$ref`s (e.g. `Problem` | `SearchProblem`) gives all of
+ * them. Empty for anything else (inline schemas, mixed compositions).
+ */
+function schemaRefNames(
+  schema: SchemaObject | ReferenceObject | undefined,
+): string[] {
+  if (!schema) return [];
+  const single = schemaRefName(schema);
+  if (single !== null) return [single];
+  const variants =
+    (schema as SchemaObject).oneOf ?? (schema as SchemaObject).anyOf;
+  if (!variants || variants.length === 0) return [];
+  const names = variants.map((v) => schemaRefName(v));
+  return names.every((n): n is string => n !== null) ? names : [];
+}
+
 export function extractResponseExamples(
   spec: OpenAPIObject,
   path: string,
@@ -479,6 +498,7 @@ export function extractResponseExamples(
         headerNames,
         schema: null,
         schemaRefName: null,
+        schemaRefNames: [],
       });
       continue;
     }
@@ -489,6 +509,7 @@ export function extractResponseExamples(
         ? JSON.stringify(mediaType.schema, null, 2)
         : null;
       const refName = schemaRefName(rawResponseContent?.[mimeType]?.schema);
+      const refNames = schemaRefNames(rawResponseContent?.[mimeType]?.schema);
 
       if (examples) {
         for (const [, exampleOrRef] of Object.entries(examples)) {
@@ -513,6 +534,7 @@ export function extractResponseExamples(
             headerNames,
             schema,
             schemaRefName: refName,
+            schemaRefNames: refNames,
           });
         }
       } else {

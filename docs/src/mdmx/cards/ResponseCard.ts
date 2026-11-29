@@ -6,6 +6,18 @@ import {
   getHttpStatusCodeLabel,
 } from "../../type/index.ts";
 import { parseMarkdownSource } from "../markdownSource.ts";
+import { truncateJson } from "../truncateJson.ts";
+
+// Same size cap `SearchResponseCard` applies: real responses (notably POST /search)
+// can run to hundreds of KB, which is noise for an LLM reader. Content that
+// isn't valid JSON is kept verbatim.
+function truncateJsonSource(content: string): string {
+  try {
+    return JSON.stringify(truncateJson(JSON.parse(content)), null, 2);
+  } catch {
+    return content;
+  }
+}
 
 /**
  * `responseCard` renders a response's `Schema` section inline unless its
@@ -61,7 +73,14 @@ export function responseCard(
         depth: 4,
         children: [{ type: "text", value: "Body" }],
       });
-      nodes.push({ type: "code", lang: e.body.type, value: e.body.content });
+      nodes.push({
+        type: "code",
+        lang: e.body.type,
+        value:
+          e.body.type === "json"
+            ? truncateJsonSource(e.body.content)
+            : e.body.content,
+      });
     }
 
     const isErrorResponse = e.httpStatusCode >= 400;
@@ -91,8 +110,8 @@ export function responseCard(
 
     if (
       isErrorResponse &&
-      e.schemaRefName !== null &&
-      dedupedSchemaNames.has(e.schemaRefName)
+      e.schemaRefNames.length > 0 &&
+      e.schemaRefNames.every((name) => dedupedSchemaNames.has(name))
     ) {
       nodes.push({
         type: "heading",
@@ -102,8 +121,14 @@ export function responseCard(
       nodes.push({
         type: "paragraph",
         children: [
-          { type: "text", value: "Same as " },
-          { type: "inlineCode", value: e.schemaRefName },
+          {
+            type: "text",
+            value: e.schemaRefNames.length > 1 ? "One of " : "Same as ",
+          },
+          ...e.schemaRefNames.flatMap((name, i): RootContent[] => [
+            ...(i > 0 ? [{ type: "text" as const, value: ", " }] : []),
+            { type: "inlineCode" as const, value: name },
+          ]),
           {
             type: "text",
             value: " — see the Response Schema section below.",

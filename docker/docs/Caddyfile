@@ -95,6 +95,10 @@
 	@md_paths path *.md
 	header @md_paths +Vary "Accept"
 
+	# Point agents at the LLM index from every response, HTML and markdown alike. `+` appends,
+	# so the `rel="canonical"` Link of the `*.md` twins above survives.
+	header +Link "</llms.txt>; rel=\"alternate\"; type=\"text/plain\"; title=\"llms.txt\""
+
 	header {
 		?Cache-Control "public, max-age=0, must-revalidate"
 		X-Content-Type-Options "nosniff"

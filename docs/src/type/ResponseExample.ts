@@ -27,4 +27,9 @@ export interface ResponseExample {
    * across a page's responses instead of inlining them each time.
    */
   schemaRefName: string | null;
+  /**
+   * Like `schemaRefName`, but also covers a `oneOf`/`anyOf` made only of
+   * named `$ref`s: every entry's name, in order. Empty for inline schemas.
+   */
+  schemaRefNames: string[];
 }
