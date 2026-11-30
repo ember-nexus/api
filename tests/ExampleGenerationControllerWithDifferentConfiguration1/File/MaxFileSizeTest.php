@@ -118,7 +118,8 @@ class MaxFileSizeTest extends BaseRequestTestCase
         $elementId = $this->createNode('max-file-size-patch');
         $createResponse = $this->sendFileOfSize('POST', $elementId, 0, ['Upload-Complete' => '?0']);
         $this->assertNoContentResponse($createResponse, true);
-        $uploadUrl = sprintf('/upload/%s', $this->getUuidFromLocation($createResponse));
+        $uploadId = $this->getUuidFromLocation($createResponse);
+        $uploadUrl = sprintf('/upload/%s', $uploadId);
 
         $patch = fn (int $size): mixed => $this->runUploadRequest(
             'PATCH',
@@ -144,7 +145,7 @@ class MaxFileSizeTest extends BaseRequestTestCase
         $this->assertHasNoFile($elementId);
 
         // exactly the limit is fine
-        $this->assertNoContentResponse($patch(self::MAX_FILE_SIZE));
+        $this->assertAcceptedAndFinalize($patch(self::MAX_FILE_SIZE), $uploadId);
         $this->assertSame(self::MAX_FILE_SIZE, strlen((string) $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN)->getBody()));
 
         $this->assertIsDeletedResponse($this->runDeleteRequest(sprintf('/%s', $elementId), self::TOKEN));

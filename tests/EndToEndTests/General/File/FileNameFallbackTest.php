@@ -239,7 +239,7 @@ class FileNameFallbackTest extends BaseRequestTestCase
                 'Upload-Offset' => 0,
             ]
         );
-        $this->assertSame(204, $finishUploadResponse->getStatusCode());
+        $this->assertAcceptedAndFinalize($finishUploadResponse, $uploadId);
 
         $download = $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN);
         $this->assertDownloadFilename('LICENSE', $download->getHeader('Content-Disposition')[0]);

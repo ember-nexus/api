@@ -296,7 +296,7 @@ class FileDigestVerificationTest extends BaseRequestTestCase
         [$uploadId, $chunks] = $this->startResumableUpload('POST', $id, self::ASSET_PATH);
 
         $response = $this->finishResumableUpload($uploadId, $chunks[1], $this->digestHeaderValue(hash_file('sha256', self::ASSET_PATH)));
-        $this->assertNoContentResponse($response);
+        $this->assertAcceptedAndFinalize($response, $uploadId);
         $this->assertStoredFile($id, self::ASSET_PATH);
 
         $this->cleanupChunks($chunks);

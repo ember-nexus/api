@@ -133,6 +133,9 @@ ember_nexus:
     # Grace period after an upload expires during which the cron:delete-expired-uploads command will not yet delete it. Gives clients a bit of leeway past the expiration date before their partial upload and its S3 chunks are removed.
     expiredUploadCanBeDeletedAfterExpirationInSeconds: 3600
 
+    # How long the record of a finished (completed or failed) resumable upload stays available for status requests; afterwards its URL answers 404. Counted from the end of the finalization, the record is deleted by the cron:delete-expired-uploads command once this period and its grace period have passed.
+    finishedUploadRetentionInSeconds: 10800
+
     # Name of the S3 bucket used for storage of files. Multiple S3 providers are supported (e.g. MinIO, VersityGW, SeaweedFS), but this bucket and the upload bucket must be hosted on the same S3 provider/instance, and must not share the same name.
     S3StorageBucket: api-storage
 

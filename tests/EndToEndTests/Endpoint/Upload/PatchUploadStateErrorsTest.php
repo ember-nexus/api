@@ -115,7 +115,7 @@ class PatchUploadStateErrorsTest extends BaseUploadTestCase
         // counterpart of the 410 test: shifting the expiration date into the future keeps the upload usable
         $this->setUploadProperty($uploadId, "u.expires = datetime() + duration('PT1H')");
 
-        $this->assertNoContentResponse($this->patchUpload($uploadId, 0, 'some data'));
+        $this->assertAcceptedAndFinalize($this->patchUpload($uploadId, 0, 'some data'), $uploadId);
         $this->assertSame('some data', (string) $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN)->getBody());
 
         $this->assertIsDeletedResponse($this->runDeleteRequest(sprintf('/%s', $elementId), self::TOKEN));
@@ -135,7 +135,7 @@ class PatchUploadStateErrorsTest extends BaseUploadTestCase
         // and can be completed by a corrected request
         $this->assertUploadStillAtOffset($uploadId, 0);
         $this->assertIsProblemResponse($this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN), 404);
-        $this->assertNoContentResponse($this->patchUpload($uploadId, 0, str_repeat('a', 10)));
+        $this->assertAcceptedAndFinalize($this->patchUpload($uploadId, 0, str_repeat('a', 10)), $uploadId);
         $this->assertSame(str_repeat('a', 10), (string) $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN)->getBody());
 
         $this->assertIsDeletedResponse($this->runDeleteRequest(sprintf('/%s', $elementId), self::TOKEN));
@@ -146,7 +146,7 @@ class PatchUploadStateErrorsTest extends BaseUploadTestCase
         $elementId = $this->createElement(self::TOKEN, 'patch-upload-within-length');
         $uploadId = $this->createUpload($elementId, '', ['Upload-Length' => 10]);
 
-        $this->assertNoContentResponse($this->patchUpload($uploadId, 0, str_repeat('a', 10)));
+        $this->assertAcceptedAndFinalize($this->patchUpload($uploadId, 0, str_repeat('a', 10)), $uploadId);
         $this->assertSame(str_repeat('a', 10), (string) $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN)->getBody());
 
         $this->assertIsDeletedResponse($this->runDeleteRequest(sprintf('/%s', $elementId), self::TOKEN));

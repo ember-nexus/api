@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\UnitTests\Type;
 
 use App\Type\Upload;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
@@ -60,5 +61,21 @@ class UploadTest extends TestCase
         );
 
         $this->assertFalse($upload->targetHadFileAtCreation());
+    }
+
+    public function testFinalizationStateAndErrorDefaultToNull(): void
+    {
+        $upload = new Upload(Uuid::generate(), null, 0, false, Uuid::generate(), [], Uuid::generate(), 'bin', new DateTime());
+
+        $this->assertNull($upload->getFinalizationState());
+        $this->assertNull($upload->getFinalizationError());
+    }
+
+    public function testFinalizationStateAndError(): void
+    {
+        $upload = new Upload(Uuid::generate(), null, 0, true, Uuid::generate(), [], Uuid::generate(), 'bin', new DateTime(), null, false, UploadFinalizationState::FAILED, 'broken');
+
+        $this->assertSame(UploadFinalizationState::FAILED, $upload->getFinalizationState());
+        $this->assertSame('broken', $upload->getFinalizationError());
     }
 }

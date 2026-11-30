@@ -139,7 +139,7 @@ class PatchUploadZeroLengthChunkTest extends BaseUploadTestCase
         $this->assertSame(2, $this->countUploadChunksInUploadBucket($uploadId));
 
         // the hash state was not altered by the empty chunks, so the digest of the whole file still verifies
-        $this->assertNoContentResponse($this->patchUpload($uploadId, 2 * self::MIN_CHUNK_SIZE, $finalChunk, true, $expectedDigest));
+        $this->assertAcceptedAndFinalize($this->patchUpload($uploadId, 2 * self::MIN_CHUNK_SIZE, $finalChunk, true, $expectedDigest), $uploadId);
 
         $fileResponse = $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN);
         $this->assertSame(200, $fileResponse->getStatusCode());

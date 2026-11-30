@@ -11,6 +11,7 @@ use App\Exception\Client400BadContentException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Type\UploadFactory;
 use App\Service\PropertyParseService;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
@@ -60,6 +61,8 @@ class UploadFactoryTest extends TestCase
         $propertyParseService->getExpiresFromProperties(Argument::is($properties))->willReturn($expires);
         $propertyParseService->getHashStateFromProperties(Argument::is($properties))->willReturn('some-hash-state');
         $propertyParseService->targetHadFileAtCreationFromProperties(Argument::is($properties))->willReturn(true);
+        $propertyParseService->getFinalizationStateFromProperties(Argument::is($properties))->willReturn(UploadFinalizationState::FAILED);
+        $propertyParseService->getFinalizationErrorFromProperties(Argument::is($properties))->willReturn('some-error');
 
         $uploadFactory = $this->buildUploadFactory(
             propertyParseService: $propertyParseService->reveal()
@@ -79,6 +82,8 @@ class UploadFactoryTest extends TestCase
         $this->assertSame($expires, $upload->getExpires());
         $this->assertSame('some-hash-state', $upload->getHashState());
         $this->assertTrue($upload->targetHadFileAtCreation());
+        $this->assertSame(UploadFinalizationState::FAILED, $upload->getFinalizationState());
+        $this->assertSame('some-error', $upload->getFinalizationError());
     }
 
     public function testCreateUploadFromElementThrowsWhenElementIsNotANode(): void
@@ -238,5 +243,73 @@ class UploadFactoryTest extends TestCase
         $result = $uploadFactory->addNewChunkToUpload($upload->reveal(), 9999, 'd', 'new-hash-state');
 
         $this->assertSame('new-hash-state', $result->getHashState());
+    }
+
+    private function buildUploadDouble(array $chunkIds = ['a', 'b']): UploadInterface
+    {
+        $upload = $this->prophesize(UploadInterface::class);
+        $upload->getId()->willReturn(Uuid::fromString('02IiNr0G8viOVKkt0rKwvY8EAusajdmyQpCSK'));
+        $upload->getUploadLength()->willReturn(1111);
+        $upload->getUploadOffset()->willReturn(2222);
+        $upload->getUploadTarget()->willReturn(Uuid::fromString('02IiNr0G8viOVKkZLyYogVHqzHc1pxIWhCQ1b'));
+        $upload->getChunkIds()->willReturn($chunkIds);
+        $upload->getUploadOwner()->willReturn(Uuid::fromString('02IiNr0G8viOVKl3wKlr2IyBHgxJvDnt8szk5'));
+        $upload->getExtension()->willReturn('ext');
+        $upload->getExpires()->willReturn(new DateTime('2020-01-01'));
+        $upload->getHashState()->willReturn('some-hash-state');
+        $upload->targetHadFileAtCreation()->willReturn(true);
+
+        return $upload->reveal();
+    }
+
+    public function testMarkUploadAsFinalizing(): void
+    {
+        $result = $this->buildUploadFactory()->markUploadAsFinalizing($this->buildUploadDouble());
+
+        $this->assertTrue($result->isUploadComplete());
+        $this->assertSame(UploadFinalizationState::FINALIZING, $result->getFinalizationState());
+        $this->assertNull($result->getFinalizationError());
+        $this->assertSame(['a', 'b'], $result->getChunkIds());
+        $this->assertSame(2222, $result->getUploadOffset());
+        $this->assertSame('some-hash-state', $result->getHashState());
+        $this->assertTrue($result->targetHadFileAtCreation());
+    }
+
+    public function testMarkUploadAsFinalizingUsesProvidedHashState(): void
+    {
+        $result = $this->buildUploadFactory()->markUploadAsFinalizing($this->buildUploadDouble(), 'final-state');
+
+        $this->assertSame('final-state', $result->getHashState());
+    }
+
+    public function testMarkUploadAsFinalizedKeepsOnlyTheRecord(): void
+    {
+        $expires = new DateTime('+3 hours');
+
+        $result = $this->buildUploadFactory()->markUploadAsFinalized($this->buildUploadDouble(), $expires);
+
+        $this->assertTrue($result->isUploadComplete());
+        $this->assertSame(UploadFinalizationState::COMPLETED, $result->getFinalizationState());
+        $this->assertNull($result->getFinalizationError());
+        $this->assertSame([], $result->getChunkIds());
+        $this->assertNull($result->getHashState());
+        $this->assertSame($expires, $result->getExpires());
+        $this->assertSame(2222, $result->getUploadOffset());
+        $this->assertSame(1111, $result->getUploadLength());
+        $this->assertTrue($result->targetHadFileAtCreation());
+    }
+
+    public function testMarkUploadAsFailedKeepsTheErrorAndOnlyTheRecord(): void
+    {
+        $expires = new DateTime('+3 hours');
+
+        $result = $this->buildUploadFactory()->markUploadAsFailed($this->buildUploadDouble(), $expires, 'some-error');
+
+        $this->assertTrue($result->isUploadComplete());
+        $this->assertSame(UploadFinalizationState::FAILED, $result->getFinalizationState());
+        $this->assertSame('some-error', $result->getFinalizationError());
+        $this->assertSame([], $result->getChunkIds());
+        $this->assertNull($result->getHashState());
+        $this->assertSame($expires, $result->getExpires());
     }
 }

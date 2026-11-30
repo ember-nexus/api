@@ -22,9 +22,11 @@ use App\Service\UploadAppendService;
 use App\Service\UploadChunkValidator;
 use App\Service\UploadFinalizationService;
 use App\Service\UploadService;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use HashContext;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
@@ -57,6 +59,7 @@ class UploadAppendServiceTest extends TestCase
     private ObjectProphecy $upload;
     private ObjectProphecy $nextUpload;
     private ObjectProphecy $completedUpload;
+    private ObjectProphecy $finalizingUpload;
     private ObjectProphecy $partialUploadRequest;
     private FileOperationInterface $chunkFileOperation;
     /** @var resource */
@@ -86,6 +89,7 @@ class UploadAppendServiceTest extends TestCase
         $this->upload->getAlreadyUploadedChunks()->willReturn(count($chunkIds));
         $this->upload->getUploadTarget()->willReturn($targetId);
         $this->upload->targetHadFileAtCreation()->willReturn(false);
+        $this->upload->getFinalizationState()->willReturn(null);
 
         $this->targetElement = $this->prophesize(NodeElementInterface::class);
         $this->elementManager = $this->prophesize(ElementManager::class);
@@ -95,6 +99,7 @@ class UploadAppendServiceTest extends TestCase
 
         $this->nextUpload = $this->prophesize(UploadInterface::class);
         $this->completedUpload = $this->prophesize(UploadInterface::class);
+        $this->finalizingUpload = $this->prophesize(UploadInterface::class);
 
         $this->resource = fopen('php://memory', 'r+');
         fwrite($this->resource, str_repeat('a', $bodyLength));
@@ -114,6 +119,7 @@ class UploadAppendServiceTest extends TestCase
         $this->uploadService->appendChunkIfOffsetMatches(Argument::cetera())->willReturn($offsetMatches);
         $this->uploadService->generateUploadChunkId()->willReturn('aaaaaaaaaaaaaaaa');
         $this->uploadFinalizationService = $this->prophesize(UploadFinalizationService::class);
+        $this->uploadFinalizationService->scheduleFinalization(Argument::cetera())->willReturn($this->finalizingUpload->reveal());
         $this->uploadChunkValidator = $this->prophesize(UploadChunkValidator::class);
 
         $this->s3Service = $this->prophesize(S3Service::class);
@@ -222,7 +228,7 @@ class UploadAppendServiceTest extends TestCase
         $this->uploadChunkValidator->assertValidChunk(500, false, 200, 1000)->shouldBeCalledTimes(2);
         $this->uploadFactory->addNewChunkToUpload($this->upload->reveal(), 500, 'aaaaaaaaaaaaaaaa', 'next-state')->willReturn($this->nextUpload->reveal())->shouldBeCalledOnce();
         $this->uploadService->appendChunkIfOffsetMatches($this->upload->reveal(), $this->nextUpload->reveal())->willReturn(true)->shouldBeCalledOnce();
-        $this->uploadFinalizationService->finalize(Argument::cetera())->shouldNotBeCalled();
+        $this->uploadFinalizationService->scheduleFinalization(Argument::cetera())->shouldNotBeCalled();
 
         $this->assertSame($this->nextUpload->reveal(), $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), null));
         $this->assertFalse(is_resource($this->resource));
@@ -251,9 +257,9 @@ class UploadAppendServiceTest extends TestCase
         $this->uploadFactory->addNewChunkToUpload($this->upload->reveal(), 500, 'aaaaaaaaaaaaaaaa', null)->willReturn($this->nextUpload->reveal())->shouldBeCalledOnce();
         $this->uploadFactory->markUploadAsComplete($this->nextUpload->reveal())->willReturn($this->completedUpload->reveal())->shouldBeCalledOnce();
         $this->uploadService->appendChunkIfOffsetMatches($this->upload->reveal(), $this->completedUpload->reveal())->willReturn(true)->shouldBeCalledOnce();
-        $this->uploadFinalizationService->finalize($this->completedUpload->reveal(), Argument::type(HashContext::class), 'sha-256=:abc=:')->shouldBeCalledOnce();
+        $this->uploadFinalizationService->scheduleFinalization($this->completedUpload->reveal(), Argument::type(HashContext::class), 'sha-256=:abc=:')->willReturn($this->finalizingUpload->reveal())->shouldBeCalledOnce();
 
-        $this->assertSame($this->completedUpload->reveal(), $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), 'sha-256=:abc=:'));
+        $this->assertSame($this->finalizingUpload->reveal(), $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), 'sha-256=:abc=:'));
     }
 
     public function testCompletingRequestWithoutBodyCompletesAnUploadWithChunksWithoutStoringAnything(): void
@@ -264,9 +270,9 @@ class UploadAppendServiceTest extends TestCase
         $this->uploadFactory->markUploadAsComplete($this->upload->reveal())->willReturn($this->completedUpload->reveal())->shouldBeCalledOnce();
         $this->uploadChunkValidator->assertValidChunk(0, true, 200, 1000)->shouldBeCalledTimes(2);
         $this->uploadService->appendChunkIfOffsetMatches($this->upload->reveal(), $this->completedUpload->reveal())->willReturn(true)->shouldBeCalledOnce();
-        $this->uploadFinalizationService->finalize($this->completedUpload->reveal(), Argument::type(HashContext::class), null)->shouldBeCalledOnce();
+        $this->uploadFinalizationService->scheduleFinalization($this->completedUpload->reveal(), Argument::type(HashContext::class), null)->willReturn($this->finalizingUpload->reveal())->shouldBeCalledOnce();
 
-        $this->assertSame($this->completedUpload->reveal(), $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), null));
+        $this->assertSame($this->finalizingUpload->reveal(), $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), null));
         $this->assertFalse(is_resource($this->resource));
     }
 
@@ -297,7 +303,7 @@ class UploadAppendServiceTest extends TestCase
     {
         $service = $this->createService(500, false, 500, offsetMatches: false);
         $this->s3Service->deleteFile($this->chunkFileOperation)->shouldBeCalledOnce();
-        $this->uploadFinalizationService->finalize(Argument::cetera())->shouldNotBeCalled();
+        $this->uploadFinalizationService->scheduleFinalization(Argument::cetera())->shouldNotBeCalled();
 
         try {
             $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), null);
@@ -311,20 +317,48 @@ class UploadAppendServiceTest extends TestCase
     {
         $service = $this->createService(0, true, 0, offsetMatches: false);
         $this->s3Service->deleteFile(Argument::any())->shouldNotBeCalled();
-        $this->uploadFinalizationService->finalize(Argument::cetera())->shouldNotBeCalled();
+        $this->uploadFinalizationService->scheduleFinalization(Argument::cetera())->shouldNotBeCalled();
 
         $this->expectException(Client409ConflictException::class);
         $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), null);
     }
 
-    public function testFailedFinalizationIsNotHandledHere(): void
+    public function testFailedSchedulingIsNotHandledHere(): void
     {
         $service = $this->createService(500, true, 500);
-        $this->uploadFinalizationService->finalize(Argument::cetera())->willThrow(new RuntimeException('merge failed'));
+        $this->uploadFinalizationService->scheduleFinalization(Argument::cetera())->willThrow(new RuntimeException('queue unreachable'));
         // the chunk is part of the upload now, it must survive so that the completion can be retried
         $this->s3Service->deleteFile(Argument::any())->shouldNotBeCalled();
 
         $this->expectException(RuntimeException::class);
         $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), null);
+    }
+
+    #[DataProvider('finalizationStateProvider')]
+    public function testUploadWhichWasAlreadyCompletedCanNotBeAppendedTo(UploadFinalizationState $state): void
+    {
+        $service = $this->createService(500, false, 500);
+        $this->upload->getFinalizationState()->willReturn($state);
+        $this->s3Service->uploadFileChunk(Argument::any())->shouldNotBeCalled();
+        $this->uploadFinalizationService->scheduleFinalization(Argument::cetera())->shouldNotBeCalled();
+
+        try {
+            $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), null);
+            $this->fail('Expected exception was not thrown.');
+        } catch (Client409ConflictException $exception) {
+            $this->assertStringContainsString($state->value, $exception->getDetail());
+        }
+    }
+
+    /**
+     * @return array<string, array{UploadFinalizationState}>
+     */
+    public static function finalizationStateProvider(): array
+    {
+        return [
+            'finalizing' => [UploadFinalizationState::FINALIZING],
+            'completed' => [UploadFinalizationState::COMPLETED],
+            'failed' => [UploadFinalizationState::FAILED],
+        ];
     }
 }

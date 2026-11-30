@@ -15,6 +15,7 @@ use App\Service\UploadAccessService;
 use App\Service\UploadAppendService;
 use App\Service\UploadLockService;
 use App\Type\Response\NoContentResponse;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
@@ -75,6 +76,7 @@ class PatchUploadControllerTest extends TestCase
         $controller = $this->createController();
         $nextUpload = $this->prophesize(UploadInterface::class);
         $nextUpload->getId()->willReturn(Uuid::fromString(self::UPLOAD_ID));
+        $nextUpload->getFinalizationState()->willReturn(null);
         $response = new NoContentResponse();
 
         // the upload is loaded again once the lock is held, as the state may have changed while waiting
@@ -87,6 +89,23 @@ class PatchUploadControllerTest extends TestCase
         $request->headers->set('Repr-Digest', 'sha-256=:abc=:');
 
         $this->assertSame($response, $controller->patchUpload(self::UPLOAD_ID, $request));
+        $this->assertSame(204, $response->getStatusCode());
+    }
+
+    public function testRequestWhichCompletedTheUploadIsAnsweredWithAccepted(): void
+    {
+        $controller = $this->createController();
+        $nextUpload = $this->prophesize(UploadInterface::class);
+        $nextUpload->getId()->willReturn(Uuid::fromString(self::UPLOAD_ID));
+        $nextUpload->getFinalizationState()->willReturn(UploadFinalizationState::FINALIZING);
+        $response = new NoContentResponse();
+
+        $this->uploadAppendService->append(Argument::cetera())->willReturn($nextUpload->reveal());
+        $this->noContentResponseFactory->createNoContentResponseWithResumableUploadHeadersFromUpload($nextUpload->reveal())->willReturn($response);
+        $this->uploadLockService->release(Argument::any(), 'token')->shouldBeCalledOnce();
+
+        $this->assertSame($response, $controller->patchUpload(self::UPLOAD_ID, new Request()));
+        $this->assertSame(202, $response->getStatusCode());
     }
 
     public function testHeldLockIsAnsweredWithConflictBeforeAnythingIsAppended(): void

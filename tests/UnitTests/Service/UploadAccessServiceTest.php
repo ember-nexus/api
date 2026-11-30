@@ -21,9 +21,11 @@ use App\Service\UploadAccessService;
 use App\Service\UploadCancellationService;
 use App\Service\UploadConsistencyService;
 use App\Type\AccessType;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use Exception;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
@@ -46,7 +48,7 @@ class UploadAccessServiceTest extends TestCase
     private ObjectProphecy $accessChecker;
     private NodeElementInterface $uploadElement;
 
-    private function createService(string $expires = '+1 hour', bool $isOwner = true, bool $hasAccess = true): UploadAccessService
+    private function createService(string $expires = '+1 hour', bool $isOwner = true, bool $hasAccess = true, ?UploadFinalizationState $state = null): UploadAccessService
     {
         $userId = Uuid::generate();
         $targetId = Uuid::generate();
@@ -56,6 +58,7 @@ class UploadAccessServiceTest extends TestCase
         $this->upload->getUploadOwner()->willReturn($isOwner ? $userId : Uuid::generate());
         $this->upload->getUploadTarget()->willReturn($targetId);
         $this->upload->getExpires()->willReturn(new DateTime($expires));
+        $this->upload->getFinalizationState()->willReturn($state);
 
         $this->uploadElement = $this->prophesize(NodeElementInterface::class)->reveal();
         $elementManager = $this->prophesize(ElementManager::class);
@@ -137,5 +140,43 @@ class UploadAccessServiceTest extends TestCase
 
         $this->expectException(Client410GoneException::class);
         $service->loadAuthorizedUpload(self::UPLOAD_ID);
+    }
+
+    #[DataProvider('terminalStateProvider')]
+    public function testExpiredRecordOfAFinishedUploadIsNotFound(UploadFinalizationState $state): void
+    {
+        $service = $this->createService('-1 hour', state: $state);
+        $this->uploadConsistencyService->assertConsistent(Argument::cetera())->shouldNotBeCalled();
+
+        $this->expectException(Client404NotFoundException::class);
+        $service->loadAuthorizedUpload(self::UPLOAD_ID);
+    }
+
+    #[DataProvider('terminalStateProvider')]
+    public function testUnexpiredRecordOfAFinishedUploadIsLoaded(UploadFinalizationState $state): void
+    {
+        $service = $this->createService(state: $state);
+        $this->uploadConsistencyService->assertConsistent($this->uploadElement, $this->upload->reveal())->shouldBeCalledOnce();
+
+        $this->assertSame($this->upload->reveal(), $service->loadAuthorizedUpload(self::UPLOAD_ID));
+    }
+
+    public function testExpiredFinalizingUploadIsGone(): void
+    {
+        $service = $this->createService('-1 hour', state: UploadFinalizationState::FINALIZING);
+
+        $this->expectException(Client410GoneException::class);
+        $service->loadAuthorizedUpload(self::UPLOAD_ID);
+    }
+
+    /**
+     * @return array<string, array{UploadFinalizationState}>
+     */
+    public static function terminalStateProvider(): array
+    {
+        return [
+            'completed' => [UploadFinalizationState::COMPLETED],
+            'failed' => [UploadFinalizationState::FAILED],
+        ];
     }
 }

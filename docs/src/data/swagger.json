@@ -831,6 +831,22 @@
         "x-ember-nexus-important": true,
         "required": true
       },
+      "Upload-Finalization-Error": {
+        "description": "Why the file could not be created; only present if `Upload-Finalization-State` is `failed`. Not part of the IETF draft.",
+        "schema": {
+          "type": "string",
+          "example": "The file could not be created from the uploaded chunks, please restart the upload."
+        },
+        "required": false
+      },
+      "Upload-Finalization-State": {
+        "description": "State of the background creation of the file once the upload is complete: `finalizing` (the chunks are being merged), `completed` (the file exists) or `failed` (the file could not be created, the upload has to be restarted). Absent while the upload is still waiting for chunks. Not part of the IETF draft.",
+        "schema": {
+          "type": "string",
+          "example": "finalizing"
+        },
+        "required": false
+      },
       "Upload-Length": {
         "description": "Total number of bytes the finished file will have. Optional - omitted when the total size is not known ahead of time.",
         "schema": {
@@ -12595,6 +12611,12 @@
               "Upload-Limit": {
                 "$ref": "#/components/headers/Upload-Limit"
               },
+              "Upload-Finalization-State": {
+                "$ref": "#/components/headers/Upload-Finalization-State"
+              },
+              "Upload-Finalization-Error": {
+                "$ref": "#/components/headers/Upload-Finalization-Error"
+              },
               "Expires": {
                 "$ref": "#/components/headers/Expires"
               },
@@ -12824,8 +12846,8 @@
       },
       "patch": {
         "responses": {
-          "204": {
-            "description": "The chunk was stored successfully.  \nSpecific meaning depends on `Upload-Complete`:\n\n- `?0`: The chunk was appended, and the upload remains open for further chunks. Its new state is returned in the response headers.\n- `?1`: The chunk was appended and the upload is now complete - the uploaded chunks were merged and attached as the target element's file, and the resumable upload no longer exists.",
+          "202": {
+            "description": "The completing chunk was accepted (`Upload-Complete: ?1`). The uploaded chunks are merged into the target element's file in the background, so the file does not exist yet: `Upload-Finalization-State` is `finalizing`. Poll [`HEAD /upload/{uuid}`](/api/head-upload) until the state is `completed` (the file exists) or `failed` (the upload has to be restarted).",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -12835,7 +12857,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "x-ember-nexus-recording": "api-endpoints/upload/patch-upload/204-final-chunk-response-header.txt",
+                "x-ember-nexus-recording": "api-endpoints/upload/patch-upload/202-final-chunk-response-header.txt",
                 "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
                 "x-ember-nexus-links": [
                   {
@@ -12861,7 +12883,95 @@
                 "schema": {
                   "type": "string"
                 },
-                "x-ember-nexus-recording": "api-endpoints/upload/patch-upload/204-final-chunk-response-header.txt",
+                "x-ember-nexus-recording": "api-endpoints/upload/patch-upload/202-final-chunk-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, HEAD, OPTIONS, PATCH"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Upload-Complete": {
+                "$ref": "#/components/headers/Upload-Complete"
+              },
+              "Upload-Offset": {
+                "$ref": "#/components/headers/Upload-Offset"
+              },
+              "Upload-Length": {
+                "$ref": "#/components/headers/Upload-Length"
+              },
+              "Upload-Limit": {
+                "$ref": "#/components/headers/Upload-Limit"
+              },
+              "Upload-Finalization-State": {
+                "$ref": "#/components/headers/Upload-Finalization-State"
+              },
+              "Expires": {
+                "$ref": "#/components/headers/Expires"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/202",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/202",
+                "name": "HTTP.dev"
+              }
+            ]
+          },
+          "204": {
+            "description": "The chunk was appended and the upload remains open for further chunks (`Upload-Complete: ?0`). Its new state is returned in the response headers.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests, typically returned in preflight responses.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/upload/patch-upload/204-intermediate-chunk-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, HEAD, OPTIONS, PATCH"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint; returned alongside a `Method Not Allowed` response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/upload/patch-upload/204-intermediate-chunk-response-header.txt",
                 "x-ember-nexus-recording-header-name": "Allow",
                 "x-ember-nexus-links": [
                   {

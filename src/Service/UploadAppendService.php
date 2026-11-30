@@ -41,14 +41,21 @@ class UploadAppendService
     }
 
     /**
-     * Returns the upload as it is after the request.
+     * Returns the upload as it is after the request; an upload which was completed by it is already finalizing,
+     * its file is created in the background.
      *
      * A completing request without body finishes an upload which already has chunks without storing anything, since
      * S3 does not accept empty parts. This is also how a client retries completing an upload whose finalization
-     * failed.
+     * could not be scheduled.
      */
     public function append(UploadInterface $upload, PartialUploadRequestInterface $partialUploadRequest, ?string $reprDigestHeaderValue): UploadInterface
     {
+        // the upload is complete, its file is created (or was created, or failed) in the background
+        $finalizationState = $upload->getFinalizationState();
+        if (null !== $finalizationState) {
+            throw $this->client409ConflictExceptionFactory->createFromDetail(sprintf("The upload was already completed (finalization state: '%s') and can not be appended to.", $finalizationState->value));
+        }
+
         // an upload whose target had no file when it was created (i.e. started by POST) must still find none: if it
         // does, something else (e.g. a concurrent PUT) created one while this upload was in progress, and it can no
         // longer complete safely. An upload which already replaces an existing file (started by PUT) is expected to
@@ -120,7 +127,7 @@ class UploadAppendService
         }
 
         if ($isFinalChunk) {
-            $this->uploadFinalizationService->finalize($nextUpload, $hashContext, $reprDigestHeaderValue);
+            return $this->uploadFinalizationService->scheduleFinalization($nextUpload, $hashContext, $reprDigestHeaderValue);
         }
 
         return $nextUpload;

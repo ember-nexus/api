@@ -68,6 +68,12 @@
               "Upload-Limit": {
                 "$ref": "#/components/headers/Upload-Limit"
               },
+              "Upload-Finalization-State": {
+                "$ref": "#/components/headers/Upload-Finalization-State"
+              },
+              "Upload-Finalization-Error": {
+                "$ref": "#/components/headers/Upload-Finalization-Error"
+              },
               "Expires": {
                 "$ref": "#/components/headers/Expires"
               },

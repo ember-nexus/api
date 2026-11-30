@@ -92,11 +92,11 @@ class PatchUploadTest extends BaseRequestTestCase
         );
     }
 
-    public function testPatchUploadSuccess204FinalChunk(): void
+    public function testPatchUploadSuccess202FinalChunk(): void
     {
         $elementId = '02IiNr0G8viOVKl0NXgseaotritUQ1qj2QFnm';
-        $this->createDocumentedElement($elementId, 'patch-upload-204-final', self::TOKEN);
-        [$uploadId, $chunks] = $this->createResumableUploadWithOneChunkRemaining($elementId, 'example-patch-upload-204-final.bin');
+        $this->createDocumentedElement($elementId, 'patch-upload-202-final', self::TOKEN);
+        [$uploadId, $chunks] = $this->createResumableUploadWithOneChunkRemaining($elementId, 'example-patch-upload-202-final.bin');
 
         $secondChunk = \Safe\fopen($chunks[1], 'r');
         $response = $this->runUploadRequest(
@@ -110,10 +110,12 @@ class PatchUploadTest extends BaseRequestTestCase
                 'Content-Type' => 'application/partial-upload',
             ]
         );
-        $this->assertNoContentResponse($response);
+        $this->assertSame(202, $response->getStatusCode());
+        $this->assertEmpty((string) $response->getBody());
+        $this->assertSame('finalizing', $response->getHeader('Upload-Finalization-State')[0]);
         $this->cleanupChunks($chunks);
 
-        $documentationHeadersPath = 'tests/Recordings/api-endpoints/upload/patch-upload/204-final-chunk-response-header.txt';
+        $documentationHeadersPath = 'tests/Recordings/api-endpoints/upload/patch-upload/202-final-chunk-response-header.txt';
         $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
             self::PATH_TO_ROOT,
             $documentationHeadersPath,

@@ -4,7 +4,7 @@
       "patch": {
         "responses": {
           "204": {
-            "description": "The chunk was stored successfully.  \nSpecific meaning depends on `Upload-Complete`:\n\n- `?0`: The chunk was appended, and the upload remains open for further chunks. Its new state is returned in the response headers.\n- `?1`: The chunk was appended and the upload is now complete - the uploaded chunks were merged and attached as the target element's file, and the resumable upload no longer exists.",
+            "description": "The chunk was appended and the upload remains open for further chunks (`Upload-Complete: ?0`). Its new state is returned in the response headers.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -14,7 +14,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "x-ember-nexus-recording": "api-endpoints/upload/patch-upload/204-final-chunk-response-header.txt",
+                "x-ember-nexus-recording": "api-endpoints/upload/patch-upload/204-intermediate-chunk-response-header.txt",
                 "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
                 "x-ember-nexus-links": [
                   {
@@ -39,7 +39,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "x-ember-nexus-recording": "api-endpoints/upload/patch-upload/204-final-chunk-response-header.txt",
+                "x-ember-nexus-recording": "api-endpoints/upload/patch-upload/204-intermediate-chunk-response-header.txt",
                 "x-ember-nexus-recording-header-name": "Allow",
                 "x-ember-nexus-links": [
                   {

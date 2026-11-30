@@ -24,6 +24,8 @@ final readonly class Upload implements UploadInterface
         private DateTime $expires,
         private ?string $hashState = null,
         private bool $targetHadFileAtCreation = false,
+        private ?UploadFinalizationState $finalizationState = null,
+        private ?string $finalizationError = null,
     ) {
     }
 
@@ -98,5 +100,15 @@ final readonly class Upload implements UploadInterface
     public function targetHadFileAtCreation(): bool
     {
         return $this->targetHadFileAtCreation;
+    }
+
+    public function getFinalizationState(): ?UploadFinalizationState
+    {
+        return $this->finalizationState;
+    }
+
+    public function getFinalizationError(): ?string
+    {
+        return $this->finalizationError;
     }
 }

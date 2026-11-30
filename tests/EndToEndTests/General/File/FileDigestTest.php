@@ -203,7 +203,7 @@ class FileDigestTest extends BaseRequestTestCase
                 'Repr-Digest' => $digestHeaderValue,
             ]
         );
-        $this->assertNoContentResponse($finishUploadResponse);
+        $this->assertAcceptedAndFinalize($finishUploadResponse, $uploadId);
 
         $this->cleanupChunks($chunks);
         unlink($filePath);

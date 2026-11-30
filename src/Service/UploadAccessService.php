@@ -55,6 +55,10 @@ class UploadAccessService
 
         // an expired upload is gone even if the cron job did not remove it yet
         if ($upload->getExpires() < new DateTime()) {
+            // the record of a finished upload is only kept for status requests, afterwards it does not exist anymore
+            if (true === $upload->getFinalizationState()?->isTerminal()) {
+                throw $this->client404NotFoundExceptionFactory->createFromTemplate();
+            }
             throw $this->client410GoneExceptionFactory->createFromTemplate();
         }
         $this->uploadConsistencyService->assertConsistent($uploadElement, $upload);

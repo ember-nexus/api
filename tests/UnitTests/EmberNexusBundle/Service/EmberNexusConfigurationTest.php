@@ -35,6 +35,14 @@ class EmberNexusConfigurationTest extends TestCase
         ])->isSearchExplainFailures());
     }
 
+    public function testFinishedUploadRetentionDefaultsToThreeHoursAndCanBeOverwritten(): void
+    {
+        $this->assertSame(10800, $this->createFromConfig([])->getFileFinishedUploadRetentionInSeconds());
+        $this->assertSame(60, $this->createFromConfig([
+            EmberNexusConfiguration::FILE => [EmberNexusConfiguration::FILE_FINISHED_UPLOAD_RETENTION_IN_SECONDS => 60],
+        ])->getFileFinishedUploadRetentionInSeconds());
+    }
+
     public function testExpressionTimeoutDefaultsTo5000Milliseconds(): void
     {
         $emberNexusConfiguration = $this->createFromConfig([]);

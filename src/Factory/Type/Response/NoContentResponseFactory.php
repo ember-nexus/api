@@ -28,6 +28,14 @@ class NoContentResponseFactory
             $headers->set('Location', $location);
         }
 
+        $finalizationState = $upload->getFinalizationState();
+        if (null !== $finalizationState) {
+            $headers->set('Upload-Finalization-State', $finalizationState->value);
+        }
+        $finalizationError = $upload->getFinalizationError();
+        if (null !== $finalizationError) {
+            $headers->set('Upload-Finalization-Error', trim(str_replace(["\r", "\n"], ' ', $finalizationError)));
+        }
         $uploadLength = $upload->getUploadLength();
         if (null !== $uploadLength) {
             $headers->set('Upload-Length', sprintf('%d', $uploadLength));

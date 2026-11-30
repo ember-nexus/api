@@ -17,8 +17,10 @@ use App\Service\ElementTypeService;
 use App\Service\S3Service;
 use App\Service\UploadService;
 use App\Type\NodeElement;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use DateTime;
+use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Exception;
 use Laudis\Neo4j\Contracts\ClientInterface;
 use Laudis\Neo4j\Databags\Statement;
@@ -59,6 +61,7 @@ class UploadServiceTest extends TestCase
         ?ObjectProphecy $cypherEntityManager = null,
         ?ObjectProphecy $deletionService = null,
         ?string $nodeLabel = 'Data',
+        int $retentionInSeconds = 10800,
     ): array {
         $elementManager ??= $this->prophesize(ElementManager::class);
         $server500LogicErrorExceptionFactory ??= $this->prophesize(Server500LogicErrorExceptionFactory::class);
@@ -76,6 +79,7 @@ class UploadServiceTest extends TestCase
             $cypherEntityManager->reveal(),
             $deletionService->reveal(),
             $this->buildElementTypeService($nodeLabel),
+            (new EmberNexusConfiguration())->setFileFinishedUploadRetentionInSeconds($retentionInSeconds),
             $server500LogicErrorExceptionFactory->reveal(),
         );
 
@@ -95,6 +99,8 @@ class UploadServiceTest extends TestCase
         ?Uuid $uploadOwner = null,
         string $extension = 'bin',
         ?string $hashState = null,
+        ?UploadFinalizationState $finalizationState = null,
+        ?string $finalizationError = null,
     ): ObjectProphecy {
         $upload = $this->prophesize(UploadInterface::class);
         $upload->getId()->willReturn($id ?? Uuid::generate());
@@ -110,6 +116,8 @@ class UploadServiceTest extends TestCase
         $upload->getExpires()->willReturn(new DateTime('2099-01-01'));
         $upload->getHashState()->willReturn($hashState);
         $upload->targetHadFileAtCreation()->willReturn(false);
+        $upload->getFinalizationState()->willReturn($finalizationState);
+        $upload->getFinalizationError()->willReturn($finalizationError);
 
         return $upload;
     }
@@ -172,6 +180,8 @@ class UploadServiceTest extends TestCase
                 'expires' => $mergedElement->getProperty('expires'),
                 'hashState' => 'abc',
                 'targetHadFileAtCreation' => false,
+                'finalizationState' => null,
+                'finalizationError' => null,
             ],
             $mergedElement->getProperties()
         );
@@ -191,6 +201,22 @@ class UploadServiceTest extends TestCase
 
         $this->assertNull($existingElement->getProperty('uploadLength'));
         $this->assertSame(42, $existingElement->getProperty('uploadOffset'));
+    }
+
+    public function testMergeUploadElementStoresFinalizationStateAndError(): void
+    {
+        $id = Uuid::generate();
+        $existingElement = (new NodeElement())->setId($id)->setLabel('Upload');
+        $upload = $this->buildUpload(id: $id, finalizationState: UploadFinalizationState::FAILED, finalizationError: 'broken');
+
+        [$service, $elementManager] = $this->buildService();
+        $elementManager->getElement($id)->willReturn($existingElement);
+        $elementManager->merge($existingElement)->shouldBeCalledOnce()->willReturn($elementManager->reveal());
+
+        $service->mergeUploadElement($upload->reveal());
+
+        $this->assertSame('failed', $existingElement->getProperty('finalizationState'));
+        $this->assertSame('broken', $existingElement->getProperty('finalizationError'));
     }
 
     public function testMergeUploadElementThrowsWhenExistingElementIsNotANode(): void
@@ -319,7 +345,7 @@ class UploadServiceTest extends TestCase
 
                 return $expectsClause
                     ? str_contains($text, 'OR u.uploadTarget IN [(:`Da``ta` {id: $elementId})-[r]-() | r.id]')
-                    : !str_contains($text, ' OR ') && str_contains($text, 'u.uploadTarget = $elementId');
+                    : !str_contains($text, ' OR u.uploadTarget IN') && str_contains($text, 'u.uploadTarget = $elementId');
             }))->shouldBeCalledOnce()->willReturn($this->buildSummarizedResultOf());
             $cypherEntityManager->getClient()->willReturn($client->reveal());
 
@@ -468,7 +494,7 @@ class UploadServiceTest extends TestCase
             $parameters = $statement->getParameters();
 
             return str_contains($statement->getText(), 'WHERE u.uploadComplete = true')
-                && str_contains($statement->getText(), 'SET u.uploadComplete = false, u.hashState = $hashState')
+                && str_contains($statement->getText(), 'SET u.uploadComplete = false, u.finalizationState = null, u.hashState = $hashState')
                 && $parameters['id'] === $id->toString()
                 && 'final-state' === $parameters['hashState'];
         }))->shouldBeCalledOnce()->willReturn(
@@ -477,5 +503,88 @@ class UploadServiceTest extends TestCase
         $cypherEntityManager->getClient()->willReturn($client->reveal());
 
         $this->assertSame($expected, $service->markUploadAsUnfinalized($upload, 'final-state'));
+    }
+
+    #[DataProvider('appendChunkResultProvider')]
+    public function testMarkUploadAsFinalizingReportsWhetherUploadWasUpdated(bool $rowReturned, bool $expected): void
+    {
+        $id = Uuid::generate();
+        $upload = $this->buildUpload(id: $id, uploadComplete: true)->reveal();
+
+        [$service, $elementManager, , , , , $cypherEntityManager] = $this->buildService();
+        $elementManager->merge(Argument::any())->shouldNotBeCalled();
+        $client = $this->prophesize(ClientInterface::class);
+        $client->runStatement(Argument::that(function (Statement $statement) use ($id) {
+            $parameters = $statement->getParameters();
+
+            return str_contains($statement->getText(), 'WHERE u.uploadComplete = true AND u.finalizationState IS NULL')
+                && str_contains($statement->getText(), 'SET u.finalizationState = $finalizationState, u.hashState = $hashState')
+                && $parameters['id'] === $id->toString()
+                && 'finalizing' === $parameters['finalizationState']
+                && 'final-state' === $parameters['hashState'];
+        }))->shouldBeCalledOnce()->willReturn(
+            $rowReturned ? $this->buildSummarizedResultOf(new CypherMap(['u.id' => $id->toString()])) : $this->buildSummarizedResultOf()
+        );
+        $cypherEntityManager->getClient()->willReturn($client->reveal());
+
+        $this->assertSame($expected, $service->markUploadAsFinalizing($upload, 'final-state'));
+    }
+
+    public function testMarkUploadAsFinalizedStoresTheRecordForTheConfiguredRetentionAndFlushes(): void
+    {
+        $id = Uuid::generate();
+        $upload = $this->buildUpload(id: $id, uploadComplete: true, chunkIds: ['aaaaaaaaaaaaaaa1'])->reveal();
+        $finalizedUpload = $this->buildUpload(id: $id, uploadComplete: true, finalizationState: UploadFinalizationState::COMPLETED)->reveal();
+
+        [$service, $elementManager, , , , $uploadFactory] = $this->buildService(retentionInSeconds: 7200);
+        $uploadFactory->markUploadAsFinalized($upload, Argument::that(function (DateTime $expires) {
+            $secondsFromNow = $expires->getTimestamp() - time();
+
+            return abs($secondsFromNow - 7200) <= 5;
+        }))->shouldBeCalledOnce()->willReturn($finalizedUpload);
+        $elementManager->getElement($id)->willReturn(null);
+        $elementManager->merge(Argument::that(fn (NodeElement $element) => 'completed' === $element->getProperty('finalizationState')))->shouldBeCalledOnce()->willReturn($elementManager->reveal());
+        $elementManager->flush()->shouldBeCalledOnce()->willReturn($elementManager->reveal());
+
+        $service->markUploadAsFinalized($upload);
+    }
+
+    public function testMarkUploadAsFailedStoresTheErrorAndFlushes(): void
+    {
+        $id = Uuid::generate();
+        $upload = $this->buildUpload(id: $id, uploadComplete: true)->reveal();
+        $failedUpload = $this->buildUpload(id: $id, uploadComplete: true, finalizationState: UploadFinalizationState::FAILED, finalizationError: 'broken')->reveal();
+
+        [$service, $elementManager, , , , $uploadFactory] = $this->buildService();
+        $uploadFactory->markUploadAsFailed($upload, Argument::type(DateTime::class), 'broken')->shouldBeCalledOnce()->willReturn($failedUpload);
+        $elementManager->getElement($id)->willReturn(null);
+        $elementManager->merge(Argument::that(fn (NodeElement $element) => 'failed' === $element->getProperty('finalizationState') && 'broken' === $element->getProperty('finalizationError')))->shouldBeCalledOnce()->willReturn($elementManager->reveal());
+        $elementManager->flush()->shouldBeCalledOnce()->willReturn($elementManager->reveal());
+
+        $service->markUploadAsFailed($upload, 'broken');
+    }
+
+    public function testHasUploadsTargetingIgnoresFinalizedAndFailedUploads(): void
+    {
+        [$service, , , , , , $cypherEntityManager] = $this->buildService();
+        $client = $this->prophesize(ClientInterface::class);
+        $client->runStatement(Argument::that(
+            fn (Statement $statement) => str_contains($statement->getText(), 'AND (u.finalizationState IS NULL OR u.finalizationState = "finalizing")')
+        ))->shouldBeCalledOnce()->willReturn($this->buildSummarizedResultOf());
+        $cypherEntityManager->getClient()->willReturn($client->reveal());
+
+        $this->assertFalse($service->hasUploadsTargeting(Uuid::generate()));
+    }
+
+    public function testDeleteUploadsTargetingAlsoFindsFinalizedAndFailedUploads(): void
+    {
+        [$service, , , , , , $cypherEntityManager] = $this->buildService();
+        $client = $this->prophesize(ClientInterface::class);
+        $client->runStatement(Argument::that(
+            fn (Statement $statement) => !str_contains($statement->getText(), 'finalizationState')
+        ))->shouldBeCalledOnce()->willReturn($this->buildSummarizedResultOf());
+        $cypherEntityManager->getClient()->willReturn($client->reveal());
+
+        $service->deleteUploadsTargeting(Uuid::generate());
     }
 }

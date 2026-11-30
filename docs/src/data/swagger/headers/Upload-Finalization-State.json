@@ -1,0 +1,14 @@
+{
+  "components": {
+    "headers": {
+      "Upload-Finalization-State": {
+        "description": "State of the background creation of the file once the upload is complete: `finalizing` (the chunks are being merged), `completed` (the file exists) or `failed` (the file could not be created, the upload has to be restarted). Absent while the upload is still waiting for chunks. Not part of the IETF draft.",
+        "schema": {
+          "type": "string",
+          "example": "finalizing"
+        },
+        "required": false
+      }
+    }
+  }
+}

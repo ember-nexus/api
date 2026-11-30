@@ -6,6 +6,7 @@ namespace App\Tests\UnitTests\Factory\Type\Response;
 
 use App\Contract\UploadInterface;
 use App\Factory\Type\Response\NoContentResponseFactory;
+use App\Type\UploadFinalizationState;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
@@ -28,6 +29,8 @@ class NoContentResponseFactoryTest extends TestCase
         $upload->getUploadOffset()->shouldBeCalledOnce()->willReturn(1234);
         $upload->getUploadLength()->shouldBeCalledOnce()->willReturn(null);
         $upload->getExpires()->shouldBeCalledOnce()->willReturn($expires);
+        $upload->getFinalizationState()->willReturn(null);
+        $upload->getFinalizationError()->willReturn(null);
 
         $emberNexusConfiguration = $this->prophesize(EmberNexusConfiguration::class);
         $emberNexusConfiguration->getFileUploadExpiresAfterFirstRequestInSeconds()->shouldNotBeCalled();
@@ -61,6 +64,8 @@ class NoContentResponseFactoryTest extends TestCase
         $upload->getUploadOffset()->shouldBeCalledOnce()->willReturn(1234);
         $upload->getUploadLength()->shouldBeCalledOnce()->willReturn(4567);
         $upload->getExpires()->shouldBeCalledOnce()->willReturn($expires);
+        $upload->getFinalizationState()->willReturn(null);
+        $upload->getFinalizationError()->willReturn(null);
 
         $emberNexusConfiguration = $this->prophesize(EmberNexusConfiguration::class);
         $emberNexusConfiguration->getFileUploadExpiresAfterFirstRequestInSeconds()->shouldNotBeCalled();
@@ -94,6 +99,8 @@ class NoContentResponseFactoryTest extends TestCase
         $upload->getUploadOffset()->willReturn(0);
         $upload->getUploadLength()->willReturn(null);
         $upload->getExpires()->willReturn($expires);
+        $upload->getFinalizationState()->willReturn(null);
+        $upload->getFinalizationError()->willReturn(null);
 
         $emberNexusConfiguration = $this->prophesize(EmberNexusConfiguration::class);
         // the full window must not leak into the header
@@ -121,6 +128,8 @@ class NoContentResponseFactoryTest extends TestCase
         $upload->getUploadOffset()->willReturn(0);
         $upload->getUploadLength()->willReturn(null);
         $upload->getExpires()->willReturn(new DateTime('-1000 seconds'));
+        $upload->getFinalizationState()->willReturn(null);
+        $upload->getFinalizationError()->willReturn(null);
 
         $emberNexusConfiguration = $this->prophesize(EmberNexusConfiguration::class);
         $emberNexusConfiguration->getFileMaxFileSizeInBytes()->willReturn(1);
@@ -131,5 +140,49 @@ class NoContentResponseFactoryTest extends TestCase
             ->createNoContentResponseWithResumableUploadHeadersFromUpload($upload->reveal());
 
         $this->assertStringStartsWith('max-age=0, ', $response->headers->get('Upload-Limit') ?? '');
+    }
+
+    public function testFinalizationStateAndErrorAreReported(): void
+    {
+        $upload = $this->prophesize(UploadInterface::class);
+        $upload->isUploadComplete()->willReturn(true);
+        $upload->getUploadOffset()->willReturn(10);
+        $upload->getUploadLength()->willReturn(10);
+        $upload->getExpires()->willReturn(new DateTime('+1000 seconds'));
+        $upload->getFinalizationState()->willReturn(UploadFinalizationState::FAILED);
+        $upload->getFinalizationError()->willReturn("first line\nsecond line");
+
+        $emberNexusConfiguration = $this->prophesize(EmberNexusConfiguration::class);
+        $emberNexusConfiguration->getFileMaxFileSizeInBytes()->willReturn(1);
+        $emberNexusConfiguration->getFileUploadMinChunkSizeInBytes()->willReturn(1);
+        $emberNexusConfiguration->getFileUploadMaxChunkSizeInBytes()->willReturn(1);
+
+        $response = (new NoContentResponseFactory($emberNexusConfiguration->reveal()))
+            ->createNoContentResponseWithResumableUploadHeadersFromUpload($upload->reveal());
+
+        $this->assertSame('failed', $response->headers->get('Upload-Finalization-State'));
+        $this->assertSame('first line second line', $response->headers->get('Upload-Finalization-Error'));
+    }
+
+    public function testNoFinalizationHeadersWithoutFinalizationState(): void
+    {
+        $upload = $this->prophesize(UploadInterface::class);
+        $upload->isUploadComplete()->willReturn(false);
+        $upload->getUploadOffset()->willReturn(0);
+        $upload->getUploadLength()->willReturn(null);
+        $upload->getExpires()->willReturn(new DateTime('+1000 seconds'));
+        $upload->getFinalizationState()->willReturn(null);
+        $upload->getFinalizationError()->willReturn(null);
+
+        $emberNexusConfiguration = $this->prophesize(EmberNexusConfiguration::class);
+        $emberNexusConfiguration->getFileMaxFileSizeInBytes()->willReturn(1);
+        $emberNexusConfiguration->getFileUploadMinChunkSizeInBytes()->willReturn(1);
+        $emberNexusConfiguration->getFileUploadMaxChunkSizeInBytes()->willReturn(1);
+
+        $response = (new NoContentResponseFactory($emberNexusConfiguration->reveal()))
+            ->createNoContentResponseWithResumableUploadHeadersFromUpload($upload->reveal());
+
+        $this->assertFalse($response->headers->has('Upload-Finalization-State'));
+        $this->assertFalse($response->headers->has('Upload-Finalization-Error'));
     }
 }

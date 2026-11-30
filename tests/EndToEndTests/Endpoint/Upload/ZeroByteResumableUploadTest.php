@@ -56,7 +56,7 @@ class ZeroByteResumableUploadTest extends BaseRequestTestCase
                 'Content-Type' => 'application/partial-upload',
             ]
         );
-        $this->assertNoContentResponse($finishUploadResponse);
+        $this->assertAcceptedAndFinalize($finishUploadResponse, $uploadId);
         $this->assertSame('?1', $finishUploadResponse->getHeader('Upload-Complete')[0]);
         $this->assertSame('0', $finishUploadResponse->getHeader('Upload-Offset')[0]);
 

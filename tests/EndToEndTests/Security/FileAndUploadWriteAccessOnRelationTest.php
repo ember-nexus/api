@@ -118,7 +118,7 @@ class FileAndUploadWriteAccessOnRelationTest extends BaseRequestTestCase
                 'Content-Type' => 'application/partial-upload',
             ]
         );
-        $this->assertNoContentResponse($finishResponse);
+        $this->assertAcceptedAndFinalize($finishResponse, $uploadId, 'completed', self::TOKEN_OWNER);
         $this->assertSame('owner data', (string) $this->runGetRequest(sprintf('/%s/file', $relationId), self::TOKEN_OWNER)->getBody());
 
         $this->deleteEphemeralRelation(self::TOKEN_OWNER, $relationId);
