@@ -1,7 +1,7 @@
 Access-Control-Allow-Headers: Authorization, Content-Type, Repr-Digest, Upload-Complete, Upload-Offset
 Access-Control-Allow-Methods: DELETE, HEAD, OPTIONS, PATCH
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: Upload-Complete, Upload-Length, Upload-Limit, Upload-Offset
+Access-Control-Expose-Headers: Upload-Complete, Upload-Finalization-Error, Upload-Finalization-State, Upload-Length, Upload-Limit, Upload-Offset
 Allow: DELETE, HEAD, OPTIONS, PATCH
 Cache-Control: no-store, private
 Date: Sat, 21 Nov 2026 09:32:49 GMT

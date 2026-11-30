@@ -142,6 +142,8 @@ class UploadFinalizationService
         try {
             $this->finalizeUpload($uploadId);
         } catch (Throwable $throwable) {
+            // a failed flush leaves its writes queued, which would make every later write of this worker fail as well
+            $this->elementManager->clear();
             if ($this->isStorageUnavailable($throwable)) {
                 // the upload stays finalizing, this is not a failed try of it
                 throw new QueueConsumerStopException(sprintf('The storage is unavailable: %s', $throwable->getMessage()), previous: $throwable);
@@ -235,6 +237,7 @@ class UploadFinalizationService
      */
     public function markUploadAsFailedAfterGivingUp(Uuid $uploadId): void
     {
+        $this->elementManager->clear();
         $uploadElement = $this->elementManager->getElement($uploadId);
         if (null === $uploadElement) {
             return;

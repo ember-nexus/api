@@ -174,6 +174,23 @@ class ElementManager
         return $this;
     }
 
+    /**
+     * Drops everything which was queued but not flushed, e.g. after a failed flush, so that the next flush does not
+     * run into the same failure again.
+     */
+    public function clear(): static
+    {
+        $this->createQueue = [];
+        $this->mergeQueue = [];
+        $this->deleteQueue = [];
+        $this->cypherEntityManager->clear();
+        $this->mongoEntityManager->clear();
+        $this->elasticEntityManager->clear();
+        $this->pendingSearchDocumentService->reset();
+
+        return $this;
+    }
+
     private function getTypeOfElement(NodeElementInterface|RelationElementInterface $element): ?string
     {
         return $element instanceof NodeElementInterface ? $element->getLabel() : $element->getType();

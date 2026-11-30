@@ -105,6 +105,7 @@ class UploadFinalizationServiceTest extends TestCase
         $this->elementManager->merge(Argument::any())->willReturn($this->elementManager->reveal());
         $this->elementManager->delete(Argument::any())->willReturn($this->elementManager->reveal());
         $this->elementManager->flush()->willReturn($this->elementManager->reveal());
+        $this->elementManager->clear()->willReturn($this->elementManager->reveal());
 
         $mergeOperation = $this->prophesize(MergeFileChunksOperationInterface::class)->reveal();
         $mergeFactory = $this->prophesize(S3OperationFactory::class);
@@ -490,6 +491,8 @@ class UploadFinalizationServiceTest extends TestCase
         $this->eventDispatcher->dispatch(Argument::any())->shouldNotBeCalled();
         // the lock is released nonetheless
         $this->fileCreationLockService->release($this->targetId, 'lock-token')->shouldBeCalledOnce();
+        // writes which were queued before the failure must not make later writes of the worker fail
+        $this->elementManager->clear()->shouldBeCalledOnce()->willReturn($this->elementManager->reveal());
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('merge failed');
@@ -594,6 +597,15 @@ class UploadFinalizationServiceTest extends TestCase
 
         $this->service->markUploadAsFailedAfterGivingUp($this->uploadId);
         $this->addToAssertionCount(1);
+    }
+
+    public function testGivingUpDiscardsQueuedWritesOfTheFailedAttemptsFirst(): void
+    {
+        $this->upload->getFinalizationState()->willReturn(UploadFinalizationState::FINALIZING);
+        $this->elementManager->clear()->shouldBeCalledOnce()->willReturn($this->elementManager->reveal());
+        $this->uploadService->markUploadAsFailed(Argument::cetera())->shouldBeCalledOnce();
+
+        $this->service->markUploadAsFailedAfterGivingUp($this->uploadId);
     }
 
     public function testGivingUpDoesNothingIfUploadDoesNotExist(): void

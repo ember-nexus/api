@@ -1,7 +1,6 @@
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type
 Access-Control-Allow-Methods: GET, HEAD, OPTIONS, POST
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
 Allow: GET, HEAD, OPTIONS, POST
 Cache-Control: no-cache, private
 Content-Type: application/problem+json; charset=utf-8

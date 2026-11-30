@@ -32,7 +32,7 @@ class PatchUploadController extends AbstractController
 
     #[EndpointCorsHeaders(
         requestHeaders: ['Repr-Digest', 'Upload-Complete', 'Upload-Offset'],
-        exposedHeaders: ['Upload-Complete', 'Upload-Length', 'Upload-Limit', 'Upload-Offset'],
+        exposedHeaders: ['Upload-Complete', 'Upload-Finalization-Error', 'Upload-Finalization-State', 'Upload-Length', 'Upload-Limit', 'Upload-Offset'],
     )]
     #[Route(
         '/upload/{id}',
