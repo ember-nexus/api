@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\File;
 
+use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\EndpointSupportsEtag;
 use App\Contract\NodeElementInterface;
 use App\Contract\RelationElementInterface;
@@ -45,6 +46,10 @@ class GetElementFileController extends AbstractController
     ) {
     }
 
+    #[EndpointCorsHeaders(
+        requestHeaders: ['Range', 'If-Range'],
+        exposedHeaders: ['Accept-Ranges', 'Content-Disposition', 'Content-Range', 'Repr-Digest'],
+    )]
     #[Route(
         '/{id}/file',
         name: 'get-element-file',

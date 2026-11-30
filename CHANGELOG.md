@@ -19,8 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   independent of read access, inherited and conditional like the other `HAS_<ACCESS>_ACCESS` relations, included in
   `OWNS` (group membership alone does not give it), only checked by execution endpoints and not part of the search
   index. `GET /<uuid>/access` lists it as the new access type `execute`.
+- New configuration `cors.allowedOrigins`: a single origin, a list of origins or `"*"`. If it is not set, the origin of
+  each request is sent back in `Access-Control-Allow-Origin` (together with `Vary: Origin`), so every origin keeps
+  working. Origins which are not listed get no `Access-Control-Allow-Origin` header.
 
 ### Changed
+- CORS headers no longer use the wildcard `*`, which browsers do not accept for `Authorization` (so requests with a
+  bearer token failed in browsers). `Access-Control-Allow-Headers` and `Access-Control-Expose-Headers` list the headers
+  which the requested endpoint really reads and sends, e.g. `Range` and `Content-Range` for file downloads, the
+  `Upload-*` headers for resumable uploads and `ETag`, `If-Match` and `If-None-Match` for endpoints with ETag support.
+  Previously exposed headers which were not sent by the endpoint, like `Location` on `GET` requests, are no longer
+  listed. Preflight requests (`OPTIONS`) are now answered by the application per endpoint and carry
+  `Access-Control-Max-Age`.
 - Updated the entity manager libraries: `syndesi/cypher-entity-manager` 0.3.0, `syndesi/mongo-entity-manager` 0.3.0 and
   `syndesi/elastic-entity-manager` 0.3.0, including their data structure libraries. All require PHP 8.3 or newer.
 - Elasticsearch must allow inline painless scripts (the default), as removing properties from the search index is done

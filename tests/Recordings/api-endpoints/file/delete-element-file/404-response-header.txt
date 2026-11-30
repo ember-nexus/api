@@ -1,7 +1,7 @@
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, POST, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
+Access-Control-Expose-Headers: ETag
 Allow: DELETE, GET, HEAD, OPTIONS, POST, PUT
 Cache-Control: no-cache, private
 Content-Type: application/problem+json; charset=utf-8

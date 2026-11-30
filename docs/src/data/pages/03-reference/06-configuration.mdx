@@ -122,6 +122,29 @@ Environment variables, all optional:
 - `ELEMENT_ID_FILTER_ERROR_RATE`: false positive rate of the filter. Default `0.001`.
 - `MAINTENANCE_LOCK_TTL`: seconds until a maintenance lock expires if its owner dies. Default 10800.
 
+## Cross-origin requests (CORS)
+
+Browsers only let web applications on another origin use the API if the API allows it. Which origins are allowed is
+configured with `cors.allowedOrigins` in the [YML configuration](#yml-configuration):
+
+- **Not set** (default): the origin of each request is sent back in `Access-Control-Allow-Origin`, i.e. every origin is
+  allowed. The response carries `Vary: Origin`, so that caches do not mix up the origins.
+- **`'*'`**: the wildcard is sent for every request. `Vary` is not needed.
+- **A list of origins**, e.g. `['https://app.example.com']`: only these origins are answered with
+  `Access-Control-Allow-Origin`, all others do not get the header and the browser blocks them. Origins are compared
+  exactly, including scheme and port.
+
+The API uses bearer tokens instead of cookies, so credentials are never allowed (`Access-Control-Allow-Credentials` is
+not sent).
+
+The headers which a browser may send (`Access-Control-Allow-Headers`) and read (`Access-Control-Expose-Headers`) are
+always listed explicitly, as the wildcard `*` does not cover `Authorization`. Each endpoint only lists the headers it
+really uses, e.g. the `Upload-*` headers are only listed by the endpoints for resumable uploads, and `ETag` only by the
+endpoints which support it. Preflight requests (`OPTIONS`) are answered for every URL without authentication.
+
+Responses which are not created by the application but by the web server in front of it, e.g. if no PHP thread is
+available, do not know the configuration and always answer with `Access-Control-Allow-Origin: *`.
+
 ## YML configuration
 
 import config from "../../../../public/ember_nexus.yaml?raw"

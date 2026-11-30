@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Element;
 
+use App\Attribute\EndpointCorsHeaders;
 use App\Contract\NodeElementInterface;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client400MissingPropertyExceptionFactory;
@@ -43,6 +44,7 @@ class PostIndexController extends AbstractController
     ) {
     }
 
+    #[EndpointCorsHeaders(exposedHeaders: ['Location'])]
     #[Route(
         '/',
         name: 'post-index',

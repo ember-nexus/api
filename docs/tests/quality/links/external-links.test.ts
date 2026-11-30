@@ -17,6 +17,7 @@ const DOMAIN_WHITELIST: string[] = [
     // Ember Nexus related domains
     'github.com',
     'api.example.com',
+    'app.example.com',
     'hub.docker.com',
     'discord.gg',
 

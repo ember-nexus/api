@@ -73,6 +73,12 @@ ember_nexus:
     # If false, the version number is omitted.
     showVersion: true
 
+  # Configures Cross-Origin Resource Sharing (CORS).
+  cors:
+
+    # Origins which may use the API from a browser, either a single origin, a list of origins (e.g. "https://app.example.com") or "*" for all origins. If not set, the origin of each request is sent back (parrot mode), i.e. every origin is allowed. Responses to requests from unlisted origins carry no Access-Control-Allow-Origin header.
+    allowedOrigins: null
+
   # Configures token settings.
   token:
 

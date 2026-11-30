@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\User;
 
+use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\EndpointWithoutAuthentication;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client400ReservedIdentifierExceptionFactory;
@@ -40,6 +41,7 @@ class PostRegisterController extends AbstractController
     ) {
     }
 
+    #[EndpointCorsHeaders(exposedHeaders: ['Location'])]
     #[Route(
         '/register',
         name: 'post-register',

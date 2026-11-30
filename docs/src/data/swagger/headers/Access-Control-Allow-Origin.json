@@ -2,7 +2,7 @@
   "components": {
     "headers": {
       "Access-Control-Allow-Origin": {
-        "description": "Specifies which origin(s) may access the resource.",
+        "description": "Specifies which origin may access the resource: the origin of the request (default), or `*` if `cors.allowedOrigins` is set to the wildcard. Not sent to origins which are not part of a configured list of `cors.allowedOrigins`.",
         "schema": {
           "type": "string",
           "example": "*"

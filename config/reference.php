@@ -1061,6 +1061,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enabled?: bool|Param, // If true, enables the endpoint. If false, 403 error messages are returned. // Default: true
  *         showVersion?: bool|Param, // If false, the version number is omitted. // Default: true
  *     },
+ *     cors?: array{ // Configures Cross-Origin Resource Sharing (CORS).
+ *         allowedOrigins?: mixed, // Origins which may use the API from a browser, either a single origin, a list of origins (e.g. "https://app.example.com") or "*" for all origins. If not set, the origin of each request is sent back (parrot mode), i.e. every origin is allowed. Responses to requests from unlisted origins carry no Access-Control-Allow-Origin header. // Default: null
+ *     },
  *     token?: array{ // Configures token settings.
  *         minLifetimeInSeconds?: int|Param, // Minimum lifetime of created tokens. // Default: 1800
  *         defaultLifetimeInSeconds?: int|Param, // Default lifetime of created tokens. // Default: 10800

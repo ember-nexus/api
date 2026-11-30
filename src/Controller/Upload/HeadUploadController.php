@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Upload;
 
+use App\Attribute\EndpointCorsHeaders;
 use App\Factory\Type\Response\NoContentResponseFactory;
 use App\Helper\Regex;
 use App\Service\UploadAccessService;
@@ -19,6 +20,7 @@ class HeadUploadController extends AbstractController
     ) {
     }
 
+    #[EndpointCorsHeaders(exposedHeaders: ['Upload-Complete', 'Upload-Length', 'Upload-Limit', 'Upload-Offset'])]
     #[Route(
         '/upload/{id}',
         name: 'head-upload',

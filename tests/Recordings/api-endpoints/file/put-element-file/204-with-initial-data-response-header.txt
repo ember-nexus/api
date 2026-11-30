@@ -1,7 +1,7 @@
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Content-Disposition, Content-Digest, Repr-Digest, Upload-Complete, Upload-Length
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, POST, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
+Access-Control-Expose-Headers: ETag, Location, Upload-Complete, Upload-Length, Upload-Limit, Upload-Offset
 Allow: DELETE, GET, HEAD, OPTIONS, POST, PUT
 Cache-Control: no-store, private
 Date: Sat, 21 Nov 2026 09:32:39 GMT

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\EventSystem\Response\EventListener;
 
+use App\Service\CorsService;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 
 /**
@@ -23,6 +25,11 @@ class CorsAllowMethodsResponseEventListener
         $response = $event->getResponse();
         $allow = $response->headers->get('Allow');
         if (null === $allow) {
+            if ($event->getRequest()->isMethod(Request::METHOD_OPTIONS)) {
+                // preflight of an unknown URL
+                $response->headers->set('Access-Control-Allow-Methods', implode(', ', CorsService::FALLBACK_METHODS));
+            }
+
             return;
         }
         $response->headers->set('Access-Control-Allow-Methods', $allow);

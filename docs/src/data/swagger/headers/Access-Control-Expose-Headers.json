@@ -2,10 +2,10 @@
   "components": {
     "headers": {
       "Access-Control-Expose-Headers": {
-        "description": "Lists the response headers that browsers are allowed to access from JavaScript beyond the default restricted set.",
+        "description": "Lists the response headers which the endpoint can send and which browsers may access from JavaScript beyond the default restricted set. Only headers of the endpoint are listed; the header is omitted if the endpoint has none.",
         "schema": {
           "type": "string",
-          "example": "ETag, Location"
+          "example": "ETag"
         },
         "x-ember-nexus-links": [
           {
@@ -17,7 +17,7 @@
             "name": "HTTP.dev"
           }
         ],
-        "required": true
+        "required": false
       }
     }
   }
