@@ -137,7 +137,7 @@ class ApiKeyCheckOnKernelRequestEventListener
     private function getTokenCapabilitiesFromElement(Uuid $tokenId): array
     {
         $tokenNode = $this->elementManager->getNode($tokenId);
-        if (null === $tokenNode || !$tokenNode->hasProperty('capabilities')) {
+        if (null === $tokenNode || 'Token' !== $tokenNode->getLabel() || !$tokenNode->hasProperty('capabilities')) {
             return [];
         }
         $rawCapabilities = $tokenNode->getProperty('capabilities');

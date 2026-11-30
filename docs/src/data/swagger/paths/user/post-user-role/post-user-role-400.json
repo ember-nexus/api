@@ -77,10 +77,12 @@
                 },
                 "examples": {
                   "undefinedRole": {
-                    "x-ember-nexus-recording": "api-endpoints/user/post-user-role/400-undefined-role-response-body.json"
+                    "x-ember-nexus-recording": "api-endpoints/user/post-user-role/400-undefined-role-response-body.json",
+                    "summary": "The role is not defined in the server configuration."
                   },
                   "anonymousUser": {
-                    "x-ember-nexus-recording": "api-endpoints/user/post-user-role/400-anonymous-user-response-body.json"
+                    "x-ember-nexus-recording": "api-endpoints/user/post-user-role/400-anonymous-user-response-body.json",
+                    "summary": "Roles can not be assigned to the anonymous user."
                   }
                 }
               }

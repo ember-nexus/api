@@ -85,7 +85,7 @@ class UserRoleService
         }
 
         $node = $this->elementManager->getNode($userId);
-        $assignments = null === $node ? [] : $this->getAssignmentsFromNode($node);
+        $assignments = null === $node || 'User' !== $node->getLabel() ? [] : $this->getAssignmentsFromNode($node);
         $this->warnAboutUnknownRoles($userId, $assignments);
         $this->redisClient->set(
             (string) $this->redisKeyFactory->getUserRolesRedisKey($userId),

@@ -16532,7 +16532,9 @@
                 },
                 "examples": {
                   "node": {
+                    "summary": "Token without capabilities.",
                     "x-ember-nexus-recording": "api-endpoints/user/get-token/200-response-body.json",
+                    "x-ember-nexus-name": "Without capabilities",
                     "value": {
                       "type": "Token",
                       "id": "02IiNr0GOoKiPMLU5h8czcmd1hmxuZ8WMA7SK",
@@ -16546,7 +16548,9 @@
                     }
                   },
                   "withCapabilities": {
+                    "summary": "Token which was created with capabilities.",
                     "x-ember-nexus-recording": "api-endpoints/user/get-token/200-capabilities-response-body.json",
+                    "x-ember-nexus-name": "With capabilities",
                     "value": {
                       "type": "Token",
                       "id": "02IiNr0GPDtGX3F8sPgnIsptfU7HCRYxlBOLv",
@@ -16922,15 +16926,21 @@
                 },
                 "examples": {
                   "default": {
+                    "summary": "Token without capabilities.",
+                    "x-ember-nexus-recording": "api-endpoints/user/post-token/201-response-body.json",
+                    "x-ember-nexus-name": "Without capabilities",
                     "value": {
                       "type": "_TokenResponse",
-                      "token": "secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                      "token": "secret-token:KvHFdoF9XIoJm0v4UdbUeV"
                     }
                   },
                   "withCapabilities": {
+                    "summary": "Token which was created with a list of requested capabilities.",
+                    "x-ember-nexus-recording": "api-endpoints/user/post-token/201-capabilities-response-body.json",
+                    "x-ember-nexus-name": "With capabilities",
                     "value": {
                       "type": "_TokenResponse",
-                      "token": "secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                      "token": "secret-token:G9k5WDZ7C9IaiR3EupIR75"
                     }
                   }
                 }
@@ -17017,6 +17027,7 @@
                   },
                   "wildcardCapability": {
                     "x-ember-nexus-recording": "api-endpoints/user/post-token/400-wildcard-capability-response-body.json",
+                    "summary": "The wildcard capability `*` was requested, which is not allowed.",
                     "value": {
                       "type": "https://api.example.com/error/400/bad-content",
                       "title": "Bad content",
@@ -17267,6 +17278,7 @@
         },
         "x-ember-nexus-har-example": [
           {
+            "name": "Basic request",
             "har": {
               "method": "POST",
               "url": "https://api.example.com/token",
@@ -17284,6 +17296,28 @@
               "postData": {
                 "mimeType": "application/json",
                 "text": "{\"type\": \"Token\", \"uniqueUserIdentifier\": \"test@example.com\", \"password\": \"1234\"}"
+              }
+            }
+          },
+          {
+            "name": "Request with capabilities",
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/token",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"type\": \"Token\", \"uniqueUserIdentifier\": \"test@example.com\", \"password\": \"1234\", \"capabilities\": [\"role.assign\"]}"
               }
             }
           }
@@ -17746,7 +17780,9 @@
                 },
                 "examples": {
                   "default": {
+                    "summary": "User without roles.",
                     "x-ember-nexus-recording": "api-endpoints/user/get-me/200-response-body.json",
+                    "x-ember-nexus-name": "Without roles",
                     "value": {
                       "type": "User",
                       "id": "02IiNr0GOoKiPMLSxpKrArvUWmaEqZ5h7Uybr",
@@ -17764,7 +17800,9 @@
                     }
                   },
                   "withRoles": {
+                    "summary": "User which was assigned roles.",
                     "x-ember-nexus-recording": "api-endpoints/user/get-me/200-roles-response-body.json",
+                    "x-ember-nexus-name": "With roles",
                     "value": {
                       "type": "User",
                       "id": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
@@ -18631,6 +18669,7 @@
                 "examples": {
                   "undefinedRole": {
                     "x-ember-nexus-recording": "api-endpoints/user/post-user-role/400-undefined-role-response-body.json",
+                    "summary": "The role is not defined in the server configuration.",
                     "value": {
                       "type": "https://api.example.com/error/400/bad-content",
                       "title": "Bad content",
@@ -18641,6 +18680,7 @@
                   },
                   "anonymousUser": {
                     "x-ember-nexus-recording": "api-endpoints/user/post-user-role/400-anonymous-user-response-body.json",
+                    "summary": "Roles can not be assigned to the anonymous user.",
                     "value": {
                       "type": "https://api.example.com/error/400/bad-content",
                       "title": "Bad content",

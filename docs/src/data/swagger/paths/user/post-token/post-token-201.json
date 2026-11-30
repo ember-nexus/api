@@ -77,16 +77,14 @@
                 },
                 "examples": {
                   "default": {
-                    "value": {
-                      "type": "_TokenResponse",
-                      "token": "secret-token:PIPeJGUt7c00ENn8a5uDlc"
-                    }
+                    "summary": "Token without capabilities.",
+                    "x-ember-nexus-recording": "api-endpoints/user/post-token/201-response-body.json",
+                    "x-ember-nexus-name": "Without capabilities"
                   },
                   "withCapabilities": {
-                    "value": {
-                      "type": "_TokenResponse",
-                      "token": "secret-token:PIPeJGUt7c00ENn8a5uDlc"
-                    }
+                    "summary": "Token which was created with a list of requested capabilities.",
+                    "x-ember-nexus-recording": "api-endpoints/user/post-token/201-capabilities-response-body.json",
+                    "x-ember-nexus-name": "With capabilities"
                   }
                 }
               }
