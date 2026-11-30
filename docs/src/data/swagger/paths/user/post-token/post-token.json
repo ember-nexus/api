@@ -57,6 +57,16 @@
                     "example": {
                       "key": "value"
                     }
+                  },
+                  "capabilities": {
+                    "type": "array",
+                    "description": "Optional capabilities of the token. Tokens have no capabilities by default. The wildcard `*` can not be requested, and capabilities which the user does not hold are refused. Write once, can not be changed afterwards.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "role.assign"
+                    ]
                   }
                 }
               }
@@ -65,6 +75,7 @@
         },
         "x-ember-nexus-har-example": [
           {
+            "name": "Basic request",
             "har": {
               "method": "POST",
               "url": "https://api.example.com/token",
@@ -82,6 +93,28 @@
               "postData": {
                 "mimeType": "application/json",
                 "text": "{\"type\": \"Token\", \"uniqueUserIdentifier\": \"test@example.com\", \"password\": \"1234\"}"
+              }
+            }
+          },
+          {
+            "name": "Request with capabilities",
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/token",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"type\": \"Token\", \"uniqueUserIdentifier\": \"test@example.com\", \"password\": \"1234\", \"capabilities\": [\"role.assign\"]}"
               }
             }
           }

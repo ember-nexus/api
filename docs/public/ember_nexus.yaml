@@ -141,3 +141,8 @@ ember_nexus:
 
     # Number of characters used for each level (folder) in the S3 upload bucket.
     S3UploadBucketLevelLength: 2
+
+  # Roles are named sets of capabilities, which can be assigned to users. Capabilities unlock instance-wide features, they never grant access to elements. Defining roles replaces the default roles completely, e.g. to define a limited admin role or none at all. Allowed capabilities are role.assign, user.manage, group.manage, index.manage and the wildcard "*", which stands for all capabilities.
+  roles:
+    admin:
+      capabilities: ['*']

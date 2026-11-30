@@ -1,0 +1,21 @@
+---
+endpoint: delete-user-role
+group: user
+method: delete
+name: Delete user role
+endpointUrl: /user/<uuid>/roles/<role>
+swaggerUrl: /user/{userId}/roles/{role}
+---
+
+Removes a role from a user. All assignments of the role are removed, independent of their issuer. The change takes
+effect immediately, including for already issued tokens.
+
+Requires the capability `role.assign`, see [roles and capabilities](/reference/roles-and-capabilities). The actor
+must additionally hold every capability of the removed role, otherwise `403 Forbidden` is returned. Roles which are no
+longer defined in the instance configuration can be removed by every actor with `role.assign`.
+
+- `404 Not Found` is returned if the target does not exist, is not a user, or does not hold the role.
+- `409 Conflict` is returned if the roles of the user are being changed by a concurrent request.
+
+**Note**: The API does not protect against removing the own last admin role; the
+[`user:role:add`](/command/user-role-add) command can be used to recover.

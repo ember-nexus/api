@@ -22,6 +22,17 @@ class RedisKeyFactory
     }
 
     /**
+     * Caches the role assignments of a user, see {@see \App\Service\UserRoleService}.
+     */
+    public function getUserRolesRedisKey(Uuid $userId): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::USER_ROLES,
+            $userId->toString()
+        );
+    }
+
+    /**
      * Holds the node labels and relation types of the database, see {@see \App\Service\GraphStructureService}.
      */
     public function getGraphStructureRedisKey(): RedisKey

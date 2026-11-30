@@ -42,23 +42,24 @@ body         {color: white; background-color: black;}
   Creates a new token for an user.
 
 <span class="yellow ">Usage:</span>
-  token:create &lt;identifier&gt; &lt;password&gt;
+  token:create [options] [--] &lt;identifier&gt; &lt;password&gt;
 
 <span class="yellow ">Arguments:</span>
-  <span class="green ">identifier</span>            Unique identifier of the user (email) or the user's UUID
-  <span class="green ">password</span>              Password of the user
+  <span class="green ">identifier</span>                   Unique identifier of the user (email) or the user's UUID
+  <span class="green ">password</span>                     Password of the user
 
 <span class="yellow ">Options:</span>
-  <span class="green ">-h, --help</span>            Display help for the given command. When no command is given display help for the <span class="green ">list</span> command
-  <span class="green ">    --silent</span>          Do not output any message
-  <span class="green ">-q, --quiet</span>           Only errors are displayed. All other output is suppressed
-  <span class="green ">-V, --version</span>         Display this application version
-  <span class="green ">    --ansi|--no-ansi</span>  Force (or disable --no-ansi) ANSI output
-  <span class="green ">-n, --no-interaction</span>  Do not ask any interactive question
-  <span class="green ">-e, --env=ENV</span>         The Environment name.<span class="yellow "> [default: &quot;prod&quot;]</span>
-  <span class="green ">    --no-debug</span>        Switch off debug mode.
-  <span class="green ">    --profile</span>         Enables profiling (requires debug).
-  <span class="green ">-v|vv|vvv, --verbose</span>  Increase the verbosity of messages: 1 for normal output, 2 for more verbose output and 3 for debug
+  <span class="green ">    --capability=CAPABILITY</span>  Capability of the token, e.g. index.manage; can be given multiple times. Tokens have no capabilities by default, the wildcard * can not be requested, and the user must hold the capabilities<span class="yellow "> (multiple values allowed)</span>
+  <span class="green ">-h, --help</span>                   Display help for the given command. When no command is given display help for the <span class="green ">list</span> command
+  <span class="green ">    --silent</span>                 Do not output any message
+  <span class="green ">-q, --quiet</span>                  Only errors are displayed. All other output is suppressed
+  <span class="green ">-V, --version</span>                Display this application version
+  <span class="green ">    --ansi|--no-ansi</span>         Force (or disable --no-ansi) ANSI output
+  <span class="green ">-n, --no-interaction</span>         Do not ask any interactive question
+  <span class="green ">-e, --env=ENV</span>                The Environment name.<span class="yellow "> [default: &quot;prod&quot;]</span>
+  <span class="green ">    --no-debug</span>               Switch off debug mode.
+  <span class="green ">    --profile</span>                Enables profiling (requires debug).
+  <span class="green ">-v|vv|vvv, --verbose</span>         Increase the verbosity of messages: 1 for normal output, 2 for more verbose output and 3 for debug
 </pre>
 </body>
 </html>

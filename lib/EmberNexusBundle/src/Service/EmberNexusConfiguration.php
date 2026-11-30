@@ -10,10 +10,31 @@ use Exception;
  * @psalm-suppress MissingConstructor
  *
  * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
+ * @SuppressWarnings("PHPMD.ExcessiveClassLength")
  * @SuppressWarnings("PHPMD.TooManyFields")
  */
 class EmberNexusConfiguration
 {
+    public const string CAPABILITY_WILDCARD = '*';
+    public const string CAPABILITY_ROLE_ASSIGN = 'role.assign';
+    public const string CAPABILITY_USER_MANAGE = 'user.manage';
+    public const string CAPABILITY_GROUP_MANAGE = 'group.manage';
+    public const string CAPABILITY_INDEX_MANAGE = 'index.manage';
+    /**
+     * Capabilities which are defined by the API itself; roles may only reference these and the wildcard.
+     */
+    public const array BUILT_IN_CAPABILITIES = [
+        self::CAPABILITY_ROLE_ASSIGN,
+        self::CAPABILITY_USER_MANAGE,
+        self::CAPABILITY_GROUP_MANAGE,
+        self::CAPABILITY_INDEX_MANAGE,
+    ];
+    public const string ROLE_NAME_REGEX = '/^[A-Za-z0-9][A-Za-z0-9_-]*$/';
+
+    public const string DEFAULT_ADMIN_ROLE = 'admin';
+    public const string ROLES = 'roles';
+    public const string ROLES_CAPABILITIES = 'capabilities';
+
     public const string PAGE_SIZE = 'pageSize';
     public const string PAGE_SIZE_MIN = 'min';
     public const string PAGE_SIZE_DEFAULT = 'default';
@@ -71,6 +92,11 @@ class EmberNexusConfiguration
     public const string FILE_S3_UPLOAD_BUCKET_LEVELS = 'S3UploadBucketLevels';
     public const string FILE_S3_UPLOAD_BUCKET_LEVEL_LENGTH = 'S3UploadBucketLevelLength';
     public const string FILE_S3_MAX_HOST_CONNECTIONS = 'S3MaxHostConnections';
+
+    /**
+     * @var array<string, list<string>> capabilities of each role, by role name
+     */
+    private array $roles = [self::DEFAULT_ADMIN_ROLE => [self::CAPABILITY_WILDCARD]];
 
     private int $pageSizeMin;
     private int $pageSizeDefault;
@@ -320,6 +346,8 @@ class EmberNexusConfiguration
                 self::SEARCH_EXPLAIN_FAILURES,
             ]
         ));
+
+        $emberNexusConfiguration->setRolesFromConfiguration($configuration);
 
         $emberNexusConfiguration->setElementAccessMaxPrincipals(self::getIntValueFromConfig($configuration, [self::ELEMENT_ACCESS, self::ELEMENT_ACCESS_MAX_PRINCIPALS]));
 
@@ -680,6 +708,66 @@ class EmberNexusConfiguration
         $this->searchExplainFailures = $searchExplainFailures;
 
         return $this;
+    }
+
+    /**
+     * @param array<array-key, mixed> $configuration
+     */
+    private function setRolesFromConfiguration(array $configuration): void
+    {
+        $rawRoles = self::getValueFromConfig($configuration, [self::ROLES]);
+        if (!is_array($rawRoles)) {
+            throw self::createInvalidTypeException([self::ROLES], 'array', $rawRoles);
+        }
+        $roles = [];
+        /** @psalm-suppress MixedAssignment */
+        foreach ($rawRoles as $roleName => $rawRole) {
+            $roleName = (string) $roleName;
+            if (!\Safe\preg_match(self::ROLE_NAME_REGEX, $roleName)) {
+                throw new Exception(sprintf("Role name '%s' is invalid, it must match %s.", $roleName, self::ROLE_NAME_REGEX));
+            }
+            if (!is_array($rawRole)) {
+                throw self::createInvalidTypeException([self::ROLES, $roleName], 'array', $rawRole);
+            }
+            $rawCapabilities = self::getValueFromConfig($rawRole, [self::ROLES_CAPABILITIES]);
+            if (!is_array($rawCapabilities)) {
+                throw self::createInvalidTypeException([self::ROLES, $roleName, self::ROLES_CAPABILITIES], 'array', $rawCapabilities);
+            }
+            $capabilities = [];
+            /** @psalm-suppress MixedAssignment */
+            foreach ($rawCapabilities as $capability) {
+                if (!is_string($capability)) {
+                    throw self::createInvalidTypeException([self::ROLES, $roleName, self::ROLES_CAPABILITIES], 'list of strings', $capability);
+                }
+                if (self::CAPABILITY_WILDCARD !== $capability && !in_array($capability, self::BUILT_IN_CAPABILITIES, true)) {
+                    throw new Exception(sprintf("Role '%s' references the unknown capability '%s'; known capabilities are %s and the wildcard '%s'.", $roleName, $capability, implode(', ', self::BUILT_IN_CAPABILITIES), self::CAPABILITY_WILDCARD));
+                }
+                $capabilities[] = $capability;
+            }
+            $roles[$roleName] = array_values(array_unique($capabilities));
+        }
+        $this->roles = $roles;
+    }
+
+    /**
+     * @return array<string, list<string>> capabilities of each role, by role name
+     */
+    public function getRoles(): array
+    {
+        return $this->roles;
+    }
+
+    public function hasRole(string $roleName): bool
+    {
+        return array_key_exists($roleName, $this->roles);
+    }
+
+    /**
+     * @return list<string>|null null if the role does not exist
+     */
+    public function getRoleCapabilities(string $roleName): ?array
+    {
+        return $this->roles[$roleName] ?? null;
     }
 
     public function getElementAccessMaxPrincipals(): int

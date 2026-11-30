@@ -1,0 +1,40 @@
+{
+  "components": {
+    "schemas": {
+      "RoleAssignment": {
+        "type": "object",
+        "description": "Assignment of a role to a user.",
+        "required": [
+          "type",
+          "role",
+          "issuer",
+          "assigned"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "RoleAssignment"
+            ],
+            "example": "RoleAssignment"
+          },
+          "role": {
+            "type": "string",
+            "description": "Name of the role.",
+            "example": "admin"
+          },
+          "issuer": {
+            "type": "string",
+            "description": "Who assigned the role: `cli` or `api:user:<uuid>`.",
+            "example": "cli"
+          },
+          "assigned": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-29T21:00:00+00:00"
+          }
+        }
+      }
+    }
+  }
+}

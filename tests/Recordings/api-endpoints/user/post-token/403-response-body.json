@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNrGRxb9sGSV0H74RY7VvF0K7h4X7RUAA4",
+  "detail": "The user does not hold the capability 'index.manage'."
+}

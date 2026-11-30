@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNrBn7DhEcycYXMFr3tVvwuWSVTkEO09vt",
+  "detail": "This endpoint requires the capability 'role.assign'."
+}

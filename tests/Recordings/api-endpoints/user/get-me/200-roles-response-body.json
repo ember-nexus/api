@@ -1,0 +1,24 @@
+{
+  "type": "User",
+  "id": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+  "data": {
+    "created": "2026-11-29T22:54:46+00:00",
+    "name": "User",
+    "updated": "2026-11-29T23:00:43+00:00",
+    "email": "admin@roles.user.endpoint.localhost.dev",
+    "note": "User contains password only due to testing purposes.",
+    "password": "1234",
+    "updatedBy": "02IiNr0GOoKiPMLSxpKrArvUWmaEqZ5h7Uybr",
+    "scenario": "endpoint.user.roles"
+  },
+  "roles": [
+    {
+      "role": "admin",
+      "issuer": "cli",
+      "assigned": "2026-11-29T21:00:00+00:00"
+    }
+  ],
+  "capabilities": [
+    "*"
+  ]
+}

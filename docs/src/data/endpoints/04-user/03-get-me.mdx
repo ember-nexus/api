@@ -11,4 +11,8 @@ Alias endpoint, returns the current user's node. This is equivalent to `GET /<uu
 `id`, and is especially useful to find out that `id`, e.g. to use it when creating new relations, without already
 knowing it.
 
+In addition to the element, the response contains the top-level properties `roles` (the role assignments of the user)
+and `capabilities` (the capabilities the roles grant to the user, `*` for all). The capabilities of the used token may
+be further restricted, see [roles and capabilities](/reference/roles-and-capabilities).
+
 If no token is supplied, the request is treated as the default anonymous user.

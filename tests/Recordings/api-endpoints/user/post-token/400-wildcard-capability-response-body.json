@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrA3c9YtNVsNf131TsMI41IwVoarMuEQm",
+  "detail": "The wildcard capability '*' can not be requested for tokens, every capability must be named explicitly."
+}

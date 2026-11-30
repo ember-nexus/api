@@ -21,5 +21,6 @@ class UserElementPropertyReturnEventListener
             return;
         }
         $event->addBlockedProperty('_passwordHash');
+        $event->addBlockedProperty('_roles');
     }
 }

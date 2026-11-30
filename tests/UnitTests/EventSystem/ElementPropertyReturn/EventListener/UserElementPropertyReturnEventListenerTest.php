@@ -42,7 +42,8 @@ class UserElementPropertyReturnEventListenerTest extends TestCase
         $userEvent = new ElementPropertyReturnEvent($user);
         $this->assertEmpty($userEvent->getBlockedProperties());
         $eventListener->onElementPropertyReturnEvent($userEvent);
-        $this->assertCount(1, $userEvent->getBlockedProperties());
+        $this->assertCount(2, $userEvent->getBlockedProperties());
         $this->assertContains('_passwordHash', $userEvent->getBlockedProperties());
+        $this->assertContains('_roles', $userEvent->getBlockedProperties());
     }
 }

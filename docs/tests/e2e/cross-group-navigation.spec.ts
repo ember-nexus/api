@@ -34,7 +34,10 @@ interface CategoryBoundary {
 const BOUNDARIES: Record<string, CategoryBoundary> = {
   page: {
     first: { url: "/", title: "Ember Nexus: Knowledge Graph API" },
-    last: { url: "/reference/openapi-schemas", title: "OpenAPI schemas" },
+    last: {
+      url: "/reference/roles-and-capabilities",
+      title: "Roles and capabilities",
+    },
   },
   endpoint: {
     first: { url: "/api/get-index", title: "Get index endpoint" },
@@ -45,7 +48,10 @@ const BOUNDARIES: Record<string, CategoryBoundary> = {
   },
   command: {
     first: { url: "/command/backup-convert", title: "backup:convert command" },
-    last: { url: "/command/user-create", title: "user:create command" },
+    last: {
+      url: "/command/user-role-remove",
+      title: "user:role:remove command",
+    },
   },
 };
 

@@ -257,4 +257,104 @@ class ConfigurationTest extends TestCase
             $config[EmberNexusConfiguration::FILE][EmberNexusConfiguration::FILE_S3_UPLOAD_BUCKET]
         );
     }
+
+    public function testRolesDefaultToAnAdminRoleWithTheWildcard(): void
+    {
+        $this->assertSame(
+            ['admin' => [EmberNexusConfiguration::ROLES_CAPABILITIES => ['*']]],
+            $this->process([])[EmberNexusConfiguration::ROLES]
+        );
+    }
+
+    public function testRolesReplaceTheDefaultRolesCompletely(): void
+    {
+        $roles = $this->process([EmberNexusConfiguration::ROLES => [
+            'indexer' => [EmberNexusConfiguration::ROLES_CAPABILITIES => ['index.manage']],
+        ]])[EmberNexusConfiguration::ROLES];
+
+        $this->assertSame(['indexer' => [EmberNexusConfiguration::ROLES_CAPABILITIES => ['index.manage']]], $roles);
+    }
+
+    public function testRolesCanBeEmpty(): void
+    {
+        $this->assertSame([], $this->process([EmberNexusConfiguration::ROLES => []])[EmberNexusConfiguration::ROLES]);
+    }
+
+    public function testRoleNamesKeepDashes(): void
+    {
+        $roles = $this->process([EmberNexusConfiguration::ROLES => [
+            'role-manager' => [EmberNexusConfiguration::ROLES_CAPABILITIES => ['role.assign']],
+        ]])[EmberNexusConfiguration::ROLES];
+
+        $this->assertSame(['role-manager'], array_keys($roles));
+    }
+
+    public function testRoleWithoutCapabilitiesIsRejected(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process([EmberNexusConfiguration::ROLES => ['empty' => []]]);
+    }
+
+    public function testRoleWithoutAnyCapabilityEntriesIsAllowed(): void
+    {
+        $roles = $this->process([EmberNexusConfiguration::ROLES => ['empty' => [EmberNexusConfiguration::ROLES_CAPABILITIES => []]]])[EmberNexusConfiguration::ROLES];
+        $this->assertSame(['empty' => [EmberNexusConfiguration::ROLES_CAPABILITIES => []]], $roles);
+    }
+
+    public function testRolesCanReferenceEveryBuiltInCapability(): void
+    {
+        $roles = $this->process([EmberNexusConfiguration::ROLES => [
+            'everything' => [EmberNexusConfiguration::ROLES_CAPABILITIES => EmberNexusConfiguration::BUILT_IN_CAPABILITIES],
+        ]])[EmberNexusConfiguration::ROLES];
+
+        $this->assertSame(EmberNexusConfiguration::BUILT_IN_CAPABILITIES, $roles['everything'][EmberNexusConfiguration::ROLES_CAPABILITIES]);
+    }
+
+    /**
+     * @param list<mixed> $capabilities
+     */
+    #[DataProvider('invalidCapabilitiesProvider')]
+    public function testUnknownCapabilitiesAreRejected(array $capabilities): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process([EmberNexusConfiguration::ROLES => [
+            'broken' => [EmberNexusConfiguration::ROLES_CAPABILITIES => $capabilities],
+        ]]);
+    }
+
+    /**
+     * @return array<string, array{list<mixed>}>
+     */
+    public static function invalidCapabilitiesProvider(): array
+    {
+        return [
+            'unknown capability' => [['does.not.exist']],
+            'partial wildcard' => [['index.*']],
+            'prefixed wildcard' => [['*.manage']],
+            'unknown next to known' => [['index.manage', 'does.not.exist']],
+            'not a string' => [[1]],
+        ];
+    }
+
+    #[DataProvider('invalidRoleNamesProvider')]
+    public function testInvalidRoleNamesAreRejected(string $roleName): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process([EmberNexusConfiguration::ROLES => [
+            $roleName => [EmberNexusConfiguration::ROLES_CAPABILITIES => []],
+        ]]);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidRoleNamesProvider(): array
+    {
+        return [
+            'with space' => ['my role'],
+            'with slash' => ['my/role'],
+            'with dot' => ['my.role'],
+            'leading dash' => ['-role'],
+        ];
+    }
 }

@@ -1030,6 +1030,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     }>,
  * }
  * @psalm-type EmberNexusConfig = array{
+ *     roles?: array<string, array{ // Default: {"admin":{"capabilities":["*"]}}
+ *         capabilities?: list<scalar|Param|null>,
+ *     }>,
  *     pageSize?: array{ // Affects how many elements can be returned in collection responses.
  *         min?: int|Param, // Minimum number of elements which are always returned, if they exist. // Default: 5
  *         default?: int|Param, // Default number of elements which are returned if they exist. // Default: 25

@@ -58,7 +58,7 @@ class SensitivePropertiesElasticFragmentizeEventListenerTest extends TestCase
     public static function removedPropertiesProvider(): array
     {
         return [
-            'user' => ['User', ['_passwordHash']],
+            'user' => ['User', ['_passwordHash', '_roles']],
             'token' => ['Token', ['hash', '_tokenHash']],
         ];
     }

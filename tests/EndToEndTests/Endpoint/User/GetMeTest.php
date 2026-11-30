@@ -22,7 +22,9 @@ class GetMeTest extends BaseRequestTestCase
         $getAnonymousUserResponse = $this->runGetRequest(sprintf('/%s', $anonymousUserId), null);
         $this->assertIsNodeResponse($getAnonymousUserResponse, 'User');
 
-        $this->assertSame((string) $getAnonymousMeResponse->getBody(), (string) $getAnonymousUserResponse->getBody());
+        $this->assertSame($this->getElementPart($getAnonymousMeResponse), $this->getElementPart($getAnonymousUserResponse));
+        $this->assertSame([], $this->getBody($getAnonymousMeResponse)['roles']);
+        $this->assertSame([], $this->getBody($getAnonymousMeResponse)['capabilities']);
     }
 
     public function testGetUserMe(): void
@@ -35,7 +37,20 @@ class GetMeTest extends BaseRequestTestCase
         $getAnonymousUserResponse = $this->runGetRequest(sprintf('/%s', $userId), self::TOKEN);
         $this->assertIsNodeResponse($getAnonymousUserResponse, 'User');
 
-        $this->assertSame((string) $getUserMeResponse->getBody(), (string) $getAnonymousUserResponse->getBody());
+        $this->assertSame($this->getElementPart($getUserMeResponse), $this->getElementPart($getAnonymousUserResponse));
+    }
+
+    /**
+     * `/me` additionally returns the roles and capabilities of the user, which are no part of the element.
+     *
+     * @return array<string, mixed>
+     */
+    private function getElementPart(\Psr\Http\Message\ResponseInterface $response): array
+    {
+        $body = $this->getBody($response);
+        unset($body['roles'], $body['capabilities']);
+
+        return $body;
     }
 
     public function testGetUserMeWithInvalidTokenFails(): void

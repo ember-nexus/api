@@ -10,6 +10,7 @@ use App\Exception\Client401UnauthorizedException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client401UnauthorizedExceptionFactory;
 use App\Security\TokenGenerator;
+use App\Service\CapabilityService;
 use App\Service\RequestUtilService;
 use App\Service\SecurityUtilService;
 use App\Type\NodeElement;
@@ -36,6 +37,7 @@ class PostTokenControllerTest extends TestCase
         ?TokenGenerator $tokenGenerator = null,
         ?RequestUtilService $requestUtilService = null,
         ?SecurityUtilService $securityUtilService = null,
+        ?CapabilityService $capabilityService = null,
     ): PostTokenController {
         $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturn('url');
@@ -43,6 +45,7 @@ class PostTokenControllerTest extends TestCase
         return new PostTokenController(
             $tokenGenerator ?? $this->createMock(TokenGenerator::class),
             $requestUtilService ?? $this->createMock(RequestUtilService::class),
+            $capabilityService ?? $this->createMock(CapabilityService::class),
             $securityUtilService ?? $this->createMock(SecurityUtilService::class),
             new Client400BadContentExceptionFactory($urlGenerator),
             new Client401UnauthorizedExceptionFactory($urlGenerator),
@@ -80,6 +83,42 @@ class PostTokenControllerTest extends TestCase
         $responseBody = json_decode($response->getContent(), true);
         $this->assertSame('_TokenResponse', $responseBody['type']);
         $this->assertSame('someToken', $responseBody['token']);
+    }
+
+    public function testPostTokenPassesValidatedCapabilitiesToTheTokenGenerator(): void
+    {
+        $requestUtilService = $this->createMock(RequestUtilService::class);
+        $requestUtilService->method('getUniqueUserIdentifierFromBodyAndData')->willReturn('test@example.com');
+        $requestUtilService->method('getStringFromBody')->willReturn('1234');
+        $requestUtilService->method('getDataFromBody')->willReturn([]);
+        $requestUtilService->method('getJsonBodyFromRequest')->willReturn(['type' => 'Token', 'capabilities' => ['index.manage']]);
+
+        $userNode = new NodeElement();
+        $userNode->setId(Uuid::fromString('02IiNr0G8viOVKjLw41bTmqWXhQO5wSOGT8mk'));
+        $securityUtilService = $this->createMock(SecurityUtilService::class);
+        $securityUtilService->method('findUserByUniqueUserIdentifier')->willReturn($userNode);
+
+        $capabilityService = $this->createMock(CapabilityService::class);
+        $capabilityService->expects($this->once())
+            ->method('validateRequestedTokenCapabilities')
+            ->with(['index.manage'], $userNode->getId())
+            ->willReturn(['index.manage']);
+
+        $tokenGenerator = $this->createMock(TokenGenerator::class);
+        $tokenGenerator->expects($this->once())
+            ->method('createNewToken')
+            ->with($userNode->getId(), [], null, ['index.manage'])
+            ->willReturn('someToken');
+
+        $postTokenController = $this->getPostTokenController(
+            tokenGenerator: $tokenGenerator,
+            requestUtilService: $requestUtilService,
+            securityUtilService: $securityUtilService,
+            capabilityService: $capabilityService,
+        );
+
+        $response = $postTokenController->postToken($this->createMock(Request::class));
+        $this->assertSame(201, $response->getStatusCode());
     }
 
     public function testPostTokenWithBadUser(): void

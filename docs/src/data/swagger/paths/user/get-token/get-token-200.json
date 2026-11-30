@@ -80,7 +80,14 @@
                 },
                 "examples": {
                   "node": {
-                    "x-ember-nexus-recording": "api-endpoints/user/get-token/200-response-body.json"
+                    "summary": "Token without capabilities.",
+                    "x-ember-nexus-recording": "api-endpoints/user/get-token/200-response-body.json",
+                    "x-ember-nexus-name": "Without capabilities"
+                  },
+                  "withCapabilities": {
+                    "summary": "Token which was created with capabilities.",
+                    "x-ember-nexus-recording": "api-endpoints/user/get-token/200-capabilities-response-body.json",
+                    "x-ember-nexus-name": "With capabilities"
                   }
                 }
               }

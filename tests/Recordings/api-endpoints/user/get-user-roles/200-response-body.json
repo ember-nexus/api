@@ -1,0 +1,15 @@
+{
+  "type": "_RoleAssignmentCollection",
+  "roles": [
+    {
+      "role": "admin",
+      "issuer": "cli",
+      "assigned": "2026-11-29T21:01:00+00:00"
+    },
+    {
+      "role": "admin",
+      "issuer": "api:user:02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+      "assigned": "2026-11-29T21:05:00+00:00"
+    }
+  ]
+}

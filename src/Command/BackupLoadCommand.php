@@ -21,6 +21,7 @@ use App\Service\MaintenanceLockService;
 use App\Service\Mphf\MphfBuildService;
 use App\Service\RawToElementService;
 use App\Service\S3Service;
+use App\Service\UserRoleService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
 use App\Type\AppStateType;
@@ -40,6 +41,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
 use Syndesi\ElasticEntityManager\Type\EntityManager as ElasticEntityManager;
@@ -91,6 +93,7 @@ class BackupLoadCommand extends Command
         private IndexEnsurer $indexEnsurer,
         private MphfBuildService $mphfBuildService,
         private GraphStructureService $graphStructureService,
+        private ParameterBagInterface $bag,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
         parent::__construct();
@@ -150,6 +153,7 @@ class BackupLoadCommand extends Command
             $this->loadFiles();
             $this->afterBackupTasks();
             $this->reportUuidConversion();
+            $this->reportRolesOfAnonymousUser();
         } finally {
             // the Redis flush at the end of afterBackupTasks() removes the locks already; releasing is then a no-op
             foreach ($locks as $lock) {
@@ -334,6 +338,30 @@ class BackupLoadCommand extends Command
         if ($this->futureTimestampCount > 0) {
             $this->io->warning(sprintf('%d element ids of the backup contain a timestamp in the future; they were imported as they are.', $this->futureTimestampCount));
         }
+    }
+
+    /**
+     * The anonymous user can not be assigned roles, and never has capabilities. Role assignments are part of backups
+     * though, so a backup of another instance, or a manipulated one, may contain some. They are loaded as they are, but
+     * reported. The anonymous user may not exist (yet), because the environment and the backup are not in sync.
+     */
+    private function reportRolesOfAnonymousUser(): void
+    {
+        $rawAnonymousUserId = $this->bag->get('anonymousUserUUID');
+        if (!is_string($rawAnonymousUserId) || !Uuid::isValid($rawAnonymousUserId)) {
+            return;
+        }
+        $anonymousUser = $this->elementManager->getNode(Uuid::fromString($rawAnonymousUserId));
+        if (null === $anonymousUser || !$anonymousUser->hasProperty(UserRoleService::PROPERTY_NAME)) {
+            return;
+        }
+        $roles = $anonymousUser->getProperty(UserRoleService::PROPERTY_NAME);
+        if (!is_array($roles) || 0 === count($roles)) {
+            return;
+        }
+        $message = sprintf('The configured anonymous user (%s) has role assignments in the loaded backup. The anonymous user never has capabilities, so they grant nothing; remove them to clean up the data.', $rawAnonymousUserId);
+        $this->logger->warning($message);
+        $this->io->warning($message);
     }
 
     /**

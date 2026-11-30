@@ -10,6 +10,8 @@ swaggerUrl: /token
 Alias endpoint; returns the element of the currently used token. This is equivalent to `GET /<uuid>` for the token's
 own `id`, and is useful when that `id` is not yet known.
 
+The `capabilities` of the token are part of its data.
+
 To list all tokens of the current user, request the root elements and filter for the `Token` type instead.
 
 **Note**: Unlike most other endpoints, this one requires a token: calling it without one (i.e. as the default

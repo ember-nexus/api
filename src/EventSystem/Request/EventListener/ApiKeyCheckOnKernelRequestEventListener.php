@@ -8,9 +8,11 @@ use App\Factory\Exception\Client401UnauthorizedExceptionFactory;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Security\AuthProvider;
 use App\Security\TokenGenerator;
+use App\Service\ElementManager;
 use App\Type\TokenStateType;
 use App\Type\UserIdAndTokenIdObject;
 use App\Type\Uuid;
+use JsonException;
 use Laudis\Neo4j\Databags\Statement;
 use Laudis\Neo4j\Types\DateTime as LaudisDateTime;
 use Laudis\Neo4j\Types\DateTimeZoneId;
@@ -30,6 +32,7 @@ class ApiKeyCheckOnKernelRequestEventListener
         private CypherEntityManager $cypherEntityManager,
         private RedisClient $redisClient,
         private AuthProvider $authProvider,
+        private ElementManager $elementManager,
         private Client401UnauthorizedExceptionFactory $client401UnauthorizedExceptionFactory,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
@@ -57,7 +60,9 @@ class ApiKeyCheckOnKernelRequestEventListener
         $this->authProvider->setUserAndToken(
             $userIdAndTokenIdObject->getUserId(),
             $userIdAndTokenIdObject->getTokenId(),
-            $this->tokenGenerator->hashToken($token)
+            $this->tokenGenerator->hashToken($token),
+            false,
+            $userIdAndTokenIdObject->getTokenCapabilities()
         );
     }
 
@@ -108,15 +113,39 @@ class ApiKeyCheckOnKernelRequestEventListener
             $tokenLifetimeInRedis = min($tokenLifetimeInRedis, $secondsUntilTokenExpires);
         }
 
+        $tokenCapabilities = $this->getTokenCapabilitiesFromElement($tokenId);
+
         $redisKey = $this->authProvider->getRedisTokenKeyFromHashedToken($hashedToken);
         $this->redisClient->hset($redisKey, 'token', $tokenId->toString());
         $this->redisClient->hset($redisKey, 'user', $userId->toString());
+        $this->redisClient->hset($redisKey, 'capabilities', json_encode($tokenCapabilities, JSON_THROW_ON_ERROR));
         $this->redisClient->expire($redisKey, $tokenLifetimeInRedis);
 
         return new UserIdAndTokenIdObject(
             $userId,
-            $tokenId
+            $tokenId,
+            $tokenCapabilities
         );
+    }
+
+    /**
+     * Capabilities are lists, which are not stored in the graph database but in the document database, therefore they
+     * are read from the element. Tokens which were created before capabilities existed have none.
+     *
+     * @return list<string>
+     */
+    private function getTokenCapabilitiesFromElement(Uuid $tokenId): array
+    {
+        $tokenNode = $this->elementManager->getNode($tokenId);
+        if (null === $tokenNode || 'Token' !== $tokenNode->getLabel() || !$tokenNode->hasProperty('capabilities')) {
+            return [];
+        }
+        $rawCapabilities = $tokenNode->getProperty('capabilities');
+        if (!is_array($rawCapabilities)) {
+            return [];
+        }
+
+        return array_values(array_filter($rawCapabilities, is_string(...)));
     }
 
     private function getUserIdAndTokenIdFromTokenObjectFromRedis(string $rawToken): ?UserIdAndTokenIdObject
@@ -136,10 +165,23 @@ class ApiKeyCheckOnKernelRequestEventListener
             // redis data is corrupted -> recreate redis dataset indirectly
             return null;
         }
+        if (!array_key_exists('capabilities', $data)) {
+            // cached before capabilities existed -> recreate redis dataset indirectly
+            return null;
+        }
+        try {
+            $capabilities = json_decode($data['capabilities'], true, 4, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+        if (!is_array($capabilities)) {
+            return null;
+        }
 
         return new UserIdAndTokenIdObject(
             Uuid::fromString($data['user']),
-            Uuid::fromString($data['token'])
+            Uuid::fromString($data['token']),
+            array_values(array_filter($capabilities, is_string(...)))
         );
     }
 

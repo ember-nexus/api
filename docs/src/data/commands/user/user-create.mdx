@@ -15,5 +15,8 @@ depending on the instance's configured unique identifier field) and must not alr
 and `password` is the user's plaintext password, which is hashed before being stored. On success,
 the command prints the new user's UUID.
 
+The option `--role` assigns a role to the new user and can be repeated. The roles must be defined in the instance
+configuration; the assignment is recorded with the issuer `cli`.
+
 The command exits with a failure status if a user with the given identifier already exists; it
 does not update or merge into an existing account.

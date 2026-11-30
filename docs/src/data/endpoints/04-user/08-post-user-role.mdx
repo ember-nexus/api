@@ -1,0 +1,21 @@
+---
+endpoint: post-user-role
+group: user
+method: post
+name: Post user role
+endpointUrl: /user/<uuid>/roles
+swaggerUrl: /user/{userId}/roles
+---
+
+Assigns a role to a user. The request is idempotent: assigning a role which the user already holds through the same
+issuer replaces the earlier assignment and always returns `201 Created`. A role which was assigned by another issuer
+stays untouched, i.e. a user can hold the same role twice.
+
+Requires the capability `role.assign`, see [roles and capabilities](/reference/roles-and-capabilities). The actor
+must additionally hold every capability of the assigned role, otherwise `403 Forbidden` is returned. Because of that,
+users can not hand out more privileges than they hold themselves.
+
+- `400 Bad Request` is returned if the role is not defined in the instance configuration, if the body is malformed or
+  if the target is the anonymous user, which never holds roles.
+- `404 Not Found` is returned if the target does not exist or is not a user.
+- `409 Conflict` is returned if the roles of the user are being changed by a concurrent request.

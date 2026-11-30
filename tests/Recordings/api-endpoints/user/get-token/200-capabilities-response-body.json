@@ -1,0 +1,14 @@
+{
+  "type": "Token",
+  "id": "02IiNr0GPDtGX3F8sPgnIsptfU7HCRYxlBOLv",
+  "data": {
+    "created": "2026-11-29T22:54:46+00:00",
+    "capabilities": [
+      "role.assign"
+    ],
+    "updated": "2026-11-29T22:54:46+00:00",
+    "note": "Token contains token only due to testing purposes.",
+    "scenario": "endpoint.user.roles",
+    "state": "ACTIVE"
+  }
+}

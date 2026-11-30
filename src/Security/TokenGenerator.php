@@ -32,8 +32,10 @@ class TokenGenerator
 
     /**
      * @param array<string, mixed> $data
+     * @param list<string>         $capabilities capabilities of the token, set once at issuance and read-only afterwards;
+     *                                           already validated, see {@see \App\Service\CapabilityService}
      */
-    public function createNewToken(Uuid $userId, array $data = [], ?int $lifetimeInSeconds = null): string
+    public function createNewToken(Uuid $userId, array $data = [], ?int $lifetimeInSeconds = null, array $capabilities = []): string
     {
         for ($i = 0; $i < 3; ++$i) {
             $token = $this->createToken();
@@ -82,6 +84,7 @@ class TokenGenerator
                 'hash' => $hash,
                 'expirationDate' => (new DateTime())->add(new DateInterval(sprintf('PT%sS', $lifetimeInSeconds))),
                 'state' => TokenStateType::ACTIVE->value,
+                'capabilities' => $capabilities,
                 'createdBy' => $userId->toString(),
                 'updatedBy' => $userId->toString(),
             ]);

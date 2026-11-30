@@ -240,4 +240,69 @@ class EmberNexusConfigurationTest extends TestCase
         $this->assertFalse($emberNexusConfiguration->getTokenMaxLifetimeInSeconds());
         $this->assertFalse($emberNexusConfiguration->getTokenDeleteExpiredTokensAutomaticallyInSeconds());
     }
+
+    public function testDefaultRoleIsAnAdminWithTheWildcard(): void
+    {
+        $configuration = $this->createFromConfig([]);
+        $this->assertSame(['admin' => ['*']], $configuration->getRoles());
+        $this->assertTrue($configuration->hasRole('admin'));
+        $this->assertSame(['*'], $configuration->getRoleCapabilities('admin'));
+    }
+
+    public function testRolesOfTheConfigurationReplaceTheDefaultRoles(): void
+    {
+        $configuration = $this->createFromConfig(['roles' => [
+            'limited-admin' => ['capabilities' => ['role.assign', 'user.manage', 'role.assign']],
+            'nobody' => ['capabilities' => []],
+        ]]);
+
+        $this->assertSame(['limited-admin' => ['role.assign', 'user.manage'], 'nobody' => []], $configuration->getRoles());
+        $this->assertFalse($configuration->hasRole('admin'));
+        $this->assertNull($configuration->getRoleCapabilities('admin'));
+        $this->assertSame([], $configuration->getRoleCapabilities('nobody'));
+    }
+
+    public function testThereCanBeNoRolesAtAll(): void
+    {
+        $configuration = $this->createFromConfig(['roles' => []]);
+        $this->assertSame([], $configuration->getRoles());
+        $this->assertFalse($configuration->hasRole('admin'));
+    }
+
+    public function testCreateFromConfigurationRejectsUnknownCapabilities(): void
+    {
+        $configuration = (new Processor())->processConfiguration(new Configuration(), [[]]);
+        $configuration['roles'] = ['broken' => ['capabilities' => ['index.*']]];
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage("Role 'broken' references the unknown capability 'index.*'");
+        EmberNexusConfiguration::createFromConfiguration($configuration);
+    }
+
+    public function testCreateFromConfigurationRejectsInvalidRoleNames(): void
+    {
+        $configuration = (new Processor())->processConfiguration(new Configuration(), [[]]);
+        $configuration['roles'] = ['my role' => ['capabilities' => []]];
+
+        $this->expectException(Exception::class);
+        EmberNexusConfiguration::createFromConfiguration($configuration);
+    }
+
+    public function testCreateFromConfigurationRejectsRolesWhichAreNotArrays(): void
+    {
+        $configuration = (new Processor())->processConfiguration(new Configuration(), [[]]);
+        $configuration['roles'] = ['broken' => 'admin'];
+
+        $this->expectException(Exception::class);
+        EmberNexusConfiguration::createFromConfiguration($configuration);
+    }
+
+    public function testCreateFromConfigurationRejectsNonStringCapabilities(): void
+    {
+        $configuration = (new Processor())->processConfiguration(new Configuration(), [[]]);
+        $configuration['roles'] = ['broken' => ['capabilities' => [['index.manage']]]];
+
+        $this->expectException(Exception::class);
+        EmberNexusConfiguration::createFromConfiguration($configuration);
+    }
 }
