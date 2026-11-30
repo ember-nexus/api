@@ -177,7 +177,7 @@ class DeleteExpiredUploadsCommand extends Command
         $deletionThreshold = (new DateTime())->sub(new DateInterval(sprintf('PT%sS', $gracePeriodInSeconds)));
 
         $queryResult = $this->cypherEntityManager->getClient()->runStatement(new Statement(
-            'MATCH (u:Upload) WHERE u.expires < $deletionThreshold AND u.id IS NOT NULL AND ($afterUploadId IS NULL OR u.id > $afterUploadId) RETURN u.id ORDER BY u.id LIMIT $pageSize',
+            'MATCH (u:Upload) WHERE u.expires < $deletionThreshold AND u.id IS NOT NULL AND (u.finalizationState IS NULL OR u.finalizationState <> "finalizing") AND ($afterUploadId IS NULL OR u.id > $afterUploadId) RETURN u.id ORDER BY u.id LIMIT $pageSize',
             [
                 'deletionThreshold' => $deletionThreshold,
                 'afterUploadId' => $afterUploadId,

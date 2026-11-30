@@ -33,7 +33,7 @@ class UploadEndpointAccessControlTest extends BaseRequestTestCase
                 'Content-Type' => 'application/partial-upload',
             ]
         );
-        $this->assertNoContentResponse($finishResponse);
+        $this->assertAcceptedAndFinalize($finishResponse, $uploadId, 'completed', self::TOKEN_OWNER);
 
         $getFileResponse = $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN_OWNER);
         $this->assertSame(200, $getFileResponse->getStatusCode());

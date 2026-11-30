@@ -11,9 +11,13 @@ use App\Factory\Type\S3\S3OperationFactory;
 use App\Factory\Type\UploadFactory;
 use App\Helper\CypherHelper;
 use App\Type\NodeElement;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
+use DateInterval;
+use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Exception;
 use Laudis\Neo4j\Databags\Statement;
+use Safe\DateTime;
 use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
 use Tuupola\Base58;
 
@@ -27,6 +31,7 @@ class UploadService
         private CypherEntityManager $cypherEntityManager,
         private DeletionService $deletionService,
         private ElementTypeService $elementTypeService,
+        private EmberNexusConfiguration $emberNexusConfiguration,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
     }
@@ -68,6 +73,8 @@ class UploadService
         $element->addProperty('expires', $upload->getExpires());
         $element->addProperty('hashState', $upload->getHashState());
         $element->addProperty('targetHadFileAtCreation', $upload->targetHadFileAtCreation());
+        $element->addProperty('finalizationState', $upload->getFinalizationState()?->value);
+        $element->addProperty('finalizationError', $upload->getFinalizationError());
 
         $this->elementManager->merge($element);
     }
@@ -104,15 +111,36 @@ class UploadService
     }
 
     /**
-     * Puts a completed upload back to incomplete (e.g. after a failed finalization) so the client can complete it
-     * again; only touches the graph, since the entity manager may hold state from the failed finalization. Returns
-     * false if the upload does not exist or is not complete.
+     * Compare-and-set from completed to finalizing, storing the hash state which includes the last chunk; the
+     * finalization worker derives the hash of the whole file from it. Only touches the graph. Returns false if the
+     * upload does not exist, is not complete or is already being finalized.
+     */
+    public function markUploadAsFinalizing(UploadInterface $upload, string $hashState): bool
+    {
+        $queryResult = $this->cypherEntityManager->getClient()->runStatement(new Statement(
+            'MATCH (u:Upload {id: $id}) WHERE u.uploadComplete = true AND u.finalizationState IS NULL '.
+            'SET u.finalizationState = $finalizationState, u.hashState = $hashState '.
+            'RETURN u.id',
+            [
+                'id' => $upload->getId()->toString(),
+                'finalizationState' => UploadFinalizationState::FINALIZING->value,
+                'hashState' => $hashState,
+            ]
+        ));
+
+        return 0 !== $queryResult->count();
+    }
+
+    /**
+     * Puts a completed upload back to incomplete (e.g. after the finalization could not be scheduled) so the client
+     * can complete it again; only touches the graph, since the entity manager may hold state from the failed
+     * finalization. Returns false if the upload does not exist or is not complete.
      */
     public function markUploadAsUnfinalized(UploadInterface $upload, string $hashState): bool
     {
         $queryResult = $this->cypherEntityManager->getClient()->runStatement(new Statement(
             'MATCH (u:Upload {id: $id}) WHERE u.uploadComplete = true '.
-            'SET u.uploadComplete = false, u.hashState = $hashState '.
+            'SET u.uploadComplete = false, u.finalizationState = null, u.hashState = $hashState '.
             'RETURN u.id',
             [
                 'id' => $upload->getId()->toString(),
@@ -121,6 +149,30 @@ class UploadService
         ));
 
         return 0 !== $queryResult->count();
+    }
+
+    /**
+     * Turns the upload into a short-lived record of its outcome, see {@see UploadFactory::markUploadAsFinalized()}.
+     * Flushes.
+     */
+    public function markUploadAsFinalized(UploadInterface $upload): void
+    {
+        $this->mergeUploadElement($this->uploadFactory->markUploadAsFinalized($upload, $this->getFinalizedUploadExpiration()));
+        $this->elementManager->flush();
+    }
+
+    /**
+     * Flushes.
+     */
+    public function markUploadAsFailed(UploadInterface $upload, string $error): void
+    {
+        $this->mergeUploadElement($this->uploadFactory->markUploadAsFailed($upload, $this->getFinalizedUploadExpiration(), $error));
+        $this->elementManager->flush();
+    }
+
+    private function getFinalizedUploadExpiration(): DateTime
+    {
+        return (new DateTime())->add(new DateInterval(sprintf('PT%dS', $this->emberNexusConfiguration->getFileFinishedUploadRetentionInSeconds())));
     }
 
     /**
@@ -178,13 +230,14 @@ class UploadService
      */
     public function hasUploadsTargeting(Uuid $elementId): bool
     {
-        return [] !== $this->getUploadIdsTargeting($elementId);
+        // the records of finalized and failed uploads only answer status requests, they do not block the element
+        return [] !== $this->getUploadIdsTargeting($elementId, true);
     }
 
     /**
      * @return string[]
      */
-    private function getUploadIdsTargeting(Uuid $elementId): array
+    private function getUploadIdsTargeting(Uuid $elementId, bool $onlyUnfinished = false): array
     {
         // uploads can also target a relation of a node; those are only found for nodes, via their (typed) neighbourhood
         $nodeLabel = $this->elementTypeService->resolveNodeLabel($elementId);
@@ -193,7 +246,7 @@ class UploadService
             : sprintf(' OR u.uploadTarget IN [(:%s {id: $elementId})-[r]-() | r.id]', CypherHelper::escapeIdentifier($nodeLabel));
         $queryResult = $this->cypherEntityManager->getClient()->runStatement(new Statement(
             'MATCH (u:Upload) '.
-            'WHERE u.uploadTarget = $elementId'.$targetsOfAttachedRelations.' '.
+            'WHERE (u.uploadTarget = $elementId'.$targetsOfAttachedRelations.')'.($onlyUnfinished ? ' AND (u.finalizationState IS NULL OR u.finalizationState = "finalizing")' : '').' '.
             'RETURN DISTINCT u.id',
             [
                 'elementId' => $elementId->toString(),

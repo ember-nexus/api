@@ -95,12 +95,13 @@ class ResumableUploadLifecycleOnRelationTest extends BaseRequestTestCase
                 'Content-Type' => 'application/partial-upload',
             ]
         );
-        $this->assertNoContentResponse($finishUploadResponse);
+        $this->assertAcceptedAndFinalize($finishUploadResponse, $uploadId);
         $this->assertSame('?1', $finishUploadResponse->getHeader('Upload-Complete')[0]);
         $this->assertSame((string) self::FILE_SIZE, $finishUploadResponse->getHeader('Upload-Offset')[0]);
 
         $headResponse2 = $this->runHeadRequest(sprintf('/upload/%s', $uploadId), self::TOKEN);
-        $this->assertSame(404, $headResponse2->getStatusCode());
+        $this->assertSame(204, $headResponse2->getStatusCode());
+        $this->assertSame('completed', $headResponse2->getHeader('Upload-Finalization-State')[0]);
 
         $downloadResponse = $this->runGetRequest(sprintf('/%s/file', $relationId), self::TOKEN);
         $this->assertIsBinaryStreamResponse($downloadResponse, 'text/plain');

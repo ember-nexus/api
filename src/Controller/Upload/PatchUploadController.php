@@ -15,6 +15,7 @@ use App\Service\UploadLockService;
 use App\Type\Response\NoContentResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 class PatchUploadController extends AbstractController
@@ -31,7 +32,7 @@ class PatchUploadController extends AbstractController
 
     #[EndpointCorsHeaders(
         requestHeaders: ['Repr-Digest', 'Upload-Complete', 'Upload-Offset'],
-        exposedHeaders: ['Upload-Complete', 'Upload-Length', 'Upload-Limit', 'Upload-Offset'],
+        exposedHeaders: ['Upload-Complete', 'Upload-Finalization-Error', 'Upload-Finalization-State', 'Upload-Length', 'Upload-Limit', 'Upload-Offset'],
     )]
     #[Route(
         '/upload/{id}',
@@ -61,7 +62,14 @@ class PatchUploadController extends AbstractController
                 $request->headers->get('Repr-Digest')
             );
 
-            return $this->noContentResponseFactory->createNoContentResponseWithResumableUploadHeadersFromUpload($upload);
+            $response = $this->noContentResponseFactory->createNoContentResponseWithResumableUploadHeadersFromUpload($upload);
+            if (null !== $upload->getFinalizationState()) {
+                // the request completed the upload, its file is created in the background; the state of the upload
+                // tells when it is done
+                $response->setStatusCode(Response::HTTP_ACCEPTED);
+            }
+
+            return $response;
         } finally {
             $this->uploadLockService->release($upload->getId(), $lockToken);
         }

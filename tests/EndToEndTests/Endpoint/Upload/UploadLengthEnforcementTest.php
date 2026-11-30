@@ -57,7 +57,7 @@ class UploadLengthEnforcementTest extends BaseUploadTestCase
 
     private function assertUploadCanBeCompleted(string $uploadId, string $elementId, int $missingBytes): void
     {
-        $this->assertNoContentResponse($this->patchUpload($uploadId, self::MIN_CHUNK_SIZE, str_repeat('b', $missingBytes), true));
+        $this->assertAcceptedAndFinalize($this->patchUpload($uploadId, self::MIN_CHUNK_SIZE, str_repeat('b', $missingBytes), true), $uploadId);
 
         $fileResponse = $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN);
         $this->assertSame(200, $fileResponse->getStatusCode());
@@ -102,7 +102,7 @@ class UploadLengthEnforcementTest extends BaseUploadTestCase
         $elementId = $this->createTarget($onRelation, 'upload-length-enforcement');
         $uploadId = $this->getUuidFromLocation($this->createUpload($elementId, str_repeat('a', self::MIN_CHUNK_SIZE), self::MIN_CHUNK_SIZE + 100));
 
-        $this->assertNoContentResponse($this->patchUpload($uploadId, self::MIN_CHUNK_SIZE, str_repeat('b', 100), true));
+        $this->assertAcceptedAndFinalize($this->patchUpload($uploadId, self::MIN_CHUNK_SIZE, str_repeat('b', 100), true), $uploadId);
 
         $fileResponse = $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN);
         $this->assertSame(200, $fileResponse->getStatusCode());

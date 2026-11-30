@@ -74,13 +74,14 @@ class ResumableUploadLifecycleTest extends BaseRequestTestCase
                 'Content-Type' => 'application/partial-upload',
             ]
         );
-        $this->assertNoContentResponse($finishUploadResponse);
+        $this->assertAcceptedAndFinalize($finishUploadResponse, $uploadId);
         $this->assertSame('?1', $finishUploadResponse->getHeader('Upload-Complete')[0]);
         $this->assertSame((string) self::FILE_SIZE, $finishUploadResponse->getHeader('Upload-Offset')[0]);
 
-        // upload resource is gone once finished
+        // the record of the finished upload remains for a while, it answers status requests
         $headResponse2 = $this->runHeadRequest(sprintf('/upload/%s', $uploadId), self::TOKEN);
-        $this->assertSame(404, $headResponse2->getStatusCode());
+        $this->assertSame(204, $headResponse2->getStatusCode());
+        $this->assertSame('completed', $headResponse2->getHeader('Upload-Finalization-State')[0]);
 
         // verify the merged file is downloadable and matches what was uploaded
         $downloadResponse = $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN);

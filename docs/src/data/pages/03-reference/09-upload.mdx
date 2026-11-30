@@ -27,6 +27,11 @@ rather than a plain string.
 - `Upload-Length` (optional) - the total size in bytes the finished file will have, once all chunks are appended.
   Can be omitted when the total size isn't known ahead of time. Once set on creation, it can not be changed or
   removed on a later request.
+- `Upload-Finalization-State` (response only, not part of the IETF draft) - the state of the background creation of
+  the file once the upload is complete: `finalizing`, `completed` or `failed`, see [Finalization](#finalization).
+  Absent while the upload still waits for chunks.
+- `Upload-Finalization-Error` (response only, not part of the IETF draft) - why the file could not be created; only
+  present if the state is `failed`.
 - `Upload-Limit` (response only) - a structured field describing the server's current limits for the upload:
   `max-age` (the upload's remaining lifetime in seconds), `max-size` (maximum total
   file size in bytes), `min-append-size` (minimum size of a non-final chunk) and `max-append-size` (maximum size of
@@ -47,12 +52,17 @@ rather than a plain string.
    upload's offset only ever advances by exactly the size of the chunk just accepted, so an out-of-order or
    overlapping chunk is rejected via the offset check rather than silently reordered.
 3. **Inspect** (optional) - [`HEAD /upload/<uuid>`](/api/head-upload) returns the current `Upload-Offset`,
-   `Upload-Length`, `Upload-Complete`, `Upload-Limit` and `Expires` as headers with no body, e.g. after reconnecting
+   `Upload-Length`, `Upload-Complete`, `Upload-Limit`, `Upload-Finalization-State` and `Expires` as headers with no body, e.g. after reconnecting
    from a dropped connection.
-4. **Complete** - a `PATCH` with `Upload-Complete: ?1` (its body may be empty). This triggers the merge (see below);
-   on success the upload object stops existing - subsequent requests against its URL respond `404`.
-5. **Cancel** (optional) - [`DELETE /upload/<uuid>`](/api/delete-upload) removes an in-progress upload and its
-   already-uploaded chunks before it completes. Explicit cancellation is optional; an upload that is simply abandoned
+4. **Complete** - a `PATCH` with `Upload-Complete: ?1` (its body may be empty). The request answers `202 Accepted`
+   with `Upload-Finalization-State: finalizing`: the chunks are merged into the file in the background (see
+   [Finalization](#finalization)), so the file does not exist yet.
+5. **Wait** - `HEAD /upload/<uuid>` until `Upload-Finalization-State` is `completed` (the element has its file) or
+   `failed` (see `Upload-Finalization-Error`; the upload can not be resumed and has to be restarted). The record of
+   the finished upload is kept for `file.finishedUploadRetentionInSeconds` (default three hours), afterwards its URL responds `404`.
+6. **Cancel** (optional) - [`DELETE /upload/<uuid>`](/api/delete-upload) removes an in-progress upload and its
+   already-uploaded chunks before it completes (or the record of a finished one); an upload which is currently
+   finalizing answers `409 Conflict`. Explicit cancellation is optional; an upload that is simply abandoned
    is cleaned up automatically once it expires (see [Expiry](#expiry) below).
 
 ## Behind the scenes
@@ -65,13 +75,36 @@ never finishes never touches permanent storage at all. See the
 [configuration reference](/reference/configuration#file-storage-buckets) for the operator-facing details behind
 this (the two S3 buckets involved, and why).
 
+### Finalization
+
+Merging the chunks of a big file takes long (seconds for a file of several gigabytes), which would exceed typical HTTP
+timeouts, so the completing `PATCH` only does what is cheap and hands the merge over to a background worker
+([`cron:finalize-uploads`](/command/cron-finalize-uploads)):
+
+- The request itself checks the maximum file size, that the stored chunks add up to the uploaded length, and the
+  `Repr-Digest` (if supplied). A violation fails the request as before (`400 Bad Request` or `409 Conflict`) and deletes
+  the upload. If the work can not be handed over (the queue is unreachable), the request fails and the upload is set
+  back to incomplete, so that the same completing request can be sent again.
+- Otherwise the upload enters the state `finalizing` and the request answers `202 Accepted`. While finalizing, the
+  upload can neither be appended to nor cancelled (`409 Conflict`).
+- The worker picks the upload up immediately, merges the chunks (see below), removes them and sets the state to
+  `completed`. If the target got a file in the meantime (e.g. through a concurrent `PUT`) or can not be written, the
+  upload is set to `failed`, with the reason in `Upload-Finalization-Error`; the existing file stays untouched.
+  Temporary problems are retried, three attempts in total. If the storage can not be reached at all, the worker
+  stops and the upload stays `finalizing` until the next run of the worker continues (up to 3 minutes later), without
+  using up an attempt.
+
+The record of a `completed` or `failed` upload (without chunks) is kept for `file.finishedUploadRetentionInSeconds` (default 3 hours / `10800`), so that clients which were
+not waiting can still find out what happened; it does not block new uploads for the same element. Afterwards it is
+removed and its URL responds `404`.
+
 ### Merge on completion
 
-When the completing chunk is accepted, the server does not re-upload the assembled bytes - it uses a genuine S3
+When the upload is finalized, the server does not re-upload the assembled bytes - it uses a genuine S3
 **multipart upload**: a multipart upload is created against the target key in the storage bucket, each previously
 stored chunk is attached to it via a server-side part-copy (an intra-S3 copy from the upload bucket, not a
 client-driven re-transfer), and the multipart upload is then completed. If any part-copy or the completion step
-fails, the multipart upload is aborted and the request fails - the target element's existing file (if any) is left
+fails, the multipart upload is aborted and the attempt fails - the target element's existing file (if any) is left
 untouched, since the replacement only takes effect once the multipart upload actually completes. Once merged, the
 individual chunk objects are deleted from the upload bucket, and - if this upload replaces an existing file - the
 previous storage object is deleted as well.

@@ -51,7 +51,7 @@ class RequestBodyTimeoutTest extends BaseServerTestCase
         $response = $request->readResponse();
 
         $this->assertNotNull($response);
-        $this->assertSame(204, $response->getStatusCode());
+        $this->assertSame(202, $response->getStatusCode());
     }
 
     public function testStalledUploadChunkIsCutOffAfterUploadTimeout(): void

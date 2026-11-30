@@ -379,6 +379,46 @@ abstract class BaseRequestTestCase extends TestCase
         return array_reverse(explode('/', $location))[0];
     }
 
+    /**
+     * The response of a request which completed a resumable upload: the file is not created yet, so the upload is
+     * finalizing; afterwards the worker is run and the upload has to end in the given state.
+     */
+    public function assertAcceptedAndFinalize(ResponseInterface $response, string $uploadId, string $expectedState = 'completed', string $token = 'secret-token:1nc1pFdBO2QLYRMMvULgtQ'): void
+    {
+        $this->assertSame(202, $response->getStatusCode());
+        $this->assertEmpty((string) $response->getBody());
+        $this->assertFalse($response->hasHeader('Location'));
+        $this->assertSame('?1', $response->getHeader('Upload-Complete')[0]);
+        $this->assertSame('finalizing', $response->getHeader('Upload-Finalization-State')[0]);
+        $this->assertSame($expectedState, $this->finalizeUpload($uploadId, $token));
+    }
+
+    /**
+     * The file of a completed resumable upload is created in the background (`cron:finalize-uploads`), which is not
+     * scheduled in the test environment: this processes the queue once and then waits until the upload left the state
+     * `finalizing`, as the message may have been taken by a worker of another test in the meantime.
+     *
+     * @return string the final finalization state of the upload, e.g. `completed` or `failed`
+     */
+    public function finalizeUpload(string $uploadId, string $token, int $timeoutInSeconds = 60): string
+    {
+        $deadline = time() + $timeoutInSeconds;
+        do {
+            $output = [];
+            $exitCode = 0;
+            \Safe\exec('DISABLE_CRON=0 php bin/console cron:finalize-uploads --drain 2>&1', $output, $exitCode);
+            $this->assertSame(0, $exitCode, implode("\n", $output));
+            $response = $this->runHeadRequest(sprintf('/upload/%s', $uploadId), $token);
+            $state = $response->hasHeader('Upload-Finalization-State') ? $response->getHeader('Upload-Finalization-State')[0] : null;
+            if (null !== $state && 'finalizing' !== $state) {
+                return $state;
+            }
+            usleep(200_000);
+        } while (time() < $deadline);
+
+        $this->fail(sprintf("Upload '%s' was not finalized within %d seconds.", $uploadId, $timeoutInSeconds));
+    }
+
     public function getCypherClient(): CypherClientInterface
     {
         return ClientBuilder::create()

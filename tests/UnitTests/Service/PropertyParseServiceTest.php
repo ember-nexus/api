@@ -8,6 +8,7 @@ use App\Exception\Client400BadContentException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Service\FileNameService;
 use App\Service\PropertyParseService;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use DateTimeImmutable as NativeDateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -265,6 +266,48 @@ class PropertyParseServiceTest extends TestCase
         $this->assertBadContent(
             fn (PropertyParseService $service) => $service->getHashStateFromProperties(['hashState' => null]),
             'Upload expects property hashState to be either string or to be absent.'
+        );
+    }
+
+    public function testFinalizationStateIsNullWhenAbsentOrNull(): void
+    {
+        $this->assertNull($this->buildService()->getFinalizationStateFromProperties([]));
+        $this->assertNull($this->buildService()->getFinalizationStateFromProperties(['finalizationState' => null]));
+    }
+
+    public function testFinalizationStateIsReturned(): void
+    {
+        $this->assertSame(UploadFinalizationState::FINALIZING, $this->buildService()->getFinalizationStateFromProperties(['finalizationState' => 'finalizing']));
+        $this->assertSame(UploadFinalizationState::COMPLETED, $this->buildService()->getFinalizationStateFromProperties(['finalizationState' => 'completed']));
+        $this->assertSame(UploadFinalizationState::FAILED, $this->buildService()->getFinalizationStateFromProperties(['finalizationState' => 'failed']));
+    }
+
+    public function testFinalizationStateMustBeValid(): void
+    {
+        foreach (['unknown', 5] as $invalidValue) {
+            $this->assertBadContent(
+                fn (PropertyParseService $service) => $service->getFinalizationStateFromProperties(['finalizationState' => $invalidValue]),
+                'Upload expects property finalizationState to be either a valid finalization state or to be absent.'
+            );
+        }
+    }
+
+    public function testFinalizationErrorIsNullWhenAbsentOrNull(): void
+    {
+        $this->assertNull($this->buildService()->getFinalizationErrorFromProperties([]));
+        $this->assertNull($this->buildService()->getFinalizationErrorFromProperties(['finalizationError' => null]));
+    }
+
+    public function testFinalizationErrorIsReturned(): void
+    {
+        $this->assertSame('broken', $this->buildService()->getFinalizationErrorFromProperties(['finalizationError' => 'broken']));
+    }
+
+    public function testFinalizationErrorMustBeString(): void
+    {
+        $this->assertBadContent(
+            fn (PropertyParseService $service) => $service->getFinalizationErrorFromProperties(['finalizationError' => 5]),
+            'Upload expects property finalizationError to be either string or to be absent.'
         );
     }
 

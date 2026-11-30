@@ -13,6 +13,7 @@ use App\Service\ElementManager;
 use App\Service\UploadLockService;
 use App\Service\UploadService;
 use App\Type\Response\NoContentResponse;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use Exception;
 use Psr\Log\LoggerInterface;
@@ -71,6 +72,10 @@ class DeleteUploadController extends AbstractController
         try {
             // an append may have finished while waiting for the lock, chunk count has to be fresh
             $upload = $this->uploadFactory->createUploadFromElement($this->elementManager->getElementOrFail(Uuid::fromString($id)));
+            // the chunks of a finalizing upload are being merged right now; the record of a finished one has no chunks
+            if (UploadFinalizationState::FINALIZING === $upload->getFinalizationState()) {
+                throw $this->client409ConflictExceptionFactory->createFromDetail('The upload is currently being finalized and can not be deleted.');
+            }
             $this->uploadService->deleteUploadAndChunks($upload);
             $this->elementManager->flush();
         } finally {

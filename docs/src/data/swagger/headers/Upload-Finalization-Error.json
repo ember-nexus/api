@@ -1,0 +1,14 @@
+{
+  "components": {
+    "headers": {
+      "Upload-Finalization-Error": {
+        "description": "Why the file could not be created; only present if `Upload-Finalization-State` is `failed`. Not part of the IETF draft.",
+        "schema": {
+          "type": "string",
+          "example": "The file could not be created from the uploaded chunks, please restart the upload."
+        },
+        "required": false
+      }
+    }
+  }
+}

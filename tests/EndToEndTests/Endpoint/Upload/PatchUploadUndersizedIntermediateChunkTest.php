@@ -115,7 +115,7 @@ class PatchUploadUndersizedIntermediateChunkTest extends BaseRequestTestCase
                 'Content-Type' => 'application/partial-upload',
             ]
         );
-        $this->assertNoContentResponse($response);
+        $this->assertAcceptedAndFinalize($response, $uploadId);
         $this->assertSame('?1', $response->getHeader('Upload-Complete')[0]);
         $this->assertSame((string) $offset, $response->getHeader('Upload-Offset')[0]);
 

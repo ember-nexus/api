@@ -45,7 +45,8 @@ for details.
 
 Every API container instance schedules
 [`cron:update-ownership`](/command/cron-update-ownership),
-[`cron:reindex-files`](/command/cron-reindex-files) and
+[`cron:reindex-files`](/command/cron-reindex-files),
+[`cron:finalize-uploads`](/command/cron-finalize-uploads) (stays attached to its queue for most of the 3 minutes between two runs, so completed uploads are finalized as soon as they arrive) and
 [`cron:delete-expired-uploads`](/command/cron-delete-expired-uploads), [`cron:expire-tokens`](/command/cron-expire-tokens), [`index:ensure`](/command/index-ensure) and
 [`mphf:build`](/command/mphf-build) internally, each on its own interval, for as
 long as the container is up - there is nothing to schedule externally, and running multiple instances in parallel is

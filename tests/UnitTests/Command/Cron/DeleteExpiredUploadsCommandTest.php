@@ -257,6 +257,23 @@ class DeleteExpiredUploadsCommandTest extends TestCase
         $this->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
     }
 
+    public function testCommandDoesNotSelectUploadsWhichAreBeingFinalized(): void
+    {
+        $summaryReference = null;
+
+        $client = $this->prophesize(ClientInterface::class);
+        $client->runStatement(Argument::that(
+            fn (Statement $statement): bool => str_contains($statement->getText(), 'u.finalizationState <> "finalizing"')
+        ))->shouldBeCalledOnce()->willReturn(new SummarizedResult($summaryReference, []));
+
+        $command = $this->buildCommand(client: $client->reveal());
+
+        $commandTester = new CommandTester($command);
+        $commandTester->execute([]);
+
+        $this->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+    }
+
     public function testCommandDeletesMultipleExpiredUploads(): void
     {
         $uploadId1 = Uuid::fromString('02IiNr0G8viOVKjhB9ZUJyf133Y3bfRgEwLX4');

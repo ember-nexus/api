@@ -37,7 +37,7 @@ class PhpThreadExhaustionTest extends BaseServerTestCase
         $slowRequest->sendBody(substr($body, 3));
         $slowResponse = $slowRequest->readResponse();
         $this->assertNotNull($slowResponse);
-        $this->assertSame(204, $slowResponse->getStatusCode());
+        $this->assertSame(202, $slowResponse->getStatusCode());
         $recoveredResponse = $this->runGetRequest('/', $this->getToken());
         $this->assertSame(200, $recoveredResponse->getStatusCode());
         // the id belongs to the request, also if the answer is created by the web server, and differs between requests

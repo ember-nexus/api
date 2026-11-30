@@ -20,7 +20,7 @@ class HeadUploadController extends AbstractController
     ) {
     }
 
-    #[EndpointCorsHeaders(exposedHeaders: ['Upload-Complete', 'Upload-Length', 'Upload-Limit', 'Upload-Offset'])]
+    #[EndpointCorsHeaders(exposedHeaders: ['Upload-Complete', 'Upload-Finalization-Error', 'Upload-Finalization-State', 'Upload-Length', 'Upload-Limit', 'Upload-Offset'])]
     #[Route(
         '/upload/{id}',
         name: 'head-upload',

@@ -14,8 +14,10 @@ use App\Service\ElementManager;
 use App\Service\S3Service;
 use App\Service\UploadConsistencyService;
 use App\Service\UploadService;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
@@ -62,13 +64,14 @@ class UploadConsistencyServiceTest extends TestCase
     /**
      * @param list<string> $chunkIds
      */
-    private function createUpload(array $chunkIds, int $offset): UploadInterface
+    private function createUpload(array $chunkIds, int $offset, ?UploadFinalizationState $state = null): UploadInterface
     {
         $upload = $this->prophesize(UploadInterface::class);
         $upload->getId()->willReturn(Uuid::generate());
         $upload->getChunkIds()->willReturn($chunkIds);
         $upload->getLastChunkId()->willReturn([] === $chunkIds ? null : $chunkIds[array_key_last($chunkIds)]);
         $upload->getUploadOffset()->willReturn($offset);
+        $upload->getFinalizationState()->willReturn($state);
 
         return $upload->reveal();
     }
@@ -168,5 +171,38 @@ class UploadConsistencyServiceTest extends TestCase
 
         $this->expectException(Client409ConflictException::class);
         $this->service->assertConsistent($this->createElement(['not', 'a', 'string']), $upload);
+    }
+
+    /**
+     * The chunks of a finalized or failed upload are intentionally gone while its offset stays.
+     */
+    #[DataProvider('terminalStateProvider')]
+    public function testFinalizedOrFailedUploadWithoutChunksIsConsistent(UploadFinalizationState $state): void
+    {
+        $this->expectNothingToBeDeleted();
+
+        $this->service->assertConsistent($this->createElement(null), $this->createUpload([], 500, $state));
+    }
+
+    /**
+     * @return array<string, array{UploadFinalizationState}>
+     */
+    public static function terminalStateProvider(): array
+    {
+        return [
+            'completed' => [UploadFinalizationState::COMPLETED],
+            'failed' => [UploadFinalizationState::FAILED],
+        ];
+    }
+
+    public function testFinalizingUploadIsStillChecked(): void
+    {
+        $upload = $this->createUpload([], 500, UploadFinalizationState::FINALIZING);
+        $this->uploadService->deleteUploadAndChunks($upload)->shouldBeCalledOnce();
+        $this->elementManager->flush()->shouldBeCalledOnce()->willReturn($this->elementManager->reveal());
+        $this->logger->error(Argument::type('string'))->shouldBeCalledOnce();
+
+        $this->expectException(Client409ConflictException::class);
+        $this->service->assertConsistent($this->createElement(null), $upload);
     }
 }

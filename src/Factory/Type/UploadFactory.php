@@ -10,6 +10,8 @@ use App\Contract\UploadInterface;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Service\PropertyParseService;
 use App\Type\Upload;
+use App\Type\UploadFinalizationState;
+use DateTime;
 
 class UploadFactory
 {
@@ -47,7 +49,9 @@ class UploadFactory
             $this->propertyParseService->getExtensionFromProperties($properties),
             $this->propertyParseService->getExpiresFromProperties($properties),
             $this->propertyParseService->getHashStateFromProperties($properties),
-            $this->propertyParseService->targetHadFileAtCreationFromProperties($properties)
+            $this->propertyParseService->targetHadFileAtCreationFromProperties($properties),
+            $this->propertyParseService->getFinalizationStateFromProperties($properties),
+            $this->propertyParseService->getFinalizationErrorFromProperties($properties)
         );
     }
 
@@ -82,6 +86,56 @@ class UploadFactory
             $upload->getExpires(),
             $hashState ?? $upload->getHashState(),
             $upload->targetHadFileAtCreation()
+        );
+    }
+
+    /**
+     * The chunks are gone once the file exists, only the record is kept until $expires to answer status requests.
+     */
+    public function markUploadAsFinalized(UploadInterface $upload, DateTime $expires): UploadInterface
+    {
+        return $this->createTerminalUpload($upload, $expires, UploadFinalizationState::COMPLETED, null);
+    }
+
+    public function markUploadAsFailed(UploadInterface $upload, DateTime $expires, string $error): UploadInterface
+    {
+        return $this->createTerminalUpload($upload, $expires, UploadFinalizationState::FAILED, $error);
+    }
+
+    private function createTerminalUpload(UploadInterface $upload, DateTime $expires, UploadFinalizationState $state, ?string $error): UploadInterface
+    {
+        return new Upload(
+            $upload->getId(),
+            $upload->getUploadLength(),
+            $upload->getUploadOffset(),
+            true,
+            $upload->getUploadTarget(),
+            [],
+            $upload->getUploadOwner(),
+            $upload->getExtension(),
+            $expires,
+            null,
+            $upload->targetHadFileAtCreation(),
+            $state,
+            $error
+        );
+    }
+
+    public function markUploadAsFinalizing(UploadInterface $upload, ?string $hashState = null): UploadInterface
+    {
+        return new Upload(
+            $upload->getId(),
+            $upload->getUploadLength(),
+            $upload->getUploadOffset(),
+            true,
+            $upload->getUploadTarget(),
+            $upload->getChunkIds(),
+            $upload->getUploadOwner(),
+            $upload->getExtension(),
+            $upload->getExpires(),
+            $hashState ?? $upload->getHashState(),
+            $upload->targetHadFileAtCreation(),
+            UploadFinalizationState::FINALIZING
         );
     }
 }

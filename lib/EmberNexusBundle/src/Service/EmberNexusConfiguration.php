@@ -85,6 +85,7 @@ class EmberNexusConfiguration
     public const string FILE_UPLOAD_MIN_CHUNK_SIZE_IN_BYTES = 'uploadMinChunkSizeInBytes';
     public const string FILE_UPLOAD_MAX_CHUNK_SIZE_IN_BYTES = 'uploadMaxChunkSizeInBytes';
     public const string FILE_EXPIRED_UPLOAD_CAN_BE_DELETED_AFTER_EXPIRATION_IN_SECONDS = 'expiredUploadCanBeDeletedAfterExpirationInSeconds';
+    public const string FILE_FINISHED_UPLOAD_RETENTION_IN_SECONDS = 'finishedUploadRetentionInSeconds';
     public const string FILE_S3_STORAGE_BUCKET = 'S3StorageBucket';
     public const string FILE_S3_UPLOAD_BUCKET = 'S3UploadBucket';
     public const string FILE_S3_STORAGE_BUCKET_LEVELS = 'S3StorageBucketLevels';
@@ -133,6 +134,7 @@ class EmberNexusConfiguration
     private int $fileUploadMinChunkSizeInBytes;
     private int $fileUploadMaxChunkSizeInBytes;
     private int $fileExpiredUploadCanBeDeletedAfterExpirationInSeconds;
+    private int $fileFinishedUploadRetentionInSeconds;
     private string $fileS3StorageBucket;
     private string $fileS3UploadBucket;
     private int $fileS3StorageBucketLevels;
@@ -490,6 +492,15 @@ class EmberNexusConfiguration
             ]
         );
         $emberNexusConfiguration->setFileExpiredUploadCanBeDeletedAfterExpirationInSeconds($value);
+
+        $value = self::getIntValueFromConfig(
+            $configuration,
+            [
+                self::FILE,
+                self::FILE_FINISHED_UPLOAD_RETENTION_IN_SECONDS,
+            ]
+        );
+        $emberNexusConfiguration->setFileFinishedUploadRetentionInSeconds($value);
 
         $value = self::getStringValueFromConfig(
             $configuration,
@@ -1003,6 +1014,18 @@ class EmberNexusConfiguration
     public function setFileExpiredUploadCanBeDeletedAfterExpirationInSeconds(int $fileExpiredUploadCanBeDeletedAfterExpirationInSeconds): static
     {
         $this->fileExpiredUploadCanBeDeletedAfterExpirationInSeconds = $fileExpiredUploadCanBeDeletedAfterExpirationInSeconds;
+
+        return $this;
+    }
+
+    public function getFileFinishedUploadRetentionInSeconds(): int
+    {
+        return $this->fileFinishedUploadRetentionInSeconds;
+    }
+
+    public function setFileFinishedUploadRetentionInSeconds(int $fileFinishedUploadRetentionInSeconds): static
+    {
+        $this->fileFinishedUploadRetentionInSeconds = $fileFinishedUploadRetentionInSeconds;
 
         return $this;
     }

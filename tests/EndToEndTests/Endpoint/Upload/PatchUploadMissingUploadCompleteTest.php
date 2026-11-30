@@ -72,7 +72,7 @@ class PatchUploadMissingUploadCompleteTest extends BaseRequestTestCase
             self::TOKEN,
             ['Upload-Complete' => '?1', 'Upload-Offset' => self::CHUNK_SIZE, 'Content-Type' => 'application/partial-upload']
         );
-        $this->assertNoContentResponse($finishResponse);
+        $this->assertAcceptedAndFinalize($finishResponse, $uploadId);
 
         $this->cleanupChunks($chunks);
         unlink(self::FILE_PATH);

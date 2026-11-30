@@ -96,7 +96,7 @@ class MultiPartUploadLifecycleTest extends BaseRequestTestCase
                 'Content-Type' => 'application/partial-upload',
             ]
         );
-        $this->assertNoContentResponse($patchChunkResponse3);
+        $this->assertAcceptedAndFinalize($patchChunkResponse3, $uploadId);
         $this->assertSame('?1', $patchChunkResponse3->getHeader('Upload-Complete')[0]);
 
         // verify that node now does have file property, and etag is different

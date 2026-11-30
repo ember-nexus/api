@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Exception\InvalidUuidException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use Safe\DateTime;
 use Safe\DateTimeImmutable;
@@ -172,6 +173,40 @@ class PropertyParseService
         }
 
         return $extension;
+    }
+
+    /**
+     * @param mixed[] $properties
+     */
+    public function getFinalizationStateFromProperties(mixed $properties): ?UploadFinalizationState
+    {
+        if (!array_key_exists('finalizationState', $properties) || null === $properties['finalizationState']) {
+            return null;
+        }
+        /** @psalm-suppress MixedAssignment */
+        $finalizationState = $properties['finalizationState'];
+        $parsedFinalizationState = is_string($finalizationState) ? UploadFinalizationState::tryFrom($finalizationState) : null;
+        if (null === $parsedFinalizationState) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail('Upload expects property finalizationState to be either a valid finalization state or to be absent.');
+        }
+
+        return $parsedFinalizationState;
+    }
+
+    /**
+     * @param mixed[] $properties
+     */
+    public function getFinalizationErrorFromProperties(mixed $properties): ?string
+    {
+        if (!array_key_exists('finalizationError', $properties) || null === $properties['finalizationError']) {
+            return null;
+        }
+        $finalizationError = $properties['finalizationError'];
+        if (!is_string($finalizationError)) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail('Upload expects property finalizationError to be either string or to be absent.');
+        }
+
+        return $finalizationError;
     }
 
     /**

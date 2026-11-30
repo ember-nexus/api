@@ -45,6 +45,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `syndesi/elastic-entity-manager` 0.3.0, including their data structure libraries. All require PHP 8.3 or newer.
 - Elasticsearch must allow inline painless scripts (the default), as removing properties from the search index is done
   with a scripted update, see the installation guide.
+- The completing `PATCH` of a resumable upload no longer waits for the chunks to be merged into the file, which takes
+  long for big files. It answers `202 Accepted` right after the size and digest checks; the new background task
+  [`cron:finalize-uploads`](https://ember-nexus.github.io/api/command/cron-finalize-uploads) merges the chunks, picking
+  uploads up immediately while it runs (scheduled every 3 minutes, running for 2 minutes and 45 seconds each time; it
+  stops when the S3 storage is unreachable, so that the next run continues). The new response header
+  `Upload-Finalization-State` (`finalizing`, `completed`, `failed`, plus `Upload-Finalization-Error`) of
+  `HEAD`/`PATCH /upload/<uuid>` reports the progress; the record of a finished upload is kept for the new setting
+  `file.finishedUploadRetentionInSeconds` (default three hours) before its URL answers `404`. A finalizing upload can
+  not be appended to or deleted (`409`) and is not removed by the cleanup of expired uploads. Failed merges are retried
+  up to three times, then the upload is marked as failed. Breaking for clients which expect the file to exist, or the
+  upload to be gone, after the completing `PATCH`.
 
 ### Fixed
 - Updating a property so that it moves between Neo4j (short scalars) and MongoDB (strings longer than 1024 bytes, arrays,

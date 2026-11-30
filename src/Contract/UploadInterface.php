@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contract;
 
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use DateTime;
 
@@ -50,4 +51,14 @@ interface UploadInterface
      * `PUT`).
      */
     public function targetHadFileAtCreation(): bool;
+
+    /**
+     * State of the asynchronous finalization, null as long as the last chunk was not received.
+     */
+    public function getFinalizationState(): ?UploadFinalizationState;
+
+    /**
+     * Why the finalization failed, only set for failed uploads.
+     */
+    public function getFinalizationError(): ?string;
 }

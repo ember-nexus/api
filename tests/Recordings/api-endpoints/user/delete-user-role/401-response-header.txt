@@ -1,7 +1,6 @@
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type
 Access-Control-Allow-Methods: DELETE, OPTIONS
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
 Allow: DELETE, OPTIONS
 Cache-Control: no-cache, private
 Content-Type: application/problem+json; charset=utf-8

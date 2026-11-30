@@ -8,9 +8,9 @@ use App\Tests\EndToEndTests\BaseRequestTestCase;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A failure merging chunks and updating the element (e.g. S3 or the database unreachable) is not the client's
- * fault: the upload is put back to unfinalized with its hash state preserved, so the client retries completion
- * with an empty `PATCH`, `Upload-Complete: ?1`, at the offset reported by `HEAD`.
+ * The file is created in the background. A failure merging chunks and updating the element (e.g. S3 or the database
+ * unreachable) is retried by the worker; if it keeps failing, the upload is marked as failed, its chunks are removed
+ * and the element stays without file, so the client has to restart the upload.
  *
  * The S3 merge itself can't reliably be made to fail without disturbing concurrent tests, so this forces the
  * failure on the database side instead, via a uniqueness constraint scoped to a label no other test uses. Runs
@@ -43,7 +43,7 @@ class ResumableUploadUnfinalizedStateTest extends BaseRequestTestCase
         $client->run(sprintf('DROP CONSTRAINT %s IF EXISTS', self::CONSTRAINT_NAME));
     }
 
-    public function testFailedFinalizationLeavesUploadUnfinalizedAndRetrySucceeds(): void
+    public function testFailingFinalizationMarksUploadAsFailedAndLeavesElementWithoutFile(): void
     {
         $this->forceNextFinalizationToFailInTheDatabase();
 
@@ -68,7 +68,7 @@ class ResumableUploadUnfinalizedStateTest extends BaseRequestTestCase
 
             $content = str_repeat('unfinalized-upload-content-', 64);
 
-            $failingFinishResponse = $this->runUploadRequest(
+            $finishResponse = $this->runUploadRequest(
                 'PATCH',
                 sprintf('/upload/%s', $uploadId),
                 $content,
@@ -79,49 +79,27 @@ class ResumableUploadUnfinalizedStateTest extends BaseRequestTestCase
                     'Content-Type' => 'application/partial-upload',
                 ]
             );
-            $this->assertIsProblemResponse($failingFinishResponse, 500);
+            // the failure is not visible to the client yet, it happens in the background
+            $this->assertAcceptedAndFinalize($finishResponse, $uploadId, 'failed');
 
-            // the upload is still there, resumable, not deleted, and reports the offset of the data already received
             $headResponse = $this->runHeadRequest(sprintf('/upload/%s', $uploadId), self::TOKEN);
             $this->assertSame(204, $headResponse->getStatusCode());
-            $this->assertSame('?0', $headResponse->getHeader('Upload-Complete')[0]);
-            $this->assertSame((string) strlen($content), $headResponse->getHeader('Upload-Offset')[0]);
+            $this->assertSame('failed', $headResponse->getHeader('Upload-Finalization-State')[0]);
+            $this->assertStringContainsString('please restart the upload', $headResponse->getHeader('Upload-Finalization-Error')[0]);
 
             // the failed graph write never committed, so the element still has no file
             $elementAfterFailure = $this->getBody($this->runGetRequest(sprintf('/%s', $elementId), self::TOKEN));
             $this->assertArrayNotHasKey('file', $elementAfterFailure);
             $this->assertFalse($elementAfterFailure['data']['hasFile'] ?? false);
 
-            $this->removeDatabaseFailureSimulation();
-
-            // the client retries completion with an empty PATCH at the offset reported by HEAD; the preserved hash
-            // state is what allows the retry to produce the correct hash of the whole file without re-sending it
-            $retryResponse = $this->runUploadRequest(
+            // a failed upload can not be resumed
+            $this->assertIsProblemResponse($this->runUploadRequest(
                 'PATCH',
                 sprintf('/upload/%s', $uploadId),
                 '',
                 self::TOKEN,
-                [
-                    'Upload-Complete' => '?1',
-                    'Upload-Offset' => strlen($content),
-                    'Content-Type' => 'application/partial-upload',
-                ]
-            );
-            $this->assertNoContentResponse($retryResponse);
-            $this->assertSame('?1', $retryResponse->getHeader('Upload-Complete')[0]);
-            $this->assertSame((string) strlen($content), $retryResponse->getHeader('Upload-Offset')[0]);
-
-            // the upload resource is gone once finished
-            $headAfterCompletion = $this->runHeadRequest(sprintf('/upload/%s', $uploadId), self::TOKEN);
-            $this->assertSame(404, $headAfterCompletion->getStatusCode());
-
-            $elementAfterRetry = $this->getBody($this->runGetRequest(sprintf('/%s', $elementId), self::TOKEN));
-            $this->assertTrue($elementAfterRetry['data']['hasFile']);
-            $this->assertSame(strlen($content), $elementAfterRetry['file']['contentLength']);
-            $this->assertSame(hash('sha256', $content), $elementAfterRetry['file']['hash']['sha256']);
-
-            $downloadResponse = $this->runGetRequest(sprintf('/%s/file', $elementId), self::TOKEN);
-            $this->assertSame($content, (string) $downloadResponse->getBody());
+                ['Upload-Complete' => '?1', 'Upload-Offset' => strlen($content), 'Content-Type' => 'application/partial-upload']
+            ), 409);
 
             $this->runDeleteRequest(sprintf('/%s', $elementId), self::TOKEN);
         } finally {

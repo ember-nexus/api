@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Exception\QueueConsumerStopException;
 use App\Type\RabbitMQQueueType;
 use PhpAmqpLib\Channel\AMQPChannel;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Exception\AMQPProtocolChannelException;
+use PhpAmqpLib\Exception\AMQPTimeoutException;
 use PhpAmqpLib\Message\AMQPMessage;
 use PhpAmqpLib\Wire\AMQPTable;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Throwable;
 
 class QueueService
@@ -62,9 +65,13 @@ class QueueService
      *
      * Returns the number of successfully processed messages.
      *
-     * @param callable(array<string, mixed>): void $handler
+     * $onDropped is called with the event data of a message which is dropped after its last failed try. A handler
+     * which throws {@see QueueConsumerStopException} stops the consumption; its message is put back as it was.
+     *
+     * @param callable(array<string, mixed>): void        $handler
+     * @param (callable(array<string, mixed>): void)|null $onDropped
      */
-    public function consumeQueue(RabbitMQQueueType $queueType, callable $handler, ?int $deadline = null): int
+    public function consumeQueue(RabbitMQQueueType $queueType, callable $handler, ?int $deadline = null, ?callable $onDropped = null): int
     {
         $channel = $this->amqpStreamConnection->channel();
         $queue = $queueType->value;
@@ -90,6 +97,12 @@ class QueueService
                 $eventData = \Safe\json_decode($message->getBody(), true);
                 $handler($eventData);
                 ++$processedMessages;
+            } catch (QueueConsumerStopException $stopException) {
+                $this->logger->warning(sprintf("Stopping consumption of queue '%s': %s", $queue, $stopException->getMessage()));
+                $messagesToRequeue[] = ['body' => $message->getBody(), 'tries' => $this->getTryCount($message)];
+                $message->ack();
+
+                break;
             } catch (Throwable $throwable) {
                 $tries = $this->getTryCount($message) + 1;
                 if ($tries >= self::MAX_TRIES) {
@@ -100,6 +113,7 @@ class QueueService
                         $throwable->getMessage(),
                         $message->getBody()
                     ));
+                    $this->callOnDropped($onDropped, $message);
                 } else {
                     $this->logger->error(sprintf(
                         "Failed to process message of queue '%s' (try %d of %d), requeueing it: %s. Message body: %s",
@@ -129,6 +143,114 @@ class QueueService
         $channel->close();
 
         return $processedMessages;
+    }
+
+    /**
+     * Blocks and processes messages as soon as they arrive, until $deadline is reached; nothing is polled. Meant for
+     * queues whose messages should be handled without waiting for the next scheduled run, as the job is restarted
+     * by the scheduler after it ended. Messages are fetched one at a time and acknowledged after they were handled, so
+     * a crashed worker does not lose its message: it is redelivered, which counts as a failed try.
+     *
+     * Failed messages are handled like in {@see self::consumeQueue()}: republished with an incremented try counter, up to
+     * MAX_TRIES, after which they are dropped and $onDropped is called.
+     *
+     * Returns the number of successfully processed messages.
+     *
+     * @param callable(array<string, mixed>): void        $handler
+     * @param (callable(array<string, mixed>): void)|null $onDropped
+     */
+    public function consumeQueueUntilDeadline(RabbitMQQueueType $queueType, callable $handler, int $deadline, ?callable $onDropped = null): int
+    {
+        $channel = $this->amqpStreamConnection->channel();
+        $queue = $queueType->value;
+        $channel = $this->declareQueue($channel, $queueType);
+        $channel->basic_qos(0, 1, false);
+
+        $processedMessages = 0;
+        $shouldStop = false;
+        $channel->basic_consume($queue, '', false, false, false, false, function (AMQPMessage $message) use ($channel, $queue, $handler, $onDropped, &$processedMessages, &$shouldStop): void {
+            $tries = $this->getTryCount($message) + ($message->isRedelivered() ? 1 : 0);
+            try {
+                if ($tries >= self::MAX_TRIES) {
+                    // already failed (e.g. crashed the worker) too often, handling it again is not safe
+                    throw new RuntimeException('The message was redelivered too often.');
+                }
+                /** @var array<string, mixed> $eventData */
+                $eventData = \Safe\json_decode($message->getBody(), true);
+                $handler($eventData);
+                ++$processedMessages;
+            } catch (QueueConsumerStopException $stopException) {
+                $this->logger->warning(sprintf("Stopping consumption of queue '%s': %s", $queue, $stopException->getMessage()));
+                $shouldStop = true;
+                // not the message's fault, so it is put back with the try counter it arrived with
+                $properties = [
+                    'application_headers' => new AMQPTable([self::TRY_COUNT_HEADER => $this->getTryCount($message)]),
+                    'timestamp' => time(),
+                    'delivery_mode' => AMQPMessage::DELIVERY_MODE_PERSISTENT,
+                ];
+                $channel->basic_publish(new AMQPMessage($message->getBody(), $properties), '', $queue);
+            } catch (Throwable $throwable) {
+                ++$tries;
+                if ($tries >= self::MAX_TRIES) {
+                    $this->logger->error(sprintf(
+                        "Dropping message of queue '%s' after %d failed tries: %s. Message body: %s",
+                        $queue,
+                        $tries,
+                        $throwable->getMessage(),
+                        $message->getBody()
+                    ));
+                    $this->callOnDropped($onDropped, $message);
+                } else {
+                    $this->logger->error(sprintf(
+                        "Failed to process message of queue '%s' (try %d of %d), requeueing it: %s. Message body: %s",
+                        $queue,
+                        $tries,
+                        self::MAX_TRIES,
+                        $throwable->getMessage(),
+                        $message->getBody()
+                    ));
+                    $properties = [
+                        'application_headers' => new AMQPTable([self::TRY_COUNT_HEADER => $tries]),
+                        'timestamp' => time(),
+                        'delivery_mode' => AMQPMessage::DELIVERY_MODE_PERSISTENT,
+                    ];
+                    $channel->basic_publish(new AMQPMessage($message->getBody(), $properties), '', $queue);
+                }
+            }
+            $message->ack();
+        });
+
+        while ($channel->is_consuming() && !$shouldStop) {
+            $remainingSeconds = $deadline - time();
+            if ($remainingSeconds <= 0) {
+                break;
+            }
+            try {
+                $channel->wait(null, false, $remainingSeconds);
+            } catch (AMQPTimeoutException) {
+                break;
+            }
+        }
+        $channel->close();
+
+        return $processedMessages;
+    }
+
+    /**
+     * @param (callable(array<string, mixed>): void)|null $onDropped
+     */
+    private function callOnDropped(?callable $onDropped, AMQPMessage $message): void
+    {
+        if (null === $onDropped) {
+            return;
+        }
+        try {
+            /** @var array<string, mixed> $eventData */
+            $eventData = \Safe\json_decode($message->getBody(), true);
+            $onDropped($eventData);
+        } catch (Throwable $throwable) {
+            $this->logger->error(sprintf('Failed to handle dropped message of queue: %s. Message body: %s', $throwable->getMessage(), $message->getBody()));
+        }
     }
 
     private function getTryCount(AMQPMessage $message): int

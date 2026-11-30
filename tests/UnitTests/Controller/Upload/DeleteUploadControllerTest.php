@@ -15,8 +15,10 @@ use App\Security\AuthProvider;
 use App\Service\ElementManager;
 use App\Service\UploadLockService;
 use App\Service\UploadService;
+use App\Type\UploadFinalizationState;
 use App\Type\Uuid;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
@@ -31,13 +33,14 @@ class DeleteUploadControllerTest extends TestCase
 
     private const string UPLOAD_ID = '02IiNr0G8viOVKjbso133HjMjY1fDvYfd7Wub';
 
-    private function buildController(?string $lockToken, $uploadService, $lockService): DeleteUploadController
+    private function buildController(?string $lockToken, $uploadService, $lockService, ?UploadFinalizationState $state = null): DeleteUploadController
     {
         $userId = Uuid::generate();
         $upload = $this->prophesize(UploadInterface::class);
         $upload->getId()->willReturn(Uuid::fromString(self::UPLOAD_ID));
         $upload->getUploadOwner()->willReturn($userId);
         $upload->getUploadTarget()->willReturn(Uuid::generate());
+        $upload->getFinalizationState()->willReturn($state);
         $uploadFactory = $this->prophesize(UploadFactory::class);
         $uploadFactory->createUploadFromElement(Argument::any())->willReturn($upload->reveal());
         $elementManager = $this->prophesize(ElementManager::class);
@@ -80,5 +83,42 @@ class DeleteUploadControllerTest extends TestCase
         $lockService->release(Argument::any(), 'token')->shouldBeCalledOnce();
 
         $this->buildController('token', $uploadService, $lockService)->deleteUpload(self::UPLOAD_ID);
+    }
+
+    public function testFinalizingUploadCanNotBeDeletedAndLockIsReleased(): void
+    {
+        $uploadService = $this->prophesize(UploadService::class);
+        $uploadService->deleteUploadAndChunks(Argument::any())->shouldNotBeCalled();
+        $lockService = $this->prophesize(UploadLockService::class);
+        $lockService->release(Argument::any(), 'token')->shouldBeCalledOnce();
+
+        try {
+            $this->buildController('token', $uploadService, $lockService, UploadFinalizationState::FINALIZING)->deleteUpload(self::UPLOAD_ID);
+            $this->fail('Expected exception was not thrown.');
+        } catch (Client409ConflictException $exception) {
+            $this->assertStringContainsString('being finalized', $exception->getDetail());
+        }
+    }
+
+    #[DataProvider('terminalStateProvider')]
+    public function testRecordOfAFinishedUploadCanBeDeleted(UploadFinalizationState $state): void
+    {
+        $uploadService = $this->prophesize(UploadService::class);
+        $uploadService->deleteUploadAndChunks(Argument::any())->shouldBeCalledOnce();
+        $lockService = $this->prophesize(UploadLockService::class);
+        $lockService->release(Argument::any(), 'token')->shouldBeCalledOnce();
+
+        $this->buildController('token', $uploadService, $lockService, $state)->deleteUpload(self::UPLOAD_ID);
+    }
+
+    /**
+     * @return array<string, array{UploadFinalizationState}>
+     */
+    public static function terminalStateProvider(): array
+    {
+        return [
+            'completed' => [UploadFinalizationState::COMPLETED],
+            'failed' => [UploadFinalizationState::FAILED],
+        ];
     }
 }

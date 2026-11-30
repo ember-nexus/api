@@ -34,6 +34,11 @@ class UploadConsistencyService
      */
     public function assertConsistent(NodeElementInterface|RelationElementInterface $uploadElement, UploadInterface $upload): void
     {
+        // the chunks of a finalized or failed upload are intentionally gone, only its record remains
+        if (true === $upload->getFinalizationState()?->isTerminal()) {
+            return;
+        }
+
         /** @psalm-suppress MixedAssignment */
         $rawStoredLastChunkId = $uploadElement->hasProperty('lastChunkId') ? $uploadElement->getProperty('lastChunkId') : null;
         $storedLastChunkId = (null === $rawStoredLastChunkId || is_string($rawStoredLastChunkId)) ? $rawStoredLastChunkId : false;

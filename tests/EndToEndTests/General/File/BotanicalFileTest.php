@@ -118,7 +118,7 @@ class BotanicalFileTest extends BaseRequestTestCase
                 'Content-Type' => 'application/partial-upload',
             ]
         );
-        $this->assertNoContentResponse($finishUploadResponse);
+        $this->assertAcceptedAndFinalize($finishUploadResponse, $uploadId);
         $this->assertSame('?1', $finishUploadResponse->getHeader('Upload-Complete')[0]);
 
         $downloadResponse = $this->runGetRequest(sprintf('/%s/file', self::AZALEA_ID), self::TOKEN);
