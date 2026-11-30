@@ -1,0 +1,16 @@
+---
+command: migration:generate
+name: migration:generate
+helpCommand: php bin/console migration:generate --help
+helpOutput: migration-generate-help.html
+exampleCommand: php bin/console migration:generate User --dry-run
+exampleOutput: migration-generate.html
+---
+
+Generates migrations which apply the schemas to the database, see [`POST /migration`](/api/post-migration). Without an argument all schemas are checked, schemas whose database is up to date are skipped.
+
+Arguments and options:
+
+- `type` - only generate the migration of this node label or relation type.
+- `--queue` - queues the generated migrations, so that the next `migration:run` executes them.
+- `--dry-run` - only prints the steps which the migrations would have.

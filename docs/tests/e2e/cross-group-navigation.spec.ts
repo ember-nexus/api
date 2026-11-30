@@ -35,15 +35,15 @@ const BOUNDARIES: Record<string, CategoryBoundary> = {
   page: {
     first: { url: "/", title: "Ember Nexus: Knowledge Graph API" },
     last: {
-      url: "/reference/roles-and-capabilities",
-      title: "Roles and capabilities",
+      url: "/reference/schemas",
+      title: "Schemas",
     },
   },
   endpoint: {
     first: { url: "/api/get-index", title: "Get index endpoint" },
     last: {
-      url: "/api/get-error-503-service-unavailable",
-      title: "503 service unavailable endpoint",
+      url: "/api/post-migration-cancel",
+      title: "Post migration cancel endpoint",
     },
   },
   command: {

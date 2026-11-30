@@ -43,6 +43,39 @@ class RedisKeyFactory
         );
     }
 
+    /**
+     * Caches the stored definition of the schema of a type, see {@see \App\Service\Schema\SchemaService}.
+     */
+    public function getSchemaRedisKey(string $typeName): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::SCHEMA,
+            $typeName
+        );
+    }
+
+    /**
+     * Serializes the creation and the changes of the schema of a type.
+     */
+    public function getSchemaLockRedisKey(string $typeName): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::LOCK_SCHEMA,
+            $typeName
+        );
+    }
+
+    /**
+     * Held while a migration is executed.
+     */
+    public function getMigrationLockRedisKey(string $migrationId): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::LOCK_MIGRATION,
+            $migrationId
+        );
+    }
+
     public function getRewrittenQueryCypherPathSubsetRedisKey(string $cypherQuery): RedisKey
     {
         $hashedCypherQuery = hash('sha256', $cypherQuery);

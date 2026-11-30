@@ -21,6 +21,7 @@ use App\Service\MaintenanceLockService;
 use App\Service\Mphf\MphfBuildService;
 use App\Service\RawToElementService;
 use App\Service\S3Service;
+use App\Service\Schema\SchemaService;
 use App\Service\UserRoleService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
@@ -51,6 +52,10 @@ use Throwable;
  * @psalm-suppress PropertyNotSetInConstructor $io
  *
  * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
+ *
+ * @psalm-suppress MixedAssignment
+ * @psalm-suppress MixedReturnStatement
+ * @psalm-suppress MixedArgument
  */
 #[AsCommand(name: 'backup:load', description: 'Loads a local backup into the empty database.')]
 class BackupLoadCommand extends Command
@@ -71,6 +76,20 @@ class BackupLoadCommand extends Command
      * @var array{nodeTypes: string[], relationTypes: string[]}|null
      */
     private ?array $graphStructure = null;
+
+    /**
+     * Whether the graph structure names all node labels and relation types of the backup. True for the structure of a
+     * summary, false for the structure derived from the schemas of the backup: types which never got a schema are
+     * missing there, their indices are created after their elements are loaded.
+     */
+    private bool $graphStructureIsComplete = false;
+
+    /**
+     * Raw schema nodes of the backup, which is the content of its `schema` folder.
+     *
+     * @var list<array<string, mixed>>
+     */
+    private array $schemas = [];
 
     private EmberNexusStyle $io;
 
@@ -94,6 +113,7 @@ class BackupLoadCommand extends Command
         private MphfBuildService $mphfBuildService,
         private GraphStructureService $graphStructureService,
         private ParameterBagInterface $bag,
+        private SchemaService $schemaService,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
         parent::__construct();
@@ -128,6 +148,7 @@ class BackupLoadCommand extends Command
         $this->skipVerify = $this->isOptionActive($input, 'skip-verify');
 
         $this->loadSummary();
+        $this->readSchemas();
 
         /** @var MaintenanceLock[] $locks */
         $locks = [];
@@ -146,12 +167,14 @@ class BackupLoadCommand extends Command
 
         try {
             $this->prepareIndices();
+            $this->loadSchemas();
             $this->loadNodes();
             $this->ensureIndicesIfUnknownStructure(true);
             $this->loadRelations();
             $this->ensureIndicesIfUnknownStructure(false);
             $this->loadFiles();
             $this->afterBackupTasks();
+            $this->syncSchemas();
             $this->reportUuidConversion();
             $this->reportRolesOfAnonymousUser();
         } finally {
@@ -228,7 +251,7 @@ class BackupLoadCommand extends Command
      */
     private function ensureIndicesIfUnknownStructure(bool $nodes): void
     {
-        if (null !== $this->graphStructure) {
+        if ($this->graphStructureIsComplete) {
             return;
         }
         $this->io->writeln(sprintf('  Creating %s id indices...', $nodes ? 'node' : 'relation'));
@@ -649,6 +672,77 @@ class BackupLoadCommand extends Command
         $this->relationCount = $this->getCountFromSummary($data, 'relationCount');
         $this->fileCount = $this->getCountFromSummary($data, 'fileCount');
         $this->graphStructure = $this->getGraphStructureFromSummary($data);
+        $this->graphStructureIsComplete = null !== $this->graphStructure;
+    }
+
+    /**
+     * Reads the schemas of the backup, which are the first thing which is loaded. They name all types which have a
+     * schema, so the structure of backups without a summary structure is taken from them.
+     */
+    private function readSchemas(): void
+    {
+        $this->schemas = [];
+        $names = [];
+        foreach ($this->backupStorage->listContents($this->backupName.'/schema/', false) as $schemaFile) {
+            if (!$schemaFile->isFile() || !str_ends_with($schemaFile->path(), '.json')) {
+                continue;
+            }
+            $data = $this->readJsonObject($schemaFile->path());
+            $this->schemas[] = $data;
+            $schemaData = $data['data'] ?? null;
+            if (is_array($schemaData) && is_string($schemaData['name'] ?? null)) {
+                $names[] = ['name' => $schemaData['name'], 'kind' => $schemaData['kind'] ?? null];
+            }
+        }
+        if (null !== $this->graphStructure || [] === $names) {
+            return;
+        }
+        $this->graphStructure = [
+            'nodeTypes' => array_values(array_map(static fn (array $schema): string => $schema['name'], array_filter($names, static fn (array $schema): bool => 'relation' !== $schema['kind']))),
+            'relationTypes' => array_values(array_map(static fn (array $schema): string => $schema['name'], array_filter($names, static fn (array $schema): bool => 'relation' === $schema['kind']))),
+        ];
+    }
+
+    /**
+     * The schemas are loaded before any other element: afterwards, the types of the loaded elements already have their
+     * schema, and the schema of a type is never created implicitly while the backup is loaded.
+     */
+    private function loadSchemas(): void
+    {
+        if ([] === $this->schemas) {
+            return;
+        }
+        $this->io->writeln('  Loading schemas...');
+        $this->schemaService->setImplicitCreationEnabled(false);
+        $names = [];
+        try {
+            foreach ($this->schemas as $data) {
+                $this->elementManager->create($this->rawToElementService->rawToElement($data, true));
+                $schemaData = $data['data'] ?? null;
+                if (is_array($schemaData) && is_string($schemaData['name'] ?? null)) {
+                    $names[] = $schemaData['name'];
+                }
+            }
+            $this->elementManager->flush();
+        } finally {
+            $this->schemaService->setImplicitCreationEnabled(true);
+        }
+        foreach ($names as $name) {
+            $this->schemaService->forget($name);
+        }
+        $this->io->writeln(sprintf('  Loaded <info>%d</info> schemas.', count($this->schemas)));
+        $this->schemas = [];
+    }
+
+    /**
+     * Creates the schemas of the types which do not have one yet, e.g. in backups from before schemas existed, and
+     * repairs the built-in schemas: the definitions of the code win over the ones of the backup.
+     */
+    private function syncSchemas(): void
+    {
+        $this->io->writeln('  Syncing schemas...');
+        $result = $this->schemaService->sync();
+        $this->io->writeln(sprintf('  Created <info>%d</info> schemas, repaired <info>%d</info> built-in schemas.', $result['created'], $result['updated']));
     }
 
     /**

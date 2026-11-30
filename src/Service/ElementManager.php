@@ -12,6 +12,7 @@ use App\EventSystem\EntityManager\Event\ElementPostMergeEvent;
 use App\EventSystem\EntityManager\Event\ElementPreCreateEvent;
 use App\EventSystem\EntityManager\Event\ElementPreDeleteEvent;
 use App\EventSystem\EntityManager\Event\ElementPreMergeEvent;
+use App\EventSystem\EntityManager\Event\ElementsCreatedEvent;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Helper\CypherHelper;
@@ -90,6 +91,9 @@ class ElementManager
         return $this;
     }
 
+    /**
+     * @SuppressWarnings("PHPMD.NPathComplexity")
+     */
     public function flush(): static
     {
         $this->accessResultCacheService->forget();
@@ -167,9 +171,22 @@ class ElementManager
             }
         }
 
+        $createdTypes = [];
+        foreach ($this->createQueue as $element) {
+            $type = $this->getTypeOfElement($element);
+            if (null !== $type) {
+                $createdTypes[$type] ??= $element instanceof NodeElementInterface ? ElementKind::NODE : ElementKind::RELATION;
+            }
+        }
+
         $this->createQueue = [];
         $this->mergeQueue = [];
         $this->deleteQueue = [];
+
+        if ([] !== $createdTypes) {
+            // dispatched with empty queues, listeners may write elements themselves
+            $this->eventDispatcher->dispatch(new ElementsCreatedEvent($createdTypes));
+        }
 
         return $this;
     }

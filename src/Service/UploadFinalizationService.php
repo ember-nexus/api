@@ -16,6 +16,7 @@ use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Factory\Type\UploadFactory;
 use App\Security\AuthProvider;
+use App\Service\Schema\SchemaFileRuleService;
 use App\Type\FileHashAlgorithm;
 use App\Type\RabbitMQQueueType;
 use App\Type\UploadFinalizationState;
@@ -56,6 +57,7 @@ class UploadFinalizationService
         private FileCreationLockService $fileCreationLockService,
         private QueueService $queueService,
         private AuthProvider $authProvider,
+        private SchemaFileRuleService $schemaFileRuleService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
@@ -82,8 +84,11 @@ class UploadFinalizationService
 
         $mergeFileChunksOperation = $this->s3OperationFactory->createMergeFileOperationFromUpload($upload);
 
+        $element = $this->elementManager->getElementOrFail($upload->getUploadTarget());
+
         try {
             $this->fileSizeLimitService->assertWithinMaxFileSize($upload->getUploadOffset());
+            $this->schemaFileRuleService->assertSizeAllowed($element, $upload->getUploadOffset());
         } catch (Client400BadContentException $exception) {
             $this->discardUpload($upload, $mergeFileChunksOperation);
 

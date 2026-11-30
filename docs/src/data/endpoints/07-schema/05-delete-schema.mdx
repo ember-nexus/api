@@ -1,0 +1,10 @@
+---
+endpoint: delete-schema
+group: schema
+method: delete
+name: Delete schema
+endpointUrl: /schema/<type>
+swaggerUrl: /schema/{type}
+---
+
+Every type keeps its schema node, so the schema is not deleted but reset: it falls back to mode `auto` without properties and files, or to the definition of the code for built-in types. The reset is a new version with its own revision. Existing elements are not changed. Requires the capability `schema.manage`.

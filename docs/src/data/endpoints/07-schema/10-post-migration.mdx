@@ -1,0 +1,10 @@
+---
+endpoint: post-migration
+group: schema
+method: post
+name: Post migration
+endpointUrl: /migration
+swaggerUrl: /migration
+---
+
+Plans the steps which the schema of the type needs, see [`POST /schema/<type>/plan`](/api/post-schema-plan), and stores them in a new migration with the status `pending`. Nothing is run: request it with [`POST /migration/<id>/run`](/api/post-migration-run), the background job (`migration:run`) then executes it. `204 No Content` is returned instead if there is nothing to do. Requires the capability `schema.manage`.

@@ -70,7 +70,7 @@ class DatabaseDropCommandTest extends TestCase
     {
         $null = null;
         $neo4jClient = $this->prophesize(ClientInterface::class);
-        $neo4jClient->runStatement(Argument::any())->shouldBeCalledTimes($this->lockTaken ? 0 : 1)->willReturn(new SummarizedResult($null, []));
+        $neo4jClient->runStatement(Argument::any())->shouldBeCalledTimes($this->lockTaken ? 0 : 3)->willReturn(new SummarizedResult($null, []));
         $cypherEntityManager = $this->prophesize(CypherEntityManager::class);
         $cypherEntityManager->getClient()->willReturn($neo4jClient->reveal());
 

@@ -18,6 +18,7 @@
     </projectFiles>
     <stubs>
         <file name="../stubs/mphf.stub.php"/>
+        <file name="../stubs/expr.stub.php"/>
     </stubs>
     <issueHandlers>
         <PropertyNotSetInConstructor>
@@ -27,6 +28,12 @@
                 <referencedProperty name="Symfony\Component\HttpFoundation\Response::$headers"/>
             </errorLevel>
         </PropertyNotSetInConstructor>
+        <TaintedNosql>
+            <errorLevel type="suppress">
+                <!-- the steps are built from schemas, which only holders of the capability schema.manage write -->
+                <file name="../src/Service/Schema/SecondaryDatabaseMigrationService.php"/>
+            </errorLevel>
+        </TaintedNosql>
         <ClassMustBeFinal errorLevel="suppress" />
         <UnusedClass errorLevel="suppress" />
         <PossiblyUnusedMethod errorLevel="suppress" />

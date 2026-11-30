@@ -23,6 +23,11 @@
       "type": "integer",
       "minimum": 0
     },
+    "schemaCount": {
+      "description": "Number of schema files in the `schema` folder of the backup. Missing in backups of older versions, which get implicit `auto` schemas when they are loaded.",
+      "type": "integer",
+      "minimum": 0
+    },
     "relationCount": {
       "description": "Number of relation files in the backup.",
       "type": "integer",
@@ -34,7 +39,7 @@
       "minimum": 0
     },
     "graphStructure": {
-      "description": "All node labels and relation types of the database. Missing in backups of older versions.",
+      "description": "All node labels and relation types of the database. Only written by older versions and by backup:convert, newer backups derive them from their schema files.",
       "type": "object",
       "required": [
         "nodeTypes",

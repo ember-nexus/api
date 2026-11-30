@@ -1,0 +1,50 @@
+{
+  "paths": {
+    "/schema/{type}": {
+      "delete": {
+        "summary": "Delete schema",
+        "description": "Resets the schema of a type to its default. Requires the capability `schema.manage`.",
+        "operationId": "delete-schema",
+        "tags": [
+          "Schema"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Name of the node label or relation type.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+            }
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "DELETE",
+              "url": "https://api.example.com/schema/Archive",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

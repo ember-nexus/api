@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrf5FsmHqhvX4K9h5oCVSz2e8llC3PUmZ",
+  "detail": "The mode 'auto' does not define properties, use 'partial' or 'strict' for schemas with properties."
+}

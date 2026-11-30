@@ -262,7 +262,7 @@ RUN docker-php-ext-enable sodium
 
 
 
-FROM php_base AS frankenphp_builder
+FROM php_base AS frankenphp_extensions
 ARG FRANKENPHP_VERSION
 ARG CADDY_VERSION
 ARG GO_VERSION
@@ -313,6 +313,37 @@ RUN set -eux; \
     docker-php-source delete; \
     ls /usr/local/src/mphf/extension
 
+# The `EmberNexus\Expr` PHP extension (./lib/ExprRules/extension) evaluates the Expr rules of schemas in process, with
+# a cache of compiled programs. It is generated exactly like the mphf one. This is the end of the cheap part of the
+# FrankenPHP build: `docker build --target frankenphp_extensions` stops here and shows that the generator accepts the
+# extension sources, without compiling FrankenPHP; `--target frankenphp_extensions_check` additionally compiles the
+# extension against the PHP headers, see below.
+COPY ./lib/ExprRules /usr/local/src/expr-rules
+RUN set -eux; \
+    docker-php-source extract; \
+    GEN_STUB_SCRIPT=/usr/src/php/build/gen_stub.php extgen-cli /usr/local/src/expr-rules/extension/expr.go; \
+    docker-php-source delete; \
+    ls /usr/local/src/expr-rules/extension
+
+
+# compiles the Go sources of both extensions (cgo, against the PHP headers of php_base) and runs the unit tests of the
+# pure Go libraries, without building Caddy; not part of the image, only a fast feedback loop for changes to ./lib
+FROM frankenphp_extensions AS frankenphp_extensions_check
+ARG FRANKENPHP_VERSION
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    --mount=type=cache,target=/root/go/pkg/mod \
+    set -eux; \
+    export GOFLAGS="-tags=nobadger,nomysql,nopgx,nomercure,nowatcher,nobrotli" CGO_ENABLED=1 CGO_CFLAGS="-DFRANKENPHP_VERSION=${FRANKENPHP_VERSION} $(php-config --includes) $PHP_CFLAGS" CGO_CPPFLAGS="$PHP_CPPFLAGS" CGO_LDFLAGS="$(php-config --ldflags) $(php-config --libs) -lssl -lcrypto -largon2 -lcurl -lz $PHP_LDFLAGS"; \
+    cd /usr/local/src/expr-rules && go test ./ && cd extension && \
+    go mod edit -replace github.com/dunglas/frankenphp=/go/src/app && go mod tidy && go vet ./ && go build ./ ; \
+    cd /usr/local/src/mphf/extension && \
+    go mod edit -replace github.com/dunglas/frankenphp=/go/src/app && go mod tidy && go vet ./ && go build ./
+
+
+FROM frankenphp_extensions AS frankenphp_builder
+ARG FRANKENPHP_VERSION
+ARG CADDY_VERSION
+
 # see also https://github.com/docker-library/php/blob/master/8.3/alpine3.20/zts/Dockerfile#L53-L55 and
 # https://github.com/dunglas/frankenphp/blob/main/alpine.Dockerfile
 # build tags: nobadger/nomysql/nopgx drop unused storage backends, nomercure drops the (AGPL licensed) Mercure hub,
@@ -336,6 +367,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         --with github.com/baldinof/caddy-supervisor \
         --with github.com/ember-nexus/api/lib/UuidToTypeMphfLookup/extension=/usr/local/src/mphf/extension \
         --with github.com/ember-nexus/api/lib/UuidToTypeMphfLookup=/usr/local/src/mphf \
+        --with github.com/ember-nexus/api/lib/ExprRules/extension=/usr/local/src/expr-rules/extension \
+        --with github.com/ember-nexus/api/lib/ExprRules=/usr/local/src/expr-rules \
     && /usr/local/bin/frankenphp version \
     && /usr/local/bin/frankenphp version | grep -q "Caddy v${CADDY_VERSION} " \
     && /usr/local/bin/frankenphp build-info \

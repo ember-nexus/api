@@ -1,0 +1,91 @@
+{
+  "type": "_PartialCollection",
+  "id": "/schema?pageSize=5",
+  "totalNodes": 40,
+  "links": {
+    "first": "/schema?pageSize=5",
+    "previous": null,
+    "next": "/schema?page=2&pageSize=5",
+    "last": "/schema?page=8&pageSize=5"
+  },
+  "nodes": [
+    {
+      "type": "Schema",
+      "id": "02IiNr0GPGyWt4dIMEUR971igV3CLkGeSPdAH",
+      "data": {
+        "created": "2026-11-30T23:12:22+00:00",
+        "properties": [],
+        "rules": [],
+        "name": "Archive",
+        "updated": "2026-11-30T23:12:24+00:00",
+        "mode": "auto",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "kind": "node",
+        "builtIn": false,
+        "version": 2
+      }
+    },
+    {
+      "type": "Schema",
+      "id": "02IiNr0GPGyCI2Yynxn52GN4gx7UD7D5J7tOT",
+      "data": {
+        "created": "2026-11-30T23:09:50+00:00",
+        "properties": [],
+        "rules": [],
+        "name": "Collection",
+        "updated": "2026-11-30T23:09:50+00:00",
+        "mode": "auto",
+        "kind": "node",
+        "builtIn": false,
+        "version": 1
+      }
+    },
+    {
+      "type": "Schema",
+      "id": "02IiNr0GPGyAHKAglEqqJeIfeM7g8ChGDIyn5",
+      "data": {
+        "created": "2026-11-30T23:09:35+00:00",
+        "properties": [],
+        "rules": [],
+        "name": "Comment",
+        "updated": "2026-11-30T23:09:35+00:00",
+        "mode": "auto",
+        "kind": "node",
+        "builtIn": false,
+        "version": 1
+      }
+    },
+    {
+      "type": "Schema",
+      "id": "02IiNr0GPGyACQcmYe62066hRdDluFiTgH3BT",
+      "data": {
+        "created": "2026-11-30T23:09:34+00:00",
+        "properties": [],
+        "rules": [],
+        "name": "Data",
+        "updated": "2026-11-30T23:09:34+00:00",
+        "mode": "auto",
+        "kind": "node",
+        "builtIn": false,
+        "version": 1
+      }
+    },
+    {
+      "type": "Schema",
+      "id": "02IiNr0GPGyAGO3lDo7MBR2HxdnGCOgbvPEfT",
+      "data": {
+        "created": "2026-11-30T23:09:35+00:00",
+        "properties": [],
+        "rules": [],
+        "name": "Group",
+        "updated": "2026-11-30T23:09:35+00:00",
+        "mode": "auto",
+        "kind": "node",
+        "builtIn": true,
+        "version": 1
+      }
+    }
+  ],
+  "relations": []
+}

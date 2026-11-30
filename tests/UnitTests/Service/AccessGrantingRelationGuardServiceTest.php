@@ -9,6 +9,7 @@ use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Security\AccessChecker;
 use App\Service\AccessGrantingRelationGuardService;
 use App\Service\ElementTypeService;
+use App\Service\ManagedNodeAccessService;
 use App\Type\AccessType;
 use App\Type\RelationElement;
 use App\Type\Uuid;
@@ -26,15 +27,19 @@ class AccessGrantingRelationGuardServiceTest extends TestCase
 {
     use ProphecyTrait;
 
-    private function createService(?AccessChecker $accessChecker = null, ?ElementTypeService $elementTypeService = null): AccessGrantingRelationGuardService
+    private function createService(?AccessChecker $accessChecker = null, ?ElementTypeService $elementTypeService = null, bool $holdsCapabilityOverEndNode = false): AccessGrantingRelationGuardService
     {
+        $managedNodeAccessService = $this->prophesize(ManagedNodeAccessService::class);
+        $managedNodeAccessService->holdsCapabilityOverNode(Argument::any())->willReturn($holdsCapabilityOverEndNode);
+
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate(Argument::cetera())->willReturn('http://example.com/error');
 
         return new AccessGrantingRelationGuardService(
             $accessChecker ?? $this->prophesize(AccessChecker::class)->reveal(),
             $elementTypeService ?? $this->prophesize(ElementTypeService::class)->reveal(),
-            new Client403ForbiddenExceptionFactory($urlGenerator->reveal())
+            new Client403ForbiddenExceptionFactory($urlGenerator->reveal()),
+            $managedNodeAccessService->reveal(),
         );
     }
 
@@ -156,6 +161,15 @@ class AccessGrantingRelationGuardServiceTest extends TestCase
 
         $this->expectException(Client403ForbiddenException::class);
         $this->createService($accessChecker->reveal())->assertMayModify(Uuid::generate(), $relation);
+    }
+
+    public function testHolderOfTheCapabilityOverAManagedNodeNeedsNoAccessToIt(): void
+    {
+        $accessChecker = $this->prophesize(AccessChecker::class);
+        $accessChecker->hasUnconditionalAccessToNode(Argument::cetera())->shouldNotBeCalled();
+
+        $this->createService($accessChecker->reveal(), null, true)->assertMayCreate(Uuid::generate(), 'HAS_READ_ACCESS', Uuid::generate());
+        $this->addToAssertionCount(1);
     }
 
     public function testModifyingAPointerRelationNeedsNoCheck(): void

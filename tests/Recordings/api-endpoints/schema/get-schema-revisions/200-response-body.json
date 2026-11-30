@@ -1,0 +1,149 @@
+{
+  "type": "_PartialCollection",
+  "id": "/schema/Journal/revisions",
+  "totalNodes": 2,
+  "links": {
+    "first": "/schema/Journal/revisions",
+    "previous": null,
+    "next": null,
+    "last": "/schema/Journal/revisions"
+  },
+  "nodes": [
+    {
+      "type": "SchemaRevision",
+      "id": "02IiNr0GPGJMP9bU2RWfsdAaZsxkMyMkxVzQ1",
+      "data": {
+        "created": "2026-11-30T17:57:13+00:00",
+        "changes": [
+          "mode"
+        ],
+        "_before": {
+          "mode": "partial",
+          "properties": {
+            "title": {
+              "type": "string",
+              "required": true,
+              "nullable": false
+            },
+            "year": {
+              "type": "integer",
+              "required": false,
+              "nullable": false
+            },
+            "tags": {
+              "type": "list",
+              "required": false,
+              "nullable": false,
+              "items": {
+                "type": "keyword",
+                "nullable": false
+              }
+            }
+          },
+          "files": {
+            "maxSize": 1048576,
+            "mimeTypes": [
+              "application/pdf",
+              "image/*"
+            ]
+          },
+          "rules": []
+        },
+        "_after": {
+          "mode": "strict",
+          "properties": {
+            "title": {
+              "type": "string",
+              "required": true,
+              "nullable": false
+            },
+            "year": {
+              "type": "integer",
+              "required": false,
+              "nullable": false
+            },
+            "tags": {
+              "type": "list",
+              "required": false,
+              "nullable": false,
+              "items": {
+                "type": "keyword",
+                "nullable": false
+              }
+            }
+          },
+          "files": {
+            "maxSize": 1048576,
+            "mimeTypes": [
+              "application/pdf",
+              "image/*"
+            ]
+          },
+          "rules": []
+        },
+        "updated": "2026-11-30T17:57:13+00:00",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "kind": "node",
+        "action": "update",
+        "schemaName": "Journal",
+        "version": 2
+      }
+    },
+    {
+      "type": "SchemaRevision",
+      "id": "02IiNr0GPGJMO24NcOm5KtY0tpUVUWSLebcmH",
+      "data": {
+        "created": "2026-11-30T17:57:13+00:00",
+        "changes": [
+          "mode",
+          "files",
+          "rules",
+          "properties.title",
+          "properties.year",
+          "properties.tags"
+        ],
+        "_after": {
+          "mode": "partial",
+          "properties": {
+            "title": {
+              "type": "string",
+              "required": true,
+              "nullable": false
+            },
+            "year": {
+              "type": "integer",
+              "required": false,
+              "nullable": false
+            },
+            "tags": {
+              "type": "list",
+              "required": false,
+              "nullable": false,
+              "items": {
+                "type": "keyword",
+                "nullable": false
+              }
+            }
+          },
+          "files": {
+            "maxSize": 1048576,
+            "mimeTypes": [
+              "application/pdf",
+              "image/*"
+            ]
+          },
+          "rules": []
+        },
+        "updated": "2026-11-30T17:57:13+00:00",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "kind": "node",
+        "action": "update",
+        "schemaName": "Journal",
+        "version": 1
+      }
+    }
+  ],
+  "relations": []
+}

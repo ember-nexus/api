@@ -1,0 +1,132 @@
+{
+  "paths": {
+    "/schema/{type}": {
+      "patch": {
+        "summary": "Patch schema",
+        "description": "Changes parts of the schema of a type with a JSON merge patch. Requires the capability `schema.manage`.",
+        "operationId": "patch-schema",
+        "tags": [
+          "Schema"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Name of the node label or relation type.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "mode"
+                ],
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "partial",
+                      "strict"
+                    ],
+                    "description": "`auto` validates nothing, `partial` validates the defined properties, `strict` additionally rejects undefined properties.",
+                    "example": "partial"
+                  },
+                  "properties": {
+                    "type": "object",
+                    "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `keyword`, `string`, `text`, `datetime`, `object`, `list` or `vector`) and optionally `required`, `nullable`, nested `properties` (object), `items` (list), vector settings (`dimensions`, `elementType`, `similarity`, `indexed`) and raw `elasticsearch` settings.",
+                    "additionalProperties": {
+                      "type": "object"
+                    }
+                  },
+                  "files": {
+                    "type": "object",
+                    "nullable": true,
+                    "description": "File settings: `enabled`, `maxSize` in bytes and `mimeTypes`.",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "maxSize": {
+                        "type": "integer"
+                      },
+                      "mimeTypes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "rules": {
+                    "type": "array",
+                    "maxItems": 16,
+                    "description": "Expr rules which every write has to satisfy. A rule returns `true` to accept, everything else rejects the write.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "expression"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "expression": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "PATCH",
+              "url": "https://api.example.com/schema/Library",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"properties\": {\"isbn\": {\"type\": \"keyword\"}, \"year\": null}}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

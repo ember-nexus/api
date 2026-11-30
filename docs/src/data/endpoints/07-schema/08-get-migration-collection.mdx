@@ -1,0 +1,10 @@
+---
+endpoint: get-migration-collection
+group: schema
+method: get
+name: Get migration collection
+endpointUrl: /migration
+swaggerUrl: /migration
+---
+
+Lists the migrations of all schemas, newest first, as a [collection](/reference/endpoints). Migrations are nodes of the reserved type `Migration`, which are connected to their schema with `HAS_MIGRATIONS`. Requires the capability `schema.manage`.

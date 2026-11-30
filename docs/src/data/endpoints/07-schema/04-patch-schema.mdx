@@ -1,0 +1,10 @@
+---
+endpoint: patch-schema
+group: schema
+method: patch
+name: Patch schema
+endpointUrl: /schema/<type>
+swaggerUrl: /schema/{type}
+---
+
+Changes the schema with a [JSON merge patch](https://datatracker.ietf.org/doc/html/rfc7386): objects are merged, `null` removes a key, everything else replaces the value. The merged definition is validated like in [`PUT /schema/<type>`](/api/put-schema), `400 Bad Request` is returned if it is invalid and nothing is changed. Requires the capability `schema.manage`.

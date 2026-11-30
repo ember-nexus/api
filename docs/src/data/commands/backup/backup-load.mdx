@@ -24,7 +24,7 @@ Options:
 - `--skip-mphf-build` - does not build the [element type index](/command/mphf-build) after loading; run `mphf:build`
   afterwards instead.
 
-The node labels and relation types are read from the `graphStructure` of the `summary.json`, and the id indices (see
+The node labels and relation types are read from the schema files of the backup (older backups: from the `graphStructure` of the `summary.json`), and the id indices (see
 [`index:ensure`](/command/index-ensure)) for all of them are created before the first element is loaded, so that nodes
 and relations are never matched without them. Backups from before the summary contained the graph structure are
 loaded the old way: the indices are created after the nodes and after the relations. When everything is loaded, the

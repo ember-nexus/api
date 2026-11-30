@@ -25,6 +25,7 @@ use App\Service\FileSizeLimitService;
 use App\Service\IncrementalHashService;
 use App\Service\QueueService;
 use App\Service\S3Service;
+use App\Service\Schema\SchemaFileRuleService;
 use App\Service\UploadFinalizationService;
 use App\Service\UploadService;
 use App\Type\RabbitMQQueueType;
@@ -171,6 +172,7 @@ class UploadFinalizationServiceTest extends TestCase
             $this->fileCreationLockService->reveal(),
             $this->queueService->reveal(),
             $this->authProvider->reveal(),
+            $this->prophesize(SchemaFileRuleService::class)->reveal(),
             $badContentFactory->reveal(),
             $conflictFactory->reveal(),
         );

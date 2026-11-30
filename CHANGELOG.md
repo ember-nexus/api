@@ -6,6 +6,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Added
+- Globally defined schemas. Every node label and relation type gets a `Schema` node (`mode` `auto`, `partial` or
+  `strict`, `properties`, per-type `files` settings), created implicitly when the type is first used and for the
+  built-in types `User`, `Token`, `Upload`, `Group` and `SavedSearch`, whose built-in properties always win. New
+  endpoints `GET /schema`, `GET`/`PUT`/`PATCH`/`DELETE /schema/<type>` (capability `schema.manage`, `DELETE` resets the
+  schema) and `GET /schema/<type>/revisions`; every change creates an immutable `SchemaRevision`. `Schema`,
+  `SchemaRevision` and `Migration` are reserved types which can not be written through the generic endpoints, their
+  internal `_` properties are only returned to tokens with the capability. New node labels have to be UpperCamelCase and
+  new relation types SCREAMING_SNAKE_CASE; existing types are not affected. Backups contain the schemas in a flat
+  `schema/<Type>.json` folder which is loaded first; backups without it get implicit `auto` schemas. New command
+  `schema:sync` (also run by cron) creates missing schemas and repairs built-in ones. Elements are validated on every
+  write against `partial` and `strict` schemas (property types, required properties, nested objects and lists, no
+  undefined properties in `strict`), and the `files` settings of a schema (`enabled`, `maxSize`, `mimeTypes`) are
+  enforced for uploads. Changing a schema never changes the database: `POST /schema/<type>/plan` shows the needed
+  steps (property indices of Neo4j), `POST /migration` stores them in a `Migration`, `POST /migration/<id>/run`,
+  `/retry` and `/cancel` control it, and `migration:run` (cron, every minute) executes queued migrations in the
+  background and records the result of every step; `GET /migration` and `GET /migration/<id>` read them. New commands
+  `migration:generate` and `migration:run`. Migrations also create the Elasticsearch index with its mapping and a
+  MongoDB validator, vector properties (`vector`, with dimensions, element type, similarity) and a safe subset of raw
+  Elasticsearch mapping settings can be defined (`join`, `nested`, `percolator`, scripts and similar are rejected), and
+  schemas can define Expr `rules` which every write has to satisfy. `backup:create` does not write the graph structure
+  to `summary.json` anymore, it is derived from the schema files. See the new reference page "Schemas". New node labels and relation types are checked against the naming rules, which breaks clients which create
+  types like `some_type` or `A`.
 - User roles and capabilities. Roles are named sets of capabilities (`role.assign`, `user.manage`, `group.manage`,
   `index.manage`, wildcard `*`), defined by the new `roles` instance configuration; by default only `admin` (`*`)
   exists. Roles are assigned to users (internal property `_roles`, recorded with issuer and time), tokens carry a
@@ -32,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New configuration `cors.allowedOrigins`: a single origin, a list of origins or `"*"`. If it is not set, the origin of
   each request is sent back in `Access-Control-Allow-Origin` (together with `Vary: Origin`), so every origin keeps
   working. Origins which are not listed get no `Access-Control-Allow-Origin` header.
+- `GET /schema/<type>` supports `ETag` and `If-None-Match`, using the `ETag` of the schema node.
+- The rules of schemas are evaluated by an Expr engine which is compiled into the FrankenPHP binary (PHP extension `EmberNexus\Expr`, `lib/ExprRules`): all rules of a write run with one call and compiled expressions are cached. Expressions of users (e.g. in search queries) are still run by the sandboxed `expr-cli`.
 
 ### Changed
 - CORS headers no longer use the wildcard `*`, which browsers do not accept for `Authorization` (so requests with a

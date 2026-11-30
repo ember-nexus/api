@@ -68,9 +68,9 @@ class TypeNameValidationTest extends BaseRequestTestCase
     public static function validTypes(): iterable
     {
         yield 'simple' => ['Data'];
-        yield 'with underscore and digits' => ['Some_Type_2'];
-        yield 'single letter' => ['A'];
-        yield 'longest' => [str_repeat('a', 128)];
+        yield 'with digits' => ['SomeType2'];
+        yield 'two letters' => ['Ab'];
+        yield 'longest' => ['A'.str_repeat('a', 127)];
     }
 
     #[DataProvider('validTypes')]

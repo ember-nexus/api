@@ -1,0 +1,12 @@
+---
+endpoint: get-schema-collection
+group: schema
+method: get
+name: Get schema collection
+endpointUrl: /schema
+swaggerUrl: /schema
+---
+
+Lists the schemas of all types, ordered by name, as a [collection](/reference/endpoints). Every node label and relation type has a schema (a node of the reserved type `Schema`), which is created when the type is used for the first time or by `schema:sync`. The schemas of the [built-in types](/reference/schemas) are part of the result as well.
+
+Schemas are readable by everybody. Use the [search](/api/post-search) to filter schemas by their properties.

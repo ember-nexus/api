@@ -1,0 +1,44 @@
+{
+  "type": "Schema",
+  "id": "02IiNr0GPGJNLebKaOmzaFgMJXeZW8DonSHGs",
+  "data": {
+    "created": "2026-11-30T17:57:20+00:00",
+    "properties": {
+      "title": {
+        "type": "string",
+        "required": true,
+        "nullable": false
+      },
+      "year": {
+        "type": "integer",
+        "required": false,
+        "nullable": false
+      },
+      "tags": {
+        "type": "list",
+        "required": false,
+        "nullable": false,
+        "items": {
+          "type": "keyword",
+          "nullable": false
+        }
+      }
+    },
+    "files": {
+      "maxSize": 1048576,
+      "mimeTypes": [
+        "application/pdf",
+        "image/*"
+      ]
+    },
+    "rules": [],
+    "name": "Magazine",
+    "updated": "2026-11-30T17:57:20+00:00",
+    "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+    "kind": "node",
+    "builtIn": false,
+    "version": 2,
+    "mode": "strict",
+    "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
+  }
+}

@@ -1,0 +1,17 @@
+---
+endpoint: put-schema
+group: schema
+method: put
+name: Put schema
+endpointUrl: /schema/<type>
+swaggerUrl: /schema/{type}
+---
+
+Replaces the definition of the schema of a type; the schema is created if it does not exist, which allows to define a schema before the first element of the type is written. Requires the capability `schema.manage`, see [roles and capabilities](/reference/roles-and-capabilities). Answers with `201 Created` if the schema was created and `200 OK` if it was replaced, both with the schema.
+
+The body contains `mode` (required), `properties`, `files` and `rules`, see the [schema reference](/reference/schemas) for the definition of properties. Saving the definition which is stored already changes nothing, every other save increases `version` and creates an immutable revision, see [`GET /schema/<type>/revisions`](/api/get-schema-revisions).
+
+- `400 Bad Request` is returned if the definition is invalid, if it overrules a property of a built-in schema, or if a schema for a new type is defined with a name which is not UpperCamelCase (node labels) or SCREAMING_SNAKE_CASE (relation types).
+- `409 Conflict` is returned if the schema is changed by a concurrent request.
+
+Changing a schema never changes the database. Use [`POST /schema/<type>/plan`](/api/post-schema-plan) and [`POST /migration`](/api/post-migration) to apply it.

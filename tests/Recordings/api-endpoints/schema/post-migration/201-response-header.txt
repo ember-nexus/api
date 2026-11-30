@@ -1,0 +1,11 @@
+Access-Control-Allow-Headers: Authorization, Content-Type
+Access-Control-Allow-Methods: GET, HEAD, OPTIONS, POST
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Location
+Allow: GET, HEAD, OPTIONS, POST
+Cache-Control: no-cache, private
+Content-Length: 0
+Content-Type: text/html; charset=UTF-8
+Date: Mon, 30 Nov 2026 17:13:24 GMT
+Location: /migration/02IiNr0GPGDdV4KHoQpy0zDvi4DZL30hBksgS
+X-Powered-By: Ember Nexus API

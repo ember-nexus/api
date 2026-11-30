@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrIhmXBYpY65aIC5fnx7GFSXSVDTiTC3o",
+  "detail": "Endpoint expects property 'schema' to be name of a type, got null."
+}

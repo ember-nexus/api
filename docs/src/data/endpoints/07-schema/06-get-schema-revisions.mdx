@@ -1,0 +1,12 @@
+---
+endpoint: get-schema-revisions
+group: schema
+method: get
+name: Get schema revisions
+endpointUrl: /schema/<type>/revisions
+swaggerUrl: /schema/{type}/revisions
+---
+
+Every change of a schema creates an immutable node of the type `SchemaRevision`, which is connected to the schema with `HAS_REVISION`. The result is a [collection](/reference/endpoints) of them, newest first; the revisions themselves are read, searched and followed like any other element. Revisions can not be changed or deleted and there is no restore.
+
+A revision contains `version`, `action` (`update`, `reset` or `sync`) and `changes` (the changed parts of the definition, e.g. `mode` or `properties.title`). The complete definitions before and after the change (`_before`, `_after`) are internal data, they are only part of the response for tokens with the capability `schema.manage`.

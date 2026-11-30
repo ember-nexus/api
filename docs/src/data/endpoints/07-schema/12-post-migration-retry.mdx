@@ -1,0 +1,10 @@
+---
+endpoint: post-migration-retry
+group: schema
+method: post
+name: Post migration retry
+endpointUrl: /migration/<uuid>/retry
+swaggerUrl: /migration/{id}/retry
+---
+
+Queues a migration again, see [`POST /migration/<id>/run`](/api/post-migration-run). Both endpoints do the same, `retry` exists to make the intent of queueing a failed migration explicit. Requires the capability `schema.manage`.

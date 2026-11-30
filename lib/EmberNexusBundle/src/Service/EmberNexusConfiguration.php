@@ -20,6 +20,7 @@ class EmberNexusConfiguration
     public const string CAPABILITY_USER_MANAGE = 'user.manage';
     public const string CAPABILITY_GROUP_MANAGE = 'group.manage';
     public const string CAPABILITY_INDEX_MANAGE = 'index.manage';
+    public const string CAPABILITY_SCHEMA_MANAGE = 'schema.manage';
     /**
      * Capabilities which are defined by the API itself; roles may only reference these and the wildcard.
      */
@@ -28,6 +29,7 @@ class EmberNexusConfiguration
         self::CAPABILITY_USER_MANAGE,
         self::CAPABILITY_GROUP_MANAGE,
         self::CAPABILITY_INDEX_MANAGE,
+        self::CAPABILITY_SCHEMA_MANAGE,
     ];
     public const string ROLE_NAME_REGEX = '/^[A-Za-z0-9][A-Za-z0-9_-]*$/';
 

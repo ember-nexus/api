@@ -1,0 +1,17 @@
+---
+endpoint: get-schema
+group: schema
+method: get
+name: Get schema
+endpointUrl: /schema/<type>
+swaggerUrl: /schema/{type}
+---
+
+Returns the schema of the node label or relation type with the given name. The node has the type `Schema`, its `data` contains
+
+- `name` and `kind` (`node` or `relation`) of the type,
+- `mode`: `auto` (nothing is validated), `partial` (defined properties are validated) or `strict` (additionally, undefined properties are rejected),
+- `properties` and `files` as defined, see [`PUT /schema/<type>`](/api/put-schema),
+- `version`, which increases with every change, and `builtIn`.
+
+For built-in types the definition of the code is part of the result and can not be overruled. `404 Not Found` is returned for names which are no type.

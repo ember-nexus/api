@@ -300,6 +300,26 @@ jobs:
         working-directory: lib/UuidToTypeMphfLookup
         run: go test ./mphf/... ./cmd/...
 
+  test-unit-go-expr-rules:
+    runs-on: ubuntu-26.04
+    name: 'Unit Test ExprRules (Go)'
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: lib/ExprRules/go.mod
+          cache-dependency-path: lib/ExprRules/go.sum
+      # the FrankenPHP extension package (./extension) needs cgo and FrankenPHP's toolchain, it is compiled by the Docker
+      # image build (`docker build --target frankenphp_extensions_check` is the fast way to try it) and covered by the
+      # PHP tests
+      - name: Vet
+        working-directory: lib/ExprRules
+        run: go vet ./
+      - name: Unit Test
+        working-directory: lib/ExprRules
+        run: go test -race ./
+
   test-meta:
     runs-on: ubuntu-26.04
     name: 'Meta Test'
@@ -340,6 +360,7 @@ jobs:
     needs:
       - test-unit
       - test-unit-go-uuid-to-type-mphf-lookup
+      - test-unit-go-expr-rules
       - test-meta
       - phpstan
       - psalm
@@ -392,6 +413,7 @@ jobs:
     needs:
       - test-unit
       - test-unit-go-uuid-to-type-mphf-lookup
+      - test-unit-go-expr-rules
       - test-meta
       - phpstan
       - psalm
@@ -434,6 +456,7 @@ jobs:
     needs:
       - test-unit
       - test-unit-go-uuid-to-type-mphf-lookup
+      - test-unit-go-expr-rules
       - test-meta
       - phpstan
       - psalm
@@ -471,6 +494,7 @@ jobs:
     needs:
       - test-unit
       - test-unit-go-uuid-to-type-mphf-lookup
+      - test-unit-go-expr-rules
       - test-meta
       - phpstan
       - psalm

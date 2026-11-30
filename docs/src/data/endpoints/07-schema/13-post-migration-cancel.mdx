@@ -1,0 +1,10 @@
+---
+endpoint: post-migration-cancel
+group: schema
+method: post
+name: Post migration cancel
+endpointUrl: /migration/<uuid>/cancel
+swaggerUrl: /migration/{id}/cancel
+---
+
+A cancelled migration is never run. Migrations which are `pending`, `queued` or `failed` can be cancelled; `409 Conflict` is returned for all others, in particular for migrations which are running. Requires the capability `schema.manage`.

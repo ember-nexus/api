@@ -1,0 +1,53 @@
+{
+  "type": "Migration",
+  "id": "02IiNr0GPGyXQZj1npWpqAZ5EX4Bmfd9FsXLs",
+  "data": {
+    "created": "2026-11-30T23:12:26+00:00",
+    "_steps": [
+      {
+        "target": "neo4j",
+        "action": "create-index",
+        "name": "ember_schema_Library_title",
+        "description": "Create a text index on property 'title'.",
+        "statement": "CREATE TEXT INDEX `ember_schema_Library_title` IF NOT EXISTS FOR (e:`Library`) ON (e.`title`)",
+        "status": "pending",
+        "error": null
+      },
+      {
+        "target": "neo4j",
+        "action": "create-index",
+        "name": "ember_schema_Library_year",
+        "description": "Create a range index on property 'year'.",
+        "statement": "CREATE RANGE INDEX `ember_schema_Library_year` IF NOT EXISTS FOR (e:`Library`) ON (e.`year`)",
+        "status": "pending",
+        "error": null
+      },
+      {
+        "target": "mongodb",
+        "action": "create-collection",
+        "name": "Library",
+        "description": "Create the MongoDB collection 'Library' with the validator of the schema.",
+        "statement": "{\"operation\":\"create\",\"collection\":\"Library\",\"validator\":{\"$jsonSchema\":{\"title\":\"ember_nexus_schema\",\"bsonType\":\"object\",\"properties\":{\"tags\":{\"bsonType\":[\"array\",\"null\"]}}}}}",
+        "status": "pending",
+        "error": null
+      },
+      {
+        "target": "elasticsearch",
+        "action": "create-elasticsearch-index",
+        "name": "node_library",
+        "description": "Create the Elasticsearch index 'node_library' with the mapping of the schema.",
+        "statement": "{\"method\":\"PUT\",\"index\":\"node_library\",\"properties\":{\"title\":{\"type\":\"text\",\"fields\":{\"keyword\":{\"type\":\"keyword\",\"ignore_above\":256}}},\"year\":{\"type\":\"long\"},\"tags\":{\"type\":\"keyword\"}}}",
+        "status": "pending",
+        "error": null
+      }
+    ],
+    "updated": "2026-11-30T23:12:26+00:00",
+    "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+    "schemaVersion": 1,
+    "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+    "kind": "node",
+    "schemaName": "Library",
+    "stepCount": 4,
+    "status": "pending"
+  }
+}

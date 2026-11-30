@@ -17,6 +17,7 @@ A capability is a named permission which endpoints check. The following capabili
 | `user.manage`  | Reserved for managing users.                         |
 | `group.manage` | Reserved for managing groups.                        |
 | `index.manage` | Reserved for managing indices.                       |
+| `schema.manage` | Create, change and reset schemas (`PUT`/`PATCH`/`DELETE /schema/<type>`), read the internal data of schema nodes and revisions, and grant access to them. |
 | `*`            | Wildcard, stands for every capability.               |
 
 Custom capabilities and partial wildcards like `index.*` are not supported.

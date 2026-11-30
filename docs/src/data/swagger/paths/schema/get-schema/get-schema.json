@@ -1,0 +1,54 @@
+{
+  "paths": {
+    "/schema/{type}": {
+      "get": {
+        "summary": "Get schema",
+        "description": "Returns the schema of a node label or relation type. The response carries the `ETag` of the schema node, so that conditional requests with `If-None-Match` are answered with `304 Not Modified` while the schema did not change.",
+        "operationId": "get-schema",
+        "tags": [
+          "Schema"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Name of the node label or relation type.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/If-None-Match"
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/schema/SavedSearch",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

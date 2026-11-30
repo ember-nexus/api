@@ -11,6 +11,7 @@ use App\EventSystem\Etag\Event\IndexCollectionEtagEvent;
 use App\EventSystem\Etag\Event\ParentsCollectionEtagEvent;
 use App\EventSystem\Etag\Event\RelatedCollectionEtagEvent;
 use App\Security\AuthProvider;
+use App\Service\Schema\SchemaService;
 use App\Type\AccessType;
 use App\Type\Etag;
 use App\Type\EtagType;
@@ -27,6 +28,7 @@ class EtagService
         private EventDispatcherInterface $eventDispatcher,
         private AuthProvider $authProvider,
         private ElementAccessGuardService $elementAccessGuardService,
+        private SchemaService $schemaService,
     ) {
     }
 
@@ -35,17 +37,23 @@ class EtagService
         if (EtagType::INDEX_COLLECTION === $etagType) {
             $event = new IndexCollectionEtagEvent($this->authProvider->getUserId());
         } else {
-            if (!$request->attributes->has('id')) {
-                throw new Exception('Route should have attribute id.');
+            $schemaType = $request->attributes->has('type') ? $request->attributes->getString('type') : null;
+            if (EtagType::ELEMENT === $etagType && !$request->attributes->has('id') && is_string($schemaType)) {
+                // the schema of a type, its view is reduced to what the token may see, instead of denying access
+                $requestId = $this->schemaService->getIdOrFail($schemaType);
+            } else {
+                if (!$request->attributes->has('id')) {
+                    throw new Exception('Route should have attribute id.');
+                }
+                $rawRequestId = $request->attributes->get('id');
+                if (!is_string($rawRequestId)) {
+                    throw new Exception(sprintf('Route attribute id should be string, got %s.', get_debug_type($rawRequestId)));
+                }
+                $requestId = Uuid::fromString($rawRequestId);
+                // Conditional requests must not reveal whether an element exists or changed, so the user needs the same
+                // access as the controller requires; answers exactly like the controller does without access.
+                $this->elementAccessGuardService->assertHasAccessToElement($this->authProvider->getUserId(), $requestId, $this->getRequiredAccessType($request, $etagType));
             }
-            $rawRequestId = $request->attributes->get('id');
-            if (!is_string($rawRequestId)) {
-                throw new Exception(sprintf('Route attribute id should be string, got %s.', get_debug_type($rawRequestId)));
-            }
-            $requestId = Uuid::fromString($rawRequestId);
-            // Conditional requests must not reveal whether an element exists or changed, so the user needs the same
-            // access as the controller requires; answers exactly like the controller does without access.
-            $this->elementAccessGuardService->assertHasAccessToElement($this->authProvider->getUserId(), $requestId, $this->getRequiredAccessType($request, $etagType));
             switch ($etagType) {
                 case EtagType::ELEMENT:
                     $event = new ElementEtagEvent($requestId);

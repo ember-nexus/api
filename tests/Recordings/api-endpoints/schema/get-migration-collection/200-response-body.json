@@ -1,0 +1,67 @@
+{
+  "type": "_PartialCollection",
+  "id": "/migration?pageSize=5",
+  "totalNodes": 1,
+  "links": {
+    "first": "/migration?pageSize=5",
+    "previous": null,
+    "next": null,
+    "last": "/migration?pageSize=5"
+  },
+  "nodes": [
+    {
+      "type": "Migration",
+      "id": "02IiNr0GPGJM65bHxbfX7aTfufM4EYyAEdR9A",
+      "data": {
+        "created": "2026-11-30T17:57:11+00:00",
+        "_steps": [
+          {
+            "target": "neo4j",
+            "action": "create-index",
+            "name": "ember_schema_Shelf_title",
+            "description": "Create a text index on property 'title'.",
+            "statement": "CREATE TEXT INDEX `ember_schema_Shelf_title` IF NOT EXISTS FOR (e:`Shelf`) ON (e.`title`)",
+            "status": "pending",
+            "error": null
+          },
+          {
+            "target": "neo4j",
+            "action": "create-index",
+            "name": "ember_schema_Shelf_year",
+            "description": "Create a range index on property 'year'.",
+            "statement": "CREATE RANGE INDEX `ember_schema_Shelf_year` IF NOT EXISTS FOR (e:`Shelf`) ON (e.`year`)",
+            "status": "pending",
+            "error": null
+          },
+          {
+            "target": "mongodb",
+            "action": "create-collection",
+            "name": "Shelf",
+            "description": "Create the MongoDB collection 'Shelf' with the validator of the schema.",
+            "statement": "{\"operation\":\"create\",\"collection\":\"Shelf\",\"validator\":{\"$jsonSchema\":{\"title\":\"ember_nexus_schema\",\"bsonType\":\"object\",\"properties\":{\"tags\":{\"bsonType\":[\"array\",\"null\"]}}}}}",
+            "status": "pending",
+            "error": null
+          },
+          {
+            "target": "elasticsearch",
+            "action": "create-elasticsearch-index",
+            "name": "node_shelf",
+            "description": "Create the Elasticsearch index 'node_shelf' with the mapping of the schema.",
+            "statement": "{\"method\":\"PUT\",\"index\":\"node_shelf\",\"properties\":{\"title\":{\"type\":\"text\",\"fields\":{\"keyword\":{\"type\":\"keyword\",\"ignore_above\":256}}},\"year\":{\"type\":\"long\"},\"tags\":{\"type\":\"keyword\"}}}",
+            "status": "pending",
+            "error": null
+          }
+        ],
+        "updated": "2026-11-30T17:57:11+00:00",
+        "schemaVersion": 1,
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "kind": "node",
+        "schemaName": "Shelf",
+        "stepCount": 4,
+        "status": "pending"
+      }
+    }
+  ],
+  "relations": []
+}

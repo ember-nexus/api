@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNr7tX03LoHTTFGfxdZrfLHD1HkQ4v5h87",
+  "detail": "This endpoint requires the capability 'schema.manage'."
+}

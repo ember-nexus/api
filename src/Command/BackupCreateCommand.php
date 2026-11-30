@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Contract\NodeElementInterface;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
+use App\Helper\Regex;
 use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Service\ElementToRawService;
-use App\Service\GraphStructureService;
 use App\Service\S3Service;
+use App\Service\Schema\BuiltInSchemaProvider;
 use App\Service\StorageService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
@@ -47,6 +49,7 @@ class BackupCreateCommand extends Command
     private int $skippedNodeCount = 0;
     private int $skippedRelationCount = 0;
     private int $skippedFileCount = 0;
+    private int $schemaCount = 0;
     private string $backupName = '';
     private int $pageSize = 10;
     private bool $prettyPrint = false;
@@ -66,7 +69,6 @@ class BackupCreateCommand extends Command
         private S3Service $s3Service,
         private S3OperationFactory $s3OperationFactory,
         private LoggerInterface $logger,
-        private GraphStructureService $graphStructureService,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
         parent::__construct();
@@ -124,17 +126,12 @@ class BackupCreateCommand extends Command
 
     private function writeSummary(): void
     {
-        // read fresh, the backup load creates the id indices from it before any element exists
-        $this->graphStructureService->loadGraphStructure();
         $data = [
             'backupCreated' => (new DateTime())->format('Y-m-d H:i:s e'),
-            'nodeCount' => $this->nodeCount - $this->skippedNodeCount,
+            'nodeCount' => $this->nodeCount - $this->skippedNodeCount - $this->schemaCount,
+            'schemaCount' => $this->schemaCount,
             'relationCount' => $this->relationCount - $this->skippedRelationCount,
             'fileCount' => $this->fileCount - $this->skippedFileCount,
-            'graphStructure' => [
-                'nodeTypes' => $this->graphStructureService->getNodeTypes(),
-                'relationTypes' => $this->graphStructureService->getRelationTypes(),
-            ],
             'hostname' => gethostname(),
             'version' => $this->bag->get('version'),
         ];
@@ -190,6 +187,13 @@ class BackupCreateCommand extends Command
                 }
                 $data = $this->elementToRawService->elementToRaw($node, false);
                 $json = \Safe\json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | ($this->prettyPrint ? JSON_PRETTY_PRINT : 0));
+                $schemaPath = $this->getSchemaPath($node);
+                if (null !== $schemaPath) {
+                    // schemas are loaded before all other nodes, so they are not part of the node folder
+                    ++$this->schemaCount;
+                    $this->backupStorage->write($schemaPath, $json);
+                    continue;
+                }
                 $path = $this->getNodePath($nodeId);
                 $this->backupStorage->write($path, $json);
             }
@@ -358,6 +362,23 @@ class BackupCreateCommand extends Command
         );
     }
 
+    /**
+     * The schemas are stored in one flat folder and named by their type, null for all other nodes. A schema whose name
+     * can't be used as file name stays in the node folder, where it is loaded like any other node.
+     */
+    private function getSchemaPath(NodeElementInterface $node): ?string
+    {
+        if (BuiltInSchemaProvider::SCHEMA_LABEL !== $node->getLabel() || !$node->hasProperty('name')) {
+            return null;
+        }
+        $name = $node->getProperty('name');
+        if (!is_string($name) || 1 !== \Safe\preg_match(Regex::TYPE, $name)) {
+            return null;
+        }
+
+        return sprintf('%s/schema/%s.json', $this->backupName, $name);
+    }
+
     private function getRelationPath(Uuid $relationId): string
     {
         $levels = max(0, (int) ceil(log($this->relationCount, 256)) - 1);
@@ -404,6 +425,7 @@ class BackupCreateCommand extends Command
         $this->io->writeln(sprintf("Creating backup <info>%s</info> in folder <info>./var/backup</info>\n", $this->backupName));
 
         $this->backupStorage->createDirectory($this->backupName);
+        $this->backupStorage->createDirectory($this->backupName.'/schema');
         $this->backupStorage->createDirectory($this->backupName.'/node');
         $this->backupStorage->createDirectory($this->backupName.'/relation');
         $this->backupStorage->createDirectory($this->backupName.'/file');

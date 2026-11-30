@@ -160,7 +160,36 @@ class DatabaseDropCommand extends Command
         foreach ($this->systemBucketService->list(MphfStorageService::BUCKET_PREFIX) as $key) {
             $this->systemBucketService->delete($key);
         }
+        $this->warnAboutLeftoverGraphTypes();
         $this->io->stopSection('Successfully deleted cypher data.');
+    }
+
+    /**
+     * After deleting every node, no label or relationship type is in use anymore. If Neo4j still reports some, every
+     * schema sync would bring them back as schemas, which is hard to find later, so it is said here.
+     */
+    private function warnAboutLeftoverGraphTypes(): void
+    {
+        $client = $this->cypherEntityManager->getClient();
+        $leftovers = [];
+        foreach ([
+            'nodes' => 'CALL db.labels() YIELD label RETURN label AS name',
+            'relation types' => 'CALL db.relationshipTypes() YIELD relationshipType RETURN relationshipType AS name',
+        ] as $kind => $query) {
+            foreach ($client->runStatement(Statement::create($query)) as $row) {
+                /** @psalm-suppress MixedAssignment */
+                $name = $row->get('name');
+                if (is_string($name)) {
+                    $leftovers[] = sprintf('%s (%s)', $name, $kind);
+                }
+            }
+        }
+        if ([] !== $leftovers) {
+            $this->io->warning(sprintf(
+                "Neo4j still reports types after all nodes were deleted: %s.\nThe next schema sync creates schemas for them; recreate the Neo4j data volume for a really empty database.",
+                implode(', ', $leftovers)
+            ));
+        }
     }
 
     private function deleteMongo(): void

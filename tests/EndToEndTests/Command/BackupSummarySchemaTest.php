@@ -41,7 +41,8 @@ class BackupSummarySchemaTest extends BaseCronTestCase
 
         $this->assertTrue($validator->isValid(), json_encode($validator->getErrors(), JSON_PRETTY_PRINT));
         $this->assertGreaterThan(0, $summary->nodeCount);
-        $this->assertContains('User', $summary->graphStructure->nodeTypes);
+        $this->assertObjectNotHasProperty('graphStructure', $summary);
+        $this->assertGreaterThan(0, $summary->schemaCount);
     }
 
     public function testSchemaIsPrettyPrintedWithTwoSpaces(): void
