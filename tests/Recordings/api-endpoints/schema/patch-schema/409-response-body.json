@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/409/conflict",
+  "title": "Conflict",
+  "status": 409,
+  "instance": "urn:uuid:02IiNrCBNZcabAM8OF4Rp2gB7ebzsFkPUwhwV",
+  "detail": "properties.year (storage, search): the change would move where existing values of the schema 'Library' are stored, which is not supported yet. Where a property is stored can only be changed while no element has a value for it, the placement of the type only while the type has no elements."
+}

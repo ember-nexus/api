@@ -29,7 +29,7 @@ class SchemaDefinitionTest extends TestCase
             ElementKind::NODE,
             'Book',
             SchemaMode::PARTIAL,
-            ['title' => ['type' => 'string', 'required' => true, 'nullable' => false]],
+            ['title' => ['type' => 'string', 'required' => true]],
             ['maxSize' => 10],
             3,
             false,
@@ -49,7 +49,7 @@ class SchemaDefinitionTest extends TestCase
         $this->assertFalse($definition->isBuiltIn());
         $this->assertSame(self::ID, $definition->getId()?->toString());
         $this->assertSame(
-            ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true, 'nullable' => false]], 'files' => ['maxSize' => 10], 'rules' => []],
+            ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true]], 'files' => ['maxSize' => 10], 'rules' => [], 'placement' => null],
             $definition->getDefinitionAsArray()
         );
     }
@@ -57,7 +57,7 @@ class SchemaDefinitionTest extends TestCase
     public function testWithersDoNotChangeTheOriginal(): void
     {
         $definition = new SchemaDefinition(ElementKind::NODE, 'Book');
-        $changed = $definition->withVersion(5)->withId(Uuid::fromString(self::ID))->withDefinition(SchemaMode::STRICT, ['a' => ['type' => 'keyword']], null);
+        $changed = $definition->withVersion(5)->withId(Uuid::fromString(self::ID))->withDefinition(SchemaMode::STRICT, ['a' => ['type' => 'string']], null);
 
         $this->assertSame(1, $definition->getVersion());
         $this->assertNull($definition->getId());
@@ -99,13 +99,13 @@ class SchemaDefinitionTest extends TestCase
             'name' => 'Book',
             'kind' => 'node',
             'mode' => 'partial',
-            'properties' => new BSONDocument(['tags' => new BSONDocument(['type' => 'list', 'items' => (object) ['type' => 'keyword']])]),
+            'properties' => new BSONDocument(['tags' => new BSONDocument(['type' => 'list', 'items' => (object) ['type' => 'string']])]),
             'files' => new BSONDocument(['mimeTypes' => new BSONArray(['image/*'])]),
         ]);
 
         $definition = SchemaDefinition::fromNodeElement($node);
 
-        $this->assertSame(['tags' => ['type' => 'list', 'items' => ['type' => 'keyword']]], $definition->getProperties());
+        $this->assertSame(['tags' => ['type' => 'list', 'items' => ['type' => 'string']]], $definition->getProperties());
         $this->assertSame(['mimeTypes' => ['image/*']], $definition->getFiles());
     }
 
@@ -131,6 +131,9 @@ class SchemaDefinitionTest extends TestCase
         $definition = $this->create();
 
         $this->assertEquals($definition, SchemaDefinition::fromCacheArray(json_decode((string) json_encode($definition->toCacheArray()), true)));
+
+        $withIndices = $definition->withDefinition(SchemaMode::PARTIAL, ['a' => ['type' => 'integer']], null, [], ['search' => false], ['neo4j' => [['name' => 'x', 'type' => 'range', 'properties' => ['a']]]]);
+        $this->assertEquals($withIndices, SchemaDefinition::fromCacheArray(json_decode((string) json_encode($withIndices->toCacheArray()), true)));
     }
 
     public function testCacheWithoutOptionalValues(): void
@@ -152,5 +155,27 @@ class SchemaDefinitionTest extends TestCase
     {
         $this->assertLessThan(SchemaMode::PARTIAL->getStrictness(), SchemaMode::AUTO->getStrictness());
         $this->assertLessThan(SchemaMode::STRICT->getStrictness(), SchemaMode::PARTIAL->getStrictness());
+    }
+
+    public function testEmptyMapsOfTheNodeAreObjects(): void
+    {
+        $definition = (new SchemaDefinition(ElementKind::NODE, 'Book', SchemaMode::AUTO, []))
+            ->withDefinition(SchemaMode::STRICT, [], null);
+        $this->assertSame('{}', json_encode($definition->toNodeProperties()['properties']));
+        $this->assertSame('{}', json_encode($definition->toCacheArray()['properties']));
+
+        $nested = $definition->withDefinition(SchemaMode::STRICT, [
+            'meta' => ['type' => 'object', 'properties' => [], 'additionalProperties' => []],
+            'list' => ['type' => 'list', 'items' => ['type' => 'object', 'properties' => []]],
+            'plain' => ['type' => 'string'],
+        ], null);
+        $this->assertSame(
+            '{"meta":{"type":"object","properties":{},"additionalProperties":{}},"list":{"type":"list","items":{"type":"object","properties":{}}},"plain":{"type":"string"}}',
+            json_encode($nested->toNodeProperties()['properties'])
+        );
+        // the definition itself and what is read back are plain arrays
+        $this->assertSame([], $definition->getProperties());
+        $this->assertSame([], SchemaDefinition::fromNodeElement($definition->withId(Uuid::generate())->toNodeElement())->getProperties());
+        $this->assertSame([], SchemaDefinition::fromCacheArray($definition->toCacheArray())->getProperties());
     }
 }

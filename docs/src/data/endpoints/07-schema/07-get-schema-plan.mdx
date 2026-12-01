@@ -1,0 +1,22 @@
+---
+endpoint: get-schema-plan
+group: schema
+method: get
+name: Get schema plan
+endpointUrl: /schema/<type>/plan
+swaggerUrl: /schema/{type}/plan
+---
+
+Plans the steps which would apply the schema of a type to the databases, as a dry run: nothing is written. The plan is
+calculated from the schema and the current state of Neo4j (property indices), MongoDB (validator) and Elasticsearch
+(mapping), the same way [`POST /migration`](/api/post-migration) does it, see
+[migrations](/reference/schemas/migrations). The response is a migration which is not stored, `_MigrationPlan`, with the
+same names as a migration: `schemaName`, `kind`, `schemaVersion` (the version of the schema which it was planned for)
+and `steps`. Every step is shown as a migration created now would store it (see `_steps` of
+[`GET /migration/<uuid>`](/api/get-migration)): `target`, `action`, `name`, `description`, the `statement` which would
+be executed (a Cypher string for Neo4j, a JSON object for MongoDB and Elasticsearch) and `blocking` (`true` for steps
+which fail whatever is done before them, otherwise `false`). The `status` and `error` of a step only exist in a
+migration. The endpoint is a `GET`, as it does not change anything.
+
+Requires the capability `schema.manage`, see [roles and capabilities](/reference/roles-and-capabilities). Requests
+without it, including requests of the anonymous user, are answered with `403 Forbidden`.

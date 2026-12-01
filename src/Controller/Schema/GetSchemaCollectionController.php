@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controller\Schema;
 
+use App\Attribute\EndpointSupportsEtag;
 use App\Service\CollectionService;
 use App\Service\Schema\SchemaService;
+use App\Type\EtagType;
 use App\Type\Response\CollectionResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Attribute\Route;
@@ -27,6 +29,7 @@ class GetSchemaCollectionController extends AbstractController
         name: 'get-schema-collection',
         methods: ['GET']
     )]
+    #[EndpointSupportsEtag(EtagType::SCHEMA_COLLECTION)]
     public function getSchemaCollection(): CollectionResponse
     {
         $page = $this->schemaService->listIds($this->collectionService->getCurrentPage(), $this->collectionService->getPageSize());

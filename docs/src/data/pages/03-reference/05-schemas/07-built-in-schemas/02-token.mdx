@@ -1,0 +1,17 @@
+---
+type: reference
+title: Token
+---
+
+import schema from '../../../../../../../tests/Recordings/built-in-schemas/Token.json';
+
+`Token` is the built-in node label of tokens, which authenticate requests. `capabilities` limits a token to a part of
+the capabilities of its user, see [roles and capabilities](/reference/roles-and-capabilities).
+The API sets `name`, `expirationDate` and `state` (`ACTIVE`, `REVOKED` or `EXPIRED`) itself; the `hash` of the secret
+is `internal` and never returned. Nothing is required, because tokens of older versions don't have all properties.
+Properties which start with `_` are internal to the API and not part of any schema.
+
+The definition below is generated from the code of the API. Schemas of built-in types can extend it, but never overrule
+it, see [built-in schemas](/reference/schemas/built-in-schemas).
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(schema, null, 2)} />

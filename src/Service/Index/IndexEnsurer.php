@@ -77,6 +77,9 @@ class IndexEnsurer
      * Creates the missing indices; does not touch locks. The types come from the database, unless the caller knows
      * them better ($readStructure false uses the structure which is set in the graph structure service, e.g. from a
      * backup which is about to be loaded into an empty database).
+     *
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     * @SuppressWarnings("PHPMD.NPathComplexity")
      */
     public function ensure(bool $nodes = true, bool $relations = true, ?int $awaitSeconds = null, bool $dryRun = false, bool $readStructure = true): IndexEnsureResult
     {
@@ -102,6 +105,13 @@ class IndexEnsurer
 
         foreach ($work as [$kind, $type, $name]) {
             $existingName = $existing[$kind][$type] ?? null;
+            if (null !== $existingName && $existingName !== $name && $this->indexNameService->isLegacyIndexName($existingName)) {
+                // named by an earlier version (`ember_nexus_`), replaced by the index with the current name
+                if (!$dryRun) {
+                    $this->cypherEntityManager->getClient()->runStatement(Statement::create(sprintf('DROP INDEX %s IF EXISTS', CypherHelper::escapeIdentifier($existingName))));
+                }
+                $existingName = null;
+            }
             if (null !== $existingName) {
                 if ($existingName === $name) {
                     $alreadyThere[] = $name;
@@ -135,8 +145,8 @@ class IndexEnsurer
     public function dropManagedIndices(): array
     {
         $result = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
-            'SHOW INDEXES YIELD name WHERE name STARTS WITH $prefix RETURN name',
-            ['prefix' => IndexNameService::PREFIX]
+            'SHOW INDEXES YIELD name WHERE name STARTS WITH $prefix OR name STARTS WITH $legacyPrefix RETURN name',
+            ['prefix' => IndexNameService::PREFIX, 'legacyPrefix' => IndexNameService::LEGACY_PREFIX]
         ));
         $dropped = [];
         foreach ($result as $row) {

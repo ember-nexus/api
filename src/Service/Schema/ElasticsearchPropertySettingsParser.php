@@ -19,7 +19,7 @@ use App\Type\Schema\SchemaPropertyType;
  * - parameters which contain scripts, custom analyzers, `copy_to`, `fields` (multi-fields), `_source` handling and
  *   `meta`.
  *
- * The raw type has to fit the generic `type` of the property, see {@see self::COMPATIBLE_TYPES}.
+ * The raw type has to fit the generic `type` of the property, see {@see self::getCompatibleTypes()}.
  *
  * @psalm-suppress TypeDoesNotContainType
  * @psalm-suppress NoValue
@@ -28,19 +28,6 @@ use App\Type\Schema\SchemaPropertyType;
  */
 class ElasticsearchPropertySettingsParser
 {
-    /**
-     * @var array<string, list<string>> generic property type => Elasticsearch field types
-     */
-    public const array COMPATIBLE_TYPES = [
-        'boolean' => ['boolean'],
-        'integer' => ['long', 'integer', 'short', 'byte'],
-        'number' => ['double', 'float', 'half_float', 'scaled_float'],
-        'keyword' => ['keyword', 'ip'],
-        'string' => ['text', 'keyword'],
-        'text' => ['text', 'keyword'],
-        'datetime' => ['date'],
-    ];
-
     /**
      * @var array<string, list<string>> Elasticsearch field type => allowed parameters
      */
@@ -81,6 +68,23 @@ class ElasticsearchPropertySettingsParser
     }
 
     /**
+     * The Elasticsearch field types which fit a generic property type, empty if raw settings do not exist for it.
+     *
+     * @return list<string>
+     */
+    public static function getCompatibleTypes(SchemaPropertyType $type): array
+    {
+        return match ($type) {
+            SchemaPropertyType::BOOLEAN => ['boolean'],
+            SchemaPropertyType::INTEGER => ['long', 'integer', 'short', 'byte'],
+            SchemaPropertyType::NUMBER => ['double', 'float', 'half_float', 'scaled_float'],
+            SchemaPropertyType::STRING => ['text', 'keyword'],
+            SchemaPropertyType::DATETIME => ['date'],
+            SchemaPropertyType::ELEMENT_ID, SchemaPropertyType::POINT, SchemaPropertyType::LINESTRING, SchemaPropertyType::POLYGON, SchemaPropertyType::MULTIPOINT, SchemaPropertyType::MULTILINESTRING, SchemaPropertyType::MULTIPOLYGON, SchemaPropertyType::OBJECT, SchemaPropertyType::LIST, SchemaPropertyType::VECTOR => [],
+        };
+    }
+
+    /**
      * @return array<string, mixed>
      *
      * @throws Client400BadContentException
@@ -90,9 +94,9 @@ class ElasticsearchPropertySettingsParser
         if (!is_array($raw) || [] === $raw || array_is_list($raw)) {
             throw $this->client400BadContentExceptionFactory->createFromTemplate($path, 'object with the property type, e.g. {"type": "keyword"}', $raw);
         }
-        $compatible = self::COMPATIBLE_TYPES[$genericType->value] ?? [];
+        $compatible = self::getCompatibleTypes($genericType);
         if ([] === $compatible) {
-            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("'%s' is not allowed for the type %s, raw Elasticsearch settings exist for the types %s.", $path, $genericType->value, implode(', ', array_keys(self::COMPATIBLE_TYPES))));
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("'%s' is not allowed for the type %s, raw Elasticsearch settings exist for the types %s.", $path, $genericType->value, implode(', ', array_map(static fn (SchemaPropertyType $case): string => $case->value, array_filter(SchemaPropertyType::cases(), static fn (SchemaPropertyType $case): bool => [] !== self::getCompatibleTypes($case))))));
         }
         $type = $raw['type'] ?? null;
         if (!is_string($type) || !in_array($type, array_keys(self::PARAMETERS_BY_TYPE), true)) {

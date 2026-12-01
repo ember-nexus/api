@@ -19,8 +19,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Aquilegia_canadensis_Redmarkviolinist.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Columbine",
         "scenario": "general.botanicExample",
         "scientificName": "A. canadensis",
@@ -46,8 +46,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Corymbia_ficifolia_in_Berkeley_California.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Eucalyptus Blossom",
         "scenario": "general.botanicExample",
         "scientificName": "C. ficifolia",
@@ -67,8 +67,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Bromeliaceae03.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Bromeliad",
         "scenario": "general.botanicExample",
         "scientificName": "G. lingulata",
@@ -88,8 +88,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Poster_papaver_3a.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:26+00:00",
-        "updated": "2025-09-25T18:35:26+00:00",
+        "createdAt": "2025-09-25T18:35:26+00:00",
+        "updatedAt": "2025-09-25T18:35:26+00:00",
         "name": "Poppy",
         "scenario": "general.botanicExample",
         "scientificName": "P. rhoeas",
@@ -109,8 +109,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Grevillea_rosmarinifolia_glabella.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Grevillea",
         "scenario": "general.botanicExample",
         "scientificName": "G. rosmarinifolia",
@@ -136,8 +136,8 @@
             "link": "https://en.wikipedia.org/wiki/File:A.I.B.T_Sturt_Peas.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Sturt\\u2019s Desert Pea",
         "scenario": "general.botanicExample",
         "scientificName": "S. formosa",
@@ -169,8 +169,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Tulipa_orphanidea_060506.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:26+00:00",
-        "updated": "2025-09-25T18:35:26+00:00",
+        "createdAt": "2025-09-25T18:35:26+00:00",
+        "updatedAt": "2025-09-25T18:35:26+00:00",
         "name": "Tulip",
         "scenario": "general.botanicExample",
         "scientificName": "Tulipa",
@@ -197,8 +197,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Telopea_speciosissima_RNP.JPG"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Waratah",
         "scenario": "general.botanicExample",
         "scientificName": "T. speciosissima",
@@ -217,8 +217,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Bush-Pearl-in-RBG-Cranbourne.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Kangaroo Paw",
         "scenario": "general.botanicExample",
         "scientificName": "Anigozanthos",

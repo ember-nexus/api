@@ -1,0 +1,57 @@
+---
+type: reference
+title: Point
+---
+
+`point` holds a [GeoJSON](/reference/formats-and-languages/geojson) `Point`, a single position. Values can be written as
+GeoJSON or as [WKT](/reference/formats-and-languages/geojson#wkt) and are stored in one internal format. Responses
+contain GeoJSON, or WKT if the request asks for it with `Prefer: geometry=wkt`, see
+[GeoJSON](/reference/formats-and-languages/geojson#response-format).
+
+**Note**: geo values are only recognized for properties which the schema defines as `point`. Without a definition, a
+GeoJSON object is stored as a plain object and a WKT string as a plain string, without validation, conversion or geo
+index.
+
+## Settings
+
+| Setting | Meaning |
+| ------- | ------- |
+| `dimensions` | `2` (default) for `[longitude, latitude]`, `3` for `[longitude, latitude, altitude]`. Every position of a value has to have this many coordinates. |
+
+The [settings of every property](/reference/schemas#properties) apply as well.
+
+## Storage
+
+| Database | Stored as | Notes |
+| -------- | --------- | ----- |
+| MongoDB | GeoJSON object | (default), with a `2dsphere` index for the intent `geo` |
+| Neo4j | native `POINT` (WGS 84, 2D or 3D) | with `"storage": "graph"` |
+| Elasticsearch | `geo_point` | search copy |
+
+The [search copy](/reference/databases/elasticsearch) is written unless the property or the type sets `"search": false`.
+Where a property is stored is explained in [placement](/reference/schemas/placement).
+
+## Indices
+
+`geo`, see [geo indices](/reference/indices/geo): a `2dsphere` index of MongoDB, or a point index of Neo4j for a point
+which is stored in Neo4j. A raw `point` index with own options is available as well, see
+[raw Neo4j indices](/reference/indices/raw-indices/neo4j).
+
+## Limits
+
+Positions are `[longitude, latitude]` in WGS 84 (longitude -180 to 180, latitude -90 to 90), longitude first,
+unlike most map UIs, which show latitude first. MongoDB documents are limited to 16 MB,
+which limits the number of positions, see [MongoDB](/reference/databases/mongodb).
+
+## Example
+
+Schema:
+
+```json
+{"type": "point", "index": "geo"}
+```
+
+| Format | Input | Output |
+| ------ | ----- | ------ |
+| GeoJSON | `{"type": "Point", "coordinates": [13.4, 52.5]}` | `{"type": "Point", "coordinates": [13.4, 52.5]}`, the default |
+| WKT | `"POINT (13.4 52.5)"` | `"POINT (13.4 52.5)"` with `Prefer: geometry=wkt` |

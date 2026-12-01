@@ -102,7 +102,7 @@ class EtagCalculatorServiceTest extends TestCase
 
         $this->assertInstanceOf(Statement::class, $statement);
         $this->assertSame(
-            'MATCH (element:`Data` {id: $elementId}) RETURN element.updated AS updated',
+            'MATCH (element:`Data` {id: $elementId}) RETURN element.updatedAt AS updated',
             $statement->getText()
         );
 
@@ -165,7 +165,7 @@ class EtagCalculatorServiceTest extends TestCase
 
         $this->assertInstanceOf(Statement::class, $statement);
         $this->assertSame(
-            'MATCH ()-[element:`RELATED` {id: $elementId}]->() RETURN element.updated AS updated',
+            'MATCH ()-[element:`RELATED` {id: $elementId}]->() RETURN element.updatedAt AS updated',
             $statement->getText()
         );
 
@@ -262,7 +262,7 @@ class EtagCalculatorServiceTest extends TestCase
 
         // no row at all is treated like an element without updated timestamp
         $this->assertNull($etagCalculatorService->calculateElementEtag(Uuid::fromString('02IiNr0G8viOVKjbso133HjMjY1fDvYfd7Wub')));
-        $this->assertSame('MATCH (element:`Da``ta` {id: $elementId}) RETURN element.updated AS updated', $statement?->getText());
+        $this->assertSame('MATCH (element:`Da``ta` {id: $elementId}) RETURN element.updatedAt AS updated', $statement?->getText());
     }
 
     /**
@@ -413,7 +413,7 @@ class EtagCalculatorServiceTest extends TestCase
             "LIMIT 101\n".
             "WITH children, relations\n".
             "ORDER BY children.id, relations.id\n".
-            "WITH COLLECT([children.id, children.updated]) + COLLECT([relations.id, relations.updated]) AS rawTuples, count(children) as childrenCount\n".
+            "WITH COLLECT([children.id, children.updatedAt]) + COLLECT([relations.id, relations.updatedAt]) AS rawTuples, count(children) as childrenCount\n".
             "CALL {\n".
             "  WITH rawTuples\n".
             "  UNWIND rawTuples as tuple\n".
@@ -492,7 +492,7 @@ class EtagCalculatorServiceTest extends TestCase
             "LIMIT 101\n".
             "WITH children, relations\n".
             "ORDER BY children.id, relations.id\n".
-            "WITH COLLECT([children.id, children.updated]) + COLLECT([relations.id, relations.updated]) AS rawTuples, count(children) as childrenCount\n".
+            "WITH COLLECT([children.id, children.updatedAt]) + COLLECT([relations.id, relations.updatedAt]) AS rawTuples, count(children) as childrenCount\n".
             "CALL {\n".
             "  WITH rawTuples\n".
             "  UNWIND rawTuples as tuple\n".
@@ -728,7 +728,7 @@ class EtagCalculatorServiceTest extends TestCase
             "LIMIT 101\n".
             "WITH parents, relations\n".
             "ORDER BY parents.id, relations.id\n".
-            "WITH COLLECT([parents.id, parents.updated]) + COLLECT([relations.id, relations.updated]) AS rawTuples, count(parents) as parentsCount\n".
+            "WITH COLLECT([parents.id, parents.updatedAt]) + COLLECT([relations.id, relations.updatedAt]) AS rawTuples, count(parents) as parentsCount\n".
             "CALL {\n".
             "  WITH rawTuples\n".
             "  UNWIND rawTuples as tuple\n".
@@ -807,7 +807,7 @@ class EtagCalculatorServiceTest extends TestCase
             "LIMIT 101\n".
             "WITH parents, relations\n".
             "ORDER BY parents.id, relations.id\n".
-            "WITH COLLECT([parents.id, parents.updated]) + COLLECT([relations.id, relations.updated]) AS rawTuples, count(parents) as parentsCount\n".
+            "WITH COLLECT([parents.id, parents.updatedAt]) + COLLECT([relations.id, relations.updatedAt]) AS rawTuples, count(parents) as parentsCount\n".
             "CALL {\n".
             "  WITH rawTuples\n".
             "  UNWIND rawTuples as tuple\n".
@@ -1042,7 +1042,7 @@ class EtagCalculatorServiceTest extends TestCase
             "LIMIT 101\n".
             "WITH related, relations\n".
             "ORDER BY related.id, relations.id\n".
-            "WITH COLLECT([related.id, related.updated]) + COLLECT([relations.id, relations.updated]) AS rawTuples, count(related) as relatedCount\n".
+            "WITH COLLECT([related.id, related.updatedAt]) + COLLECT([relations.id, relations.updatedAt]) AS rawTuples, count(related) as relatedCount\n".
             "CALL {\n".
             "  WITH rawTuples\n".
             "  UNWIND rawTuples as tuple\n".
@@ -1120,7 +1120,7 @@ class EtagCalculatorServiceTest extends TestCase
             "LIMIT 101\n".
             "WITH related, relations\n".
             "ORDER BY related.id, relations.id\n".
-            "WITH COLLECT([related.id, related.updated]) + COLLECT([relations.id, relations.updated]) AS rawTuples, count(related) as relatedCount\n".
+            "WITH COLLECT([related.id, related.updatedAt]) + COLLECT([relations.id, relations.updatedAt]) AS rawTuples, count(related) as relatedCount\n".
             "CALL {\n".
             "  WITH rawTuples\n".
             "  UNWIND rawTuples as tuple\n".
@@ -1356,7 +1356,7 @@ class EtagCalculatorServiceTest extends TestCase
             "LIMIT 101\n".
             "WITH elements\n".
             "ORDER BY elements.id\n".
-            "WITH COLLECT([elements.id, elements.updated]) AS rawTuples, count(elements) as elementsCount\n".
+            "WITH COLLECT([elements.id, elements.updatedAt]) AS rawTuples, count(elements) as elementsCount\n".
             "CALL {\n".
             "  WITH rawTuples\n".
             "  UNWIND rawTuples as tuple\n".
@@ -1435,7 +1435,7 @@ class EtagCalculatorServiceTest extends TestCase
             "LIMIT 101\n".
             "WITH elements\n".
             "ORDER BY elements.id\n".
-            "WITH COLLECT([elements.id, elements.updated]) AS rawTuples, count(elements) as elementsCount\n".
+            "WITH COLLECT([elements.id, elements.updatedAt]) AS rawTuples, count(elements) as elementsCount\n".
             "CALL {\n".
             "  WITH rawTuples\n".
             "  UNWIND rawTuples as tuple\n".
@@ -1900,5 +1900,82 @@ class EtagCalculatorServiceTest extends TestCase
         );
 
         $this->assertNull($etagCalculatorService->calculateFileEtag($id));
+    }
+
+    /**
+     * @param list<list<mixed>> $tuples
+     */
+    private function calculateNodeCollectionEtag(string $method, array $tuples, int $count, ?Statement &$statement, ?Uuid $argument = null): ?\App\Type\Etag
+    {
+        $null = null;
+        $queryResult = new SummarizedResult($null, [
+            new CypherMap([
+                'sortedTuples' => new CypherList(array_map(static fn (array $tuple): CypherList => new CypherList($tuple), $tuples)),
+                'elementsCount' => $count,
+            ]),
+        ]);
+        $emberNexusConfiguration = $this->prophesize(EmberNexusConfiguration::class);
+        $emberNexusConfiguration->getCacheEtagSeed()->willReturn('seed');
+        $emberNexusConfiguration->getCacheEtagUpperLimitInCollectionEndpoints()->willReturn(100);
+        $clientInterface = $this->prophesize(ClientInterface::class);
+        $clientInterface->runStatement(Argument::that(
+            function ($internalStatement) use (&$statement) {
+                $statement = $internalStatement;
+
+                return true;
+            }
+        ))->shouldBeCalledOnce()->willReturn($queryResult);
+        $cypherEntityManager = $this->prophesize(CypherEntityManager::class);
+        $cypherEntityManager->getClient()->willReturn($clientInterface->reveal());
+        $service = new EtagCalculatorService(
+            $emberNexusConfiguration->reveal(),
+            $cypherEntityManager->reveal(),
+            $this->prophesize(ElementManager::class)->reveal(),
+            $this->buildElementTypeService(),
+            TestLogger::create(),
+            $this->prophesize(Server500LogicErrorExceptionFactory::class)->reveal()
+        );
+
+        return null === $argument ? $service->$method() : $service->$method($argument);
+    }
+
+    public function testSchemaRelatedCollectionsHaveAnEtagWhichDependsOnTheElementsAndTheirUpdate(): void
+    {
+        $updated = new DateTimeZoneId(1705772003, 646811000, 'UTC');
+        $later = new DateTimeZoneId(1705772004, 646811000, 'UTC');
+        $schemaId = Uuid::fromString('02IiNr0G8viOVKjbso133HjMjY1fDvYfd7Wub');
+        $cases = [
+            ['calculateSchemaCollectionEtag', null, 'MATCH (element:Schema)'],
+            ['calculateSchemaRevisionsCollectionEtag', $schemaId, 'MATCH (:Schema {id: $scopeId})-[:HAS_REVISION]->(element:SchemaRevision)'],
+            ['calculateMigrationCollectionEtag', null, 'MATCH (element:Migration)'],
+        ];
+        $etags = [];
+        foreach ($cases as [$method, $argument, $match]) {
+            $tuples = [['02IiNr0G8viOVKjOaAG83wxK2tnTIFmidgw60', $updated]];
+            $statement = null;
+            $etag = $this->calculateNodeCollectionEtag($method, $tuples, 1, $statement, $argument);
+            $this->assertNotNull($etag, $method);
+            $this->assertInstanceOf(Statement::class, $statement);
+            $this->assertStringStartsWith($match."\n", $statement->getText());
+            $this->assertStringContainsString('LIMIT 5001', $statement->getText());
+            $etags[$method] = (string) $etag;
+
+            $statement = null;
+            $changed = $this->calculateNodeCollectionEtag($method, [['02IiNr0G8viOVKjOaAG83wxK2tnTIFmidgw60', $later]], 1, $statement, $argument);
+            $this->assertNotSame((string) $etag, (string) $changed, 'an updated element changes the ETag of '.$method);
+
+            $statement = null;
+            $empty = $this->calculateNodeCollectionEtag($method, [], 0, $statement, $argument);
+            $this->assertNotNull($empty);
+            $this->assertNotSame((string) $etag, (string) $empty, 'a removed element changes the ETag of '.$method);
+        }
+        $this->assertCount(3, array_unique($etags), 'the collections do not share ETags');
+    }
+
+    public function testSchemaRelatedCollectionsWithTooManyElementsHaveNoEtag(): void
+    {
+        $statement = null;
+
+        $this->assertNull($this->calculateNodeCollectionEtag('calculateSchemaCollectionEtag', [], 5001, $statement));
     }
 }

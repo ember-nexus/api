@@ -13,28 +13,29 @@
       "type": "Sphere",
       "id": "02IiNr0GOoKiPMLnIN41QcgfMCWnNHrICz2ko",
       "data": {
-        "created": "2026-11-21T09:30:53+00:00",
         "name": "Tag",
-        "updated": "2026-11-21T09:30:53+00:00"
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       }
     },
     {
       "type": "Sphere",
       "id": "02IiNr0GOoKiPMM569f95VLLfjRVJ1JriLYcy",
       "data": {
-        "created": "2026-11-21T09:30:53+00:00",
         "name": "Comment",
-        "updated": "2026-11-21T09:30:53+00:00"
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       }
     },
     {
       "type": "Token",
       "id": "02IiNr0GOoKiPMMtpnFDYASncfxZOWVRSKFMT",
       "data": {
-        "created": "2026-11-21T09:30:53+00:00",
-        "updated": "2026-11-21T09:30:53+00:00",
         "note": "Token contains token only due to testing purposes.",
-        "state": "ACTIVE"
+        "state": "ACTIVE",
+        "capabilities": [],
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       }
     }
   ],

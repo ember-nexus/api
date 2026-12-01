@@ -24,7 +24,7 @@ class DeleteSchemaTest extends BaseRequestTestCase
 
     public function testDeleteSchemaSuccess(): void
     {
-        $this->prepare('PUT', '/schema/Archive', ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true], 'year' => ['type' => 'integer'], 'tags' => ['type' => 'list', 'items' => ['type' => 'keyword']]], 'files' => ['maxSize' => 1048576, 'mimeTypes' => ['application/pdf', 'image/*']]]);
+        $this->prepare('PUT', '/schema/Archive', ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true, 'index' => 'fulltext'], 'year' => ['type' => 'integer', 'index' => 'exact'], 'tags' => ['type' => 'list', 'items' => ['type' => 'string']]], 'files' => ['maxSize' => 1048576, 'mimeTypes' => ['application/pdf', 'image/*']]]);
         $response = $this->runDeleteRequest('/schema/Archive', 'secret-token:oP1d1n8nXDUJE8OJBBBnWI');
         $this->assertSame(204, $response->getStatusCode());
         $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
@@ -46,6 +46,25 @@ class DeleteSchemaTest extends BaseRequestTestCase
         $this->assertBodyInDocumentationIsIdenticalToBodyFromRequest(
             self::PATH_TO_ROOT,
             'tests/Recordings/api-endpoints/schema/delete-schema/401-response-body.json',
+            $response,
+            true,
+            []
+        );
+    }
+
+    public function testDeleteSchemaFailure412(): void
+    {
+        $this->prepare('PUT', '/schema/Archive', ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true, 'index' => 'fulltext'], 'year' => ['type' => 'integer', 'index' => 'exact'], 'tags' => ['type' => 'list', 'items' => ['type' => 'string']]], 'files' => ['maxSize' => 1048576, 'mimeTypes' => ['application/pdf', 'image/*']]]);
+        $response = $this->runDeleteRequest('/schema/Archive', 'secret-token:oP1d1n8nXDUJE8OJBBBnWI', ['If-Match' => '"doesNotMatch"']);
+        $this->assertIsProblemResponse($response, 412);
+        $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
+            self::PATH_TO_ROOT,
+            'tests/Recordings/api-endpoints/schema/delete-schema/412-response-header.txt',
+            $response
+        );
+        $this->assertBodyInDocumentationIsIdenticalToBodyFromRequest(
+            self::PATH_TO_ROOT,
+            'tests/Recordings/api-endpoints/schema/delete-schema/412-response-body.json',
             $response,
             true,
             []

@@ -44,4 +44,15 @@ class MongoDBNormalizedValueToRawValueEventListenerTest extends TestCase
         $this->assertTrue($event->isPropagationStopped());
         $this->assertSame(['a' => 1, 'b' => 'c'], $event->getRawValue());
     }
+
+    public function testEmptyDocumentsStayObjectsOnEveryLevel(): void
+    {
+        $event = new NormalizedValueToRawValueEvent(new BSONDocument(['a' => new BSONDocument(), 'b' => new BSONArray()]));
+        (new MongoDBNormalizedValueToRawValueEventListener())->onNormalizedValueToRawValueEvent($event);
+        $this->assertSame('{"a":{},"b":[]}', json_encode($event->getRawValue()));
+
+        $event = new NormalizedValueToRawValueEvent(new BSONDocument());
+        (new MongoDBNormalizedValueToRawValueEventListener())->onNormalizedValueToRawValueEvent($event);
+        $this->assertSame('{}', json_encode($event->getRawValue()));
+    }
 }

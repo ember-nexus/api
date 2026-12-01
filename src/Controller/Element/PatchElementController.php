@@ -54,7 +54,7 @@ class PatchElementController extends AbstractController
             $this->accessGrantingRelationGuardService->assertMayModify($userId, $element);
         }
 
-        $rawData = $this->requestUtilService->getJsonBodyFromRequest($request);
+        $rawData = $this->requestUtilService->getElementPropertiesFromRequest($request);
 
         $element = $this->updateElementFromRawDataService->updateElementFromRawData($element, $rawData);
 

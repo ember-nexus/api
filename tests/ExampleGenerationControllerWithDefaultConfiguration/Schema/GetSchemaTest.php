@@ -27,7 +27,7 @@ class GetSchemaTest extends BaseRequestTestCase
             'tests/Recordings/api-endpoints/schema/get-schema/200-response-body.json',
             $response,
             true,
-            ['"id":', '"created"', '"updated"', '"createdBy"', '"updatedBy"', '"startedAt"', '"finishedAt"', '"queuedAt"', '"statement"']
+            ['"id":', '"createdAt"', '"updatedAt"', '"createdBy"', '"updatedBy"', '"startedAt"', '"finishedAt"', '"queuedAt"', '"statement"']
         );
     }
 

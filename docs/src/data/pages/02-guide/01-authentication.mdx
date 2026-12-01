@@ -55,5 +55,29 @@ The value of `$.token` is the new bearer token, ready to be sent in the `Authori
 requests. See [first API requests](/getting-started/first-api-requests) for a full walkthrough.
 
 Tokens have a limited lifetime and must be recreated once they expire; see the `token.*` settings in the
-[configuration reference](/reference/configuration) for the configurable minimum, default and maximum lifetimes. A
+configuration reference for the configurable minimum, default and maximum lifetimes. A
 user may hold an unlimited number of active tokens at the same time.
+
+## Tokens with capabilities
+
+Most requests only need an ordinary token like the one above. Some instance-wide functionality, e.g. changing
+[schemas](/guide/defining-a-schema) or assigning roles, is protected by capabilities, which a user gets through their
+roles. A token has no capabilities by default, even if the user has them; request the ones you need in `capabilities`
+when you create the token:
+
+```bash
+curl \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "type": "Token",
+        "uniqueUserIdentifier": "test@localhost.dev",
+        "password": "1234",
+        "capabilities": [
+          "schema.manage"
+        ]
+      }' \
+  https://api.example.com/token
+```
+
+The response looks like the one above. Capabilities which the user does not have are refused with `403 Forbidden`.
+See [roles and capabilities](/reference/roles-and-capabilities) for the available capabilities and roles.

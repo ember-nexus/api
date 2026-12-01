@@ -17,10 +17,13 @@ Options:
 - `--wait[=<seconds>]` - waits until the new indices are online, at most the given number of seconds (default 600).
 - `--dry-run` - only lists the indices which would be created.
 
-Index names are deterministic: `ember_nexus_node_id_<type>_<hash>` and `ember_nexus_relation_id_<type>_<hash>`. Types
-which already have an equivalent index under another name (for example from a uniqueness constraint) are left alone.
-The command only creates indices, it never drops them. MongoDB and Elasticsearch need nothing, as the element id is the
-document identifier there.
+Index names are deterministic, `eni_<type>_<hash>`, with the same rules as the
+[index names](/reference/indices#index-names) of schemas (`ens_`): the type lowercased, characters outside `a-z`, `0-9`
+and `_` replaced with `_`, at most 32 characters, and 8 hexadecimal characters of xxh3 over the kind and the exact type.
+Types which already have an equivalent index under another name (for example from a uniqueness constraint) are left
+alone. The command only creates indices, with one exception: indices which earlier versions created with the prefix
+`ember_nexus_` are replaced by the index with the current name. MongoDB and Elasticsearch need nothing, as the element
+id is the document identifier there.
 
 <Info>
     Every API instance runs this command every ten minutes (see

@@ -18,7 +18,7 @@ use function Safe\preg_match;
 class SchemaTypeNameHelper
 {
     /** route requirement of `{type}`: every name which a type can have, existing types are not bound to the naming rules */
-    public const string ROUTE_REQUIREMENT = '[A-Za-z][A-Za-z0-9_]{0,127}';
+    public const string ROUTE_REQUIREMENT = Regex::TYPE_PATTERN;
     public const string NODE_LABEL_REGEX = '/^(?=.*[a-z])[A-Z][A-Za-z0-9]{0,127}$/D';
     public const string RELATION_TYPE_REGEX = '/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/D';
 
@@ -50,5 +50,43 @@ class SchemaTypeNameHelper
         }
 
         return null;
+    }
+
+    /**
+     * @param iterable<string> $existing names of existing types
+     *
+     * @return string|null the existing name which differs from the name only in its case
+     */
+    public static function findCaseInsensitiveDuplicate(string $name, iterable $existing): ?string
+    {
+        $lowercase = strtolower($name);
+        foreach ($existing as $other) {
+            if ($other !== $name && strtolower($other) === $lowercase) {
+                return $other;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param iterable<string> $names
+     *
+     * @return list<array{string, string}> pairs of names which differ only in their case
+     */
+    public static function findCaseInsensitiveDuplicates(iterable $names): array
+    {
+        $seen = [];
+        $duplicates = [];
+        foreach ($names as $name) {
+            $lowercase = strtolower($name);
+            if (array_key_exists($lowercase, $seen) && $seen[$lowercase] !== $name) {
+                $duplicates[] = [$seen[$lowercase], $name];
+                continue;
+            }
+            $seen[$lowercase] = $name;
+        }
+
+        return $duplicates;
     }
 }

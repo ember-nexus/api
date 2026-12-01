@@ -88,7 +88,7 @@ class SensitivePropertiesNotIndexedTest extends BaseRequestTestCase
         $document = $this->getIndexedDocument('node_user', $registration['userId']);
 
         // positive control: other properties of the user are still indexed
-        $this->assertArrayHasKey('created', $document);
+        $this->assertArrayHasKey('createdAt', $document);
         $this->assertArrayNotHasKey('_passwordHash', $document);
     }
 
@@ -99,7 +99,7 @@ class SensitivePropertiesNotIndexedTest extends BaseRequestTestCase
         $document = $this->getIndexedDocument('node_token', $registration['tokenId']);
 
         // positive control: other properties of the token are still indexed
-        $this->assertArrayHasKey('created', $document);
+        $this->assertArrayHasKey('createdAt', $document);
         $this->assertArrayHasKey('state', $document);
         $this->assertArrayNotHasKey('hash', $document);
         $this->assertArrayNotHasKey('_tokenHash', $document);

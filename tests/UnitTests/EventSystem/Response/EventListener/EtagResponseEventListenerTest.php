@@ -55,6 +55,7 @@ class EtagResponseEventListenerTest extends TestCase
         );
 
         $etagService = $this->prophesize(EtagService::class);
+        $etagService->doesViewDependOnToken()->willReturn(false);
         $etagService->getCurrentRequestEtag()->shouldBeCalledOnce()->willReturn(null);
 
         $eventListener = new EtagResponseEventListener(
@@ -75,6 +76,7 @@ class EtagResponseEventListenerTest extends TestCase
         );
 
         $etagService = $this->prophesize(EtagService::class);
+        $etagService->doesViewDependOnToken()->willReturn(false);
         $etagService->getCurrentRequestEtag()->shouldBeCalledOnce()->willReturn(null);
 
         $eventListener = new EtagResponseEventListener(
@@ -95,6 +97,7 @@ class EtagResponseEventListenerTest extends TestCase
         );
 
         $etagService = $this->prophesize(EtagService::class);
+        $etagService->doesViewDependOnToken()->willReturn(false);
         $etagService->getCurrentRequestEtag()->shouldBeCalledOnce()->willReturn(new Etag('someEtag'));
 
         $eventListener = new EtagResponseEventListener(
@@ -103,5 +106,24 @@ class EtagResponseEventListenerTest extends TestCase
         $eventListener->onKernelResponse($event);
         $this->assertTrue($response->headers->has('Etag'));
         $this->assertSame('"someEtag"', $response->headers->get('Etag'));
+    }
+
+    public function testResponsesWithAViewWhichDependsOnTheTokenVaryByAuthorization(): void
+    {
+        $response = new CollectionResponse();
+        $event = new ResponseEvent(
+            $this->prophesize(HttpKernelInterface::class)->reveal(),
+            $this->prophesize(Request::class)->reveal(),
+            HttpKernelInterface::MAIN_REQUEST,
+            $response
+        );
+        $etagService = $this->prophesize(EtagService::class);
+        $etagService->doesViewDependOnToken()->willReturn(true);
+        $etagService->getCurrentRequestEtag()->willReturn(new Etag('abc-min'));
+
+        (new EtagResponseEventListener($etagService->reveal()))->onKernelResponse($event);
+
+        $this->assertSame(['Authorization'], $response->getVary());
+        $this->assertSame('"abc-min"', $response->headers->get('ETag'));
     }
 }

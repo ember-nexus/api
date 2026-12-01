@@ -78,10 +78,6 @@
                 "examples": {
                   "missingProperty": {
                     "$ref": "#/components/examples/MissingPropertyProblemExample"
-                  },
-                  "parentIsRelation": {
-                    "summary": "The referenced parent is a relation, not a node.",
-                    "x-ember-nexus-recording": "api-endpoints/element/post-element/400-parent-is-relation-response-body.json"
                   }
                 }
               }

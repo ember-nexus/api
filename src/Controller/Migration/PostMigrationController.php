@@ -32,17 +32,21 @@ class PostMigrationController extends AbstractController
 
     /**
      * Generates a migration which applies the current schema of a type to the database. The migration is only created,
-     * running it has to be requested with `POST /migration/<id>/run`. Answers with `204` if the database is up to date.
+     * running it has to be requested with `PATCH /migration/<id>` and `{"status": "queued"}`. Answers with `204` if the database is up to date.
      */
-    #[Route('/migration', name: 'post-migration', methods: ['POST'])]
+    #[Route(
+        '/migration',
+        name: 'post-migration',
+        methods: ['POST']
+    )]
     #[RequiresCapability(EmberNexusConfiguration::CAPABILITY_SCHEMA_MANAGE)]
     #[EndpointCorsHeaders(exposedHeaders: ['Location'])]
     public function postMigration(Request $request): CreatedResponse|NoContentResponse
     {
         $body = $this->requestUtilService->getJsonBodyFromRequest($request);
-        $schema = $body['schema'] ?? null;
-        if (!is_string($schema) || 1 !== preg_match(Regex::TYPE, $schema)) {
-            throw $this->client400BadContentExceptionFactory->createFromTemplate('schema', 'name of a type', $schema);
+        $schema = $this->requestUtilService->getStringFromBody('schemaName', $body);
+        if (1 !== preg_match(Regex::TYPE, $schema)) {
+            throw $this->client400BadContentExceptionFactory->createFromTemplate('schemaName', 'name of a type', $schema);
         }
         $id = $this->migrationService->generate($schema);
         if (null === $id) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Type\Schema;
 
 use App\Contract\NodeElementInterface;
+use App\Helper\JsonObjectHelper;
 use App\Helper\MixedHelper;
 use App\Type\ElementKind;
 use App\Type\NodeElement;
@@ -16,12 +17,13 @@ use stdClass;
 /**
  * The schema of one node label or relation type, as stored in its `Schema` node.
  *
- * `properties` maps property names to their definition, `{type: string, required: bool, nullable: bool}` plus
+ * `properties` maps property names to their definition, `{type: string, required: bool}` (list items: `{type: string, nullable: bool}`) plus
  * `properties` (the nested definitions) for objects and `items` (the definition of the elements) for lists. `files`
  * holds the optional file settings of the type, `{enabled?: bool, maxSize?: int, mimeTypes?: list<string>}`. `rules` is a
  * list of `{name: string, expression: string, description?: string}`, Expr rules which every write has to satisfy.
+ * `indices` holds raw indices of databases which span several properties, `{neo4j?: list<{name, type, properties, options?}>}`.
  *
- * @psalm-type PropertyDefinition = array{type: string, required: bool, nullable: bool, properties?: array<string, mixed>, items?: array<string, mixed>}
+ * @psalm-type PropertyDefinition = array{type: string, required?: bool, nullable?: bool, properties?: array<string, mixed>, items?: array<string, mixed>}
  *
  * @psalm-suppress MixedAssignment
  * @psalm-suppress MixedArgument
@@ -34,6 +36,8 @@ final class SchemaDefinition
      * @param array<string, array<string, mixed>> $properties
      * @param array<string, mixed>|null           $files
      * @param list<array<string, string>>         $rules
+     * @param array<string, mixed>|null           $placement  the placement settings of the type, `{roles?: {role: backend}, search?: bool}`
+     * @param array<string, mixed>|null           $indices    raw indices of the databases, `{neo4j?: list<array<string, mixed>>}`
      */
     public function __construct(
         private ElementKind $kind,
@@ -45,6 +49,8 @@ final class SchemaDefinition
         private bool $builtIn = false,
         private ?Uuid $id = null,
         private array $rules = [],
+        private ?array $placement = null,
+        private ?array $indices = null,
     ) {
     }
 
@@ -87,6 +93,22 @@ final class SchemaDefinition
         return $this->rules;
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getPlacement(): ?array
+    {
+        return $this->placement;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getIndices(): ?array
+    {
+        return $this->indices;
+    }
+
     public function getVersion(): int
     {
         return $this->version;
@@ -122,14 +144,18 @@ final class SchemaDefinition
      * @param array<string, array<string, mixed>> $properties
      * @param array<string, mixed>|null           $files
      * @param list<array<string, string>>         $rules
+     * @param array<string, mixed>|null           $placement
+     * @param array<string, mixed>|null           $indices
      */
-    public function withDefinition(SchemaMode $mode, array $properties, ?array $files, array $rules = []): self
+    public function withDefinition(SchemaMode $mode, array $properties, ?array $files, array $rules = [], ?array $placement = null, ?array $indices = null): self
     {
         $clone = clone $this;
         $clone->mode = $mode;
         $clone->properties = $properties;
         $clone->files = $files;
         $clone->rules = $rules;
+        $clone->placement = null === $placement || [] === $placement ? null : $placement;
+        $clone->indices = null === $indices || [] === $indices ? null : $indices;
 
         return $clone;
     }
@@ -137,16 +163,24 @@ final class SchemaDefinition
     /**
      * The part of the schema which clients write.
      *
-     * @return array{mode: string, properties: array<string, array<string, mixed>>, files: array<string, mixed>|null, rules: list<array<string, string>>}
+     * `indices` is only part of it if the schema defines raw indices.
+     *
+     * @return array{mode: string, properties: array<string, array<string, mixed>>, files: array<string, mixed>|null, rules: list<array<string, string>>, placement: array<string, mixed>|null, indices?: array<string, mixed>}
      */
     public function getDefinitionAsArray(): array
     {
-        return [
+        $definition = [
             'mode' => $this->mode->value,
             'properties' => $this->properties,
             'files' => $this->files,
             'rules' => $this->rules,
+            'placement' => $this->placement,
         ];
+        if (null !== $this->indices) {
+            $definition['indices'] = $this->indices;
+        }
+
+        return $definition;
     }
 
     /**
@@ -160,9 +194,11 @@ final class SchemaDefinition
             'mode' => $this->mode->value,
             'version' => $this->version,
             'builtIn' => $this->builtIn,
-            'properties' => $this->properties,
+            'properties' => self::markObjects($this->properties),
             'files' => $this->files,
             'rules' => $this->rules,
+            'placement' => $this->placement,
+            'indices' => $this->indices,
         ];
     }
 
@@ -205,7 +241,54 @@ final class SchemaDefinition
             true === $get('builtIn'),
             $node->getId(),
             self::normalizeRules($rules),
+            self::normalizeFiles(self::toPlainArray($get('placement'))),
+            self::normalizeFiles(self::toPlainArray($get('indices'))),
         );
+    }
+
+    /**
+     * The maps of a definition are objects, also if they are empty (`{}`): the stored node and the responses keep that.
+     *
+     * @param array<string, array<string, mixed>> $properties
+     *
+     * @return array<string, mixed>|stdClass
+     */
+    private static function markObjects(array $properties): array|stdClass
+    {
+        foreach ($properties as $name => $definition) {
+            $properties[$name] = self::markDefinition($definition);
+        }
+
+        /** @var array<string, mixed>|stdClass $map */
+        $map = JsonObjectHelper::mapOrEmptyObject($properties);
+
+        return $map;
+    }
+
+    /**
+     * @param array<string, mixed> $definition
+     *
+     * @return array<string, mixed>
+     */
+    private static function markDefinition(array $definition): array
+    {
+        if (is_array($definition['properties'] ?? null)) {
+            /** @var array<string, array<string, mixed>> $nested */
+            $nested = $definition['properties'];
+            $definition['properties'] = self::markObjects($nested);
+        }
+        if (is_array($definition['items'] ?? null)) {
+            /** @var array<string, mixed> $items */
+            $items = $definition['items'];
+            $definition['items'] = self::markDefinition($items);
+        }
+        if (is_array($definition['additionalProperties'] ?? null)) {
+            /** @var array<string, mixed> $additional */
+            $additional = $definition['additionalProperties'];
+            $definition['additionalProperties'] = JsonObjectHelper::mapOrEmptyObject(self::markDefinition($additional));
+        }
+
+        return $definition;
     }
 
     /**
@@ -262,6 +345,8 @@ final class SchemaDefinition
             true === ($data['builtIn'] ?? false),
             is_string($data['id'] ?? null) ? Uuid::fromString($data['id']) : null,
             self::normalizeRules($data['rules'] ?? null),
+            self::normalizeFiles($data['placement'] ?? null),
+            self::normalizeFiles($data['indices'] ?? null),
         );
     }
 

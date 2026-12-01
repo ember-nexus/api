@@ -28,8 +28,8 @@ class GetIndexTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }
@@ -65,8 +65,8 @@ class GetIndexTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }
@@ -88,8 +88,8 @@ class GetIndexTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }

@@ -29,9 +29,9 @@ class GetSchemaController extends AbstractController
         ],
         methods: ['GET']
     )]
-    #[EndpointSupportsEtag(EtagType::ELEMENT)]
+    #[EndpointSupportsEtag(EtagType::SCHEMA)]
     public function getSchema(string $type): ElementResponse
     {
-        return $this->elementResponseService->buildElementResponseFromId($this->schemaService->getIdOrFail($type));
+        return $this->elementResponseService->buildElementResponseFromId($this->schemaService->getIdOrFail($type, create: false));
     }
 }

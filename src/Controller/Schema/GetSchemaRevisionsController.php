@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller\Schema;
 
+use App\Attribute\EndpointSupportsEtag;
 use App\Helper\SchemaTypeNameHelper;
 use App\Service\CollectionService;
 use App\Service\Schema\SchemaService;
+use App\Type\EtagType;
 use App\Type\Response\CollectionResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Attribute\Route;
@@ -31,9 +33,10 @@ class GetSchemaRevisionsController extends AbstractController
         ],
         methods: ['GET']
     )]
+    #[EndpointSupportsEtag(EtagType::SCHEMA_REVISIONS_COLLECTION)]
     public function getSchemaRevisions(string $type): CollectionResponse
     {
-        $schema = $this->schemaService->getStoredOrFail($type);
+        $schema = $this->schemaService->getStoredOrFail($type, create: false);
         $page = $this->schemaService->listRevisionIds($schema, $this->collectionService->getCurrentPage(), $this->collectionService->getPageSize());
 
         return $this->collectionService->buildCollectionFromIds($page['ids'], [], $page['total']);

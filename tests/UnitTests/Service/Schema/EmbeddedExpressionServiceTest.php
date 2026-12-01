@@ -132,4 +132,51 @@ class EmbeddedExpressionServiceTest extends TestCase
         $this->expectException(RuntimeException::class);
         $service->evaluate(['true'], []);
     }
+
+    public function testCompileErrorsAreFoundIfTheyHappenForAllUserShapes(): void
+    {
+        $response = '{"results":[{"value":true},{"error":"unexpected token","kind":"compile"},{"error":"boom","kind":"runtime"}]}';
+        [$service, $spy] = $this->createService($response);
+
+        $this->assertSame([1 => 'unexpected token'], $service->findCompileErrors(['true', 'true +', 'document.a.b']));
+        $this->assertIsString($spy->request);
+        $this->assertStringContainsString('"stopOnNotTrue":false', $spy->request);
+    }
+
+    public function testCompileErrorsOfOnlyOneUserShapeAreIgnored(): void
+    {
+        $responses = ['{"results":[{"error":"mismatched types","kind":"compile"}]}', '{"results":[{"value":true}]}'];
+        $configuration = new EmberNexusConfiguration();
+        $configuration->setExpressionEnabled(true);
+        $configuration->setExpressionMaxLength(1000);
+        $service = new class($configuration, $responses) extends EmbeddedExpressionService {
+            /** @param list<string> $responses */
+            public function __construct(EmberNexusConfiguration $configuration, private array $responses)
+            {
+                parent::__construct($configuration);
+            }
+
+            public function isAvailable(): bool
+            {
+                return true;
+            }
+
+            protected function callExtension(string $request): string
+            {
+                return (string) array_shift($this->responses);
+            }
+        };
+
+        $this->assertSame([], $service->findCompileErrors(['user.id != nil']));
+    }
+
+    public function testCompileErrorsAreNotSearchedWithoutExpressionsOrExtension(): void
+    {
+        [$service] = $this->createService('{"results":[{"error":"x","kind":"compile"}]}', enabled: false);
+        $this->assertSame([], $service->findCompileErrors(['true +']));
+        [$service] = $this->createService('{"results":[{"error":"x","kind":"compile"}]}', available: false);
+        $this->assertSame([], $service->findCompileErrors(['true +']));
+        [$service] = $this->createService('{"results":[{"error":"x","kind":"compile"}]}');
+        $this->assertSame([], $service->findCompileErrors([]));
+    }
 }

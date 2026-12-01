@@ -63,7 +63,7 @@ class PostIndexController extends AbstractController
             }
         }
 
-        $body = $this->requestUtilService->getJsonBodyFromRequest($request);
+        $body = $this->requestUtilService->getElementPropertiesFromRequest($request, true);
 
         if (array_key_exists('id', $body)) {
             $elementId = $this->requestUtilService->getUuidFromBody('id', $body);

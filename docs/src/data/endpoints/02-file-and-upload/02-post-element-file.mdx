@@ -12,7 +12,9 @@ Uploads a file to the referenced element. Fails with `409 Conflict` if the eleme
 
 The endpoint supports two upload modes, selected through the `Upload-Complete` request header:
 
-- **Direct upload** - `Upload-Complete: ?1`, or the header omitted entirely (optional on this endpoint, unlike on `PATCH /upload/<uuid>`). The request body is the complete file, and is capped at `file.uploadMaxChunkSizeInBytes` (default 101 MiB) - `400 Bad Request` above it, also without `Content-Length`; larger files need a resumable upload.
+- **Direct upload** - `Upload-Complete: ?1`, or the header omitted entirely (optional on this endpoint, unlike on
+  `PATCH /upload/<uuid>`). The request body is the complete file, and is capped at `file.uploadMaxChunkSizeInBytes`
+  (default 101 MiB) - `400 Bad Request` above it, also without `Content-Length`; larger files need a resumable upload.
   On success, the endpoint responds with `201 Created` and no body.
 - **Resumable upload** - `Upload-Complete: ?0`. Starts a resumable upload instead of attaching a file right away; any
   data sent in this first request is stored as the upload's first chunk. On success, the endpoint responds with
@@ -23,7 +25,8 @@ The endpoint supports two upload modes, selected through the `Upload-Complete` r
 Both modes use the same request headers:
 
 - `Content-Disposition: attachment; filename="<name>"` (optional) - determines the file's extension, which is stored
-  and later used to reconstruct the `Content-Disposition` header on [`GET /<uuid>/file`](/api/get-element-file). Falls back to
+  and later used to reconstruct the `Content-Disposition` header on [`GET /<uuid>/file`](/api/get-element-file). Falls
+  back to
   `bin` if omitted, or if no extension can be parsed from the filename.
 - `Upload-Length` (optional, resumable uploads only) - total size in bytes of the finished file, once all chunks have
   been appended.
@@ -35,10 +38,10 @@ Both modes use the same request headers:
     boolean values `?0`/`?1` rather than a plain string.
 </Info>
 
-Whenever a resumable upload is created (or continued via [`PATCH /upload/<uuid>`](/api/patch-upload)), the response includes an
+Whenever a resumable upload is created (or continued via `PATCH /upload/<uuid>`), the response includes an
 `Upload-Limit` header describing the current server limits: how long an unfinished upload is kept alive, the maximum
-total file size, and the minimum and maximum size of an individual chunk. A chunk smaller than the minimum is
-rejected with `400 Bad Request`, unless it is the upload's last chunk (`Upload-Complete: ?1`) or has exactly zero length. A
+total file size, and the minimum and maximum size of an individual chunk. A chunk smaller than the minimum is rejected
+with `400 Bad Request`, unless it is the upload's last chunk (`Upload-Complete: ?1`) or has exactly zero length. A
 direct upload's `201 Created` response carries none of these headers, since there is no ongoing upload to describe.
 
 <Info>
@@ -50,7 +53,8 @@ direct upload's `201 Created` response carries none of these headers, since ther
 
 `If-Match: *` and `If-None-Match: *` are supported; `If-None-Match: *` makes this create-only. A failing precondition
 answers `412 Precondition Failed`, evaluated **before** the `409 Conflict` for an existing file. `If-Match` on an
-element without file answers `412`. Without the required access, conditional requests answer `403` (element readable) or `404` (element not readable).
+element without file answers `412`. Without the required access, conditional requests answer `403` (element readable) or
+`404` (element not readable).
 
 ## Verifying upload integrity
 
@@ -61,5 +65,5 @@ with `400 Bad Request` and the file is not stored. `Content-Digest` is accepted 
 
 <Info>
     This only verifies a direct upload's complete body. For a resumable upload, send the digest on the completing
-    [`PATCH /upload/<uuid>`](/api/patch-upload) request instead, once the full file has been reassembled server-side.
+    `PATCH /upload/<uuid>` request instead, once the full file has been reassembled server-side.
 </Info>

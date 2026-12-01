@@ -13,6 +13,12 @@ const { link, download = false } = Astro.props;
 
 const isExternal = isExternalHref(link.url);
 const icon = download ? "arrow-down" : (isExternal ? "arrow-up-right" : "arrow-right");
+
+// the last word and the icon are kept together, so the icon never ends up alone on a new line
+const name = link.name.trimEnd();
+const splitAt = name.search(/\S+$/);
+const nameHead = splitAt > 0 ? name.slice(0, splitAt) : "";
+const nameTail = splitAt > 0 ? name.slice(splitAt) : name;
 ---
 <a
     href={link.url}
@@ -21,7 +27,7 @@ const icon = download ? "arrow-down" : (isExternal ? "arrow-up-right" : "arrow-r
     rel={isExternal && !download ? "noopener noreferrer" : undefined}
     download={download ? "" : undefined}
 >
-    {link.name}&hairsp;<span class="link-component-icon-wrap"><Icon name={icon} class="link-component-icon" aria-hidden="true" /></span>
+    {nameHead}<span class="link-component-nowrap">{nameTail}&hairsp;<span class="link-component-icon-wrap"><Icon name={icon} class="link-component-icon" aria-hidden="true" /></span></span>
 </a>
 
 <style>
@@ -43,6 +49,9 @@ const icon = download ? "arrow-down" : (isExternal ? "arrow-up-right" : "arrow-r
         outline: 2px solid var(--color-focus);
         outline-offset: 2px;
         border-radius: 0.15em;
+    }
+    .link-component-nowrap {
+        white-space: nowrap;
     }
     .link-component-icon-wrap {
         display: inline-flex;

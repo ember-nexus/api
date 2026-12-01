@@ -1,0 +1,54 @@
+{
+    "name": "Migration",
+    "kind": "node",
+    "mode": "partial",
+    "properties": {
+        "schemaName": {
+            "type": "string",
+            "required": true
+        },
+        "kind": {
+            "type": "string",
+            "required": true
+        },
+        "schemaVersion": {
+            "type": "integer",
+            "required": true
+        },
+        "status": {
+            "type": "string",
+            "required": true,
+            "enum": [
+                "pending",
+                "queued",
+                "running",
+                "succeeded",
+                "failed",
+                "cancelled"
+            ]
+        },
+        "stepCount": {
+            "type": "integer",
+            "required": true
+        },
+        "queuedAt": {
+            "type": "string",
+            "required": false
+        },
+        "startedAt": {
+            "type": "string",
+            "required": false
+        },
+        "finishedAt": {
+            "type": "string",
+            "required": false
+        },
+        "error": {
+            "type": "string",
+            "required": false
+        }
+    },
+    "files": null,
+    "rules": [],
+    "placement": null
+}

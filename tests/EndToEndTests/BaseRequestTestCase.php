@@ -28,14 +28,27 @@ abstract class BaseRequestTestCase extends TestCase
 
     public function runGetRequest(string $uri, ?string $token, ?array $headers = []): ResponseInterface
     {
-        $headRequest = $this->runRequest('HEAD', $uri, $token, headers: $headers);
-        $getRequest = $this->runRequest('GET', $uri, $token, headers: $headers);
+        // tests run in parallel: collections which contain data of other tests (e.g. GET /schema) can change between
+        // both requests, which changes their ETag; the pair is repeated then
+        for ($attempt = 1;; ++$attempt) {
+            $headRequest = $this->runRequest('HEAD', $uri, $token, headers: $headers);
+            $getRequest = $this->runRequest('GET', $uri, $token, headers: $headers);
+            if ($attempt >= 5 || $headRequest->getHeader('Etag') === $getRequest->getHeader('Etag')) {
+                break;
+            }
+        }
 
         $headHeaders = $headRequest->getHeaders();
         $getHeaders = $getRequest->getHeaders();
         foreach ($headHeaders as $key => $value) {
             $this->assertArrayHasKey($key, $getHeaders);
             if (in_array($key, self::IGNORED_HEAD_HEADERS)) {
+                continue;
+            }
+            if ('Vary' === $key) {
+                // the server compresses bodies of GET responses and adds `Accept-Encoding`, HEAD responses have no body
+                $withoutEncoding = static fn (array $values): array => array_values(array_filter(array_map('trim', explode(',', implode(',', $values))), static fn (string $token): bool => 'Accept-Encoding' !== $token));
+                $this->assertSame($withoutEncoding($value), $withoutEncoding($getHeaders[$key]));
                 continue;
             }
             $this->assertSame($value, $getHeaders[$key]);

@@ -38,8 +38,8 @@ class AccessGrantingRelationGuardServiceTest extends TestCase
         return new AccessGrantingRelationGuardService(
             $accessChecker ?? $this->prophesize(AccessChecker::class)->reveal(),
             $elementTypeService ?? $this->prophesize(ElementTypeService::class)->reveal(),
-            new Client403ForbiddenExceptionFactory($urlGenerator->reveal()),
             $managedNodeAccessService->reveal(),
+            new Client403ForbiddenExceptionFactory($urlGenerator->reveal()),
         );
     }
 

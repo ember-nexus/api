@@ -56,6 +56,12 @@
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
+              "Preference-Applied": {
+                "$ref": "#/components/headers/Preference-Applied"
+              },
+              "Vary": {
+                "$ref": "#/components/headers/Vary"
+              },
               "X-Powered-By": {
                 "$ref": "#/components/headers/X-Powered-By"
               }

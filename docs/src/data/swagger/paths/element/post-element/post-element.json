@@ -14,7 +14,18 @@
           },
           {}
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "Id of the parent node, to which the new node is attached.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {

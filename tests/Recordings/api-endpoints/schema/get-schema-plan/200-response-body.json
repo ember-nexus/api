@@ -1,0 +1,24 @@
+{
+  "type": "_MigrationPlan",
+  "schemaName": "Catalog",
+  "kind": "node",
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "target": "neo4j",
+      "action": "create-index",
+      "name": "ens_catalog_title_fulltext_cece93eb",
+      "description": "Create a fulltext index on property 'title'.",
+      "statement": "CREATE FULLTEXT INDEX `ens_catalog_title_fulltext_cece93eb` IF NOT EXISTS FOR (e:`Catalog`) ON EACH [e.`title`]",
+      "blocking": false
+    },
+    {
+      "target": "neo4j",
+      "action": "create-index",
+      "name": "ens_catalog_year_exact_dafdb711",
+      "description": "Create a range index on property 'year'.",
+      "statement": "CREATE RANGE INDEX `ens_catalog_year_exact_dafdb711` IF NOT EXISTS FOR (e:`Catalog`) ON (e.`year`)",
+      "blocking": false
+    }
+  ]
+}

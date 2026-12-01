@@ -8,6 +8,7 @@ use App\Contract\MphfInterface;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Factory\Type\RedisKeyFactory;
 use App\Helper\S3ProviderNameHelper;
+use App\Service\Schema\SchemaCacheService;
 use App\Style\EmberNexusStyle;
 use AsyncAws\S3\Result\BucketExistsWaiter;
 use AsyncAws\S3\S3Client;
@@ -46,6 +47,7 @@ class HealthcheckCommand extends Command
         private EmberNexusConfiguration $emberNexusConfiguration,
         private MphfInterface $mphf,
         private RedisKeyFactory $redisKeyFactory,
+        private SchemaCacheService $schemaCacheService,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
         parent::__construct();
@@ -159,6 +161,18 @@ class HealthcheckCommand extends Command
         return sprintf('Go extension, published version: %s', is_string($version) ? $version : 'none yet, run mphf:build');
     }
 
+    private function getSchemaCacheStatus(): string
+    {
+        $status = $this->schemaCacheService->getStatus();
+        if (null === $status['generation']) {
+            return 'not available, schemas are read from the database';
+        }
+
+        return null === $status['builtAt']
+            ? sprintf('generation %d, not built yet', $status['generation'])
+            : sprintf('generation %d, built at %s', $status['generation'], $status['builtAt']);
+    }
+
     private function getAlpineVersion(): string
     {
         $alpineVersion = \Safe\shell_exec('cat /etc/os-release | grep -i version') ?? '=unknown';
@@ -220,13 +234,17 @@ class HealthcheckCommand extends Command
         $this->io->writeln(sprintf('S3 provider:           %s', $this->getS3Provider()));
         $this->io->stopSection('All databases are online.');
 
-        $this->io->startSection('Check internal services');
+        $this->io->startSection('Check runtime');
         $this->io->writeln(sprintf('Alpine version:        %s', $this->getAlpineVersion()));
         $this->io->writeln(sprintf('Caddy version:         %s', $this->getCaddyVersion()));
         $this->io->writeln(sprintf('FrankenPHP version:    %s', $this->getFrankenPhpVersion()));
         $this->io->writeln(sprintf('PHP version:           %s', $this->getPhpVersion()));
+        $this->io->stopSection('Runtime is ok.');
+
+        $this->io->startSection('Check caches and indices');
         $this->io->writeln(sprintf('Type index:            %s', $this->getTypeIndexStatus()));
-        $this->io->stopSection('Internal services are ok.');
+        $this->io->writeln(sprintf('Schema cache:          %s', $this->getSchemaCacheStatus()));
+        $this->io->stopSection('Caches and indices are ok.');
 
         $this->io->startSection('Check API');
 

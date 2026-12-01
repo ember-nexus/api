@@ -61,8 +61,9 @@ touches (`--filter`, a single test file) while iterating, the full set once at t
   seconds when cached), then one full build.
 - `docker build .` fails with a permission error from the root-owned `tools/volumes`; build from a trimmed copy of
   the context (`docker/` and `lib/` are enough for the `development` target).
-- The expression engine for schema rules is the embedded `EmberNexus\Expr` extension (`lib/ExprRules`);
-  `lib/ExprCli` stays as the killable sandbox for expressions of users (search queries).
+- All Expr code is one Go module, `lib/Expr`: the shared compile/parameter handling, the rule engine with the embedded
+  `EmberNexus\Expr` extension (`lib/Expr/extension`, schema rules) and `lib/Expr/cmd/expr-cli`, the killable sandbox
+  for expressions of users (search queries). Go tests: `task test:unit:go:expr`.
 
 ## Working agreements
 

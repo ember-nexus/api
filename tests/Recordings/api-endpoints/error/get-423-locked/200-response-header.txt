@@ -1,0 +1,10 @@
+Access-Control-Allow-Headers: Authorization, Content-Type
+Access-Control-Allow-Methods: GET, HEAD, OPTIONS
+Access-Control-Allow-Origin: *
+Allow: GET, HEAD, OPTIONS
+Cache-Control: no-cache, private
+Content-Type: text/plain; charset=utf-8
+Date: Sat, 21 Nov 2026 09:32:34 GMT
+Transfer-Encoding: chunked
+Vary: Accept-Encoding
+X-Powered-By: Ember Nexus API

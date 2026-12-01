@@ -8,6 +8,7 @@ use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Helper\CypherHelper;
 use App\Helper\DateTimeHelper;
 use App\Helper\ReadAccessCypherHelper;
+use App\Service\Schema\BuiltInSchemaProvider;
 use App\Type\Etag;
 use App\Type\EtagCalculator;
 use App\Type\FileHashAlgorithm;
@@ -22,6 +23,8 @@ use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
 
 class EtagCalculatorService
 {
+    private const int SCHEMA_COLLECTION_ETAG_MINIMUM_LIMIT = 5000;
+
     public function __construct(
         private EmberNexusConfiguration $emberNexusConfiguration,
         private CypherEntityManager $cypherEntityManager,
@@ -49,8 +52,8 @@ class EtagCalculatorService
         $result = $this->cypherEntityManager->getClient()->runStatement(
             Statement::create(
                 $resolved->isNode()
-                    ? sprintf('MATCH (element:%s {id: $elementId}) RETURN element.updated AS updated', $escapedType)
-                    : sprintf('MATCH ()-[element:%s {id: $elementId}]->() RETURN element.updated AS updated', $escapedType),
+                    ? sprintf('MATCH (element:%s {id: $elementId}) RETURN element.updatedAt AS updated', $escapedType)
+                    : sprintf('MATCH ()-[element:%s {id: $elementId}]->() RETURN element.updatedAt AS updated', $escapedType),
                 [
                     'elementId' => $elementId->toString(),
                 ]
@@ -101,7 +104,7 @@ class EtagCalculatorService
                     "LIMIT %d\n".
                     "WITH children, relations\n".
                     "ORDER BY children.id, relations.id\n".
-                    "WITH COLLECT([children.id, children.updated]) + COLLECT([relations.id, relations.updated]) AS rawTuples, count(children) as childrenCount\n".
+                    "WITH COLLECT([children.id, children.updatedAt]) + COLLECT([relations.id, relations.updatedAt]) AS rawTuples, count(children) as childrenCount\n".
                     "CALL {\n".
                     "  WITH rawTuples\n".
                     "  UNWIND rawTuples as tuple\n".
@@ -176,7 +179,7 @@ class EtagCalculatorService
                     "LIMIT %d\n".
                     "WITH parents, relations\n".
                     "ORDER BY parents.id, relations.id\n".
-                    "WITH COLLECT([parents.id, parents.updated]) + COLLECT([relations.id, relations.updated]) AS rawTuples, count(parents) as parentsCount\n".
+                    "WITH COLLECT([parents.id, parents.updatedAt]) + COLLECT([relations.id, relations.updatedAt]) AS rawTuples, count(parents) as parentsCount\n".
                     "CALL {\n".
                     "  WITH rawTuples\n".
                     "  UNWIND rawTuples as tuple\n".
@@ -250,7 +253,7 @@ class EtagCalculatorService
                     "LIMIT %d\n".
                     "WITH related, relations\n".
                     "ORDER BY related.id, relations.id\n".
-                    "WITH COLLECT([related.id, related.updated]) + COLLECT([relations.id, relations.updated]) AS rawTuples, count(related) as relatedCount\n".
+                    "WITH COLLECT([related.id, related.updatedAt]) + COLLECT([relations.id, relations.updatedAt]) AS rawTuples, count(related) as relatedCount\n".
                     "CALL {\n".
                     "  WITH rawTuples\n".
                     "  UNWIND rawTuples as tuple\n".
@@ -320,7 +323,7 @@ class EtagCalculatorService
                     "LIMIT %d\n".
                     "WITH elements\n".
                     "ORDER BY elements.id\n".
-                    "WITH COLLECT([elements.id, elements.updated]) AS rawTuples, count(elements) as elementsCount\n".
+                    "WITH COLLECT([elements.id, elements.updatedAt]) AS rawTuples, count(elements) as elementsCount\n".
                     "CALL {\n".
                     "  WITH rawTuples\n".
                     "  UNWIND rawTuples as tuple\n".
@@ -366,6 +369,80 @@ class EtagCalculatorService
                 'etag' => $etag,
             ]
         );
+
+        return $etag;
+    }
+
+    /**
+     * The ETag of the schemas, which change with each schema which is created or written.
+     */
+    public function calculateSchemaCollectionEtag(): ?Etag
+    {
+        return $this->calculateNodeCollectionEtag('schema collection', 'MATCH (element:Schema)', [], 'schema');
+    }
+
+    /**
+     * The ETag of the revisions of one schema.
+     */
+    public function calculateSchemaRevisionsCollectionEtag(Uuid $schemaId): ?Etag
+    {
+        return $this->calculateNodeCollectionEtag(
+            'schema revisions collection',
+            sprintf('MATCH (:Schema {id: $scopeId})-[:%s]->(element:SchemaRevision)', BuiltInSchemaProvider::HAS_REVISION_TYPE),
+            ['scopeId' => $schemaId->toString()],
+            'schema-revisions:'.$schemaId->toString()
+        );
+    }
+
+    /**
+     * The ETag of the migrations of all schemas, which change with each migration which is created or changes its status.
+     */
+    public function calculateMigrationCollectionEtag(): ?Etag
+    {
+        return $this->calculateNodeCollectionEtag('migration collection', 'MATCH (element:Migration)', [], 'migration');
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private function calculateNodeCollectionEtag(string $description, string $matchClause, array $parameters, string $scope): ?Etag
+    {
+        $this->logger->debug(sprintf('Calculating Etag for %s.', $description));
+        // these collections are small by nature, so they are allowed to exceed the limit of the other collections
+        $limit = max($this->emberNexusConfiguration->getCacheEtagUpperLimitInCollectionEndpoints(), self::SCHEMA_COLLECTION_ETAG_MINIMUM_LIMIT);
+        $result = $this->cypherEntityManager->getClient()->runStatement(
+            Statement::create(
+                sprintf(
+                    "%s\n".
+                    "WITH element\n".
+                    "ORDER BY element.id\n".
+                    "LIMIT %d\n".
+                    'RETURN COLLECT([element.id, element.updatedAt]) AS sortedTuples, count(element) AS elementsCount',
+                    $matchClause,
+                    $limit + 1
+                ),
+                $parameters
+            )
+        );
+        if (1 !== count($result)) {
+            throw new Exception('Unexpected result.');
+        }
+        if ($result[0]['elementsCount'] > $limit) {
+            $this->logger->debug(sprintf('Calculation of Etag for %s stopped due to too many elements.', $description));
+
+            return null;
+        }
+
+        $etagCalculator = new EtagCalculator($this->emberNexusConfiguration->getCacheEtagSeed());
+        $etagCalculator->addString($scope);
+        $rawSortedTuples = $result[0]['sortedTuples'];
+        if (!($rawSortedTuples instanceof CypherList)) {
+            throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property sortedTuples as array, not %s.', get_debug_type($rawSortedTuples))); // @codeCoverageIgnore
+        }
+        $this->addSortedTuples($etagCalculator, $rawSortedTuples);
+
+        $etag = $etagCalculator->getEtag();
+        $this->logger->debug(sprintf('Calculated Etag for %s.', $description), ['etag' => $etag]);
 
         return $etag;
     }

@@ -167,7 +167,7 @@ class CronUpdateOwnershipTest extends BaseCronTestCase
             $result = $this->getCypherClient()->run(
                 sprintf(
                     'MATCH (owner:User {id: $ownerUserId}), (target:User {id: $userId}) '.
-                    'CREATE (owner)-[r:%s {id: $relationId, created: datetime(), updated: datetime()}]->(target) '.
+                    'CREATE (owner)-[r:%s {id: $relationId, createdAt: datetime(), updatedAt: datetime()}]->(target) '.
                     'RETURN r.id AS id',
                     $relationType
                 ),
@@ -178,7 +178,7 @@ class CronUpdateOwnershipTest extends BaseCronTestCase
             $this->getElasticsearchClient()->index([
                 'index' => sprintf('relation_%s', strtolower($relationType)),
                 'id' => $relationId,
-                'body' => ['created' => $now, 'updated' => $now],
+                'body' => ['createdAt' => $now, 'updatedAt' => $now],
             ]);
         }
     }

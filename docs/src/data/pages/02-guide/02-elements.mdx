@@ -9,9 +9,9 @@ much easier to reason about.
 
 ## Nodes and relationships
 
-The core building block of a graph database is the [node](https://neo4j.com/developer/cypher/intro-cypher/#cypher-nodes):
-a record that can carry zero or more types (comparable to labels) and any number of properties. A node can be
-compared to a row in a relational database table.
+The core building block of a graph database is the
+[node](https://neo4j.com/developer/cypher/intro-cypher/#cypher-nodes): a record that can carry zero or more types
+(comparable to labels) and any number of properties. A node can be compared to a row in a relational database table.
 
 A [relationship](https://neo4j.com/developer/cypher/intro-cypher/#cypher-relationships) connects exactly two nodes,
 has exactly one type, and can carry properties of its own, just like a node. A relationship can be compared to a
@@ -38,7 +38,8 @@ or a relation, and both are addressed, created and modified through the same set
 Every element:
 
 - has at least one `type`, which is a label in the case of a node, and the relation type in the case of a relation;
-- has an `id` property, a time-sortable UUIDsv2a7 with 128 random bits (see [element ids](/reference/element-id)),
+- has an `id` property, a time-sortable UUIDsv2a7 with 128 random bits (see
+  [element ids](/reference/elements/element-id)),
   assigned automatically on creation and never changed afterward;
 - can hold arbitrary additional properties, including nested JSON data — not just flat key/value pairs; and
 - may additionally have up to one file attached, see [working with files](/guide/working-with-files).

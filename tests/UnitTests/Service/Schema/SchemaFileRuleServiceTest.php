@@ -7,6 +7,7 @@ namespace App\Tests\UnitTests\Service\Schema;
 use App\Exception\Client400BadContentException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Service\Schema\SchemaFileRuleService;
+use App\Service\Schema\SchemaRuleService;
 use App\Service\Schema\SchemaService;
 use App\Type\ElementKind;
 use App\Type\NodeElement;
@@ -39,7 +40,7 @@ class SchemaFileRuleServiceTest extends TestCase
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate(Argument::cetera())->willReturn('http://example.com/error');
 
-        return new SchemaFileRuleService($schemaService->reveal(), new Client400BadContentExceptionFactory($urlGenerator->reveal()));
+        return new SchemaFileRuleService($schemaService->reveal(), $this->prophesize(SchemaRuleService::class)->reveal(), new Client400BadContentExceptionFactory($urlGenerator->reveal()));
     }
 
     private function node(): NodeElement

@@ -15,4 +15,5 @@
    0   */10 *   *   *   *   *   php bin/console index:ensure
    0   */3  *   *   *   *   *   MAX_WORK_TIME_IN_S=165 php bin/console cron:finalize-uploads
    0   */10 *   *   *   *   *   php bin/console schema:sync
-   0   *    *   *   *   *   *   php bin/console migration:run
+   0   */3  *   *   *   *   *   MAX_WORK_TIME_IN_S=165 php bin/console migration:listen
+   0   */15 *   *   *   *   *   php bin/console migration:run

@@ -8,6 +8,7 @@ use App\Command\DatabaseDropCommand;
 use App\Service\Index\IndexEnsurer;
 use App\Service\MaintenanceLockService;
 use App\Service\Mphf\SystemBucketService;
+use App\Service\Schema\SchemaCacheService;
 use App\Type\MaintenanceLock;
 use App\Type\MaintenanceLockType;
 use App\Type\RabbitMQQueueType;
@@ -57,6 +58,7 @@ class DatabaseDropCommandTest extends TestCase
     private ObjectProphecy $amqpChannel;
     private ObjectProphecy $indexEnsurer;
     private ObjectProphecy $systemBucket;
+    private ObjectProphecy $schemaCache;
     private bool $lockTaken = false;
 
     protected function setUp(): void
@@ -70,7 +72,8 @@ class DatabaseDropCommandTest extends TestCase
     {
         $null = null;
         $neo4jClient = $this->prophesize(ClientInterface::class);
-        $neo4jClient->runStatement(Argument::any())->shouldBeCalledTimes($this->lockTaken ? 0 : 3)->willReturn(new SummarizedResult($null, []));
+        // delete all nodes, list the schema indices, and the two queries for leftover labels and relation types
+        $neo4jClient->runStatement(Argument::any())->shouldBeCalledTimes($this->lockTaken ? 0 : 4)->willReturn(new SummarizedResult($null, []));
         $cypherEntityManager = $this->prophesize(CypherEntityManager::class);
         $cypherEntityManager->getClient()->willReturn($neo4jClient->reveal());
 
@@ -89,6 +92,8 @@ class DatabaseDropCommandTest extends TestCase
         // the databases after the object storage are only reached if the storage could be emptied
         $expectedCalls = $isRunCompleted ? 1 : 0;
         $this->redisClient->flushdb()->shouldBeCalledTimes($expectedCalls);
+        $this->schemaCache = $this->prophesize(SchemaCacheService::class);
+        $this->schemaCache->purge()->shouldBeCalledTimes($expectedCalls);
 
         foreach (RabbitMQQueueType::cases() as $queue) {
             $this->amqpChannel->queue_delete($queue->value)->shouldBeCalledTimes($expectedCalls);
@@ -123,6 +128,7 @@ class DatabaseDropCommandTest extends TestCase
             $locks->reveal(),
             $this->indexEnsurer->reveal(),
             $this->systemBucket->reveal(),
+            $this->schemaCache->reveal(),
         );
         $application = new Application();
         $application->addCommand($command);
@@ -306,6 +312,7 @@ class DatabaseDropCommandTest extends TestCase
             $this->prophesize(MaintenanceLockService::class)->reveal(),
             $this->prophesize(IndexEnsurer::class)->reveal(),
             $this->prophesize(SystemBucketService::class)->reveal(),
+            $this->prophesize(SchemaCacheService::class)->reveal(),
         );
         $application = new Application();
         $application->addCommand($command);

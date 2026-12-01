@@ -9,6 +9,10 @@ const pages = defineCollection({
     name: z.string().optional(),
     description: z.string().optional(),
     hidden: z.boolean().optional().default(false),
+    // pages with sub pages are collapsed in the sidebar unless the page is expanded by default
+    expanded: z.boolean().optional().default(false),
+    // pages with a significant interactive app get an icon in the sidebar
+    hasApp: z.boolean().optional().default(false),
   }),
 });
 

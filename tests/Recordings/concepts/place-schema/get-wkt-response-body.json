@@ -1,0 +1,22 @@
+{
+  "type": "Place",
+  "id": "02IiNr0GPOftBjeR5uvPnlYO9KK5nBRp2L3Ew",
+  "data": {
+    "location": "POINT (10.1228 54.3233)",
+    "area": "POLYGON ((10.03 54.25, 10.22 54.25, 10.22 54.43, 10.03 54.43, 10.03 54.25))",
+    "climate": {
+      "temperatureMin": -1.2,
+      "temperatureMax": 21.8,
+      "temperatureAvg": 9.1,
+      "precipitation": 778
+    },
+    "name": "Kiel",
+    "elevation": 5,
+    "population": 247000,
+    "coastal": true,
+    "createdAt": "2026-12-03T12:06:38+00:00",
+    "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+    "updatedAt": "2026-12-03T12:06:38+00:00",
+    "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
+  }
+}

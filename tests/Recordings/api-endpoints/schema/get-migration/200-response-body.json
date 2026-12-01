@@ -1,53 +1,37 @@
 {
   "type": "Migration",
-  "id": "02IiNr0GPGyXQZj1npWpqAZ5EX4Bmfd9FsXLs",
+  "id": "02IiNr0GPOmyRxt5m622VMf6VZHe0FXOXFwOq",
   "data": {
-    "created": "2026-11-30T23:12:26+00:00",
     "_steps": [
       {
         "target": "neo4j",
         "action": "create-index",
-        "name": "ember_schema_Library_title",
-        "description": "Create a text index on property 'title'.",
-        "statement": "CREATE TEXT INDEX `ember_schema_Library_title` IF NOT EXISTS FOR (e:`Library`) ON (e.`title`)",
+        "name": "ens_library_title_fulltext_fc9b9eaa",
+        "description": "Create a fulltext index on property 'title'.",
+        "statement": "CREATE FULLTEXT INDEX `ens_library_title_fulltext_fc9b9eaa` IF NOT EXISTS FOR (e:`Library`) ON EACH [e.`title`]",
+        "blocking": false,
         "status": "pending",
         "error": null
       },
       {
         "target": "neo4j",
         "action": "create-index",
-        "name": "ember_schema_Library_year",
+        "name": "ens_library_year_exact_93c74bc2",
         "description": "Create a range index on property 'year'.",
-        "statement": "CREATE RANGE INDEX `ember_schema_Library_year` IF NOT EXISTS FOR (e:`Library`) ON (e.`year`)",
-        "status": "pending",
-        "error": null
-      },
-      {
-        "target": "mongodb",
-        "action": "create-collection",
-        "name": "Library",
-        "description": "Create the MongoDB collection 'Library' with the validator of the schema.",
-        "statement": "{\"operation\":\"create\",\"collection\":\"Library\",\"validator\":{\"$jsonSchema\":{\"title\":\"ember_nexus_schema\",\"bsonType\":\"object\",\"properties\":{\"tags\":{\"bsonType\":[\"array\",\"null\"]}}}}}",
-        "status": "pending",
-        "error": null
-      },
-      {
-        "target": "elasticsearch",
-        "action": "create-elasticsearch-index",
-        "name": "node_library",
-        "description": "Create the Elasticsearch index 'node_library' with the mapping of the schema.",
-        "statement": "{\"method\":\"PUT\",\"index\":\"node_library\",\"properties\":{\"title\":{\"type\":\"text\",\"fields\":{\"keyword\":{\"type\":\"keyword\",\"ignore_above\":256}}},\"year\":{\"type\":\"long\"},\"tags\":{\"type\":\"keyword\"}}}",
+        "statement": "CREATE RANGE INDEX `ens_library_year_exact_93c74bc2` IF NOT EXISTS FOR (e:`Library`) ON (e.`year`)",
+        "blocking": false,
         "status": "pending",
         "error": null
       }
     ],
-    "updated": "2026-11-30T23:12:26+00:00",
-    "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
     "schemaVersion": 1,
-    "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
     "kind": "node",
     "schemaName": "Library",
-    "stepCount": 4,
-    "status": "pending"
+    "stepCount": 2,
+    "status": "pending",
+    "createdAt": "2026-12-03T13:00:52+00:00",
+    "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+    "updatedAt": "2026-12-03T13:00:52+00:00",
+    "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
   }
 }

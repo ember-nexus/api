@@ -10,10 +10,13 @@ use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Factory\Type\UploadFactory;
 use App\Helper\StreamHelper;
+use App\Service\Schema\SchemaFileRuleService;
 use App\Type\FileHashAlgorithm;
 use HashContext;
 use Symfony\Component\Stopwatch\Stopwatch;
 use Throwable;
+
+use function Safe\rewind;
 
 /**
  * Appends the body of a `PATCH` request to an upload and, if the request completes the upload, turns it into the file
@@ -36,6 +39,8 @@ class UploadAppendService
         private ElementManager $elementManager,
         private ElementService $elementService,
         private Stopwatch $stopwatch,
+        private SchemaFileRuleService $schemaFileRuleService,
+        private MimeTypeService $mimeTypeService,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
     }
@@ -74,8 +79,14 @@ class UploadAppendService
             $this->stopwatch->stop(self::PROFILER_CHUNK_UPLOAD_LENGTH_CHECK);
         }
 
-        // hashed before the upload to S3
         $resource = $partialUploadRequest->getContent();
+        if (0 === $upload->getUploadOffset() && !$isEmptyChunk) {
+            // the first chunk, if the creation of the upload had no body: rejected before anything is sent to S3, the
+            // completion of the upload checks the mime type again
+            $this->assertMimeTypeAllowed($upload, $resource);
+        }
+
+        // hashed before the upload to S3
         $hashState = $upload->getHashState();
         $this->stopwatch->start(self::PROFILER_CHUNK_UPLOAD_HASH_CALCULATION);
         $hashContext = null !== $hashState
@@ -116,6 +127,18 @@ class UploadAppendService
         }
 
         return $nextUpload;
+    }
+
+    /**
+     * @param resource $resource
+     */
+    private function assertMimeTypeAllowed(UploadInterface $upload, mixed $resource): void
+    {
+        $element = $this->elementManager->getElementOrFail($upload->getUploadTarget());
+        $this->schemaFileRuleService->assertMimeTypeAllowed($element, $this->mimeTypeService->getMimeTypeFromResource($resource));
+        if (stream_get_meta_data($resource)['seekable']) {
+            rewind($resource);
+        }
     }
 
     private function assertUploadCanBeAppendedTo(UploadInterface $upload): void

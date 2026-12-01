@@ -36,6 +36,9 @@ use Syndesi\MongoDataStructures\Contract\DocumentInterface;
 use Syndesi\MongoDataStructures\Type\Document;
 use Syndesi\MongoEntityManager\Type\EntityManager as MongoEntityManager;
 
+/**
+ * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
+ */
 class ElementManager
 {
     /**

@@ -123,7 +123,7 @@ class ElementManagerGetElementsTest extends TestCase
             static fn (array $args) => (new Relation())->setType('OWNS')->addProperties($args[0]->getProperties()->toArray())
         );
         $defragmentize = $this->prophesize(ElementDefragmentizeService::class);
-        $defragmentize->defragmentize(Argument::any(), Argument::any())->will(
+        $defragmentize->defragmentize(Argument::any(), Argument::any(), Argument::any())->will(
             static function (array $args) use ($test) {
                 /** @var Node|Relation $fragment */
                 $fragment = $args[0];

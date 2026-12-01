@@ -13,6 +13,7 @@ use App\Service\ElementService;
 use App\Service\ElementToRawService;
 use App\Service\S3Service;
 use App\Service\Schema\BuiltInSchemaProvider;
+use App\Service\Schema\MigrationService;
 use App\Service\StorageService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
@@ -186,6 +187,9 @@ class BackupCreateCommand extends Command
                     continue;
                 }
                 $data = $this->elementToRawService->elementToRaw($node, false);
+                if (BuiltInSchemaProvider::MIGRATION_LABEL === $node->getLabel()) {
+                    $data = $this->withoutMigrationStatements($data);
+                }
                 $json = \Safe\json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | ($this->prettyPrint ? JSON_PRETTY_PRINT : 0));
                 $schemaPath = $this->getSchemaPath($node);
                 if (null !== $schemaPath) {
@@ -207,6 +211,27 @@ class BackupCreateCommand extends Command
             'Successfully backed up <info>%d</info> nodes.',
             $this->nodeCount - $this->skippedNodeCount
         ));
+    }
+
+    /**
+     * Statements are planned again when the backup is loaded, an old one must never run.
+     *
+     * @param array<array-key, mixed> $raw
+     *
+     * @return array<array-key, mixed>
+     *
+     * @psalm-suppress MixedAssignment
+     * @psalm-suppress MixedArgument
+     */
+    private function withoutMigrationStatements(array $raw): array
+    {
+        $properties = $raw['data'] ?? null;
+        if (is_array($properties) && is_array($properties['_steps'] ?? null)) {
+            $properties['_steps'] = MigrationService::withoutStatements($properties['_steps']);
+            $raw['data'] = $properties;
+        }
+
+        return $raw;
     }
 
     private function backupRelations(): void

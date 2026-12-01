@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EventSystem\RawValueToNormalizedValue\EventListener;
 
 use App\EventSystem\RawValueToNormalizedValue\Event\RawValueToNormalizedValueEvent;
+use App\Helper\JsonObjectHelper;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 class GenericRawValueToNormalizedValueEventListener
@@ -18,6 +19,7 @@ class GenericRawValueToNormalizedValueEventListener
         $rawValue = $event->getRawValue();
         if (
             is_array($rawValue)
+            || JsonObjectHelper::isEmptyObject($rawValue)
             || is_numeric($rawValue)
             || is_bool($rawValue)
             || is_string($rawValue)

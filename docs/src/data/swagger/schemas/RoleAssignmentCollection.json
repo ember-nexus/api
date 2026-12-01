@@ -5,7 +5,8 @@
         "type": "object",
         "required": [
           "type",
-          "roles"
+          "roles",
+          "capabilities"
         ],
         "properties": {
           "type": {
@@ -40,6 +41,16 @@
                 }
               }
             }
+          },
+          "capabilities": {
+            "type": "array",
+            "description": "Capabilities which the roles grant to the user; `*` stands for all. Roles which are not defined in the instance configuration grant none.",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "*"
+            ]
           }
         }
       }

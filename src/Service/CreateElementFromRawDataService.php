@@ -12,6 +12,7 @@ use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client400IncompleteMutualDependencyExceptionFactory;
 use App\Factory\Exception\Client400ReservedIdentifierExceptionFactory;
 use App\Factory\Exception\Client400ReservedTypeExceptionFactory;
+use App\Helper\NullPropertyHelper;
 use App\Helper\Regex;
 use App\Helper\SchemaTypeNameHelper;
 use App\Service\Schema\SchemaService;
@@ -25,7 +26,7 @@ use function Safe\preg_match;
 
 class CreateElementFromRawDataService
 {
-    public const array RESERVED_TYPES = ['User', 'Token', 'Upload', 'Schema', 'SchemaRevision', 'Migration'];
+    public const array RESERVED_TYPES = ['User', 'Token', 'Upload', 'Schema', 'SchemaRevision', 'Migration', 'HAS_REVISION', 'HAS_MIGRATION', 'default'];
 
     public function __construct(
         private ElementManager $elementManager,
@@ -70,7 +71,7 @@ class CreateElementFromRawDataService
         foreach ($rawData as $rawPropertyName => $rawPropertyValue) {
             $rawValueToNormalizedValueEvent = new RawValueToNormalizedValueEvent($rawPropertyValue);
             $this->eventDispatcher->dispatch($rawValueToNormalizedValueEvent);
-            $normalizedData[$rawPropertyName] = $rawValueToNormalizedValueEvent->getNormalizedValue();
+            $normalizedData[$rawPropertyName] = NullPropertyHelper::strip($rawValueToNormalizedValueEvent->getNormalizedValue());
         }
 
         if (1 !== preg_match(Regex::TYPE, $type)) {

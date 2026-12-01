@@ -31,8 +31,8 @@ class GetElementTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }
@@ -54,8 +54,8 @@ class GetElementTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }
@@ -91,8 +91,8 @@ class GetElementTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }
@@ -114,8 +114,8 @@ class GetElementTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }
@@ -137,8 +137,8 @@ class GetElementTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }

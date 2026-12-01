@@ -217,8 +217,8 @@ main.content-grid {
         text-decoration-color: inherit;
     }
 
+    /* holds the last word of the link text and the icon, see linkAugmentation.ts */
     a .link-icon-wrap {
-        display: inline-block;
         white-space: nowrap;
     }
 

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Helper\CypherHelper;
 use App\Helper\ElasticsearchClientHelper;
 use App\Service\Index\IndexEnsurer;
 use App\Service\MaintenanceLockService;
 use App\Service\Mphf\MphfStorageService;
 use App\Service\Mphf\SystemBucketService;
+use App\Service\Schema\Neo4jMigrationPlanner;
+use App\Service\Schema\SchemaCacheService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
 use App\Type\MaintenanceLock;
@@ -55,6 +58,7 @@ class DatabaseDropCommand extends Command
         private MaintenanceLockService $maintenanceLockService,
         private IndexEnsurer $indexEnsurer,
         private SystemBucketService $systemBucketService,
+        private SchemaCacheService $schemaCacheService,
     ) {
         parent::__construct();
     }
@@ -156,12 +160,32 @@ class DatabaseDropCommand extends Command
         );
         // deleting the data does not delete its indices, they would be left behind for types which never come back
         $this->indexEnsurer->dropManagedIndices();
+        $this->dropSchemaIndices();
         // the type index describes the deleted data
         foreach ($this->systemBucketService->list(MphfStorageService::BUCKET_PREFIX) as $key) {
             $this->systemBucketService->delete($key);
         }
         $this->warnAboutLeftoverGraphTypes();
         $this->io->stopSection('Successfully deleted cypher data.');
+    }
+
+    /**
+     * The indices of the schemas are left behind as well, they would make the next migration plans depend on old data.
+     */
+    private function dropSchemaIndices(): void
+    {
+        $client = $this->cypherEntityManager->getClient();
+        $rows = $client->runStatement(Statement::create(
+            'SHOW INDEXES YIELD name WHERE name STARTS WITH $prefix RETURN name',
+            ['prefix' => Neo4jMigrationPlanner::INDEX_PREFIX]
+        ));
+        foreach ($rows as $row) {
+            /** @psalm-suppress MixedAssignment */
+            $name = $row->get('name');
+            if (is_string($name)) {
+                $client->runStatement(Statement::create(sprintf('DROP INDEX %s IF EXISTS', CypherHelper::escapeIdentifier($name))));
+            }
+        }
     }
 
     /**
@@ -316,6 +340,8 @@ class DatabaseDropCommand extends Command
         $this->io->startSection('Task 5 of 6: Redis');
         $this->io->writeln('Deleting Redis data...');
         $this->redisClient->flushdb();
+        // the generation was in Redis, the compiled files of the old schemas would not be named by it anymore
+        $this->schemaCacheService->purge();
         $this->io->stopSection('Successfully deleted Redis data.');
     }
 

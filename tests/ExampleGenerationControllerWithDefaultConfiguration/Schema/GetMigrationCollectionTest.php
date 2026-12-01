@@ -24,8 +24,8 @@ class GetMigrationCollectionTest extends BaseRequestTestCase
 
     public function testGetMigrationCollectionSuccess(): void
     {
-        $this->prepare('PUT', '/schema/Shelf', ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true], 'year' => ['type' => 'integer'], 'tags' => ['type' => 'list', 'items' => ['type' => 'keyword']]], 'files' => ['maxSize' => 1048576, 'mimeTypes' => ['application/pdf', 'image/*']]]);
-        $this->prepare('POST', '/migration', ['schema' => 'Shelf']);
+        $this->prepare('PUT', '/schema/Shelf', ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true, 'index' => 'fulltext'], 'year' => ['type' => 'integer', 'index' => 'exact'], 'tags' => ['type' => 'list', 'items' => ['type' => 'string']]], 'files' => ['maxSize' => 1048576, 'mimeTypes' => ['application/pdf', 'image/*']]]);
+        $this->prepare('POST', '/migration', ['schemaName' => 'Shelf']);
         $response = $this->runGetRequest('/migration?pageSize=5', 'secret-token:oP1d1n8nXDUJE8OJBBBnWI');
         $this->assertSame(200, $response->getStatusCode());
         $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
@@ -38,7 +38,7 @@ class GetMigrationCollectionTest extends BaseRequestTestCase
             'tests/Recordings/api-endpoints/schema/get-migration-collection/200-response-body.json',
             $response,
             true,
-            ['"id":', '"created"', '"updated"', '"createdBy"', '"updatedBy"', '"startedAt"', '"finishedAt"', '"queuedAt"', '"statement"', '"_steps"']
+            ['"id":', '"createdAt"', '"updatedAt"', '"createdBy"', '"updatedBy"', '"startedAt"', '"finishedAt"', '"queuedAt"', '"statement"', '"_steps"']
         );
     }
 

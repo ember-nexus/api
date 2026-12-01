@@ -1,0 +1,66 @@
+{
+  "paths": {
+    "/migration": {
+      "post": {
+        "summary": "Post migration",
+        "description": "Generates a migration which applies the current schema of a type to the database. Older `pending` and `failed` migrations of the same schema are cancelled, because their steps were planned for an older state. Requires the capability `schema.manage`.",
+        "operationId": "post-migration",
+        "tags": [
+          "Migration"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "schemaName"
+                ],
+                "properties": {
+                  "schemaName": {
+                    "type": "string",
+                    "description": "Name of the type, the schema whose current version the migration applies.",
+                    "example": "Library"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/migration",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"schemaName\": \"Library\"}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

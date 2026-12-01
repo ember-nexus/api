@@ -24,8 +24,8 @@ class GetMigrationTest extends BaseRequestTestCase
 
     private function createMigration(): string
     {
-        $this->prepare('PUT', '/schema/Library', ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true], 'year' => ['type' => 'integer'], 'tags' => ['type' => 'list', 'items' => ['type' => 'keyword']]], 'files' => ['maxSize' => 1048576, 'mimeTypes' => ['application/pdf', 'image/*']]]);
-        $response = $this->runPostRequest('/migration', self::TOKEN, ['schema' => 'Library']);
+        $this->prepare('PUT', '/schema/Library', ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true, 'index' => 'fulltext'], 'year' => ['type' => 'integer', 'index' => 'exact'], 'tags' => ['type' => 'list', 'items' => ['type' => 'string']]], 'files' => ['maxSize' => 1048576, 'mimeTypes' => ['application/pdf', 'image/*']]]);
+        $response = $this->runPostRequest('/migration', self::TOKEN, ['schemaName' => 'Library']);
         $this->assertSame(201, $response->getStatusCode());
 
         return $this->getUuidFromLocation($response);
@@ -46,7 +46,21 @@ class GetMigrationTest extends BaseRequestTestCase
             'tests/Recordings/api-endpoints/schema/get-migration/200-response-body.json',
             $response,
             true,
-            ['"id":', '"created"', '"updated"', '"createdBy"', '"updatedBy"', '"startedAt"', '"finishedAt"', '"queuedAt"', '"statement"', '"_steps"']
+            ['"id":', '"createdAt"', '"updatedAt"', '"createdBy"', '"updatedBy"', '"startedAt"', '"finishedAt"', '"queuedAt"', '"statement"', '"_steps"']
+        );
+    }
+
+    public function testGetMigrationRedirect304(): void
+    {
+        $migrationId = $this->createMigration();
+        $response = $this->runGetRequest(sprintf('/migration/%s', $migrationId), self::TOKEN);
+        $etag = $response->getHeader('ETag');
+        $response = $this->runGetRequest(sprintf('/migration/%s', $migrationId), self::TOKEN, ['If-None-Match' => $etag]);
+        $this->assertNotModifiedResponse($response);
+        $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
+            self::PATH_TO_ROOT,
+            'tests/Recordings/api-endpoints/schema/get-migration/304-response-header.txt',
+            $response
         );
     }
 

@@ -11,9 +11,12 @@
   "nodes": [
     {
       "type": "SchemaRevision",
-      "id": "02IiNr0GPGJMP9bU2RWfsdAaZsxkMyMkxVzQ1",
+      "id": "02IiNr0GPQNhvQZ3MIEZ5NAFvVdI4Rrpuj9YG",
       "data": {
-        "created": "2026-11-30T17:57:13+00:00",
+        "schemaName": "Journal",
+        "kind": "node",
+        "schemaVersion": 2,
+        "action": "update",
         "changes": [
           "mode"
         ],
@@ -23,19 +26,22 @@
             "title": {
               "type": "string",
               "required": true,
-              "nullable": false
+              "index": [
+                "fulltext"
+              ]
             },
             "year": {
               "type": "integer",
               "required": false,
-              "nullable": false
+              "index": [
+                "exact"
+              ]
             },
             "tags": {
               "type": "list",
               "required": false,
-              "nullable": false,
               "items": {
-                "type": "keyword",
+                "type": "string",
                 "nullable": false
               }
             }
@@ -47,7 +53,9 @@
               "image/*"
             ]
           },
-          "rules": []
+          "rules": [],
+          "placement": null,
+          "indices": null
         },
         "_after": {
           "mode": "strict",
@@ -55,19 +63,22 @@
             "title": {
               "type": "string",
               "required": true,
-              "nullable": false
+              "index": [
+                "fulltext"
+              ]
             },
             "year": {
               "type": "integer",
               "required": false,
-              "nullable": false
+              "index": [
+                "exact"
+              ]
             },
             "tags": {
               "type": "list",
               "required": false,
-              "nullable": false,
               "items": {
-                "type": "keyword",
+                "type": "string",
                 "nullable": false
               }
             }
@@ -79,22 +90,24 @@
               "image/*"
             ]
           },
-          "rules": []
+          "rules": [],
+          "placement": null,
+          "indices": null
         },
-        "updated": "2026-11-30T17:57:13+00:00",
-        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "createdAt": "2026-12-04T01:36:41+00:00",
         "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
-        "kind": "node",
-        "action": "update",
-        "schemaName": "Journal",
-        "version": 2
+        "updatedAt": "2026-12-04T01:36:41+00:00",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
       }
     },
     {
       "type": "SchemaRevision",
-      "id": "02IiNr0GPGJMO24NcOm5KtY0tpUVUWSLebcmH",
+      "id": "02IiNr0GPQNhtQY7dQmEud3qQhI7LyIwIMjiU",
       "data": {
-        "created": "2026-11-30T17:57:13+00:00",
+        "schemaName": "Journal",
+        "kind": "node",
+        "schemaVersion": 1,
+        "action": "update",
         "changes": [
           "mode",
           "files",
@@ -103,25 +116,29 @@
           "properties.year",
           "properties.tags"
         ],
+        "_before": null,
         "_after": {
           "mode": "partial",
           "properties": {
             "title": {
               "type": "string",
               "required": true,
-              "nullable": false
+              "index": [
+                "fulltext"
+              ]
             },
             "year": {
               "type": "integer",
               "required": false,
-              "nullable": false
+              "index": [
+                "exact"
+              ]
             },
             "tags": {
               "type": "list",
               "required": false,
-              "nullable": false,
               "items": {
-                "type": "keyword",
+                "type": "string",
                 "nullable": false
               }
             }
@@ -133,15 +150,14 @@
               "image/*"
             ]
           },
-          "rules": []
+          "rules": [],
+          "placement": null,
+          "indices": null
         },
-        "updated": "2026-11-30T17:57:13+00:00",
-        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "createdAt": "2026-12-04T01:36:41+00:00",
         "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
-        "kind": "node",
-        "action": "update",
-        "schemaName": "Journal",
-        "version": 1
+        "updatedAt": "2026-12-04T01:36:41+00:00",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
       }
     }
   ],

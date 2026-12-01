@@ -1,0 +1,28 @@
+---
+type: reference
+title: Limits
+---
+
+This page lists the limits which the API enforces itself. Most limits which you can run into in practice come from the
+databases, e.g. the maximum size of a MongoDB document; they are listed on the pages of the
+[databases](/reference/databases).
+
+| Limit                                   | Default    | Configuration                                                    |
+| --------------------------------------- | ---------- | ---------------------------------------------------------------- |
+| Rules per schema                        | 16         | `schema.maxRules`                                                |
+| Length of expressions                   | 10240 characters | `expression.maxLength`                                     |
+| Runtime of expressions                  | 5000 ms    | `expression.timeoutInMilliseconds`                               |
+| Size of a file                          | 10 GiB     | `file.maxFileSizeInBytes`                                        |
+| Size of a request body (chunk)          | 101 MiB    | `file.uploadMaxChunkSizeInBytes`                                 |
+| Page size of collections                | 5 to 100, 25 by default | `pageSize.min`, `pageSize.max`, `pageSize.default`  |
+
+See the [configuration](/reference/configuration) for all settings.
+
+These limits are fixed:
+
+- Names of types: 1 to 128 characters, starting with a letter, followed by letters, digits or underscores. New node
+  labels are written in UpperCamelCase and new relation types in SCREAMING_SNAKE_CASE, types which exist already keep
+  their names, see [names](/reference/schemas#names).
+- Names of properties: 1 to 128 characters, starting with a letter, followed by letters, digits, `_` or `-`.
+- The nesting of objects, the number of properties and the dimensions of vectors are not limited by the API, only by
+  the databases.

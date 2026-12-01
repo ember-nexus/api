@@ -31,6 +31,7 @@ export const HTTP_STATUS_CODE = {
   412: "Precondition Failed",
   416: "Range Not Satisfiable",
   422: "Unprocessable Content",
+  423: "Locked",
   429: "Too Many Requests",
   500: "Internal Server Error",
   501: "Not Implemented",

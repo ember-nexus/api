@@ -17,7 +17,9 @@ use App\Factory\Type\UploadFactory;
 use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Service\IncrementalHashService;
+use App\Service\MimeTypeService;
 use App\Service\S3Service;
+use App\Service\Schema\SchemaFileRuleService;
 use App\Service\UploadAppendService;
 use App\Service\UploadChunkValidator;
 use App\Service\UploadFinalizationService;
@@ -55,6 +57,7 @@ class UploadAppendServiceTest extends TestCase
     private ObjectProphecy $incrementalHashService;
     private ObjectProphecy $elementManager;
     private ObjectProphecy $elementService;
+    private ObjectProphecy $schemaFileRuleService;
     private ObjectProphecy $targetElement;
     private ObjectProphecy $upload;
     private ObjectProphecy $nextUpload;
@@ -77,12 +80,13 @@ class UploadAppendServiceTest extends TestCase
         ?string $hashState = 'stored-state',
         bool $offsetMatches = true,
         bool $targetHasFile = false,
+        int $uploadOffset = 200,
     ): UploadAppendService {
         $targetId = Uuid::generate();
 
         $this->upload = $this->prophesize(UploadInterface::class);
         $this->upload->getId()->willReturn(Uuid::fromString(self::UPLOAD_ID));
-        $this->upload->getUploadOffset()->willReturn(200);
+        $this->upload->getUploadOffset()->willReturn($uploadOffset);
         $this->upload->getUploadLength()->willReturn(1000);
         $this->upload->getHashState()->willReturn($hashState);
         $this->upload->getChunkIds()->willReturn($chunkIds);
@@ -96,6 +100,7 @@ class UploadAppendServiceTest extends TestCase
         $this->elementManager->getElementOrFail($targetId)->willReturn($this->targetElement->reveal());
         $this->elementService = $this->prophesize(ElementService::class);
         $this->elementService->hasFile($this->targetElement->reveal())->willReturn($targetHasFile);
+        $this->schemaFileRuleService = $this->prophesize(SchemaFileRuleService::class);
 
         $this->nextUpload = $this->prophesize(UploadInterface::class);
         $this->completedUpload = $this->prophesize(UploadInterface::class);
@@ -154,8 +159,40 @@ class UploadAppendServiceTest extends TestCase
             $this->elementManager->reveal(),
             $this->elementService->reveal(),
             new Stopwatch(),
+            $this->schemaFileRuleService->reveal(),
+            new MimeTypeService(),
             $client409ConflictExceptionFactory->reveal(),
         );
+    }
+
+    public function testMimeTypeOfTheFirstChunkIsChecked(): void
+    {
+        $service = $this->createService(100, false, 100, requestOffset: 0, chunkIds: [], hashState: null, uploadOffset: 0);
+
+        $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), null);
+
+        $this->schemaFileRuleService->assertMimeTypeAllowed($this->targetElement->reveal(), 'text/plain')->shouldHaveBeenCalledOnce();
+        $this->s3Service->uploadFileChunk(Argument::any())->shouldHaveBeenCalledOnce();
+    }
+
+    public function testFirstChunkWithForbiddenMimeTypeIsNotUploaded(): void
+    {
+        $service = $this->createService(100, false, 100, requestOffset: 0, chunkIds: [], hashState: null, uploadOffset: 0);
+        $this->schemaFileRuleService->assertMimeTypeAllowed(Argument::cetera())->willThrow(new Client400BadContentException('mime type not allowed'));
+
+        $this->s3Service->uploadFileChunk(Argument::any())->shouldNotBeCalled();
+
+        $this->expectException(Client400BadContentException::class);
+        $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), null);
+    }
+
+    public function testLaterChunksAreNotCheckedForTheirMimeType(): void
+    {
+        $service = $this->createService(100, false, 100);
+
+        $service->append($this->upload->reveal(), $this->partialUploadRequest->reveal(), null);
+
+        $this->schemaFileRuleService->assertMimeTypeAllowed(Argument::cetera())->shouldNotHaveBeenCalled();
     }
 
     public function testChunkIsRejectedWhenTargetAlreadyHasAFile(): void

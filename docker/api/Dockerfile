@@ -21,7 +21,7 @@ ARG FRANKENPHP_VERSION='1.13.5'
 ARG GO_VERSION='1.27.4'
 # composer is only needed while building (dev image, `composer install` of the production image); it is never part of the production image
 ARG COMPOSER_VERSION='2'
-# expr-cli is an independent, statically linked Go binary (see ./lib/ExprCli) and does not share FrankenPHP's
+# expr-cli is an independent, statically linked Go binary (see ./lib/Expr/cmd/expr-cli) and does not share FrankenPHP's
 # toolchain pin above; it is built with the latest Go release, pinned to a full patch version for reproducibility.
 ARG EXPR_CLI_GO_VERSION='1.27.4'
 # same for mphf-builder, the independent, statically linked Go binary that builds the `.mphf` id -> type lookup files
@@ -313,17 +313,17 @@ RUN set -eux; \
     docker-php-source delete; \
     ls /usr/local/src/mphf/extension
 
-# The `EmberNexus\Expr` PHP extension (./lib/ExprRules/extension) evaluates the Expr rules of schemas in process, with
+# The `EmberNexus\Expr` PHP extension (./lib/Expr/extension) evaluates the Expr rules of schemas in process, with
 # a cache of compiled programs. It is generated exactly like the mphf one. This is the end of the cheap part of the
 # FrankenPHP build: `docker build --target frankenphp_extensions` stops here and shows that the generator accepts the
 # extension sources, without compiling FrankenPHP; `--target frankenphp_extensions_check` additionally compiles the
 # extension against the PHP headers, see below.
-COPY ./lib/ExprRules /usr/local/src/expr-rules
+COPY ./lib/Expr /usr/local/src/expr
 RUN set -eux; \
     docker-php-source extract; \
-    GEN_STUB_SCRIPT=/usr/src/php/build/gen_stub.php extgen-cli /usr/local/src/expr-rules/extension/expr.go; \
+    GEN_STUB_SCRIPT=/usr/src/php/build/gen_stub.php extgen-cli /usr/local/src/expr/extension/expr.go; \
     docker-php-source delete; \
-    ls /usr/local/src/expr-rules/extension
+    ls /usr/local/src/expr/extension
 
 
 # compiles the Go sources of both extensions (cgo, against the PHP headers of php_base) and runs the unit tests of the
@@ -334,7 +334,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=cache,target=/root/go/pkg/mod \
     set -eux; \
     export GOFLAGS="-tags=nobadger,nomysql,nopgx,nomercure,nowatcher,nobrotli" CGO_ENABLED=1 CGO_CFLAGS="-DFRANKENPHP_VERSION=${FRANKENPHP_VERSION} $(php-config --includes) $PHP_CFLAGS" CGO_CPPFLAGS="$PHP_CPPFLAGS" CGO_LDFLAGS="$(php-config --ldflags) $(php-config --libs) -lssl -lcrypto -largon2 -lcurl -lz $PHP_LDFLAGS"; \
-    cd /usr/local/src/expr-rules && go test ./ && cd extension && \
+    cd /usr/local/src/expr && go test ./... && cd extension && \
     go mod edit -replace github.com/dunglas/frankenphp=/go/src/app && go mod tidy && go vet ./ && go build ./ ; \
     cd /usr/local/src/mphf/extension && \
     go mod edit -replace github.com/dunglas/frankenphp=/go/src/app && go mod tidy && go vet ./ && go build ./
@@ -367,8 +367,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         --with github.com/baldinof/caddy-supervisor \
         --with github.com/ember-nexus/api/lib/UuidToTypeMphfLookup/extension=/usr/local/src/mphf/extension \
         --with github.com/ember-nexus/api/lib/UuidToTypeMphfLookup=/usr/local/src/mphf \
-        --with github.com/ember-nexus/api/lib/ExprRules/extension=/usr/local/src/expr-rules/extension \
-        --with github.com/ember-nexus/api/lib/ExprRules=/usr/local/src/expr-rules \
+        --with github.com/ember-nexus/api/lib/Expr/extension=/usr/local/src/expr/extension \
+        --with github.com/ember-nexus/api/lib/Expr=/usr/local/src/expr \
     && /usr/local/bin/frankenphp version \
     && /usr/local/bin/frankenphp version | grep -q "Caddy v${CADDY_VERSION} " \
     && /usr/local/bin/frankenphp build-info \
@@ -380,11 +380,13 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 
 
 FROM golang:${EXPR_CLI_GO_VERSION}-alpine AS expr_cli_builder
-COPY ./lib/ExprCli /build
+# the command is part of the module lib/Expr, which it shares with the `EmberNexus\Expr` extension: one version of Expr
+# and the same handling of expressions in the search and in schema rules
+COPY ./lib/Expr /build
 RUN cd /build && \
     apk add upx && \
     go mod download && \
-    go build -ldflags="-s -w" -o expr-cli main.go && \
+    go build -ldflags="-s -w" -o expr-cli ./cmd/expr-cli && \
     upx --best --lzma expr-cli
 
 

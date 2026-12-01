@@ -1,0 +1,50 @@
+---
+type: reference
+title: Element id
+---
+
+`elementId` holds the [id of an element](/reference/elements/element-id), e.g. to reference another element without a
+relation.
+
+| Value | Example |
+| ----- | ------- |
+| element id | `"02IiNr0GOoKiPMLSxpKrArvUWmaEqZ5h7Uybr"` |
+
+## Settings
+
+This type has no settings of its own, it supports the [settings of every property](/reference/schemas#properties).
+
+## Storage
+
+| Database | Stored as | Notes |
+| -------- | --------- | ----- |
+| Neo4j | native `STRING` | (default) |
+| MongoDB | `string` | with `"storage": "document"` or the [placement role](/reference/schemas/placement#placement-roles) `scalar` moved to MongoDB |
+| Elasticsearch | `keyword` | search copy, see below |
+
+The [search copy](/reference/databases/elasticsearch) is written unless the property or the type sets `"search": false`.
+Where a property is stored is explained in [placement](/reference/schemas/placement).
+
+## Indices
+
+`exact`, see [indices](/reference/indices). Nested properties can be indexed as well, see
+[nested properties](/reference/indices#nested-properties).
+
+## Limits
+
+Only the format of the id is checked, the element does not need to exist, and access to it is not checked. Use a
+relation if the reference has to be followed by the search or the access model.
+
+## Example
+
+Schema:
+
+```json
+{"type": "elementId", "index": "exact"}
+```
+
+Input and output:
+
+```json
+{"data": {"value": "02IiNr0GOoKiPMLSxpKrArvUWmaEqZ5h7Uybr"}}
+```

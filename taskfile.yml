@@ -62,11 +62,11 @@ tasks:
     cmds:
       - docker run --rm -v "$(pwd):/src" -w /src -e GOTOOLCHAIN=auto golang:alpine sh -c "go vet ./mphf/... ./cmd/... && go test ./mphf/... ./cmd/..."
 
-  test:unit:go:expr-rules:
-    desc: Run vet and the unit tests of the Go module lib/ExprRules (without its cgo extension package) in a throwaway Go container; the extension is compiled by the Docker build, `docker build --target frankenphp_extensions_check` does that without building FrankenPHP.
-    dir: ./lib/ExprRules
+  test:unit:go:expr:
+    desc: Run vet and the unit tests of the Go module lib/Expr (the shared Expr code, the rule engine and the expr-cli command; without its cgo extension module) in a throwaway Go container; the extension is compiled by the Docker build, `docker build --target frankenphp_extensions_check` does that without building FrankenPHP.
+    dir: ./lib/Expr
     cmds:
-      - docker run --rm -v "$(pwd):/src" -w /src -e GOTOOLCHAIN=auto golang:alpine sh -c "go vet ./ && go test ./"
+      - docker run --rm -v "$(pwd):/src" -w /src -e GOTOOLCHAIN=auto golang:alpine sh -c "go vet ./... && go test ./..."
 
   prod:build:
     vars:

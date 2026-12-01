@@ -272,12 +272,12 @@ class TokenRevokeCommand extends Command
         }
 
         if ($this->issuedBefore) {
-            $filters[] = 't.created < $issuedBefore';
+            $filters[] = 't.createdAt < $issuedBefore';
             $arguments['issuedBefore'] = $this->issuedBefore;
         }
 
         if ($this->issuedAfter) {
-            $filters[] = 't.created > $issuedAfter';
+            $filters[] = 't.createdAt > $issuedAfter';
             $arguments['issuedAfter'] = $this->issuedAfter;
         }
 
@@ -295,8 +295,8 @@ class TokenRevokeCommand extends Command
         $finalQuery = sprintf(
             "MATCH (t:Token {state: '%s'})<-[:OWNS]-(u:User)\n".
             '%s%s%s'.
-            "RETURN t.id, t.created, t.expirationDate, t.hash, u.id, u.%s as userUniqueIdentifier\n".
-            'ORDER BY t.created ASC, t.id ASC',
+            "RETURN t.id, t.createdAt, t.expirationDate, t.hash, u.id, u.%s as userUniqueIdentifier\n".
+            'ORDER BY t.createdAt ASC, t.id ASC',
             TokenStateType::ACTIVE->value,
             count($filters) > 0 ? 'WHERE ' : '',
             $joinedFilters,
@@ -321,9 +321,9 @@ class TokenRevokeCommand extends Command
             if (!is_string($rawTokenId)) {
                 throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property t.id as string, not %s.', get_debug_type($rawTokenId))); // @codeCoverageIgnore
             }
-            $rawTokenCreated = $queryResultLine['t.created'];
+            $rawTokenCreated = $queryResultLine['t.createdAt'];
             if (!($rawTokenCreated instanceof \Laudis\Neo4j\Types\DateTime) && !($rawTokenCreated instanceof DateTimeZoneId)) {
-                throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property t.created as DateTime|DateTimeZoneId, not %s.', get_debug_type($rawTokenCreated))); // @codeCoverageIgnore
+                throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property t.createdAt as DateTime|DateTimeZoneId, not %s.', get_debug_type($rawTokenCreated))); // @codeCoverageIgnore
             }
             $expirationDate = $queryResultLine['t.expirationDate'];
             if (!($expirationDate instanceof \Laudis\Neo4j\Types\DateTime) && !($expirationDate instanceof DateTimeZoneId) && !is_null($expirationDate)) {

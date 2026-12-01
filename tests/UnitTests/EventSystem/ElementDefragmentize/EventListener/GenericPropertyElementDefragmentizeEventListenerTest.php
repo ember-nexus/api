@@ -7,6 +7,9 @@ namespace App\Tests\UnitTests\EventSystem\ElementDefragmentize\EventListener;
 use App\EventSystem\ElementDefragmentize\Event\NodeElementDefragmentizeEvent;
 use App\EventSystem\ElementDefragmentize\Event\RelationElementDefragmentizeEvent;
 use App\EventSystem\ElementDefragmentize\EventListener\GenericPropertyElementDefragmentizeEventListener;
+use App\Service\Placement\Neo4jValueCodec;
+use App\Service\Placement\StorageLayoutService;
+use App\Service\Schema\SchemaService;
 use App\Type\NodeElement;
 use App\Type\RelationElement;
 use MongoDB\Model\BSONArray;
@@ -22,6 +25,8 @@ use Syndesi\MongoDataStructures\Type\Document;
 #[CoversClass(GenericPropertyElementDefragmentizeEventListener::class)]
 class GenericPropertyElementDefragmentizeEventListenerTest extends TestCase
 {
+    use \Prophecy\PhpUnit\ProphecyTrait;
+
     public function testTruePlaceholderIsDroppedWhenMongoHoldsTheValue(): void
     {
         $cypher = new Node();
@@ -31,7 +36,7 @@ class GenericPropertyElementDefragmentizeEventListenerTest extends TestCase
         $mongo->addProperty('list', [1, 2]);
 
         $element = new NodeElement();
-        (new GenericPropertyElementDefragmentizeEventListener())
+        (new GenericPropertyElementDefragmentizeEventListener($this->createLayoutService(), new Neo4jValueCodec()))
             ->onNodeElementDefragmentizeEvent(new NodeElementDefragmentizeEvent($element, $cypher, $mongo));
 
         $this->assertSame(['list' => [1, 2], 'name' => 'abc'], $element->getProperties());
@@ -43,7 +48,7 @@ class GenericPropertyElementDefragmentizeEventListenerTest extends TestCase
         $cypher->addProperty('flag', true);
 
         $element = new NodeElement();
-        (new GenericPropertyElementDefragmentizeEventListener())
+        (new GenericPropertyElementDefragmentizeEventListener($this->createLayoutService(), new Neo4jValueCodec()))
             ->onNodeElementDefragmentizeEvent(new NodeElementDefragmentizeEvent($element, $cypher, null));
 
         $this->assertSame(['flag' => true], $element->getProperties());
@@ -57,7 +62,7 @@ class GenericPropertyElementDefragmentizeEventListenerTest extends TestCase
         $mongo->addProperty('list', [1]);
 
         $element = new NodeElement();
-        (new GenericPropertyElementDefragmentizeEventListener())
+        (new GenericPropertyElementDefragmentizeEventListener($this->createLayoutService(), new Neo4jValueCodec()))
             ->onNodeElementDefragmentizeEvent(new NodeElementDefragmentizeEvent($element, $cypher, $mongo));
 
         $this->assertFalse($element->getProperties()['list']);
@@ -71,7 +76,7 @@ class GenericPropertyElementDefragmentizeEventListenerTest extends TestCase
         $mongo->addProperty('map', new BSONDocument(['a' => 'b']));
 
         $element = new RelationElement();
-        (new GenericPropertyElementDefragmentizeEventListener())
+        (new GenericPropertyElementDefragmentizeEventListener($this->createLayoutService(), new Neo4jValueCodec()))
             ->onRelationElementDefragmentizeEvent(new RelationElementDefragmentizeEvent($element, $cypher, $mongo));
 
         $this->assertSame(['list' => [1, 2], 'map' => ['a' => 'b']], $element->getProperties());
@@ -85,9 +90,36 @@ class GenericPropertyElementDefragmentizeEventListenerTest extends TestCase
         $cypher->addProperty('kept', 1);
 
         $element = new NodeElement();
-        (new GenericPropertyElementDefragmentizeEventListener())
+        (new GenericPropertyElementDefragmentizeEventListener($this->createLayoutService(), new Neo4jValueCodec()))
             ->onNodeElementDefragmentizeEvent(new NodeElementDefragmentizeEvent($element, $cypher, null));
 
         $this->assertSame(['kept' => 1], $element->getProperties());
+    }
+
+    private function createLayoutService(): StorageLayoutService
+    {
+        $schemaService = $this->prophesize(SchemaService::class);
+        $schemaService->getEffective(\Prophecy\Argument::any())->willReturn(null);
+        $schemaService->getStored(\Prophecy\Argument::any())->willReturn(null);
+
+        return new StorageLayoutService($schemaService->reveal());
+    }
+
+    public function testEmptyDocumentsStayObjectsOnEveryLevel(): void
+    {
+        $cypher = new Node();
+        $cypher->addProperty('a', true);
+        $cypher->addProperty('b', true);
+        $cypher->addProperty('c', true);
+        $mongo = new Document();
+        $mongo->addProperty('a', new BSONDocument());
+        $mongo->addProperty('b', new BSONArray());
+        $mongo->addProperty('c', new BSONDocument(['d' => new BSONDocument(), 'e' => new BSONArray([new BSONDocument()])]));
+
+        $element = new NodeElement();
+        (new GenericPropertyElementDefragmentizeEventListener($this->createLayoutService(), new Neo4jValueCodec()))
+            ->onNodeElementDefragmentizeEvent(new NodeElementDefragmentizeEvent($element, $cypher, $mongo));
+
+        $this->assertSame('{"a":{},"b":[],"c":{"d":{},"e":[{}]}}', json_encode($element->getProperties()));
     }
 }

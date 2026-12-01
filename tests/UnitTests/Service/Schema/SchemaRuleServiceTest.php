@@ -23,6 +23,7 @@ use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Psr\Log\NullLogger;
 use RuntimeException;
+use stdClass;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Throwable;
 
@@ -201,25 +202,84 @@ class SchemaRuleServiceTest extends TestCase
 
         $parameters = $this->evaluated[0];
         $this->assertSame('create', $parameters['operation']);
-        $this->assertSame('Book', $parameters['type']);
+        $this->assertSame('Book', $parameters['elementType']);
         $this->assertSame(['title' => 'T'], $parameters['document']);
         $this->assertSame('{}', json_encode($parameters['previous']));
         $this->assertSame(['title' => 'T', 'gone' => null], $parameters['changes']);
         $this->assertSame(['id' => self::USER_ID], $parameters['user']);
     }
 
+    public function testNumbersOfNumberPropertiesAreFloats(): void
+    {
+        $service = $this->createService(static fn (): bool => true);
+        $schema = new SchemaDefinition(ElementKind::NODE, 'Book', SchemaMode::PARTIAL, [
+            'price' => ['type' => 'number'],
+            'year' => ['type' => 'integer'],
+            'sizes' => ['type' => 'list', 'items' => ['type' => 'number']],
+            'meta' => ['type' => 'object', 'properties' => ['weight' => ['type' => 'number']], 'additionalProperties' => ['type' => 'number']],
+        ], rules: [['name' => 'a', 'expression' => 'true']]);
+
+        $service->evaluate($schema, ['price' => 2, 'year' => 2000, 'sizes' => [1, 2.5], 'meta' => ['weight' => 3, 'other' => 4], 'free' => 5], null);
+
+        $document = $this->evaluated[0]['document'];
+        $this->assertSame(2.0, $document['price']);
+        $this->assertSame(2000, $document['year']);
+        $this->assertSame([1.0, 2.5], $document['sizes']);
+        $this->assertSame(['weight' => 3.0, 'other' => 4.0], $document['meta']);
+        $this->assertSame(5, $document['free'], 'undefined properties keep the kind in which they were written');
+    }
+
     public function testUpdateContextMergesTheChanges(): void
     {
         $service = $this->createService(static fn (): bool => true);
-        $existing = ['title' => 'T', 'year' => 2000, 'removed' => 'x', 'created' => new DateTimeImmutable('2026-01-31T12:00:00+00:00')];
+        $existing = ['title' => 'T', 'year' => 2000, 'removed' => 'x', 'createdAt' => new DateTimeImmutable('2026-01-31T12:00:00+00:00')];
 
         $service->evaluate($this->schema([['name' => 'a', 'expression' => 'true']]), ['year' => 2001, 'removed' => null, 'new' => ['a' => 1]], $existing);
 
         $parameters = $this->evaluated[0];
         $this->assertSame('update', $parameters['operation']);
-        $this->assertSame(['title' => 'T', 'year' => 2001, 'created' => '2026-01-31T12:00:00+00:00', 'new' => ['a' => 1]], $parameters['document']);
+        $this->assertSame(['title' => 'T', 'year' => 2001, 'createdAt' => '2026-01-31T12:00:00+00:00', 'new' => ['a' => 1]], $parameters['document']);
         $this->assertSame(2000, $parameters['previous']['year']);
         $this->assertSame('x', $parameters['previous']['removed']);
+    }
+
+    public function testReplacingWritesSeeTheStoredStateAsPrevious(): void
+    {
+        $service = $this->createService(static fn (): bool => true);
+        // PUT resets the element before the changes are applied, every stored property is null by then
+        $reset = ['title' => null, 'locked' => null];
+        $stored = ['title' => 'T', 'locked' => true, '_internal' => 'x'];
+
+        $service->evaluate($this->schema([['name' => 'a', 'expression' => 'true']]), ['title' => 'New'], $reset, $stored);
+
+        $parameters = $this->evaluated[0];
+        $this->assertSame(['title' => 'New'], $parameters['document']);
+        $this->assertSame(['title' => 'T', 'locked' => true], $parameters['previous']);
+    }
+
+    public function testInternalPropertiesAreNotVisibleToRules(): void
+    {
+        $service = $this->createService(static fn (): bool => true);
+
+        $service->evaluate($this->schema([['name' => 'a', 'expression' => 'true']]), ['title' => 'T'], ['_secret' => 'x', 'year' => 1]);
+
+        $this->assertSame(['year' => 1, 'title' => 'T'], $this->evaluated[0]['document']);
+        $this->assertSame(['year' => 1], $this->evaluated[0]['previous']);
+    }
+
+    public function testPropertiesWithInternalVisibilityAreNotVisibleToRulesButHiddenOnesAre(): void
+    {
+        $service = $this->createService(static fn (): bool => true);
+        $schema = new SchemaDefinition(ElementKind::NODE, 'Book', SchemaMode::AUTO, [
+            'token' => ['type' => 'string', 'required' => false, 'visibility' => 'internal'],
+            'notes' => ['type' => 'string', 'required' => false, 'visibility' => 'hidden'],
+        ], rules: [['name' => 'a', 'expression' => 'true']]);
+
+        $service->evaluate($schema, ['token' => 'new', 'notes' => 'n', 'title' => 'T'], ['token' => 'old', 'notes' => 'o']);
+
+        $this->assertSame(['notes' => 'n', 'title' => 'T'], $this->evaluated[0]['changes']);
+        $this->assertSame(['notes' => 'n', 'title' => 'T'], $this->evaluated[0]['document']);
+        $this->assertSame(['notes' => 'o'], $this->evaluated[0]['previous']);
     }
 
     public function testEmptyObjectsAreEncodedAsObjects(): void
@@ -311,5 +371,47 @@ class SchemaRuleServiceTest extends TestCase
         } catch (Client400BadContentException $exception) {
             $this->assertStringContainsString("The rules of the schema 'Book' could not be evaluated", $exception->getDetail());
         }
+    }
+
+    public function testRulesSeeTheFileOfTheElement(): void
+    {
+        $service = $this->createService(static fn (): bool => true);
+        $file = ['contentLength' => 12, 'extension' => 'txt', 'mimeType' => 'text/plain', 'hash' => ['sha256' => 'abc']];
+
+        $service->evaluate($this->schema([['name' => 'a', 'expression' => '1']]), ['a' => 1], ['file' => $file, 'name' => 'x']);
+        $service->evaluate($this->schema([['name' => 'a', 'expression' => '1']]), ['a' => 1], null);
+
+        $this->assertSame(['size' => 12, 'mimeType' => 'text/plain', 'extension' => 'txt', 'sha256' => 'abc'], $this->evaluated[0]['file']);
+        $this->assertNull($this->evaluated[1]['file']);
+    }
+
+    /**
+     * @SuppressWarnings("PHPMD.UnusedFormalParameter")
+     */
+    public function testRulesAreEvaluatedForNewFiles(): void
+    {
+        $service = $this->createService(static fn (string $expression, array $parameters): bool|string => $parameters['file']['size'] <= 10 ? true : 'too big');
+        $schema = $this->schema([['name' => 'small', 'expression' => 'file.size <= 10']]);
+
+        $service->evaluateFile($schema, ['name' => 'report', 'file' => ['contentLength' => 1]], ['contentLength' => 5, 'extension' => 'pdf', 'mimeType' => 'application/pdf', 'hash' => ['sha256' => 'def']]);
+
+        $this->assertSame('file', $this->evaluated[0]['operation']);
+        $this->assertSame(['name' => 'report'], $this->evaluated[0]['document']);
+        $this->assertSame(['size' => 5, 'mimeType' => 'application/pdf', 'extension' => 'pdf', 'sha256' => 'def'], $this->evaluated[0]['file']);
+        try {
+            $service->evaluateFile($schema, ['name' => 'report'], ['contentLength' => 50, 'extension' => 'pdf', 'mimeType' => 'application/pdf', 'hash' => ['sha256' => 'def']]);
+            $this->fail('Expected the file to be rejected.');
+        } catch (Client400BadContentException $exception) {
+            $this->assertStringContainsString('too big', $exception->getDetail());
+        }
+    }
+
+    public function testNestedEmptyObjectsAreEncodedAsObjects(): void
+    {
+        $service = $this->createService(static fn (): bool => true);
+
+        $service->evaluate($this->schema([['name' => 'a', 'expression' => 'true']]), ['meta' => new stdClass(), 'deep' => ['x' => new stdClass()], 'list' => []], null);
+
+        $this->assertSame('{"meta":{},"deep":{"x":{}},"list":[]}', json_encode($this->evaluated[0]['document']));
     }
 }

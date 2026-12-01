@@ -1,0 +1,62 @@
+{
+  "type": "_MigrationPlan",
+  "schemaName": "Place",
+  "kind": "node",
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "target": "neo4j",
+      "action": "create-index",
+      "name": "ens_place_name_exact_1e320186",
+      "description": "Create a range index on property 'name'.",
+      "statement": "CREATE RANGE INDEX `ens_place_name_exact_1e320186` IF NOT EXISTS FOR (e:`Place`) ON (e.`name`)",
+      "blocking": false
+    },
+    {
+      "target": "neo4j",
+      "action": "create-index",
+      "name": "ens_place_name_fulltext_8d922fd4",
+      "description": "Create a fulltext index on property 'name'.",
+      "statement": "CREATE FULLTEXT INDEX `ens_place_name_fulltext_8d922fd4` IF NOT EXISTS FOR (e:`Place`) ON EACH [e.`name`]",
+      "blocking": false
+    },
+    {
+      "target": "neo4j",
+      "action": "create-index",
+      "name": "ens_place_population_exact_3d8e4f7b",
+      "description": "Create a range index on property 'population'.",
+      "statement": "CREATE RANGE INDEX `ens_place_population_exact_3d8e4f7b` IF NOT EXISTS FOR (e:`Place`) ON (e.`population`)",
+      "blocking": false
+    },
+    {
+      "target": "mongodb",
+      "action": "create-index",
+      "name": "ens_place_location_geo_f9354867",
+      "description": "Create a 2dsphere index on property 'location' of the MongoDB collection 'Place'.",
+      "statement": {
+        "operation": "create-index",
+        "collection": "Place",
+        "name": "ens_place_location_geo_f9354867",
+        "key": {
+          "location": "2dsphere"
+        }
+      },
+      "blocking": false
+    },
+    {
+      "target": "mongodb",
+      "action": "create-index",
+      "name": "ens_place_area_geo_1e5a8e26",
+      "description": "Create a 2dsphere index on property 'area' of the MongoDB collection 'Place'.",
+      "statement": {
+        "operation": "create-index",
+        "collection": "Place",
+        "name": "ens_place_area_geo_1e5a8e26",
+        "key": {
+          "area": "2dsphere"
+        }
+      },
+      "blocking": false
+    }
+  ]
+}

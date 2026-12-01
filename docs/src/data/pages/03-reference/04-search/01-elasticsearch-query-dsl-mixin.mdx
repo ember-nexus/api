@@ -20,7 +20,8 @@ database. As Elasticsearch is a document-based database, **only a list of indivi
 - [Vector search](https://www.elastic.co/docs/solutions/search/vector/knn), useful for semantic search.
   - Ember Nexus does not yet generate vector embeddings itself, i.e. the user or some bot needs to provide vectors. It
     is a planned feature: [Issue #110](https://github.com/ember-nexus/api/issues/110).
-  - Alternatively Elasticsearch also offers a [semantic search](https://www.elastic.co/docs/solutions/search/semantic-search/semantic-search-semantic-text)
+  - Alternatively Elasticsearch also offers a
+    [semantic search](https://www.elastic.co/docs/solutions/search/semantic-search/semantic-search-semantic-text)
     feature, where Elasticsearch handles the text-to-vector conversion itself. However, this feature seems to be
     restricted towards enterprise-customers only.
 - [Geospatial search](https://www.elastic.co/docs/reference/query-languages/query-dsl/geo-queries), i.e. searching for
@@ -42,13 +43,15 @@ The `query` of the step can be written in two ways:
   properties `highlight` and `sort`:
 
   - `query`: Required, the Elasticsearch query, same as the short form.
-  - `highlight`: Optional, Elasticsearch's [highlight options](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/highlighting),
+  - `highlight`: Optional, Elasticsearch's
+    [highlight options](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/highlighting),
     see [highlighting](#highlighting).
-  - `sort`: Optional, Elasticsearch's [sort definition](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/sort-search-results),
+  - `sort`: Optional, Elasticsearch's
+    [sort definition](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/sort-search-results),
     see [sorting](#sorting).
 
-Elasticsearch has no query named `query`, therefore both forms can not be mixed up. Other properties of the long form are
-rejected, as are queries which wrap the query twice. Expressions can be used anywhere inside the long form, see
+Elasticsearch has no query named `query`, therefore both forms can not be mixed up. Other properties of the long form
+are rejected, as are queries which wrap the query twice. Expressions can be used anywhere inside the long form, see
 [parameterized Elasticsearch queries](#parameterized-elasticsearch-queries).
 
 ```json
@@ -135,20 +138,21 @@ In addition to `query`, the step's `parameters` object supports the following op
 
 The metadata of the elements is also made available to all following steps, and returned by the
 [element hydration](/reference/search/element-hydration#metadata) step next to the elements. It is associated with the
-element id, therefore it is also returned if other steps, e.g. a [Cypher path search](/reference/search/cypher-path-subset),
-are executed in between.
+element id, therefore it is also returned if other steps, e.g. a
+[Cypher path search](/reference/search/cypher-path-subset), are executed in between.
 
 ## Parameterized Elasticsearch queries
 
 Elasticsearch on its own does not support parameters in their Query DSL language. However, Ember Nexus uses the
-[Expr Lang](/reference/expr-lang) language to integrate expressions directly into the Query DSL query.
-These expressions need to be defined as strings surrounded by two curly brackets, e.g. `{{your_expression}}`, and their
-result will replace the expression string inside the query. The replaced value can be a string itself, but also all
+[Expr Lang](/reference/formats-and-languages/expr-lang) language to integrate expressions directly into the Query DSL
+query. These expressions need to be defined as strings surrounded by two curly brackets, e.g. `{{your_expression}}`, and
+their result will replace the expression string inside the query. The replaced value can be a string itself, but also
+all
 other JSON data types like numbers, arrays and objects are supported.  
 Expressions will receive the search step's resolved `parameters` object as their only input - see
 [how parameters are resolved](/reference/search#how-parameters-are-resolved) for where those values come from.
 
-See [Expr Lang](/reference/expr-lang) for the language's features and a link to its playground, and
+See Expr Lang for the language's features and a link to its playground, and
 [parameters and expressions](/guide/search/parameters-and-expressions) for a walkthrough of how parameters flow between
 search steps.
 
@@ -192,8 +196,9 @@ This search step is limited in three ways:
 - Only elements accessible by the user can be searched.
 - Only accessible element ids are returned.  
 
-While this removes support for aggregated properties and direct property lookups, this approach also disables
-additional dangerous approaches like the [terms lookup query](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-terms-query#query-dsl-terms-lookup)
+While this removes support for aggregated properties and direct property lookups, this approach also disables additional
+dangerous approaches like the
+[terms lookup query](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-terms-query#query-dsl-terms-lookup)
 and [joins](https://www.elastic.co/docs/reference/query-languages/query-dsl/joining-queries). Note that joins are
 considered to be expensive, and are therefore already disabled in normal Elasticsearch deployments.
 

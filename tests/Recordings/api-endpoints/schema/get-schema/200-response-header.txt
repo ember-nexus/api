@@ -5,6 +5,8 @@ Access-Control-Expose-Headers: ETag
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, PUT
 Cache-Control: no-cache, private
 Content-Type: application/json; charset=utf-8
-Date: Mon, 30 Nov 2026 17:13:22 GMT
+Date: Thu, 03 Dec 2026 12:24:42 GMT
+Etag: "XiuhgReoN9d"
 Transfer-Encoding: chunked
+Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

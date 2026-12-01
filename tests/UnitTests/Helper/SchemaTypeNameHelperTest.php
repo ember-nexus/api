@@ -63,4 +63,12 @@ class SchemaTypeNameHelperTest extends TestCase
             $this->assertFalse(SchemaTypeNameHelper::isValidNodeLabel($name) && SchemaTypeNameHelper::isValidRelationType($name), $name);
         }
     }
+
+    public function testDuplicatesWhichDifferOnlyInTheirCaseAreFound(): void
+    {
+        $this->assertSame('MyType', SchemaTypeNameHelper::findCaseInsensitiveDuplicate('Mytype', ['Other', 'MyType']));
+        $this->assertNull(SchemaTypeNameHelper::findCaseInsensitiveDuplicate('MyType', ['MyType', 'Other']), 'the same name is no duplicate');
+        $this->assertSame([['MyType', 'Mytype'], ['HAS_A', 'Has_A']], SchemaTypeNameHelper::findCaseInsensitiveDuplicates(['MyType', 'HAS_A', 'Mytype', 'Other', 'Has_A']));
+        $this->assertSame([], SchemaTypeNameHelper::findCaseInsensitiveDuplicates(['MyType', 'MyType', 'Other']));
+    }
 }

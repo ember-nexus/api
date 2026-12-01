@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Element;
 
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsGeometryPreference;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Helper\Regex;
 use App\Security\AccessChecker;
@@ -36,6 +37,7 @@ class GetElementController extends AbstractController
         methods: ['GET']
     )]
     #[EndpointSupportsEtag(EtagType::ELEMENT)]
+    #[EndpointSupportsGeometryPreference]
     public function getElement(string $id): ElementResponse
     {
         $elementId = Uuid::fromString($id);

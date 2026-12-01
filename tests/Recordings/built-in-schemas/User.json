@@ -1,0 +1,15 @@
+{
+    "name": "User",
+    "kind": "node",
+    "mode": "partial",
+    "properties": {
+        "email": {
+            "type": "string",
+            "required": false,
+            "index": "exact"
+        }
+    },
+    "files": null,
+    "rules": [],
+    "placement": null
+}

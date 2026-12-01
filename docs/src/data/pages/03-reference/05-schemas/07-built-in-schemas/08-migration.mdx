@@ -1,0 +1,15 @@
+---
+type: reference
+title: Migration
+---
+
+import schema from '../../../../../../../tests/Recordings/built-in-schemas/Migration.json';
+
+`Migration` is the built-in node label of schema migrations, see [migrations](/reference/schemas/migrations).
+The timestamps are strings in RFC 3339 format. `error` is only there while the last run failed. The steps of a migration
+are stored in `_steps`, which is internal to the API and not part of any schema.
+
+The definition below is generated from the code of the API. Schemas of built-in types can extend it, but never overrule
+it, see [built-in schemas](/reference/schemas/built-in-schemas).
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(schema, null, 2)} />

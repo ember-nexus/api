@@ -69,7 +69,7 @@ class RulesTest extends BaseRequestTestCase
 
     public function testEverythingExceptTrueRejectsTheWrite(): void
     {
-        foreach (['1', '"true"', 'nil', '[true]', '"ok" + 1', 'document.a.b.c.d'] as $expression) {
+        foreach (['1', '"true"', 'nil', '[true]', 'document.a.b.c.d'] as $expression) {
             $type = $this->typeWithRules([['name' => 'r', 'expression' => $expression]]);
 
             $this->assertIsProblemResponse($this->create($type, ['a' => 1]), 400);
@@ -99,6 +99,17 @@ class RulesTest extends BaseRequestTestCase
         $this->assertSame(6, $this->getBody($this->runGetRequest('/'.$id, $token))['data']['counter']);
     }
 
+    public function testReplacingWritesCanNotBypassRulesOnThePreviousState(): void
+    {
+        $type = $this->typeWithRules([['name' => 'stays-locked', 'expression' => 'previous.locked != true']]);
+        $id = $this->getUuidFromLocation($this->create($type, ['locked' => true]));
+        $token = $this->getAdminWithoutCapabilityToken();
+
+        $this->assertIsProblemResponse($this->runPatchRequest('/'.$id, $token, ['locked' => false]), 400);
+        $this->assertIsProblemResponse($this->runPutRequest('/'.$id, $token, ['locked' => false]), 400);
+        $this->assertTrue($this->getBody($this->runGetRequest('/'.$id, $token))['data']['locked']);
+    }
+
     public function testRulesKnowTheUser(): void
     {
         $type = $this->typeWithRules([['name' => 'user', 'expression' => 'user.id != nil && changes.a == 1']]);
@@ -111,12 +122,12 @@ class RulesTest extends BaseRequestTestCase
         $type = $this->typeWithRules([['name' => 'never', 'expression' => 'false']]);
         $this->assertIsProblemResponse($this->create($type, []), 400);
 
-        $this->assertSame(200, $this->putSchema($type, ['mode' => 'auto', 'rules' => [['name' => 'always', 'expression' => 'true']]])->getStatusCode());
+        $this->assertSame(204, $this->putSchema($type, ['mode' => 'auto', 'rules' => [['name' => 'always', 'expression' => 'true']]])->getStatusCode());
         $this->assertIsCreatedResponse($this->create($type, []));
         $this->assertSame('always', $this->getSchemaData($type)['rules'][0]['name']);
         $this->assertSame(['rules'], $this->getRevisions($type)[0]['data']['changes']);
 
-        $this->assertSame(200, $this->runPatchRequest('/schema/'.$type, $this->getSchemaAdminToken(), ['rules' => null])->getStatusCode());
+        $this->assertSame(204, $this->runPatchRequest('/schema/'.$type, $this->getSchemaAdminToken(), ['rules' => null])->getStatusCode());
         $this->assertSame([], $this->getSchemaData($type)['rules']);
         $this->assertIsCreatedResponse($this->create($type, []));
     }
@@ -132,6 +143,19 @@ class RulesTest extends BaseRequestTestCase
             'true',
         ] as $rules) {
             $this->assertIsProblemResponse($this->putSchema($type, ['mode' => 'auto', 'rules' => $rules]), 400);
+        }
+    }
+
+    public function testRulesWhichDoNotCompileAreRejectedWhenTheSchemaIsSaved(): void
+    {
+        foreach (['document.year >', '"ok" + 1', 'unknownFunction(1)', '(1 + 2'] as $expression) {
+            $type = $this->newLabel('Rule');
+
+            $response = $this->putSchema($type, ['mode' => 'auto', 'rules' => [['name' => 'fine', 'expression' => 'true'], ['name' => 'broken', 'expression' => $expression]]]);
+
+            $this->assertIsProblemResponse($response, 400);
+            $this->assertStringStartsWith("rules[1].expression: the expression of the rule 'broken'", $this->detail($response));
+            $this->assertStringContainsString('does not compile', $this->detail($response));
         }
     }
 

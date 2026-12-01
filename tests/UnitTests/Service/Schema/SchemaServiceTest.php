@@ -6,23 +6,27 @@ namespace App\Tests\UnitTests\Service\Schema;
 
 use App\Contract\NodeElementInterface;
 use App\Contract\RelationElementInterface;
-use App\EventSystem\Schema\Event\SchemaAfterWriteEvent;
-use App\EventSystem\Schema\Event\SchemaBeforeWriteEvent;
+use App\Contract\SchemaBackendInterface;
 use App\Exception\Client400BadContentException;
 use App\Exception\Client404NotFoundException;
 use App\Exception\Client409ConflictException;
+use App\Exception\Client423LockedException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
+use App\Factory\Exception\Client423LockedExceptionFactory;
 use App\Factory\Type\RedisKeyFactory;
 use App\Service\ElementManager;
 use App\Service\GraphStructureService;
 use App\Service\Schema\BuiltInSchemaProvider;
+use App\Service\Schema\SchemaCacheService;
+use App\Service\Schema\SchemaImmediateApplyService;
+use App\Service\Schema\SchemaLockService;
 use App\Service\Schema\SchemaService;
+use App\Service\Schema\TypeWriteLockService;
 use App\Type\ElementKind;
 use App\Type\Schema\SchemaDefinition;
 use App\Type\Schema\SchemaMode;
-use App\Type\Schema\SchemaRevisionAction;
 use App\Type\Uuid;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Laudis\Neo4j\Contracts\ClientInterface;
@@ -35,11 +39,15 @@ use Predis\Client as RedisClient;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prophecy\ObjectProphecy;
-use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\NullLogger;
+use RuntimeException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
 
+/**
+ * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
+ * @SuppressWarnings("PHPMD.TooManyFields")
+ */
 #[Small]
 #[CoversClass(SchemaService::class)]
 class SchemaServiceTest extends TestCase
@@ -54,12 +62,16 @@ class SchemaServiceTest extends TestCase
     private ObjectProphecy $redis;
     /** @var ObjectProphecy<GraphStructureService> */
     private ObjectProphecy $graphStructureService;
-    /** @var ObjectProphecy<EventDispatcherInterface> */
-    private ObjectProphecy $eventDispatcher;
+    /** @var ObjectProphecy<SchemaImmediateApplyService> */
+    private ObjectProphecy $immediateApply;
+    private string $cacheDirectory = '';
     /** @var array<string, string> */
     private array $redisData = [];
-    /** @var list<object> */
-    private array $events = [];
+    /** @var list<string> names of the schemas which were prepared for the databases */
+    private array $applied = [];
+    /** @var list<bool|null> what the lock callback of each immediate apply returned when called once */
+    private array $keepLockResults = [];
+    private bool $lockIsTakenOverOnRefresh = false;
     /** @var list<NodeElementInterface|RelationElementInterface> */
     private array $created = [];
     /** @var list<NodeElementInterface|RelationElementInterface> */
@@ -72,14 +84,21 @@ class SchemaServiceTest extends TestCase
     /** @var list<string> */
     private array $relationTypes = [];
     private bool $redisLockIsFree = true;
+    /** @var list<SchemaBackendInterface> */
+    private array $backends = [];
 
+    /**
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     * @SuppressWarnings("PHPMD.NPathComplexity")
+     */
     protected function setUp(): void
     {
         $this->client = $this->prophesize(ClientInterface::class);
         $this->elementManager = $this->prophesize(ElementManager::class);
         $this->redis = $this->prophesize(RedisClient::class);
         $this->graphStructureService = $this->prophesize(GraphStructureService::class);
-        $this->eventDispatcher = $this->prophesize(EventDispatcherInterface::class);
+        $this->immediateApply = $this->prophesize(SchemaImmediateApplyService::class);
+        $this->cacheDirectory = sys_get_temp_dir().'/ember-nexus-schema-cache-test-'.bin2hex(random_bytes(6));
 
         $test = $this;
         $this->client->runStatement(Argument::any())->will(function (array $args) use ($test): SummarizedResult {
@@ -97,6 +116,10 @@ class SchemaServiceTest extends TestCase
         });
         $this->elementManager->merge(Argument::any())->will(function (array $args) use ($test) {
             $test->merged[] = $args[0];
+            if ($args[0] instanceof NodeElementInterface && 'Schema' === $args[0]->getLabel()) {
+                $definition = SchemaDefinition::fromNodeElement($args[0]);
+                $test->database[$definition->getName()] = $definition;
+            }
 
             return $this;
         });
@@ -108,7 +131,7 @@ class SchemaServiceTest extends TestCase
         $this->elementManager->getElement(Argument::any())->will(function (array $args) use ($test) {
             foreach ($test->database as $definition) {
                 if ($definition->getId()?->toString() === $args[0]->toString()) {
-                    return $definition->toNodeElement()->addProperties(['created' => '2026-01-01T00:00:00+00:00']);
+                    return $definition->toNodeElement()->addProperties(['createdAt' => '2026-01-01T00:00:00+00:00']);
                 }
             }
 
@@ -119,17 +142,32 @@ class SchemaServiceTest extends TestCase
             return $test->redisData[$args[0]] ?? null;
         });
         $this->redis->set(Argument::type('string'), Argument::cetera())->will(function (array $args) use ($test) {
-            if (!$test->redisLockIsFree) {
+            if (!$test->redisLockIsFree || (in_array('NX', $args, true) && isset($test->redisData[$args[0]]))) {
                 return null;
             }
             $test->redisData[$args[0]] = $args[1];
 
             return 'OK';
         });
-        $this->redis->setex(Argument::type('string'), Argument::any(), Argument::type('string'))->will(function (array $args) use ($test) {
-            $test->redisData[$args[0]] = $args[2];
+        $this->redis->setnx(Argument::type('string'), Argument::type('string'))->will(function (array $args) use ($test) {
+            if (isset($test->redisData[$args[0]])) {
+                return 0;
+            }
+            $test->redisData[$args[0]] = $args[1];
 
-            return 'OK';
+            return 1;
+        });
+        $this->redis->incr(Argument::type('string'))->will(function (array $args) use ($test) {
+            return (int) ($test->redisData[$args[0]] = (string) ((int) ($test->redisData[$args[0]] ?? 0) + 1));
+        });
+        $this->redis->eval(Argument::type('string'), 1, Argument::type('string'), Argument::type('string'), Argument::type('string'))->will(function (array $args) use ($test) {
+            // the refresh script of the schema lock: a new TTL if the token still owns the key
+            if ($test->lockIsTakenOverOnRefresh) {
+                // the lock expired and somebody else got it
+                $test->redisData[$args[2]] = 'other';
+            }
+
+            return ($test->redisData[$args[2]] ?? null) === $args[3] ? 1 : 0;
         });
         $this->redis->del(Argument::any())->will(function (array $args) use ($test) {
             foreach ($args[0] as $key) {
@@ -143,10 +181,24 @@ class SchemaServiceTest extends TestCase
         $this->graphStructureService->getRelationTypes()->will(fn (): array => $test->relationTypes);
         $this->graphStructureService->refresh();
 
-        $this->eventDispatcher->dispatch(Argument::any())->will(function (array $args) use ($test) {
-            $test->events[] = $args[0];
+        $this->elementManager->getElements(Argument::any())->will(function (array $args) use ($test) {
+            $nodes = [];
+            foreach ($args[0] as $id) {
+                foreach ($test->database as $definition) {
+                    if ($definition->getId()?->toString() === $id->toString()) {
+                        $nodes[] = $definition->toNodeElement()->addProperties(['createdAt' => '2026-01-01T00:00:00+00:00']);
+                    }
+                }
+            }
 
-            return $args[0];
+            return $nodes;
+        });
+        $this->immediateApply->apply(Argument::cetera())->will(function (array $args) use ($test): int {
+            $test->applied[] = $args[0]->getName();
+            // like the real service, which refreshes the lock before every step
+            $test->keepLockResults[] = isset($args[1]) ? $args[1]() : null;
+
+            return 0;
         });
     }
 
@@ -189,17 +241,33 @@ class SchemaServiceTest extends TestCase
         return new SchemaService(
             $entityManager->reveal(),
             $this->elementManager->reveal(),
-            $this->redis->reveal(),
-            new RedisKeyFactory(),
+            new SchemaLockService($this->redis->reveal(), new RedisKeyFactory(), $lockWaitInMilliseconds),
+            $this->createCache(),
+            $this->immediateApply->reveal(),
             new BuiltInSchemaProvider($configuration->reveal(), new Client400BadContentExceptionFactory($urlGenerator->reveal())),
             $this->graphStructureService->reveal(),
-            $this->eventDispatcher->reveal(),
             new NullLogger(),
+            new TypeWriteLockService($this->redis->reveal(), new RedisKeyFactory(), new Client423LockedExceptionFactory($urlGenerator->reveal())),
+            $this->backends,
             new Client400BadContentExceptionFactory($urlGenerator->reveal()),
             new Client404NotFoundExceptionFactory($urlGenerator->reveal()),
             new Client409ConflictExceptionFactory($urlGenerator->reveal()),
-            $lockWaitInMilliseconds,
+            new Client423LockedExceptionFactory($urlGenerator->reveal()),
         );
+    }
+
+    private function createCache(): SchemaCacheService
+    {
+        return new SchemaCacheService($this->redis->reveal(), new RedisKeyFactory(), new NullLogger(), $this->cacheDirectory);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (glob($this->cacheDirectory.'/schemas/*') ?: [] as $file) {
+            unlink($file);
+        }
+        is_dir($this->cacheDirectory.'/schemas') && rmdir($this->cacheDirectory.'/schemas');
+        is_dir($this->cacheDirectory) && rmdir($this->cacheDirectory);
     }
 
     /**
@@ -215,7 +283,7 @@ class SchemaServiceTest extends TestCase
      */
     private function definition(SchemaMode $mode = SchemaMode::PARTIAL, string $property = 'title'): array
     {
-        return ['mode' => $mode, 'properties' => [$property => ['type' => 'string', 'required' => false, 'nullable' => false]], 'files' => null];
+        return ['mode' => $mode, 'properties' => [$property => ['type' => 'string', 'required' => false]], 'files' => null];
     }
 
     /**
@@ -241,7 +309,7 @@ class SchemaServiceTest extends TestCase
         $this->assertSame('SchemaRevision', $revision->getLabel());
         $this->assertSame('Book', $revision->getProperty('schemaName'));
         $this->assertSame('update', $revision->getProperty('action'));
-        $this->assertSame(1, $revision->getProperty('version'));
+        $this->assertSame(1, $revision->getProperty('schemaVersion'));
         $this->assertNull($revision->getProperty('_before'));
         $this->assertSame('partial', $revision->getProperty('_after')['mode']);
         $this->assertSame(['mode', 'files', 'rules', 'properties.title'], $revision->getProperty('changes'));
@@ -249,25 +317,20 @@ class SchemaServiceTest extends TestCase
         $this->assertSame($node->getId()?->toString(), $relation->getStart()?->toString());
         $this->assertSame($revision->getId()?->toString(), $relation->getEnd()?->toString());
         $this->assertSame(1, $this->flushCount);
-        $this->assertInstanceOf(SchemaBeforeWriteEvent::class, $this->events[0]);
-        $this->assertInstanceOf(SchemaAfterWriteEvent::class, $this->events[1]);
-        $this->assertNull($this->events[1]->getBefore());
-        $this->assertSame(SchemaRevisionAction::UPDATE, $this->events[1]->getAction());
-        $this->assertSame(['mode', 'files', 'rules', 'properties.title'], $this->events[1]->getChanges());
-        $this->assertSame($schema, $this->events[1]->getAfter());
+        $this->assertSame(['Book'], $this->applied, 'the databases are prepared for the saved schema');
         $this->assertSame($schema->getId()?->toString(), $node->getId()?->toString());
     }
 
     public function testSavingAnExistingSchemaChangesTheStoredNode(): void
     {
-        $stored = $this->store('Book', SchemaMode::PARTIAL, ['title' => ['type' => 'string', 'required' => false, 'nullable' => false]], version: 4);
+        $stored = $this->store('Book', SchemaMode::PARTIAL, ['title' => ['type' => 'string', 'required' => false]], version: 4);
 
         $schema = $this->createService()->save('Book', $this->definition(SchemaMode::STRICT, 'subtitle'));
 
         $this->assertSame(5, $schema->getVersion());
         $this->assertSame($stored->getId()?->toString(), $schema->getId()?->toString());
         $this->assertCount(1, $this->merged);
-        $this->assertSame('2026-01-01T00:00:00+00:00', $this->merged[0]->getProperty('created'), 'the other properties of the node are kept');
+        $this->assertSame('2026-01-01T00:00:00+00:00', $this->merged[0]->getProperty('createdAt'), 'the other properties of the node are kept');
         $this->assertSame('strict', $this->merged[0]->getProperty('mode'));
         $this->assertSame(5, $this->merged[0]->getProperty('version'));
         $this->assertCount(2, $this->created);
@@ -287,7 +350,6 @@ class SchemaServiceTest extends TestCase
         $this->assertSame([], $this->created);
         $this->assertSame([], $this->merged);
         $this->assertSame(0, $this->flushCount);
-        $this->assertSame([], $this->events);
     }
 
     public function testNewTypesHaveToFollowTheNamingRules(): void
@@ -317,7 +379,7 @@ class SchemaServiceTest extends TestCase
     public function testBuiltInPropertiesCanNotBeOverruled(): void
     {
         $this->expectException(Client400BadContentException::class);
-        $this->createService()->save('User', ['mode' => SchemaMode::PARTIAL, 'properties' => ['email' => ['type' => 'string', 'required' => true, 'nullable' => false]], 'files' => null]);
+        $this->createService()->save('User', ['mode' => SchemaMode::PARTIAL, 'properties' => ['email' => ['type' => 'string', 'required' => true]], 'files' => null]);
     }
 
     public function testBuiltInPropertiesAreAddedToExtensions(): void
@@ -360,6 +422,24 @@ class SchemaServiceTest extends TestCase
         $this->redis->del(['lock:schema:Book'])->shouldHaveBeenCalled();
     }
 
+    public function testImmediateApplyRefreshesTheLock(): void
+    {
+        $this->createService()->save('Book', $this->definition());
+
+        $this->assertSame([true], $this->keepLockResults);
+        $this->redis->eval(Argument::containingString('pexpire'), 1, 'lock:schema:Book', Argument::type('string'), Argument::type('string'))->shouldHaveBeenCalledOnce();
+    }
+
+    public function testImmediateApplyStopsWhenTheLockIsLost(): void
+    {
+        $this->lockIsTakenOverOnRefresh = true;
+
+        $this->createService()->save('Book', $this->definition());
+
+        $this->assertSame([false], $this->keepLockResults);
+        $this->assertSame('other', $this->redisData['lock:schema:Book'], 'the lock of the other request is not released');
+    }
+
     public function testResetRemovesTheDefinition(): void
     {
         $this->store('Book', SchemaMode::STRICT, $this->definition()['properties'], version: 2);
@@ -374,7 +454,7 @@ class SchemaServiceTest extends TestCase
 
     public function testResetOfABuiltInSchemaKeepsTheBuiltInPart(): void
     {
-        $this->store('User', SchemaMode::STRICT, ['nickname' => ['type' => 'string', 'required' => false, 'nullable' => false]]);
+        $this->store('User', SchemaMode::STRICT, ['nickname' => ['type' => 'string', 'required' => false]]);
 
         $schema = $this->createService()->resetToDefault('User');
 
@@ -395,17 +475,107 @@ class SchemaServiceTest extends TestCase
 
         $this->assertSame(7, $service->getStored('Book')?->getVersion());
         unset($this->database['Book']);
-        $this->assertSame(7, $service->getStored('Book')?->getVersion(), 'answered from Redis');
+        $this->assertSame(7, $service->getStored('Book')?->getVersion(), 'answered from the memo');
         $service->forget('Book');
         $this->assertNull($service->getStored('Book'));
+    }
+
+    public function testDefinitionsAreReadOncePerRequest(): void
+    {
+        $this->store('Book', SchemaMode::PARTIAL, $this->definition()['properties']);
+        $service = $this->createService();
+
+        $this->assertSame($service->getStored('Book'), $service->getStored('Book'));
+        $this->assertSame($service->getEffective('Book'), $service->getEffective('Book'));
+        $this->assertNull($service->getStored('Missing'));
+        $this->assertNull($service->getEffective('Missing'));
+        $this->assertCount(1, glob($this->cacheDirectory.'/schemas/schemas-*.cache') ?: []);
+    }
+
+    public function testTheMemoIsClearedByResetAndForget(): void
+    {
+        $this->store('Book', version: 1);
+        $service = $this->createService();
+        $this->assertSame(1, $service->getStored('Book')?->getVersion());
+
+        $this->database['Book'] = $this->database['Book']->withVersion(2);
+        $this->assertSame(1, $service->getStored('Book')?->getVersion(), 'remembered');
+        $service->reset();
+        $this->assertSame(1, $service->getStored('Book')?->getVersion(), 'the compiled file of the generation is still used');
+        $service->forget('Book');
+        $this->assertSame(2, $service->getStored('Book')?->getVersion(), 'the generation changed, the file is built again');
+    }
+
+    public function testTypesWithoutSchemaAreAnsweredFromTheCompiledFile(): void
+    {
+        $this->store('Book');
+        $service = $this->createService();
+        $service->getStored('Book');
+        // not even a lookup for the type is needed, the file holds all schemas
+        $this->database['Ghost'] = new SchemaDefinition(ElementKind::NODE, 'Ghost', id: Uuid::generate());
+
+        $this->assertNull($this->createService()->getStored('Ghost'));
+    }
+
+    public function testWritingASchemaChangesTheGeneration(): void
+    {
+        $service = $this->createService();
+        $service->getStored('Book');
+        $before = $this->redisData['schema-generation'];
+
+        $service->save('Book', $this->definition());
+
+        $this->assertGreaterThan((int) $before, (int) $this->redisData['schema-generation']);
+        $this->assertSame('Book', $service->getStored('Book')?->getName());
+        $this->assertSame('Book', $this->createService()->getStored('Book')?->getName(), 'other requests read the new generation');
+    }
+
+    public function testInvalidatingTheCacheChangesTheGeneration(): void
+    {
+        $service = $this->createService();
+        $service->getStored('Book');
+        $before = (int) $this->redisData['schema-generation'];
+
+        $service->invalidateCache();
+
+        $this->assertSame($before + 1, (int) $this->redisData['schema-generation']);
+    }
+
+    public function testSavingTheStoredDefinitionAgainDoesNotPrepareTheDatabases(): void
+    {
+        $this->store('Book', SchemaMode::PARTIAL, $this->definition()['properties']);
+        $this->createService()->save('Book', $this->definition());
+
+        $this->assertSame([], $this->applied);
+    }
+
+    public function testResettingASchemaPreparesTheDatabases(): void
+    {
+        $this->store('Book', SchemaMode::PARTIAL, $this->definition()['properties']);
+        $this->createService()->resetToDefault('Book');
+
+        $this->assertSame(['Book'], $this->applied);
+    }
+
+    public function testSchemasAreReadFromTheDatabaseIfTheCacheIsNotAvailable(): void
+    {
+        $this->store('Book');
+        $this->redis->get('schema-generation')->willThrow(new RuntimeException('Redis is down'));
+
+        $service = $this->createService();
+        $this->assertSame('Book', $service->getStored('Book')?->getName());
+        $this->assertNull($service->getStored('Missing'));
+        $this->assertSame([], glob($this->cacheDirectory.'/schemas/schemas-*.cache') ?: []);
     }
 
     public function testBrokenCacheEntriesAreIgnored(): void
     {
         $this->store('Book');
-        $this->redisData['schema:Book'] = 'not json';
+        $this->createService()->getStored('Book');
+        $file = glob($this->cacheDirectory.'/schemas/schemas-*.cache')[0];
+        file_put_contents($file, 'broken');
 
-        $this->assertSame('Book', $this->createService()->getStored('Book')?->getName());
+        $this->assertSame('Book', $this->createService()->getStored('Book')?->getName(), 'a broken file is built again');
     }
 
     public function testEffectiveDefinitionContainsTheBuiltInProperties(): void
@@ -479,7 +649,7 @@ class SchemaServiceTest extends TestCase
 
         $service->ensureSchemaForType(ElementKind::NODE, 'Data');
 
-        $this->assertSame(['Data', 'Schema', 'SchemaRevision', 'HAS_REVISION'], array_map(static fn (NodeElementInterface $node): mixed => $node->getProperty('name'), $this->createdNodes('Schema')));
+        $this->assertSame(['Data', 'default', 'Schema', 'SchemaRevision', 'HAS_REVISION'], array_map(static fn (NodeElementInterface $node): mixed => $node->getProperty('name'), $this->createdNodes('Schema')));
         $this->assertSame(ElementKind::RELATION, $this->database['HAS_REVISION']->getKind());
         $this->assertSame(ElementKind::NODE, $this->database['Data']->getKind());
         $this->assertSame([], $this->createdNodes('SchemaRevision'), 'implicit schemas have no revision');
@@ -515,7 +685,7 @@ class SchemaServiceTest extends TestCase
 
         $this->createService()->ensureSchemaForType(ElementKind::NODE, 'Data');
 
-        $this->assertSame(['Data'], array_map(static fn (NodeElementInterface $node): mixed => $node->getProperty('name'), $this->createdNodes('Schema')));
+        $this->assertSame(['Data', 'default'], array_map(static fn (NodeElementInterface $node): mixed => $node->getProperty('name'), $this->createdNodes('Schema')));
     }
 
     public function testResetOfTheServiceForgetsKnownNames(): void
@@ -567,7 +737,7 @@ class SchemaServiceTest extends TestCase
         $builtInCount = count(array_filter($this->database, static fn (SchemaDefinition $definition): bool => $definition->isBuiltIn()));
         $this->assertSame(10, $builtInCount);
         $this->assertSame(['Data', 'RELATED', 'OWNS'], $progress);
-        $this->assertSame(['created' => 13, 'updated' => 0, 'unchanged' => 0], $result);
+        $this->assertSame(['created' => 14, 'updated' => 0, 'unchanged' => 0], $result);
         $this->assertSame(ElementKind::RELATION, $this->database['OWNS']->getKind());
         $this->assertSame(ElementKind::NODE, $this->database['Data']->getKind());
     }
@@ -578,7 +748,7 @@ class SchemaServiceTest extends TestCase
         $service = $this->createService();
         $service->sync();
         $user = $this->database['User'];
-        $this->database['User'] = $user->withDefinition(SchemaMode::AUTO, ['nickname' => ['type' => 'string', 'required' => false, 'nullable' => false]], ['maxSize' => 5]);
+        $this->database['User'] = $user->withDefinition(SchemaMode::AUTO, ['nickname' => ['type' => 'string', 'required' => false]], ['maxSize' => 5]);
         $service->forget('User');
         $this->created = [];
 
@@ -599,11 +769,211 @@ class SchemaServiceTest extends TestCase
         $service->sync();
         $this->created = [];
         $this->merged = [];
+        $generation = $this->redisData['schema-generation'] ?? null;
 
         $result = $service->sync();
 
         $this->assertSame(['created' => 0, 'updated' => 0, 'unchanged' => 10], $result);
         $this->assertSame([], $this->created);
         $this->assertSame([], $this->merged);
+        $this->assertSame($generation, $this->redisData['schema-generation'] ?? null, 'the compiled caches stay valid');
+    }
+
+    public function testNewSchemasMayDefineWhereTheirPropertiesAreStored(): void
+    {
+        $definition = ['mode' => SchemaMode::PARTIAL, 'properties' => ['where' => ['type' => 'point', 'required' => false, 'storage' => 'graph']], 'files' => null, 'placement' => ['roles' => ['geo' => 'document']]];
+
+        $schema = $this->createService()->save('Place', $definition);
+
+        $this->assertSame(['roles' => ['geo' => 'document']], $schema->getPlacement());
+        $this->assertSame('graph', $schema->getProperties()['where']['storage']);
+    }
+
+    /**
+     * @param list<string|null> $propertiesWithValues top-level properties with stored values, null for "the type has elements"
+     */
+    private function useBackendWithValues(array $propertiesWithValues): void
+    {
+        $this->backends = [new class($propertiesWithValues) implements SchemaBackendInterface {
+            /**
+             * @param list<string|null> $propertiesWithValues
+             */
+            public function __construct(private array $propertiesWithValues)
+            {
+            }
+
+            public function getTarget(): string
+            {
+                return 'test';
+            }
+
+            public function plan(SchemaDefinition $schema): array
+            {
+                return [];
+            }
+
+            public function isAdditive(array $step): bool
+            {
+                return false;
+            }
+
+            public function execute(array $step): void
+            {
+            }
+
+            public function findSchemaProblems(SchemaDefinition $schema): array
+            {
+                return [];
+            }
+
+            public function hasStoredValues(SchemaDefinition $schema, ?string $property): bool
+            {
+                return in_array($property, $this->propertiesWithValues, true);
+            }
+        }];
+    }
+
+    public function testChangingWhereStoredValuesAreKeptIsAConflict(): void
+    {
+        $this->store('Place', SchemaMode::PARTIAL, ['where' => ['type' => 'point', 'required' => false]]);
+        $this->useBackendWithValues(['where', null]);
+        $service = $this->createService();
+
+        foreach ([
+            ['properties' => ['where' => ['type' => 'point', 'required' => false, 'storage' => 'graph']], 'placement' => null],
+            ['properties' => ['where' => ['type' => 'point', 'required' => false]], 'placement' => ['roles' => ['geo' => 'graph']]],
+            ['properties' => ['where' => ['type' => 'point', 'required' => false, 'search' => false]], 'placement' => null],
+        ] as $change) {
+            try {
+                $service->save('Place', ['mode' => SchemaMode::PARTIAL, 'files' => null, ...$change]);
+                $this->fail('The change should be refused.');
+            } catch (Client409ConflictException $exception) {
+                $expected = null === $change['placement'] ? 'properties.where' : 'placement';
+                $this->assertStringStartsWith($expected, $exception->getDetail(), 'the detail starts with what would change');
+                $this->assertStringContainsString('not supported yet', $exception->getDetail());
+            }
+        }
+    }
+
+    public function testStatingTheDatabaseWhereAPropertyIsStoredAnywayIsNoChange(): void
+    {
+        $this->store('Place', SchemaMode::PARTIAL, ['where' => ['type' => 'point', 'required' => false]]);
+        $this->useBackendWithValues(['where', null]);
+
+        // geo values are stored in the document database by default
+        $schema = $this->createService()->save('Place', ['mode' => SchemaMode::PARTIAL, 'files' => null, 'properties' => ['where' => ['type' => 'point', 'required' => false, 'storage' => 'document', 'search' => true]], 'placement' => ['roles' => ['geo' => 'document']]]);
+
+        $this->assertSame(2, $schema->getVersion());
+    }
+
+    public function testPropertiesWithoutStoredValuesCanBeMoved(): void
+    {
+        $this->store('Place', SchemaMode::PARTIAL, ['where' => ['type' => 'point', 'required' => false], 'name' => ['type' => 'string', 'required' => false]]);
+        // other properties have values, the moved ones don't
+        $this->useBackendWithValues(['name', null]);
+
+        $schema = $this->createService()->save('Place', ['mode' => SchemaMode::PARTIAL, 'files' => null, 'properties' => [
+            'where' => ['type' => 'point', 'required' => false, 'storage' => 'graph'],
+            'name' => ['type' => 'string', 'required' => false],
+            'added' => ['type' => 'string', 'required' => false, 'storage' => 'document'],
+        ]]);
+
+        $this->assertSame(2, $schema->getVersion());
+    }
+
+    public function testThePlacementOfATypeCanBeChangedWhileItHasNoElements(): void
+    {
+        $this->store('Place', SchemaMode::PARTIAL, ['where' => ['type' => 'point', 'required' => false]]);
+        $this->useBackendWithValues([]);
+
+        $schema = $this->createService()->save('Place', ['mode' => SchemaMode::PARTIAL, 'files' => null, 'properties' => ['where' => ['type' => 'point', 'required' => false]], 'placement' => ['search' => false]]);
+
+        $this->assertSame(2, $schema->getVersion());
+    }
+
+    public function testThePlacementOfTheDefaultSchemaCanNotBeChanged(): void
+    {
+        $this->store('default', SchemaMode::AUTO, [], ElementKind::DEFAULT);
+
+        $this->expectException(Client409ConflictException::class);
+        $this->createService()->save('default', ['mode' => SchemaMode::AUTO, 'files' => null, 'properties' => [], 'placement' => ['search' => false]]);
+    }
+
+    public function testSchemasWithPlacementCanBeSavedAgainButNotChanged(): void
+    {
+        $definition = ['mode' => SchemaMode::PARTIAL, 'properties' => ['where' => ['type' => 'point', 'required' => false, 'storage' => 'graph']], 'files' => null, 'placement' => ['search' => false]];
+        $this->useBackendWithValues(['where', null]);
+        $service = $this->createService();
+        $service->save('Place', $definition);
+
+        $this->assertSame(1, $service->save('Place', $definition)->getVersion());
+        $this->expectException(Client409ConflictException::class);
+        $service->save('Place', [...$definition, 'placement' => null]);
+    }
+
+    public function testSavingLocksTheTypeForWritesAndReleasesItAfterwards(): void
+    {
+        $locked = [];
+        $test = $this;
+        $this->immediateApply->apply(Argument::cetera())->will(function () use ($test, &$locked): int {
+            $locked[] = isset($test->redisData['lock:type-write:Book']);
+
+            return 0;
+        });
+
+        $this->createService()->save('Book', $this->definition());
+
+        $this->assertSame([true], $locked);
+        $this->assertArrayNotHasKey('lock:type-write:Book', $this->redisData);
+    }
+
+    public function testSavingWhileTheTypeIsLockedIsRefused(): void
+    {
+        $this->redisData['lock:type-write:Book'] = 'migration';
+
+        $this->expectException(Client423LockedException::class);
+        $this->createService()->save('Book', $this->definition());
+    }
+
+    public function testTheVersionIsComparedWhileTheLockIsHeld(): void
+    {
+        $this->store('Book', SchemaMode::PARTIAL, ['title' => ['type' => 'string', 'required' => false]], version: 3);
+        $service = $this->createService();
+
+        $this->assertSame(4, $service->save('Book', $this->definition(SchemaMode::STRICT), expectedVersion: 3)->getVersion());
+        $this->expectException(Client409ConflictException::class);
+        $service->save('Book', $this->definition(SchemaMode::PARTIAL), expectedVersion: 3);
+    }
+
+    public function testADefinitionClosureGetsTheSchemaAsStoredUnderTheLock(): void
+    {
+        $this->store('Book', SchemaMode::PARTIAL, ['title' => ['type' => 'string', 'required' => false]], version: 2);
+        $given = null;
+
+        $schema = $this->createService()->save('Book', function (?SchemaDefinition $stored) use (&$given): array {
+            $given = $stored?->getVersion();
+
+            return ['mode' => SchemaMode::STRICT, 'properties' => $stored?->getProperties() ?? [], 'files' => null];
+        });
+
+        $this->assertSame(2, $given);
+        $this->assertSame(SchemaMode::STRICT, $schema->getMode());
+    }
+
+    public function testNewTypesHaveToDifferFromExistingOnesInMoreThanTheirCase(): void
+    {
+        $this->nodeTypes = ['MyType'];
+
+        $this->expectException(Client409ConflictException::class);
+        $this->createService()->save('Mytype', $this->definition());
+    }
+
+    public function testOtherChangesOfSchemasWithoutPlacementStillWork(): void
+    {
+        $this->store('Place', SchemaMode::PARTIAL, ['name' => ['type' => 'string', 'required' => false]]);
+
+        $schema = $this->createService()->save('Place', ['mode' => SchemaMode::STRICT, 'properties' => ['name' => ['type' => 'string', 'required' => true]], 'files' => null]);
+
+        $this->assertSame(2, $schema->getVersion());
     }
 }

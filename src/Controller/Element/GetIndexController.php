@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Element;
 
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsGeometryPreference;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Helper\ReadAccessCypherHelper;
 use App\Security\AuthProvider;
@@ -34,6 +35,7 @@ class GetIndexController extends AbstractController
         methods: ['GET']
     )]
     #[EndpointSupportsEtag(EtagType::INDEX_COLLECTION)]
+    #[EndpointSupportsGeometryPreference]
     public function getIndex(): CollectionResponse
     {
         $userId = $this->authProvider->getUserId();

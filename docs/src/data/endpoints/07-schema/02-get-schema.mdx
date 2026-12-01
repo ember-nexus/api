@@ -7,11 +7,19 @@ endpointUrl: /schema/<type>
 swaggerUrl: /schema/{type}
 ---
 
-Returns the schema of the node label or relation type with the given name. The node has the type `Schema`, its `data` contains
+Returns the schema of the node label or relation type with the given name. The node has the type `Schema`, its `data`
+contains
 
 - `name` and `kind` (`node` or `relation`) of the type,
-- `mode`: `auto` (nothing is validated), `partial` (defined properties are validated) or `strict` (additionally, undefined properties are rejected),
-- `properties` and `files` as defined, see [`PUT /schema/<type>`](/api/put-schema),
+- `mode`: `auto` (nothing is validated), `partial` (defined properties are validated) or `strict` (additionally,
+  undefined properties are rejected),
+- `properties`, `files`, `rules`, `placement` and `indices` as defined, see [`PUT /schema/<type>`](/api/put-schema),
 - `version`, which increases with every change, and `builtIn`.
 
-For built-in types the definition of the code is part of the result and can not be overruled. `404 Not Found` is returned for names which are no type.
+For built-in types the definition of the code is part of the result and can not be overruled. `404 Not Found` is
+returned for names which are no type.
+
+The response has the `ETag` of the schema, `If-None-Match` is supported. Tokens without the capability `schema.manage`
+get a reduced view (without the internal `_` properties) and the `ETag` with the suffix `-min` (`"abc-min"`, otherwise
+`"abc"`); the response carries `Vary: Authorization`, see
+[conditional requests](/guide/caching-and-conditional-requests).

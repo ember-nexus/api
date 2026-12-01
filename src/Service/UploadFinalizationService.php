@@ -119,6 +119,19 @@ class UploadFinalizationService
             }
         }
 
+        // the mime type is detected from the first chunk, like the merge does. The allowed mime types of the schema are
+        // checked here as well, as the first chunk can arrive after the creation of the upload, which then could not
+        // check them; the rules of the schema see the whole file
+        try {
+            $mimeType = $this->s3Service->getMimeTypeFromMergeFileChunksOperation($mergeFileChunksOperation);
+            $this->schemaFileRuleService->assertMimeTypeAllowed($element, $mimeType);
+            $this->schemaFileRuleService->assertRulesAllowFile($element, $upload->getUploadOffset(), $mimeType, $upload->getExtension(), $hash);
+        } catch (Client400BadContentException $exception) {
+            $this->discardUpload($upload, $mergeFileChunksOperation);
+
+            throw $exception;
+        }
+
         if (!$this->uploadService->markUploadAsFinalizing($upload, $hashState)) {
             throw $this->client409ConflictExceptionFactory->createFromDetail('Upload was modified by another request while it was completed, please check the upload and retry.');
         }

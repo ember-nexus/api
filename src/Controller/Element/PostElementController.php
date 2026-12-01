@@ -63,7 +63,7 @@ class PostElementController extends AbstractController
             throw $this->client400BadContentExceptionFactory->createFromTemplate('id', 'id of a node', 'id of a relation');
         }
 
-        $body = $this->requestUtilService->getJsonBodyFromRequest($request);
+        $body = $this->requestUtilService->getElementPropertiesFromRequest($request, true);
 
         if (array_key_exists('start', $body)) {
             // owns-relation can only target nodes

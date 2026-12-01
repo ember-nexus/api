@@ -13,60 +13,60 @@
       "type": "Tag",
       "id": "02IiNr0GOoKiPMLegJjeNqVMrLPHabnYmR6eX",
       "data": {
-        "created": "2026-11-21T09:30:53+00:00",
         "name": "Yellow",
-        "updated": "2026-11-21T09:30:53+00:00",
-        "color": "#FFC835"
+        "color": "#FFC835",
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       }
     },
     {
       "type": "Tag",
       "id": "02IiNr0GOoKiPMLxJ6nVslOsSH5AA8kl9w1Bv",
       "data": {
-        "created": "2026-11-21T09:30:53+00:00",
         "name": "Red",
-        "updated": "2026-11-21T09:30:53+00:00",
-        "color": "#BD002A"
+        "color": "#BD002A",
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       }
     },
     {
       "type": "Tag",
       "id": "02IiNr0GOoKiPMLy4LxmRX9pLO2HGH8rmtRbk",
       "data": {
-        "created": "2026-11-21T09:30:53+00:00",
         "name": "Magenta",
-        "updated": "2026-11-21T09:30:53+00:00",
-        "color": "#ff00ff"
+        "color": "#ff00ff",
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       }
     },
     {
       "type": "Tag",
       "id": "02IiNr0GOoKiPMMMZLUDsBhNGlHNZrK5OQ1UN",
       "data": {
-        "created": "2026-11-21T09:30:53+00:00",
         "name": "Cyan",
-        "updated": "2026-11-21T09:30:53+00:00",
-        "color": "#00ffff"
+        "color": "#00ffff",
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       }
     },
     {
       "type": "Tag",
       "id": "02IiNr0GOoKiPMMU7JYuX6fqIKNpjTnzNwZnm",
       "data": {
-        "created": "2026-11-21T09:30:53+00:00",
         "name": "Green",
-        "updated": "2026-11-21T09:30:53+00:00",
-        "color": "#006D23"
+        "color": "#006D23",
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       }
     },
     {
       "type": "Tag",
       "id": "02IiNr0GOoKiPMMjW842Rtp7uI6kqpvSwTnCN",
       "data": {
-        "created": "2026-11-21T09:30:53+00:00",
         "name": "Blue",
-        "updated": "2026-11-21T09:30:53+00:00",
-        "color": "#0059C8"
+        "color": "#0059C8",
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       }
     }
   ],
@@ -77,8 +77,8 @@
       "start": "02IiNr0GOoKiPMLnIN41QcgfMCWnNHrICz2ko",
       "end": "02IiNr0GOoKiPMLegJjeNqVMrLPHabnYmR6eX",
       "data": {
-        "created": "2026-11-21T09:31:02+00:00",
-        "updated": "2026-11-21T09:31:02+00:00"
+        "createdAt": "2026-12-03T12:05:27+00:00",
+        "updatedAt": "2026-12-03T12:05:27+00:00"
       }
     },
     {
@@ -87,8 +87,8 @@
       "start": "02IiNr0GOoKiPMLnIN41QcgfMCWnNHrICz2ko",
       "end": "02IiNr0GOoKiPMLxJ6nVslOsSH5AA8kl9w1Bv",
       "data": {
-        "created": "2026-11-21T09:31:02+00:00",
-        "updated": "2026-11-21T09:31:02+00:00"
+        "createdAt": "2026-12-03T12:05:27+00:00",
+        "updatedAt": "2026-12-03T12:05:27+00:00"
       }
     },
     {
@@ -97,8 +97,8 @@
       "start": "02IiNr0GOoKiPMLnIN41QcgfMCWnNHrICz2ko",
       "end": "02IiNr0GOoKiPMLy4LxmRX9pLO2HGH8rmtRbk",
       "data": {
-        "created": "2026-11-21T09:31:02+00:00",
-        "updated": "2026-11-21T09:31:02+00:00"
+        "createdAt": "2026-12-03T12:05:27+00:00",
+        "updatedAt": "2026-12-03T12:05:27+00:00"
       }
     },
     {
@@ -107,8 +107,8 @@
       "start": "02IiNr0GOoKiPMLnIN41QcgfMCWnNHrICz2ko",
       "end": "02IiNr0GOoKiPMMMZLUDsBhNGlHNZrK5OQ1UN",
       "data": {
-        "created": "2026-11-21T09:31:02+00:00",
-        "updated": "2026-11-21T09:31:02+00:00"
+        "createdAt": "2026-12-03T12:05:27+00:00",
+        "updatedAt": "2026-12-03T12:05:27+00:00"
       }
     },
     {
@@ -117,8 +117,8 @@
       "start": "02IiNr0GOoKiPMLnIN41QcgfMCWnNHrICz2ko",
       "end": "02IiNr0GOoKiPMMU7JYuX6fqIKNpjTnzNwZnm",
       "data": {
-        "created": "2026-11-21T09:31:02+00:00",
-        "updated": "2026-11-21T09:31:02+00:00"
+        "createdAt": "2026-12-03T12:05:27+00:00",
+        "updatedAt": "2026-12-03T12:05:27+00:00"
       }
     },
     {
@@ -127,8 +127,8 @@
       "start": "02IiNr0GOoKiPMLnIN41QcgfMCWnNHrICz2ko",
       "end": "02IiNr0GOoKiPMMjW842Rtp7uI6kqpvSwTnCN",
       "data": {
-        "created": "2026-11-21T09:31:02+00:00",
-        "updated": "2026-11-21T09:31:02+00:00"
+        "createdAt": "2026-12-03T12:05:27+00:00",
+        "updatedAt": "2026-12-03T12:05:27+00:00"
       }
     }
   ]

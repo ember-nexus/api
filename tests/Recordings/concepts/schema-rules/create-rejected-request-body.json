@@ -1,0 +1,11 @@
+{
+  "type": "Place",
+  "data": {
+    "name": "Frostville",
+    "location": "POINT (10 54)",
+    "climate": {
+      "temperatureMin": 12.5,
+      "temperatureMax": 3.0
+    }
+  }
+}

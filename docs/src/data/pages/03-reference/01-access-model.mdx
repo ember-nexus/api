@@ -1,6 +1,7 @@
 ---
 type: reference
 title: Access model
+expanded: true
 ---
 
 <g6-graph>
@@ -152,16 +153,17 @@ To model more complex situations, a group can also be part of another group:
   `}</script>
 </g6-graph>
 
-Important: For a user to be considered part of a group, there must exist a direct path of solely `IS_IN_GROUP`-relations between the user and the group.
-Using `OWNS`- and `HAS_X_ACCESS`-relations between the user and the group has other semantic meanings, and should be avoided unless explicitly required.
+Important: For a user to be considered part of a group, there must exist a direct path of solely `IS_IN_GROUP`-relations
+between the user and the group. Using `OWNS`- and `HAS_X_ACCESS`-relations between the user and the group has other
+semantic meanings, and should be avoided unless explicitly required.
 
 ### Writing to group nodes
 
-Being a member of a group (via `IS_IN_GROUP`) grants `READ`, `SEARCH` and `CREATE` access to the group node itself,
-but not `UPDATE`, `DELETE` or `GOVERN` access. A group node can only be updated, deleted or shared by a user with an
-explicit `OWNS` or `HAS_UPDATE_ACCESS`/`HAS_DELETE_ACCESS`/`HAS_GOVERN_ACCESS` relation to that group node, not by virtue
-of membership alone. This does not mean that members can not use access which the group has been given: a relation from
-the group to another element counts for every member, whatever the access type.
+Being a member of a group (via `IS_IN_GROUP`) grants `READ`, `SEARCH` and `CREATE` access to the group node itself, but
+not `UPDATE`, `DELETE` or `GOVERN` access. A group node can only be updated, deleted or shared by a user with an
+explicit `OWNS` or `HAS_UPDATE_ACCESS`/`HAS_DELETE_ACCESS`/`HAS_GOVERN_ACCESS` relation to that group node, not by
+virtue of membership alone. This does not mean that members can not use access which the group has been given: a
+relation from the group to another element counts for every member, whatever the access type.
 
 In the following example, the member can hand out access to `Data` through the group, because the group has been
 granted `HAS_GOVERN_ACCESS` and `HAS_READ_ACCESS` to it. The member can not hand out access to the group itself:
@@ -187,7 +189,8 @@ The following access operations exist:
 
 - `OWNS`: Full permissions.
 
-- `HAS_READ_ACCESS`: Only grants read permissions to the element. If you want to grant this access operation, you will likely want to grant `HAS_SEARCH_ACCESS` as well.
+- `HAS_READ_ACCESS`: Only grants read permissions to the element. If you want to grant this access operation, you will
+  likely want to grant `HAS_SEARCH_ACCESS` as well.
 
 - `HAS_CREATE_ACCESS`: Grants the permission to create new child nodes underneath the element.
 
@@ -196,15 +199,19 @@ The following access operations exist:
 - `HAS_DELETE_ACCESS`: Grants the permission to delete the element and its children.
 
 - `HAS_SEARCH_ACCESS`: Grants the permission to search the element. Similar to `HAS_READ_ACCESS`, but explicitly
-  relevant for search operations. Can not carry conditions, see [conditional access](/reference/access-model/conditional-access).
+  relevant for search operations. Can not carry conditions, see
+  [conditional access](/reference/access-model/conditional-access).
 
 - `HAS_GOVERN_ACCESS`: Grants the permission to hand out and revoke access to the element, i.e. to create, change and
   delete `OWNS`, `IS_IN_GROUP` and `HAS_X_ACCESS` relations pointing to it, if the user holds the granted access
-  themselves, see [pointer relations and grant relations](/reference/access-model/handing-out-access#pointer-relations-and-grant-relations). `OWNS` implies it,
+  themselves, see
+  [pointer relations and grant relations](/reference/access-model/handing-out-access#pointer-relations-and-grant-relations).
+  `OWNS` implies it,
   group membership alone does not.
 
 - `HAS_EXECUTE_ACCESS`: Grants the permission to run an executable element, currently saved searches (type
-  `SavedSearch`, see [saved searches](/guide/search/saved-searches)) through [`POST /search/<uuid>`](/api/post-saved-search).
+  `SavedSearch`, see [saved searches](/guide/search/saved-searches)) through
+  [`POST /search/<uuid>`](/api/post-saved-search).
   It is independent of read access: neither implies the other, so a query can be hidden from the users who may run it,
   or be readable without being runnable. Like the other access relations it is inherited through `OWNS` chains and
   groups and can carry conditions; `OWNS` includes it, group membership alone does not. It has no effect on other
@@ -212,11 +219,15 @@ The following access operations exist:
 
 ### Limitations and Exceptions
 
-Regardless of access operations, overall permissions etc., there are a few element types and properties which can not be accessed, read or changed. These are usually only relevant for the API itself, or are dangerous to be changed by any user.
+Regardless of access operations, overall permissions etc., there are a few element types and properties which can not be
+accessed, read or changed. These are usually only relevant for the API itself, or are dangerous to be changed by any
+user.
 
-When user try to change these properties, relevant exceptions are being thrown and the current request is being canceled.
+When user try to change these properties, relevant exceptions are being thrown and the current request is being
+canceled.
 
-Other properties like `created` and `updated` are automatically set by the API, and can not be changed by the user as well.
+Other properties like `createdAt` and `updatedAt` are automatically set by the API, and can not be changed by the user
+as well.
 
 Users always have full access to their own user element.
 
@@ -224,15 +235,19 @@ Users always have full access to their own user element.
 
 Permission lists, i.e. which users and groups have access to each element, are calculated and cached in the background.
 
-Adding new users to a group does only update a few cache entries internally, while giving a user direct access to a big tree of elements requires a somewhat expensive re-calculation of the whole tree. While this is done asynchronously in the background, it should be avoided.
+Adding new users to a group does only update a few cache entries internally, while giving a user direct access to a big
+tree of elements requires a somewhat expensive re-calculation of the whole tree. While this is done asynchronously in
+the background, it should be avoided.
 
-Therefore, you should always use a group as a proxy object for bigger trees you might want to share with others in the future.
+Therefore, you should always use a group as a proxy object for bigger trees you might want to share with others in the
+future.
 
 ### Metadata and timing attacks
 
 Note that even with all security measures in place, some data can still be accessed by other users:
 
-- General graph structure, e.g. the types of nodes and relations present in the global graph, through the [`GET /graph-structure`](/api/get-graph-structure)
+- General graph structure, e.g. the types of nodes and relations present in the global graph, through the
+  [`GET /graph-structure`](/api/get-graph-structure)
   endpoint.
 - Timing data. Databases can and will act differently for elements which exist but need to be filtered out, as well as
   elements which are truly missing from the database. While these small differences are usually not enough to leak

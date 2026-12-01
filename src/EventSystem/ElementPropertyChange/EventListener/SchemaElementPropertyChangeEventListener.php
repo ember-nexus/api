@@ -23,7 +23,7 @@ class SchemaElementPropertyChangeEventListener
     #[AsEventListener]
     public function onElementPropertyChangeEvent(ElementPropertyChangeEvent $event): void
     {
-        if (!in_array($event->getLabelOrType(), BuiltInSchemaProvider::MANAGED_LABELS, true)) {
+        if (!in_array($event->getLabelOrType(), BuiltInSchemaProvider::MANAGED_TYPES, true)) {
             return;
         }
         throw $this->client403ForbiddenExceptionFactory->createFromTemplate(sprintf("Elements of the type '%s' can't be changed with the generic element endpoints, use the schema endpoints.", $event->getLabelOrType()));

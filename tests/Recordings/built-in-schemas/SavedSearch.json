@@ -1,0 +1,14 @@
+{
+    "name": "SavedSearch",
+    "kind": "node",
+    "mode": "partial",
+    "properties": {
+        "query": {
+            "type": "object",
+            "required": false
+        }
+    },
+    "files": null,
+    "rules": [],
+    "placement": null
+}

@@ -7,4 +7,15 @@ endpointUrl: /schema/<type>
 swaggerUrl: /schema/{type}
 ---
 
-Every type keeps its schema node, so the schema is not deleted but reset: it falls back to mode `auto` without properties and files, or to the definition of the code for built-in types. The reset is a new version with its own revision. Existing elements are not changed. Requires the capability `schema.manage`.
+Resets the schema of a type. Every type keeps its schema node, so the schema is not deleted: it falls back to mode
+`auto` without properties and files, or to the definition of the code for built-in types. The reset is a new version
+with its own revision. Existing elements are not changed. A reset which would move where existing values are stored is
+refused with `409 Conflict`, see [placement](/reference/schemas/placement#changing-the-placement), and while a migration
+of the type runs, [`423 Locked`](/api/get-error-423-locked) is returned.
+
+Requires the capability `schema.manage`, see [roles and capabilities](/reference/roles-and-capabilities). Requests
+without it, including requests of the anonymous user, are answered with `403 Forbidden`.
+
+`If-Match` is supported with the `ETag` of the schema (`GET /schema/<type>`, the suffix `-min` is accepted as well):
+`412 Precondition Failed` is returned if the schema changed in the meantime, nothing is reset then, see
+[conditional requests](/guide/caching-and-conditional-requests).

@@ -1,0 +1,16 @@
+---
+type: reference
+title: Upload
+---
+
+import schema from '../../../../../../../tests/Recordings/built-in-schemas/Upload.json';
+
+`Upload` is the built-in node label of resumable file uploads, see [uploads](/reference/elements/upload).
+The properties describe the progress and the finalization of the upload. The machine state (`chunkIds`, `lastChunkId`
+and `hashState`) is `internal` and never returned. Properties which start with `_` are internal to the API and not part
+of any schema.
+
+The definition below is generated from the code of the API. Schemas of built-in types can extend it, but never overrule
+it, see [built-in schemas](/reference/schemas/built-in-schemas).
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(schema, null, 2)} />

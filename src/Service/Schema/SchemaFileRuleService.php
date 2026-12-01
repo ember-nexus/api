@@ -8,12 +8,14 @@ use App\Contract\NodeElementInterface;
 use App\Contract\RelationElementInterface;
 use App\Exception\Client400BadContentException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
+use App\Type\FileHashAlgorithm;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Applies the `files` settings of the schema of an element: files can be disabled for a type, limited in their size,
  * and limited to a list of mime types (`image/png`, or a whole group like `image/*`). The global maximum file size
- * always applies in addition.
+ * always applies in addition. The rules of the schema are evaluated for every new file, see
+ * {@see SchemaRuleService::evaluateFile()}.
  *
  * @psalm-suppress MixedAssignment
  */
@@ -22,6 +24,7 @@ class SchemaFileRuleService
     public function __construct(
         #[Autowire(lazy: true)]
         private SchemaService $schemaService,
+        private SchemaRuleService $schemaRuleService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
     ) {
     }
@@ -68,6 +71,29 @@ class SchemaFileRuleService
             }
         }
         throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("Uploaded file of mime type '%s' is not allowed for elements of type '%s', allowed are: %s.", $mimeType, $this->getTypeName($element), implode(', ', array_filter($allowed, 'is_string'))));
+    }
+
+    /**
+     * Evaluates the rules of the schema for a new file of the element, before the file is stored.
+     *
+     * @throws Client400BadContentException
+     */
+    public function assertRulesAllowFile(NodeElementInterface|RelationElementInterface $element, int $sizeInBytes, string $mimeType, string $extension, string $sha256): void
+    {
+        $name = $this->getTypeName($element);
+        if ('' === $name || in_array($name, BuiltInSchemaProvider::MANAGED_LABELS, true)) {
+            return;
+        }
+        $schema = $this->schemaService->getEffective($name);
+        if (null === $schema) {
+            return;
+        }
+        $this->schemaRuleService->evaluateFile($schema, $element->getProperties(), [
+            'contentLength' => $sizeInBytes,
+            'extension' => $extension,
+            'mimeType' => $mimeType,
+            'hash' => [FileHashAlgorithm::SHA_256->value => $sha256],
+        ]);
     }
 
     /**

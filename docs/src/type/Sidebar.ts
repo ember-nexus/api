@@ -12,6 +12,8 @@ export interface SidebarLink {
   type: "link";
   name: string;
   url: string;
+  /** The page contains a significant interactive app, which is marked with an icon. */
+  hasApp?: boolean;
 }
 
 /**
@@ -23,7 +25,11 @@ export interface SidebarLinkGroup {
   type: "link-group";
   name: string;
   url: string;
+  /** The page contains a significant interactive app, which is marked with an icon. */
+  hasApp?: boolean;
   items: SidebarItem[];
+  /** Children are hidden until the toggle is used, unless the current page is inside. */
+  collapsed?: boolean;
 }
 
 /** An API endpoint link showing the HTTP method badge and endpoint URL. */
@@ -46,6 +52,8 @@ export interface SidebarGroup {
   name: string;
   variant: "section" | "nested";
   items: SidebarItem[];
+  /** Children are hidden until the toggle is used, unless the current page is inside. */
+  collapsed?: boolean;
 }
 
 export type SidebarItem =

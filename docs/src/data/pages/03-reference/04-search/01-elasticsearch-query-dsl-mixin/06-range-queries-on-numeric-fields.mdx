@@ -6,8 +6,9 @@ import searchQuery from './06-range-queries-on-numeric-fields/query.sh?raw';
 import searchResultBody from './06-range-queries-on-numeric-fields/result.json';
 import searchResultHeaders from './06-range-queries-on-numeric-fields/header.txt?raw';
 
-This example uses Elasticsearch's [`range` query](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-range-query)
-to find all elements created on or after a given point in time. Every element automatically has `created` and `updated`
+This example uses Elasticsearch's
+[`range` query](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-range-query) to find all
+elements created on or after a given point in time. Every element automatically has `createdAt` and `updatedAt`
 properties, which Elasticsearch maps as dates internally - dates support the same `gte`/`gt`/`lte`/`lt` comparators as
 numeric fields, so this pattern works identically for e.g. `price` or `age` properties on your own data.  
 Results are then [hydrated](/reference/search/element-hydration), i.e. transformed into a collection response.

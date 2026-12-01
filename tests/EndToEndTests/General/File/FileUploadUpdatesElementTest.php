@@ -9,7 +9,7 @@ use DateTime;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Verifies that attaching, replacing or deleting a file moves the element's 'updated' timestamp and ETag forward.
+ * Verifies that attaching, replacing or deleting a file moves the element's 'updatedAt' timestamp and ETag forward.
  */
 #[Group('test')]
 class FileUploadUpdatesElementTest extends BaseRequestTestCase
@@ -30,7 +30,7 @@ class FileUploadUpdatesElementTest extends BaseRequestTestCase
         $response = $this->runGetRequest(sprintf('/%s', $elementId), self::TOKEN);
         $body = \Safe\json_decode((string) $response->getBody(), true);
 
-        return $body['data']['updated'];
+        return $body['data']['updatedAt'];
     }
 
     public function testAttachingAFileUpdatesTheElement(): void
@@ -50,7 +50,7 @@ class FileUploadUpdatesElementTest extends BaseRequestTestCase
         $etagBeforeUpload = $this->getElementEtag($elementId);
         $updatedBeforeUpload = $this->getElementUpdatedTimestamp($elementId);
 
-        // ensure the 'updated' timestamp (second precision) has a chance to actually move forward
+        // ensure the 'updatedAt' timestamp (second precision) has a chance to actually move forward
         sleep(1);
 
         $filePath = __DIR__.'/../../Asset/file-upload-updates-element.bin';

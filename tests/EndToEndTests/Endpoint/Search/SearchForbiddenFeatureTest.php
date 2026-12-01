@@ -109,7 +109,7 @@ class SearchForbiddenFeatureTest extends BaseSearchTestCase
             'more like this with texts' => [['more_like_this' => ['fields' => ['description'], 'like' => ['lily', 'tulip'], 'min_term_freq' => 1, 'min_doc_freq' => 1]]],
             'bool combination' => [['bool' => ['must' => [['match' => ['name' => 'lily']]], 'filter' => [['exists' => ['field' => 'name']]]]]],
             'query string' => [['query_string' => ['query' => 'name:lily']]],
-            'range' => [['range' => ['created' => ['gte' => '2000-01-01']]]],
+            'range' => [['range' => ['createdAt' => ['gte' => '2000-01-01']]]],
             'prefix' => [['prefix' => ['name.keyword' => ['value' => 'Li']]]],
             'function score without script' => [['function_score' => ['query' => self::matchAll(), 'boost' => 2]]],
         ];

@@ -1,0 +1,34 @@
+{
+    "name": "SchemaRevision",
+    "kind": "node",
+    "mode": "partial",
+    "properties": {
+        "schemaName": {
+            "type": "string",
+            "required": true
+        },
+        "kind": {
+            "type": "string",
+            "required": true
+        },
+        "schemaVersion": {
+            "type": "integer",
+            "required": true
+        },
+        "action": {
+            "type": "string",
+            "required": true
+        },
+        "changes": {
+            "type": "list",
+            "required": true,
+            "items": {
+                "type": "string",
+                "nullable": false
+            }
+        }
+    },
+    "files": null,
+    "rules": [],
+    "placement": null
+}

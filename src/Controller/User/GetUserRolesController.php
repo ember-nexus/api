@@ -41,6 +41,7 @@ class GetUserRolesController extends AbstractController
                 static fn (RoleAssignment $assignment): array => $assignment->toArray(),
                 $this->userRoleService->getAssignments($userUuid)
             ),
+            'capabilities' => $this->userRoleService->getUserCapabilities($userUuid)->toList(),
         ]);
     }
 }

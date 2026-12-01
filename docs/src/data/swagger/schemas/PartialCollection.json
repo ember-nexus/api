@@ -14,7 +14,9 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": "_PartialCollection"
+            "enum": [
+              "_PartialCollection"
+            ]
           },
           "id": {
             "type": "string",
@@ -29,13 +31,13 @@
           "nodes": {
             "type": "array",
             "items": {
-              "type": "#/components/schemas/Element"
+              "$ref": "#/components/schemas/Element"
             }
           },
           "relations": {
             "type": "array",
             "items": {
-              "type": "#/components/schemas/Element"
+              "$ref": "#/components/schemas/Element"
             }
           }
         }

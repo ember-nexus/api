@@ -77,7 +77,7 @@ trait SchemaTestTrait
             'properties' => [
                 'title' => ['type' => 'string', 'required' => true],
                 'year' => ['type' => 'integer'],
-                'tags' => ['type' => 'list', 'items' => ['type' => 'keyword']],
+                'tags' => ['type' => 'list', 'items' => ['type' => 'string']],
             ],
             'files' => ['maxSize' => 1024, 'mimeTypes' => ['image/*']],
         ];

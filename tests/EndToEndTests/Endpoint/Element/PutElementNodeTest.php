@@ -18,8 +18,8 @@ class PutElementNodeTest extends BaseRequestTestCase
         $data = $this->getBody($response)['data'];
         $this->assertArrayHasKey('scenario', $data);
         $this->assertArrayHasKey('name', $data);
-        $this->assertArrayHasKey('created', $data);
-        $this->assertArrayHasKey('updated', $data);
+        $this->assertArrayHasKey('createdAt', $data);
+        $this->assertArrayHasKey('updatedAt', $data);
         $this->assertArrayHasNoNullValues($data);
 
         $response = $this->runPutRequest(
@@ -37,9 +37,9 @@ class PutElementNodeTest extends BaseRequestTestCase
         $this->assertIsNodeResponse($response, 'Data');
         $data = $this->getBody($response)['data'];
         $this->assertArrayHasKey('scenario', $data);
-        $this->assertArrayHasKey('created', $data);
+        $this->assertArrayHasKey('createdAt', $data);
         $this->assertArrayHasKey('new-property', $data);
-        $this->assertArrayHasKey('updated', $data);
+        $this->assertArrayHasKey('updatedAt', $data);
         $this->assertArrayNotHasKey('name', $data);
         $this->assertArrayHasNoNullValues($data);
     }

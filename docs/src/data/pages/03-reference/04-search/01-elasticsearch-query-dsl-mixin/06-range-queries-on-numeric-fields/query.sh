@@ -8,7 +8,7 @@ curl -X POST \
             "type": "elasticsearch-query-dsl-mixin",
             "query": {
               "range": {
-                "created": {
+                "createdAt": {
                   "gte": "2025-09-25T18:35:27+00:00"
                 }
               }

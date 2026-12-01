@@ -59,6 +59,8 @@ class EmberNexusConfiguration
 
     public const string ELEMENT_ACCESS = 'elementAccess';
     public const string ELEMENT_ACCESS_MAX_PRINCIPALS = 'maxPrincipals';
+    public const string SCHEMA = 'schema';
+    public const string SCHEMA_MAX_RULES = 'maxRules';
 
     public const string MPHF = 'mphf';
     public const string MPHF_INTERVAL_IN_SECONDS = 'intervalInSeconds';
@@ -113,6 +115,7 @@ class EmberNexusConfiguration
     private ?int $expressionTimeoutInMilliseconds = null;
     private bool $searchExplainFailures = true;
     private int $elementAccessMaxPrincipals = 50;
+    private int $schemaMaxRules = 16;
     private int $mphfIntervalInSeconds = 86400;
     private int $mphfVarianceIntervalInSeconds = 10800;
     private int $mphfOverlayThresholdInElements = 100000;
@@ -354,6 +357,7 @@ class EmberNexusConfiguration
         $emberNexusConfiguration->setRolesFromConfiguration($configuration);
 
         $emberNexusConfiguration->setElementAccessMaxPrincipals(self::getIntValueFromConfig($configuration, [self::ELEMENT_ACCESS, self::ELEMENT_ACCESS_MAX_PRINCIPALS]));
+        $emberNexusConfiguration->setSchemaMaxRules(self::getIntValueFromConfig($configuration, [self::SCHEMA, self::SCHEMA_MAX_RULES]));
 
         $emberNexusConfiguration->setMphfIntervalInSeconds(self::getIntValueFromConfig($configuration, [self::MPHF, self::MPHF_INTERVAL_IN_SECONDS]));
         $emberNexusConfiguration->setMphfVarianceIntervalInSeconds(self::getIntValueFromConfig($configuration, [self::MPHF, self::MPHF_VARIANCE_INTERVAL_IN_SECONDS]));
@@ -791,6 +795,18 @@ class EmberNexusConfiguration
     public function setElementAccessMaxPrincipals(int $elementAccessMaxPrincipals): static
     {
         $this->elementAccessMaxPrincipals = $elementAccessMaxPrincipals;
+
+        return $this;
+    }
+
+    public function getSchemaMaxRules(): int
+    {
+        return $this->schemaMaxRules;
+    }
+
+    public function setSchemaMaxRules(int $schemaMaxRules): static
+    {
+        $this->schemaMaxRules = $schemaMaxRules;
 
         return $this;
     }

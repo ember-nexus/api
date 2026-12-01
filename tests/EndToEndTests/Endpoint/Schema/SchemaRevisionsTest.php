@@ -14,12 +14,12 @@ class SchemaRevisionsTest extends BaseRequestTestCase
     {
         $type = $this->newLabel();
         $this->putSchema($type, $this->bookDefinition());
-        $this->runPatchRequest('/schema/'.$type, $this->getSchemaAdminToken(), ['properties' => ['isbn' => ['type' => 'keyword']]]);
+        $this->runPatchRequest('/schema/'.$type, $this->getSchemaAdminToken(), ['properties' => ['isbn' => ['type' => 'string']]]);
 
         $revisions = $this->getRevisions($type);
 
         $this->assertCount(2, $revisions);
-        $this->assertSame([2, 1], array_map(static fn (array $revision): int => $revision['data']['version'], $revisions));
+        $this->assertSame([2, 1], array_map(static fn (array $revision): int => $revision['data']['schemaVersion'], $revisions));
         $this->assertSame('update', $revisions[0]['data']['action']);
         $this->assertContains('properties.isbn', $revisions[0]['data']['changes']);
         $this->assertSame('SchemaRevision', $revisions[0]['type']);
@@ -28,7 +28,8 @@ class SchemaRevisionsTest extends BaseRequestTestCase
     public function testRevisionsAreLinkedToTheSchema(): void
     {
         $type = $this->newLabel();
-        $schemaId = $this->getBody($this->putSchema($type, ['mode' => 'auto']))['id'];
+        $this->putSchema($type, ['mode' => 'auto']);
+        $schemaId = $this->getBody($this->runGetRequest('/schema/'.$type, null))['id'];
 
         $response = $this->runGetRequest(sprintf('/schema/%s/revisions', $type), $this->getSchemaAdminToken());
 
@@ -50,7 +51,7 @@ class SchemaRevisionsTest extends BaseRequestTestCase
             $revision = $this->getRevisions($type, $token)[0]['data'];
             $this->assertArrayNotHasKey('_before', $revision);
             $this->assertArrayNotHasKey('_after', $revision);
-            $this->assertSame(1, $revision['version']);
+            $this->assertSame(1, $revision['schemaVersion']);
         }
     }
 
@@ -63,7 +64,7 @@ class SchemaRevisionsTest extends BaseRequestTestCase
         $this->grantAdminAccess($revisionId, 'DELETE');
         $token = $this->getSchemaAdminToken();
 
-        $this->assertIsProblemResponse($this->runPatchRequest('/'.$revisionId, $token, ['data' => ['version' => 5]]), 403);
+        $this->assertIsProblemResponse($this->runPatchRequest('/'.$revisionId, $token, ['data' => ['schemaVersion' => 5]]), 403);
         $this->assertIsProblemResponse($this->runPutRequest('/'.$revisionId, $token, ['type' => 'SchemaRevision', 'data' => []]), 403);
         $this->assertIsProblemResponse($this->runDeleteRequest('/'.$revisionId, $token), 403);
     }

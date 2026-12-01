@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Service\CronExecutionGateService;
+use App\Service\MaintenanceLockService;
 use App\Service\Schema\MigrationService;
 use App\Style\EmberNexusStyle;
+use App\Type\MaintenanceLockType;
 use App\Type\Schema\MigrationStatus;
 use App\Type\Uuid;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -25,6 +27,7 @@ class MigrationRunCommand extends Command
     public function __construct(
         private MigrationService $migrationService,
         private CronExecutionGateService $cronExecutionGateService,
+        private MaintenanceLockService $maintenanceLockService,
     ) {
         parent::__construct();
     }
@@ -40,6 +43,13 @@ class MigrationRunCommand extends Command
         $io->title('Migration run');
         $id = $input->getArgument('id');
         if (is_string($id)) {
+            // an explicitly named migration runs even if cron is disabled, but never while the databases are reset or a
+            // backup is loaded
+            if ($this->maintenanceLockService->isHeld(MaintenanceLockType::DATABASE)) {
+                $io->finalMessage('A backup load or database reset is running; the migration is not run.');
+
+                return Command::FAILURE;
+            }
             $status = $this->migrationService->run(Uuid::fromString($id), true);
             $io->finalMessage(sprintf('Migration finished with status %s.', $status->value));
 

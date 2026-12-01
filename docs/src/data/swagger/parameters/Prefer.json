@@ -1,0 +1,26 @@
+{
+  "components": {
+    "parameters": {
+      "Prefer": {
+        "name": "Prefer",
+        "in": "header",
+        "required": false,
+        "example": "geometry=wkt",
+        "description": "Preferences of RFC 7240. `geometry=wkt` returns geo values as WKT strings instead of GeoJSON objects, `geometry=geojson` is the default. Unknown preferences are ignored.",
+        "x-ember-nexus-links": [
+          {
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Prefer",
+            "name": "MDN"
+          },
+          {
+            "url": "/reference/formats-and-languages/geojson#response-format",
+            "name": "Response format"
+          }
+        ],
+        "schema": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

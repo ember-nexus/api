@@ -38,6 +38,8 @@ class SchemaElementPropertyChangeEventListenerTest extends TestCase
         yield 'schema' => ['Schema'];
         yield 'revision' => ['SchemaRevision'];
         yield 'migration' => ['Migration'];
+        yield 'revision relation' => ['HAS_REVISION'];
+        yield 'migration relation' => ['HAS_MIGRATION'];
     }
 
     #[DataProvider('managedLabels')]
@@ -50,7 +52,7 @@ class SchemaElementPropertyChangeEventListenerTest extends TestCase
     public function testOtherTypesAreNotTouched(): void
     {
         $this->createListener()->onElementPropertyChangeEvent(new ElementPropertyChangeEvent('Data', null, ['name' => 'x']));
-        $this->createListener()->onElementPropertyChangeEvent(new ElementPropertyChangeEvent('HAS_REVISION', null, []));
+        $this->createListener()->onElementPropertyChangeEvent(new ElementPropertyChangeEvent('HAS_TAG', null, []));
         $this->addToAssertionCount(1);
     }
 }

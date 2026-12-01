@@ -22,8 +22,8 @@ Options:
 
 A `summary.json` is written alongside the backup with the node/relation/schema/file counts, hostname and API version.
 `backup:list` reads it to populate its table. The node labels and relation types of the database are not part of it,
-they are known from the schema files, see [Schemas](/reference/schemas#backups). The format of the file is described by the
-[JSON Schema `backup-summary.schema.json`](/schemas/backup-summary.schema.json), which the tests of the command are
+they are known from the schema files, see [Schemas](/reference/schemas#backups). The format of the file is described by
+the [JSON Schema `backup-summary.schema.json`](/schemas/backup-summary.schema.json), which the tests of the command are
 checked against.
 
 <Note>

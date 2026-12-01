@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace App\Service\Index;
 
-use function Safe\preg_replace;
+use App\Helper\SchemaIndexNameHelper;
 
 /**
- * Names of the Neo4j id indices which are managed by Ember Nexus: `ember_nexus_node_id_<slug>_<h8>` and
- * `ember_nexus_relation_id_<slug>_<h8>`. `slug` is the lowercased type with every run of characters outside `[a-z0-9]`
- * replaced by `_` (at most 40 characters), `h8` the first 8 hex characters of the SHA-256 of the type, so names stay
- * unique (types differing only in case or special characters) and deterministic.
+ * Names of the Neo4j id indices which are managed by Ember Nexus: `eni_<slug>_<hash>`. They follow the rules of the
+ * schema indices (`ens_`, see {@see SchemaIndexNameHelper}): the slug is the lowercased type with every character
+ * outside `[a-z0-9_]` replaced by `_`, at most 32 characters, the hash 8 hexadecimal characters of xxh3 over the kind
+ * and the exact type, so names stay unique (types differing only in case or special characters) and deterministic.
+ *
+ * Earlier versions named them `ember_nexus_<kind>_id_<slug>_<hash>`; such indices are still recognized as managed, so
+ * that they are replaced by `index:ensure` and dropped by `database:drop`.
  */
 class IndexNameService
 {
-    public const string PREFIX = 'ember_nexus_';
-    private const int MAX_SLUG_LENGTH = 40;
+    public const string PREFIX = 'eni_';
+    public const string LEGACY_PREFIX = 'ember_nexus_';
 
     public function getNodeIndexName(string $label): string
     {
@@ -29,15 +32,16 @@ class IndexNameService
 
     public function isManagedIndexName(string $name): bool
     {
-        return str_starts_with($name, self::PREFIX);
+        return str_starts_with($name, self::PREFIX) || $this->isLegacyIndexName($name);
+    }
+
+    public function isLegacyIndexName(string $name): bool
+    {
+        return str_starts_with($name, self::LEGACY_PREFIX);
     }
 
     private function getName(string $kind, string $type): string
     {
-        /** @var string $slug */
-        $slug = preg_replace('/[^a-z0-9]+/', '_', strtolower($type));
-        $slug = substr($slug, 0, self::MAX_SLUG_LENGTH);
-
-        return sprintf('%s%s_id_%s_%s', self::PREFIX, $kind, $slug, substr(hash('sha256', $type), 0, 8));
+        return sprintf('%s%s_%s', self::PREFIX, SchemaIndexNameHelper::slug($type), SchemaIndexNameHelper::shortHash(['neo4j-id', $kind, $type]));
     }
 }

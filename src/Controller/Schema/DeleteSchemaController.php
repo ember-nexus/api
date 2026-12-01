@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller\Schema;
 
+use App\Attribute\EndpointSupportsEtag;
 use App\Attribute\RequiresCapability;
 use App\Helper\SchemaTypeNameHelper;
 use App\Service\Schema\SchemaService;
+use App\Type\EtagType;
 use App\Type\Response\NoContentResponse;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,6 +35,7 @@ class DeleteSchemaController extends AbstractController
         methods: ['DELETE']
     )]
     #[RequiresCapability(EmberNexusConfiguration::CAPABILITY_SCHEMA_MANAGE)]
+    #[EndpointSupportsEtag(EtagType::SCHEMA)]
     public function deleteSchema(string $type): NoContentResponse
     {
         $this->schemaService->getStoredOrFail($type);

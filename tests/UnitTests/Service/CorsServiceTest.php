@@ -62,8 +62,8 @@ class CorsServiceTest extends TestCase
         $service = $this->createService(null);
         $controller = GetElementController::class.'::getElement';
 
-        $this->assertSame(['Authorization', 'Content-Type', 'If-Match', 'If-None-Match'], $service->getAllowedRequestHeaders($controller));
-        $this->assertSame(['ETag'], $service->getExposedHeaders($controller));
+        $this->assertSame(['Authorization', 'Content-Type', 'If-Match', 'If-None-Match', 'Prefer'], $service->getAllowedRequestHeaders($controller));
+        $this->assertSame(['ETag', 'Preference-Applied'], $service->getExposedHeaders($controller));
     }
 
     public function testEndpointAttributeHeadersAreAddedToTheBaseHeaders(): void

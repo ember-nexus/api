@@ -1,0 +1,71 @@
+---
+type: guide
+title: Writing schema rules
+---
+
+import patchRequest from '../../../../../tests/Recordings/concepts/schema-rules/patch-schema-request-body.json';
+import rejectedRequest from '../../../../../tests/Recordings/concepts/schema-rules/create-rejected-request-body.json';
+import rejectedResponse from '../../../../../tests/Recordings/concepts/schema-rules/create-rejected-response-body.json';
+
+The [types](/reference/schemas/types) of a schema check single values: a number is a number, a string is not too long or
+one of a fixed list of values (`enum`). [Rules](/reference/schemas/rules) check everything else, e.g. that one property
+is smaller than another, that a value never decreases, or that a file is an image. This guide continues the `Place`
+schema of [defining a schema](/guide/defining-a-schema) and adds a rule to it.
+
+Rules are [Expr Lang](/reference/formats-and-languages/expr-lang) expressions. Like schemas, they need a token with the
+capability `schema.manage`.
+
+## Creating a rule
+
+A rule has a `name`, an `expression` which returns `true` if the write is fine, and an optional `description`. The
+following rule makes sure that the minimum temperature of a place is not above its maximum. It is added to the
+existing schema with [`PATCH /schema/<type>`](/api/patch-schema), here `PATCH /schema/Place`:
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(patchRequest, null, 2)} />
+
+The expression reads the element as it will be after the write from the variable `document`. As `climate` and its
+temperatures are optional, the rule first checks that they are present: `nil` stands for a missing value. Instead of
+`true`, a rule can also return a string, which then becomes the error message. All variables, e.g. `previous` for the
+values before an update, are listed in the [rules reference](/reference/schemas/rules#variables).
+
+Rules are part of the schema, so they can also be written together with the properties with
+[`PUT /schema/<type>`](/api/put-schema). They apply immediately, no migration is needed.
+
+**Note**: `PATCH /schema/<type>` is a JSON merge patch, which replaces lists as a whole. Sending `rules` therefore
+replaces all existing rules of the schema; include the rules which should be kept.
+
+## Seeing a rule fail
+
+A place whose minimum temperature is above its maximum is now rejected:
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(rejectedRequest, null, 2)} />
+
+The response names the rule and contains its message:
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(rejectedResponse, null, 2)} />
+
+## Debugging rules
+
+Rules are easiest to develop outside the API:
+
+1. Open the [Expr Lang playground](https://expr-lang.org/playground).
+2. Paste the variables of a write as the environment, e.g. `{"operation": "create", "document": {...}, "previous": {}}`,
+   with the properties of an element in `document`.
+3. Write the expression and change the environment until every case returns what you expect: valid elements `true`,
+   invalid ones `false` or a message.
+4. Copy the expression into the schema.
+
+Typical mistakes:
+
+- **Missing values**: accessing a property which an element does not have returns `nil`, and comparing `nil` with a
+  number fails. Check optional properties with `!= nil` first, as in the rule above.
+- **Wrong result type**: only exactly `true` accepts a write. An expression which returns e.g. `1` or a list rejects
+  every write.
+- **Typos**: an expression which can not be compiled is rejected when the schema is saved, with an error which names
+  the rule. An expression which compiles but fails at runtime, e.g. because it uses an operator on a value of the wrong
+  kind, rejects the writes it fails for. Fix the schema, schema changes are never blocked by rules.
+- **Updates**: `document` contains all properties after the write, not only the changed ones. Use `changes` to react to
+  the properties which a request sets, and `previous` to compare with the values before.
+
+Keep rules small and fast: they run on every write of the type, inside the API process, see
+[performance and safety](/reference/schemas/rules#performance-and-safety).

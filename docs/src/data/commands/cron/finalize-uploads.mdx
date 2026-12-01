@@ -7,15 +7,15 @@ exampleCommand: php bin/console cron:finalize-uploads --drain
 exampleOutput: cron-finalize-uploads.html
 ---
 
-Creates the files of completed [resumable uploads](/reference/upload): once the completing `PATCH` was accepted, the
-chunks of the upload are merged into the file of the target element by this command, not within the request (see
-[Finalization](/reference/upload#finalization)). A finalized upload is kept as a short-lived record of its outcome; an
-upload which can not be finalized is marked as failed, and its chunks are removed.
+Creates the files of completed [resumable uploads](/reference/elements/upload): once the completing `PATCH` was
+accepted, the chunks of the upload are merged into the file of the target element by this command, not within the
+request (see [Finalization](/reference/elements/upload#finalization)). A finalized upload is kept as a short-lived
+record of its outcome; an upload which can not be finalized is marked as failed, and its chunks are removed.
 
-Unlike the other background tasks, which drain what is waiting and exit, this command stays attached to its queue
-until its time budget (`MAX_WORK_TIME_IN_S`, 2 minutes and 45 seconds when scheduled) is used up, and handles every upload the moment it is queued;
-it is scheduled again every 3 minutes. Use `--drain` to terminate as soon as the queue is empty instead, which is also
-what happens when the command is run by hand in a terminal.
+Unlike the other background tasks, which drain what is waiting and exit, this command stays attached to its queue until
+its time budget (`MAX_WORK_TIME_IN_S`, 2 minutes and 45 seconds when scheduled) is used up, and handles every upload the
+moment it is queued; it is scheduled again every 3 minutes. Use `--drain` to terminate as soon as the queue is empty
+instead, which is also what happens when the command is run by hand in a terminal.
 
 A failed attempt is retried, up to three attempts in total; only then the upload is marked as failed. If the S3
 storage can not be reached (connection problems, timeouts, `5xx` answers), the command stops instead: that is not the

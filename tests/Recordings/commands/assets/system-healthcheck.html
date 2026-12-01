@@ -46,21 +46,25 @@ body         {color: white; background-color: black;}
   <span class="bold ">Healthcheck</span>
 
 ┌<span class="bold "> Check if databases are online </span>────────────────────────────────────────────────
-│ Neo4j version:         5.25.1 (community)
-│ MongoDB version:       8.0.34
-│ Elasticsearch version: 8.16.1
-│ Redis version:         7.9.225
-│ RabbitMQ version:      3.13.7
+│ Neo4j version:         5.26.34 (community)
+│ MongoDB version:       8.3.17
+│ Elasticsearch version: 8.19.25
+│ Redis version:         8.10.3
+│ RabbitMQ version:      4.4.1
 │ S3 provider:           MinIO
 └ All databases are online.
 
-┌<span class="bold "> Check internal services </span>──────────────────────────────────────────────────────
+┌<span class="bold "> Check runtime </span>────────────────────────────────────────────────────────────────
 │ Alpine version:        3.24.2
 │ Caddy version:         2.11.9
 │ FrankenPHP version:    1.13.5
 │ PHP version:           8.5.13
-│ Type index:            Go extension, published version: 20261128-190953.mphf
-└ Internal services are ok.
+└ Runtime is ok.
+
+┌<span class="bold "> Check caches and indices </span>─────────────────────────────────────────────────────
+│ Type index:            Go extension, published version: 20261204-014633.mphf
+│ Schema cache:          generation 1796348803012, not built yet
+└ Caches and indices are ok.
 
 ┌<span class="bold "> Check API </span>────────────────────────────────────────────────────────────────────
 │ Get index endpoint is online.

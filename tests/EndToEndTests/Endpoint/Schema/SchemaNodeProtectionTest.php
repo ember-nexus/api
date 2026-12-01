@@ -52,7 +52,7 @@ class SchemaNodeProtectionTest extends BaseRequestTestCase
 
         $this->assertSame('partial', $full['_after']['mode']);
         $this->assertArrayNotHasKey('_after', $normal);
-        $this->assertSame(1, $normal['version']);
+        $this->assertSame(1, $normal['schemaVersion']);
     }
 
     public function testNewTypesOfRelationsAndNodesGetASchemaImplicitly(): void

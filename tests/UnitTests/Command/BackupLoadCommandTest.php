@@ -21,13 +21,17 @@ use App\Service\Mphf\MphfBuildResult;
 use App\Service\Mphf\MphfBuildService;
 use App\Service\RawToElementService;
 use App\Service\S3Service;
+use App\Service\Schema\MigrationService;
+use App\Service\Schema\SchemaImmediateApplyService;
 use App\Service\Schema\SchemaService;
 use App\Service\StorageService;
+use App\Type\ElementKind;
 use App\Type\MaintenanceLock;
 use App\Type\MaintenanceLockType;
 use App\Type\NodeElement;
 use App\Type\RelationElement;
 use App\Type\S3\UploadFileOperation;
+use App\Type\Schema\SchemaDefinition;
 use App\Type\Uuid;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Exception;
@@ -93,6 +97,9 @@ class BackupLoadCommandTest extends TestCase
         $this->schemaService->sync()->willReturn(['created' => 0, 'updated' => 0, 'unchanged' => 0]);
         $this->schemaService->setImplicitCreationEnabled(Argument::any())->will(static function (): void {});
         $this->schemaService->forget(Argument::any())->will(static function (): void {});
+        $this->schemaService->getStored(Argument::any())->will(fn (array $args): ?SchemaDefinition => 'Book' === $args[0] ? new SchemaDefinition(ElementKind::NODE, 'Book') : null);
+        $this->schemaImmediateApplyService = $this->prophesize(SchemaImmediateApplyService::class);
+        $this->schemaImmediateApplyService->apply(Argument::any())->willReturn(2);
         $this->elements = [];
         $this->uploadedIds = [];
         $this->failingIds = [];
@@ -142,6 +149,8 @@ class BackupLoadCommandTest extends TestCase
     private ObjectProphecy $mphfBuildService;
     private ObjectProphecy $graphStructureService;
     private ObjectProphecy $schemaService;
+    /** @var ObjectProphecy<SchemaImmediateApplyService> */
+    private ObjectProphecy $schemaImmediateApplyService;
 
     /**
      * @param array<string, mixed> $input
@@ -243,6 +252,9 @@ class BackupLoadCommandTest extends TestCase
         $bag = $this->prophesize(ParameterBagInterface::class);
         $bag->get('anonymousUserUUID')->willReturn(self::ANONYMOUS_USER_ID);
 
+        $migrationService = $this->prophesize(MigrationService::class);
+        $migrationService->replanAfterBackupLoad()->willReturn(['replanned' => 0, 'cancelled' => 0]);
+
         $command = new BackupLoadCommand(
             $elementManager->reveal(),
             $cypherEntityManager->reveal(),
@@ -266,6 +278,8 @@ class BackupLoadCommandTest extends TestCase
             $this->graphStructureService->reveal(),
             $bag->reveal(),
             $this->schemaService->reveal(),
+            $this->schemaImmediateApplyService->reveal(),
+            $migrationService->reveal(),
             $this->prophesize(Server500LogicErrorExceptionFactory::class)->reveal(),
         );
 
@@ -551,6 +565,8 @@ class BackupLoadCommandTest extends TestCase
         $this->schemaService->setImplicitCreationEnabled(true)->shouldHaveBeenCalledOnce();
         $this->schemaService->forget('Book')->shouldHaveBeenCalledOnce();
         $this->schemaService->forget('HAS_TAG')->shouldHaveBeenCalledOnce();
+        $this->schemaImmediateApplyService->apply(Argument::type(SchemaDefinition::class))->shouldHaveBeenCalledOnce();
+        $this->assertStringContainsString('Applied 2 additive schema steps.', $tester->getDisplay());
         // the schemas don't name types which never got one, so the indices are created after each step as well
         $this->indexEnsurer->ensure(true, true, Argument::any(), false, false)->shouldHaveBeenCalledOnce();
         $this->indexEnsurer->ensure(true, false, Argument::any())->shouldHaveBeenCalledOnce();
@@ -617,5 +633,16 @@ class BackupLoadCommandTest extends TestCase
         $this->assertStringContainsString('lock:maintenance:database', $tester->getDisplay());
         $this->indexEnsurer->ensure(Argument::cetera())->shouldNotHaveBeenCalled();
         $this->mphfBuildService->build(Argument::cetera())->shouldNotHaveBeenCalled();
+    }
+
+    public function testLegacyDatePropertiesAreRenamed(): void
+    {
+        $this->assertSame(
+            ['id' => 'x', 'data' => ['name' => 'a', 'createdAt' => '2020-01-01T00:00:00+00:00', 'updatedAt' => '2020-01-02T00:00:00+00:00']],
+            BackupLoadCommand::renameLegacyDateProperties(['id' => 'x', 'data' => ['name' => 'a', 'created' => '2020-01-01T00:00:00+00:00', 'updated' => '2020-01-02T00:00:00+00:00']])
+        );
+        $current = ['id' => 'x', 'data' => ['created' => 'old', 'createdAt' => 'new']];
+        $this->assertSame(['id' => 'x', 'data' => ['created' => 'old', 'createdAt' => 'new']], BackupLoadCommand::renameLegacyDateProperties($current), 'current names win');
+        $this->assertSame(['id' => 'x'], BackupLoadCommand::renameLegacyDateProperties(['id' => 'x']));
     }
 }

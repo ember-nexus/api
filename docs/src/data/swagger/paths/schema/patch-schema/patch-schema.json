@@ -47,7 +47,7 @@
                   },
                   "properties": {
                     "type": "object",
-                    "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `keyword`, `string`, `text`, `datetime`, `object`, `list` or `vector`) and optionally `required`, `nullable`, nested `properties` (object), `items` (list), vector settings (`dimensions`, `elementType`, `similarity`, `indexed`) and raw `elasticsearch` settings.",
+                    "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `keyword`, `string`, `text`, `datetime`, `object`, `list` or `vector`) and optionally `required`, nested `properties` and `additionalProperties` (object), `items` (list, its definition can set `nullable`), vector settings (`dimensions`, `elementType`, `similarity`), `index` (an intent: `exact`, `fulltext` or `vector`, a list of intents, or an object which sets them per database) and raw `elasticsearch` settings.",
                     "additionalProperties": {
                       "type": "object"
                     }

@@ -1,0 +1,95 @@
+{
+  "type": "Schema",
+  "id": "02IiNr0GPQNf48VjK3WYp1zZTsyRhiWfmGJJd",
+  "data": {
+    "name": "Place",
+    "kind": "node",
+    "builtIn": false,
+    "version": 1,
+    "mode": "partial",
+    "properties": {
+      "name": {
+        "type": "string",
+        "required": true,
+        "maxLength": 100,
+        "index": [
+          "exact",
+          "fulltext"
+        ]
+      },
+      "location": {
+        "type": "point",
+        "required": true,
+        "dimensions": 2,
+        "index": [
+          "geo"
+        ]
+      },
+      "area": {
+        "type": "polygon",
+        "required": false,
+        "dimensions": 2,
+        "index": [
+          "geo"
+        ]
+      },
+      "population": {
+        "type": "integer",
+        "required": false,
+        "index": [
+          "exact"
+        ]
+      },
+      "elevation": {
+        "type": "number",
+        "required": false
+      },
+      "coastal": {
+        "type": "boolean",
+        "required": false
+      },
+      "climate": {
+        "type": "object",
+        "required": false,
+        "properties": {
+          "temperatureMin": {
+            "type": "number",
+            "required": false
+          },
+          "temperatureMax": {
+            "type": "number",
+            "required": false
+          },
+          "temperatureAvg": {
+            "type": "number",
+            "required": false
+          },
+          "precipitation": {
+            "type": "number",
+            "required": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "descriptionEmbedding": {
+        "type": "vector",
+        "required": false,
+        "dimensions": 4,
+        "elementType": "float",
+        "similarity": "cosine",
+        "visibility": "hidden",
+        "index": [
+          "vector"
+        ]
+      }
+    },
+    "files": null,
+    "rules": [],
+    "placement": null,
+    "indices": null,
+    "createdAt": "2026-12-04T01:36:20+00:00",
+    "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+    "updatedAt": "2026-12-04T01:36:20+00:00",
+    "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
+  }
+}

@@ -1,0 +1,19 @@
+---
+endpoint: get-migration
+group: migration
+method: get
+name: Get migration
+endpointUrl: /migration/<uuid>
+swaggerUrl: /migration/{uuid}
+---
+
+Returns a migration. Its `data` contains the `schemaName`, the `schemaVersion` it was generated for, the `status`
+(`pending`, `queued`, `running`, `succeeded`, `failed` or `cancelled`), `stepCount`, timestamps (`queuedAt`,
+`startedAt`, `finishedAt`) and, if it failed, the `error`. The internal property `_steps` lists the steps with their
+`statement`, `status` and `error`. The statement is a Cypher string for Neo4j steps and a JSON object (the request) for
+MongoDB and Elasticsearch steps. It is part of the migration, queueing it with
+[`PATCH /migration/<uuid>`](/api/patch-migration) runs exactly these statements. The response has an `ETag`, so the
+status can be polled with `If-None-Match`.
+
+Requires the capability `schema.manage`, see [roles and capabilities](/reference/roles-and-capabilities). Requests
+without it, including requests of the anonymous user, are answered with `403 Forbidden`.

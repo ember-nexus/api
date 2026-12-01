@@ -1,0 +1,23 @@
+{
+  "components": {
+    "headers": {
+      "Vary": {
+        "description": "The request headers which change the response, `Prefer` for endpoints which return geo values in the preferred format.",
+        "schema": {
+          "type": "string",
+          "example": "Prefer"
+        },
+        "x-ember-nexus-links": [
+          {
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Vary",
+            "name": "MDN"
+          },
+          {
+            "url": "https://http.dev/vary",
+            "name": "HTTP.dev"
+          }
+        ]
+      }
+    }
+  }
+}

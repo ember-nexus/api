@@ -47,7 +47,7 @@
                   },
                   "properties": {
                     "type": "object",
-                    "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `keyword`, `string`, `text`, `datetime`, `object`, `list` or `vector`) and optionally `required`, `nullable`, nested `properties` (object), `items` (list), vector settings (`dimensions`, `elementType`, `similarity`, `indexed`) and raw `elasticsearch` settings.",
+                    "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `string`, `datetime`, `elementId`, `point`, `linestring`, `polygon`, `multipoint`, `multilinestring`, `multipolygon`, `object`, `list` or `vector`) and optionally `required`, nested `properties` and `additionalProperties` (object), `items` (list, its definition can set `nullable`), `maxLength` and `enum` (string), vector settings (`dimensions`, `elementType`, `similarity`), `storage` (`neo4j` or `mongodb`) and `search` (placement), `index` (an intent: `exact`, `fulltext`, `vector` or `geo`, a list of intents, or an object which sets them per database; created by the database which stores the value, also for nested properties), raw `elasticsearch` settings and a raw `neo4j` index.",
                     "additionalProperties": {
                       "type": "object"
                     }
@@ -73,8 +73,7 @@
                   },
                   "rules": {
                     "type": "array",
-                    "maxItems": 16,
-                    "description": "Expr rules which every write has to satisfy. A rule returns `true` to accept, everything else rejects the write.",
+                    "description": "Expr rules which every write and file upload has to satisfy. A rule returns `true` to accept, everything else rejects the write. At most 16 rules by default, see `schema.maxRules` of the configuration.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -93,6 +92,16 @@
                         }
                       }
                     }
+                  },
+                  "placement": {
+                    "type": "object",
+                    "nullable": true,
+                    "description": "Which primary database stores which role of properties, `{roles: {scalar|structured|vector|geo: neo4j|mongodb}, search: bool}`."
+                  },
+                  "indices": {
+                    "type": "object",
+                    "nullable": true,
+                    "description": "Raw indices which span several properties, `{neo4j: [{name, type: range|text|point|fulltext, properties, options?}]}`."
                   }
                 }
               }
@@ -121,7 +130,7 @@
               "bodySize": -1,
               "postData": {
                 "mimeType": "application/json",
-                "text": "{\"mode\": \"partial\", \"properties\": {\"title\": {\"type\": \"string\", \"required\": true}, \"year\": {\"type\": \"integer\"}, \"tags\": {\"type\": \"list\", \"items\": {\"type\": \"keyword\"}}}, \"files\": {\"maxSize\": 1048576, \"mimeTypes\": [\"application/pdf\", \"image/*\"]}}"
+                "text": "{\"mode\": \"partial\", \"properties\": {\"title\": {\"type\": \"string\", \"required\": true}, \"year\": {\"type\": \"integer\"}, \"tags\": {\"type\": \"list\", \"items\": {\"type\": \"string\"}}}, \"files\": {\"maxSize\": 1048576, \"mimeTypes\": [\"application/pdf\", \"image/*\"]}}"
               }
             }
           }

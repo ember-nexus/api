@@ -24,8 +24,8 @@ class PostMigrationTest extends BaseRequestTestCase
 
     public function testPostMigrationSuccess(): void
     {
-        $this->prepare('PUT', '/schema/Library', ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true], 'year' => ['type' => 'integer'], 'tags' => ['type' => 'list', 'items' => ['type' => 'keyword']]], 'files' => ['maxSize' => 1048576, 'mimeTypes' => ['application/pdf', 'image/*']]]);
-        $response = $this->runPostRequest('/migration', 'secret-token:oP1d1n8nXDUJE8OJBBBnWI', ['schema' => 'Library']);
+        $this->prepare('PUT', '/schema/Library', ['mode' => 'partial', 'properties' => ['title' => ['type' => 'string', 'required' => true, 'index' => 'fulltext'], 'year' => ['type' => 'integer', 'index' => 'exact'], 'tags' => ['type' => 'list', 'items' => ['type' => 'string']]], 'files' => ['maxSize' => 1048576, 'mimeTypes' => ['application/pdf', 'image/*']]]);
+        $response = $this->runPostRequest('/migration', 'secret-token:oP1d1n8nXDUJE8OJBBBnWI', ['schemaName' => 'Library']);
         $this->assertSame(201, $response->getStatusCode());
         $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
             self::PATH_TO_ROOT,
@@ -37,7 +37,7 @@ class PostMigrationTest extends BaseRequestTestCase
     public function testPostMigrationSuccess2(): void
     {
         $this->prepare('PUT', '/schema/Plain', ['mode' => 'auto']);
-        $response = $this->runPostRequest('/migration', 'secret-token:oP1d1n8nXDUJE8OJBBBnWI', ['schema' => 'Plain']);
+        $response = $this->runPostRequest('/migration', 'secret-token:oP1d1n8nXDUJE8OJBBBnWI', ['schemaName' => 'Plain']);
         $this->assertSame(204, $response->getStatusCode());
         $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
             self::PATH_TO_ROOT,
@@ -66,7 +66,7 @@ class PostMigrationTest extends BaseRequestTestCase
 
     public function testPostMigrationFailure401(): void
     {
-        $response = $this->runPostRequest('/migration', 'tokenDoesNotExist', ['schema' => 'Library']);
+        $response = $this->runPostRequest('/migration', 'tokenDoesNotExist', ['schemaName' => 'Library']);
         $this->assertIsProblemResponse($response, 401);
         $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
             self::PATH_TO_ROOT,
@@ -84,7 +84,7 @@ class PostMigrationTest extends BaseRequestTestCase
 
     public function testPostMigrationFailure403(): void
     {
-        $response = $this->runPostRequest('/migration', 'secret-token:CyaKxnk96PsdwFZnSfUK8a', ['schema' => 'Library']);
+        $response = $this->runPostRequest('/migration', 'secret-token:CyaKxnk96PsdwFZnSfUK8a', ['schemaName' => 'Library']);
         $this->assertIsProblemResponse($response, 403);
         $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
             self::PATH_TO_ROOT,
@@ -102,7 +102,7 @@ class PostMigrationTest extends BaseRequestTestCase
 
     public function testPostMigrationFailure404(): void
     {
-        $response = $this->runPostRequest('/migration', 'secret-token:oP1d1n8nXDUJE8OJBBBnWI', ['schema' => 'DoesNotExist']);
+        $response = $this->runPostRequest('/migration', 'secret-token:oP1d1n8nXDUJE8OJBBBnWI', ['schemaName' => 'DoesNotExist']);
         $this->assertIsProblemResponse($response, 404);
         $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
             self::PATH_TO_ROOT,

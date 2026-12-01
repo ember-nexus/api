@@ -31,8 +31,8 @@ class GetTokenTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }
@@ -90,8 +90,8 @@ class GetTokenTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }

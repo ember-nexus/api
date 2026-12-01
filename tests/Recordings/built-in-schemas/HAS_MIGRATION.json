@@ -1,0 +1,9 @@
+{
+    "name": "HAS_MIGRATION",
+    "kind": "relation",
+    "mode": "auto",
+    "properties": {},
+    "files": null,
+    "rules": [],
+    "placement": null
+}

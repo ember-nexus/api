@@ -1,0 +1,20 @@
+---
+type: reference
+title: Geo indices
+---
+
+The intent `geo` is for the [geo types](/reference/formats-and-languages/geojson#supported-geometries) `point`,
+`linestring`, `polygon`, `multipoint`, `multilinestring` and `multipolygon`.
+
+| Database      | Index                                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| MongoDB       | `2dsphere` index, named `ens_<type>_<path>_geo_<hash>`, for geometries stored in MongoDB (the default) and nested ones |
+| Neo4j         | point index, for points with `"storage": "graph"`                                               |
+| Elasticsearch | no further index, the property is mapped as `geo_point` (`point`) or `geo_shape` (all other geo types) |
+
+```json
+{ "type": "point", "index": "geo" }
+```
+
+The index is created by the database which stores the value. Geometries inside objects and lists are indexed by
+their path, e.g. `address.location`. Querying geo data with the search is not supported yet.

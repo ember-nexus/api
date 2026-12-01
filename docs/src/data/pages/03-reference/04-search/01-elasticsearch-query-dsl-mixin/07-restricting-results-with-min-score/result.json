@@ -5,9 +5,9 @@
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMLHurXARbcQUHxEJVbY9UJPL",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
+        "createdAt": "2026-11-21T09:46:33+00:00",
         "name": "Gloriosa",
-        "updated": "2026-11-21T09:46:33+00:00",
+        "updatedAt": "2026-11-21T09:46:33+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Colchicaceae/Gloriosa",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_(plant)",
@@ -21,7 +21,7 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
+        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "",
@@ -38,7 +38,7 @@
         ],
         "hasFile": true,
         "name": "Flame Lily",
-        "updated": "2026-11-21T09:46:33+00:00",
+        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "G. superba",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_superba",
@@ -60,9 +60,9 @@
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
       "data": {
-        "created": "2026-11-21T09:46:31+00:00",
+        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "Lilieae",
-        "updated": "2026-11-21T09:46:31+00:00",
+        "updatedAt": "2026-11-21T09:46:31+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Liliaceae/Lilioideae/Lilieae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilieae",
@@ -76,9 +76,9 @@
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMLtVJ5x7LAjzI5YxHlc22CsB",
       "data": {
-        "created": "2026-11-21T09:46:31+00:00",
+        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "Kniphofia",
-        "updated": "2026-11-21T09:46:31+00:00",
+        "updatedAt": "2026-11-21T09:46:31+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Asparagales/Asphodelaceae/Asphodeloideae/Kniphofia",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Kniphofia",
@@ -92,9 +92,9 @@
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMM8VYQwSjn1SLUX4EI5n8arM",
       "data": {
-        "created": "2026-11-21T09:46:31+00:00",
+        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "Lilioideae",
-        "updated": "2026-11-21T09:46:31+00:00",
+        "updatedAt": "2026-11-21T09:46:31+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Liliaceae/Lilioideae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilioideae",
@@ -108,9 +108,9 @@
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMMKHq1FVE9PGfXYUHKPwwRDT",
       "data": {
-        "created": "2026-11-21T09:46:31+00:00",
+        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "Trillium",
-        "updated": "2026-11-21T09:46:31+00:00",
+        "updatedAt": "2026-11-21T09:46:31+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Melanthiaceae/Trillium",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Trillium",
@@ -124,7 +124,7 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
+        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Red-hot poker plants (Kniphofia uvaria) on the shore of Lake Jindabyne, New South Wales, Australia.",
@@ -135,7 +135,7 @@
         ],
         "hasFile": true,
         "name": "Red Hot Poker",
-        "updated": "2026-11-21T09:46:33+00:00",
+        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "K. uvaria",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Kniphofia_uvaria",
@@ -157,7 +157,7 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
+        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Lilium candidum, Israel",
@@ -174,7 +174,7 @@
         ],
         "hasFile": true,
         "name": "Lily",
-        "updated": "2026-11-21T09:46:33+00:00",
+        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "L. candidum",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilium_candidum",

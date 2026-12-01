@@ -17,6 +17,9 @@ class Regex
      * Node labels and relation types. Letters, digits and underscores only, so a type is a valid, unquoted identifier
      * in every query and can be stored in the id -> type lookup file (which limits the stored name to 255 bytes) and as a MongoDB collection name (namespace limit 255 bytes,
      * with database prefix).
+     *
+     * `TYPE_PATTERN` is the same without delimiters, e.g. for route requirements.
      */
-    public const string TYPE = '/^[A-Za-z][A-Za-z0-9_]{0,127}$/D';
+    public const string TYPE_PATTERN = '[A-Za-z][A-Za-z0-9_]{0,127}';
+    public const string TYPE = '/^'.self::TYPE_PATTERN.'$/D';
 }

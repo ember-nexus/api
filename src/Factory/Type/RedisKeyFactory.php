@@ -44,13 +44,14 @@ class RedisKeyFactory
     }
 
     /**
-     * Caches the stored definition of the schema of a type, see {@see \App\Service\Schema\SchemaService}.
+     * Counter which is incremented whenever a schema changes, the compiled schema cache of every instance is named by
+     * it, see {@see \App\Service\Schema\SchemaCacheService}.
      */
-    public function getSchemaRedisKey(string $typeName): RedisKey
+    public function getSchemaGenerationRedisKey(): RedisKey
     {
         return new RedisKey(
-            RedisPrefixType::SCHEMA,
-            $typeName
+            RedisPrefixType::SCHEMA_GENERATION,
+            ''
         );
     }
 
@@ -73,6 +74,17 @@ class RedisKeyFactory
         return new RedisKey(
             RedisPrefixType::LOCK_MIGRATION,
             $migrationId
+        );
+    }
+
+    /**
+     * Held while the databases of a type are prepared for its schema, element writes of the type are refused meanwhile.
+     */
+    public function getTypeWriteLockRedisKey(string $typeName): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::LOCK_TYPE_WRITE,
+            $typeName
         );
     }
 

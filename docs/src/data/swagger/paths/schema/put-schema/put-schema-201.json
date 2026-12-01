@@ -4,7 +4,7 @@
       "put": {
         "responses": {
           "201": {
-            "description": "The schema did not exist and was created.",
+            "description": "The schema did not exist and was created, its location is in the `Location` header. The response has no body, like the writes of elements.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -58,6 +58,9 @@
               },
               "X-Powered-By": {
                 "$ref": "#/components/headers/X-Powered-By"
+              },
+              "Location": {
+                "$ref": "#/components/headers/Location-created"
               }
             },
             "x-ember-nexus-links": [
@@ -69,19 +72,7 @@
                 "url": "https://http.dev/201",
                 "name": "HTTP.dev"
               }
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Element"
-                },
-                "examples": {
-                  "default": {
-                    "x-ember-nexus-recording": "api-endpoints/schema/put-schema/201-response-body.json"
-                  }
-                }
-              }
-            }
+            ]
           }
         }
       }

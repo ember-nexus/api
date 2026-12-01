@@ -1,0 +1,74 @@
+{
+    "name": "Upload",
+    "kind": "node",
+    "mode": "partial",
+    "properties": {
+        "uploadLength": {
+            "type": "integer",
+            "required": false
+        },
+        "uploadOffset": {
+            "type": "integer",
+            "required": true
+        },
+        "uploadComplete": {
+            "type": "boolean",
+            "required": true
+        },
+        "uploadTarget": {
+            "type": "elementId",
+            "required": true
+        },
+        "uploadOwner": {
+            "type": "elementId",
+            "required": true
+        },
+        "extension": {
+            "type": "string",
+            "required": true
+        },
+        "expires": {
+            "type": "datetime",
+            "required": true
+        },
+        "chunkIds": {
+            "type": "list",
+            "required": false,
+            "visibility": "internal",
+            "items": {
+                "type": "string",
+                "nullable": false
+            }
+        },
+        "lastChunkId": {
+            "type": "string",
+            "required": false,
+            "visibility": "internal"
+        },
+        "hashState": {
+            "type": "string",
+            "required": false,
+            "visibility": "internal"
+        },
+        "targetHadFileAtCreation": {
+            "type": "boolean",
+            "required": false
+        },
+        "finalizationState": {
+            "type": "string",
+            "required": false,
+            "enum": [
+                "finalizing",
+                "completed",
+                "failed"
+            ]
+        },
+        "finalizationError": {
+            "type": "string",
+            "required": false
+        }
+    },
+    "files": null,
+    "rules": [],
+    "placement": null
+}

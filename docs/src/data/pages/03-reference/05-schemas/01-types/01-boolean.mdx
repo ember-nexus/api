@@ -1,0 +1,48 @@
+---
+type: reference
+title: Boolean
+---
+
+`boolean` holds `true` or `false`.
+
+| Value | Example |
+| ----- | ------- |
+| `true` or `false` | `true` |
+
+## Settings
+
+This type has no settings of its own, it supports the [settings of every property](/reference/schemas#properties).
+
+## Storage
+
+| Database | Stored as | Notes |
+| -------- | --------- | ----- |
+| Neo4j | native `BOOLEAN` | (default) |
+| MongoDB | `bool` | with `"storage": "document"` or the [placement role](/reference/schemas/placement#placement-roles) `scalar` moved to MongoDB |
+| Elasticsearch | `boolean` | search copy, see below |
+
+The [search copy](/reference/databases/elasticsearch) is written unless the property or the type sets `"search": false`.
+Where a property is stored is explained in [placement](/reference/schemas/placement).
+
+## Indices
+
+`exact`, see [indices](/reference/indices). Nested properties can be indexed as well, see
+[nested properties](/reference/indices#nested-properties).
+
+## Limits
+
+No limits besides the databases' own, see [databases](/reference/databases).
+
+## Example
+
+Schema:
+
+```json
+{"type": "boolean", "index": "exact"}
+```
+
+Input and output:
+
+```json
+{"data": {"value": true}}
+```

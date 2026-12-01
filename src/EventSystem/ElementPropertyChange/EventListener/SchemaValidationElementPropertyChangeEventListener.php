@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EventSystem\ElementPropertyChange\EventListener;
 
 use App\EventSystem\ElementPropertyChange\Event\ElementPropertyChangeEvent;
+use App\Service\Placement\StorageLayoutService;
 use App\Service\Schema\BuiltInSchemaProvider;
 use App\Service\Schema\SchemaPropertyValidationService;
 use App\Service\Schema\SchemaRuleService;
@@ -23,6 +24,7 @@ class SchemaValidationElementPropertyChangeEventListener
         private SchemaService $schemaService,
         private SchemaPropertyValidationService $schemaPropertyValidationService,
         private SchemaRuleService $schemaRuleService,
+        private StorageLayoutService $storageLayoutService,
     ) {
     }
 
@@ -38,8 +40,8 @@ class SchemaValidationElementPropertyChangeEventListener
         }
         $element = $event->getElement();
         $existingProperties = null === $element ? null : $element->getProperties();
-        $this->schemaPropertyValidationService->validate($schema, $event->getChangedProperties(), $existingProperties);
+        $this->schemaPropertyValidationService->validate($schema, $event->getChangedProperties(), $existingProperties, $this->storageLayoutService->getLayout($event->getLabelOrType()));
         // rules run last, they can rely on the properties being valid
-        $this->schemaRuleService->evaluate($schema, $event->getChangedProperties(), $existingProperties);
+        $this->schemaRuleService->evaluate($schema, $event->getChangedProperties(), $existingProperties, $event->getPreviousProperties());
     }
 }

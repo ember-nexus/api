@@ -36,8 +36,8 @@ class AccessGrantingRelationGuardService
     public function __construct(
         private AccessChecker $accessChecker,
         private ElementTypeService $elementTypeService,
-        private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
         private ManagedNodeAccessService $managedNodeAccessService,
+        private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
     ) {
     }
 

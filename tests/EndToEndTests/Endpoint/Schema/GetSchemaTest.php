@@ -58,7 +58,7 @@ class GetSchemaTest extends BaseRequestTestCase
     {
         $data = $this->getSchemaData('User', null);
 
-        $this->assertSame(['type' => 'keyword', 'required' => false, 'nullable' => false], $data['properties']['email']);
+        $this->assertSame(['type' => 'string', 'required' => false, 'index' => ['exact']], $data['properties']['email']);
     }
 
     public function testExistingTypesHaveASchema(): void
@@ -82,8 +82,8 @@ class GetSchemaTest extends BaseRequestTestCase
     {
         $data = $this->getSchemaData('Data', null);
 
-        $this->assertArrayHasKey('created', $data);
-        $this->assertArrayHasKey('updated', $data);
+        $this->assertArrayHasKey('createdAt', $data);
+        $this->assertArrayHasKey('updatedAt', $data);
     }
 
     public function testUnknownTypeIsNotFound(): void

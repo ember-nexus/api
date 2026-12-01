@@ -14,7 +14,11 @@
           },
           {}
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Prefer"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {

@@ -90,7 +90,7 @@ class PatchElementTest extends BaseRequestTestCase
             sprintf('/%s', self::ELEMENT),
             self::TOKEN,
             [
-                'created' => '2020-01-01T00:00:00+00:00',
+                'createdAt' => '2020-01-01T00:00:00+00:00',
             ]
         );
         $this->assertIsProblemResponse($response, 400);

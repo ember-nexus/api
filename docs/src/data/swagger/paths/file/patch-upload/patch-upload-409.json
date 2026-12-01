@@ -78,9 +78,6 @@
                 "examples": {
                   "offsetMismatch": {
                     "$ref": "#/components/examples/OffsetMismatchProblemExample"
-                  },
-                  "uploadLocked": {
-                    "$ref": "#/components/examples/UploadLockedProblemExample"
                   }
                 }
               }

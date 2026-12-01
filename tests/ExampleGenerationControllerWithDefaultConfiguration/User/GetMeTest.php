@@ -29,8 +29,8 @@ class GetMeTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }
@@ -70,8 +70,8 @@ class GetMeTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
                 // set when the password hash is upgraded during a login, which depends on the order of the tests
                 'updatedBy',
             ]

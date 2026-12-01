@@ -100,10 +100,10 @@ class CorsTest extends BaseRequestTestCase
         $response = $this->runPreflight(sprintf('/%s', self::ID), 'GET');
 
         $this->assertEqualsCanonicalizing(
-            ['Authorization', 'Content-Type', 'If-Match', 'If-None-Match'],
+            ['Authorization', 'Content-Type', 'If-Match', 'If-None-Match', 'Prefer'],
             $this->getHeaderList($response, 'Access-Control-Allow-Headers')
         );
-        $this->assertSame(['ETag'], $this->getHeaderList($response, 'Access-Control-Expose-Headers'));
+        $this->assertEqualsCanonicalizing(['ETag', 'Preference-Applied'], $this->getHeaderList($response, 'Access-Control-Expose-Headers'));
     }
 
     public function testEndpointsWithoutEtagDoNotListEtagHeaders(): void

@@ -118,6 +118,32 @@ class IndexEnsurerTest extends TestCase
         $this->assertCount(1, $this->creations());
     }
 
+    public function testIndicesOfEarlierVersionsAreReplaced(): void
+    {
+        $names = new IndexNameService();
+        $this->existingIndices = [
+            ['name' => 'ember_nexus_node_id_data_12345678', 'entityType' => 'NODE', 'typeName' => 'Data'],
+        ];
+
+        $result = $this->create()->ensure();
+
+        $this->assertContains('DROP INDEX `ember_nexus_node_id_data_12345678` IF EXISTS', $this->statements);
+        $this->assertContains($names->getNodeIndexName('Data'), $result->getCreated());
+        $this->assertCount(3, $this->creations());
+    }
+
+    public function testDryRunDoesNotReplaceIndicesOfEarlierVersions(): void
+    {
+        $this->existingIndices = [
+            ['name' => 'ember_nexus_node_id_data_12345678', 'entityType' => 'NODE', 'typeName' => 'Data'],
+        ];
+
+        $result = $this->create()->ensure(dryRun: true);
+
+        $this->assertCount(3, $result->getCreated());
+        $this->assertSame([], array_filter($this->statements, static fn (string $statement): bool => str_starts_with($statement, 'DROP')));
+    }
+
     public function testDryRunCreatesNothing(): void
     {
         $result = $this->create()->ensure(dryRun: true, awaitSeconds: 5);
@@ -197,11 +223,11 @@ class IndexEnsurerTest extends TestCase
 
     public function testDropManagedIndices(): void
     {
-        $this->existingIndices = [['name' => 'ember_nexus_node_id_data_x'], ['name' => 'ember_nexus_relation_id_owns_y'], ['name' => 5]];
+        $this->existingIndices = [['name' => 'eni_data_x'], ['name' => 'ember_nexus_relation_id_owns_y'], ['name' => 5]];
 
         $dropped = $this->create()->dropManagedIndices();
 
-        $this->assertSame(['ember_nexus_node_id_data_x', 'ember_nexus_relation_id_owns_y'], $dropped);
-        $this->assertContains('DROP INDEX `ember_nexus_node_id_data_x` IF EXISTS', $this->statements);
+        $this->assertSame(['eni_data_x', 'ember_nexus_relation_id_owns_y'], $dropped, 'also the indices of earlier versions');
+        $this->assertContains('DROP INDEX `eni_data_x` IF EXISTS', $this->statements);
     }
 }

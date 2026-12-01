@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\ExampleGenerationControllerWithDefaultConfiguration;
 
 use Psr\Http\Message\ResponseInterface;
+use stdClass;
 
 /**
  * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
@@ -401,8 +402,8 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
         $responseData = $rawResponseData;
 
         foreach ($responseData['results'] as &$result) {
-            unset($result['data']['created']);
-            unset($result['data']['updated']);
+            unset($result['data']['createdAt']);
+            unset($result['data']['updatedAt']);
             unset($result['metadata']['score']);
         }
         unset($result);
@@ -431,8 +432,8 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
         $documentationData = json_decode(file_get_contents($pathToProjectRoot.$pathToDocumentationFile), true);
 
         foreach ($documentationData['results'] as &$result) {
-            unset($result['data']['created']);
-            unset($result['data']['updated']);
+            unset($result['data']['createdAt']);
+            unset($result['data']['updatedAt']);
             unset($result['metadata']['score']);
         }
         unset($result);
@@ -636,9 +637,10 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
 
     public function getFormattedResponseBodyAsJsonString(ResponseInterface $response): string
     {
-        $data = json_decode((string) $response->getBody(), true);
-        if (array_key_exists('exception', $data)) {
-            unset($data['exception']);
+        // decoded as objects, so that empty objects stay `{}` instead of becoming `[]`
+        $data = json_decode((string) $response->getBody(), false);
+        if ($data instanceof stdClass && property_exists($data, 'exception')) {
+            unset($data->exception);
         }
         $jsonString = json_encode(
             $data,

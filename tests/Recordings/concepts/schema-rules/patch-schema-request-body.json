@@ -1,0 +1,9 @@
+{
+  "rules": [
+    {
+      "name": "temperature-range",
+      "expression": "document.climate?.temperatureMin == nil || document.climate?.temperatureMax == nil || document.climate.temperatureMin <= document.climate.temperatureMax ? true : \"The minimum temperature must not be above the maximum temperature.\"",
+      "description": "The minimum temperature is not above the maximum temperature."
+    }
+  ]
+}

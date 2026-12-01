@@ -1,0 +1,83 @@
+{
+  "paths": {
+    "/migration/{uuid}": {
+      "patch": {
+        "summary": "Patch migration",
+        "description": "Changes the status of a migration: `queued` runs it in the background (from `pending`, or from `failed` to retry it), `cancelled` stops it from ever running (from `pending`, `queued` or `failed`). Requires the capability `schema.manage`.",
+        "operationId": "patch-migration",
+        "tags": [
+          "Migration"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "Id of the migration, i.e. the id of its `Migration` node: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) is accepted as well.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+            }
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "PATCH",
+              "url": "https://api.example.com/migration/02IiNr0GPGCa4HzqSQ6Lovja18rcTKC7JIHxl",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"status\": \"queued\"}"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "queued",
+                      "cancelled"
+                    ],
+                    "description": "The status which the client wants; the API moves a queued migration on to `running`, `succeeded` or `failed`.",
+                    "example": "queued"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Stub of the `EmberNexus\Expr` PHP extension (lib/ExprRules/extension), for static analysis only. It is referenced by
+// Stub of the `EmberNexus\Expr` PHP extension (lib/Expr/extension), for static analysis only. It is referenced by
 // PHPStan (scanFiles) and Psalm (stubs) and is not loaded at runtime.
 
 namespace EmberNexus\Expr;

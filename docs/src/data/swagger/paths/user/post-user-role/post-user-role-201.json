@@ -1,10 +1,10 @@
 {
   "paths": {
-    "/user/{userId}/roles": {
+    "/user/{uuid}/roles": {
       "post": {
         "responses": {
           "201": {
-            "description": "The role was assigned. Assigning an already held role from the same issuer replaces the earlier assignment.",
+            "description": "The role was assigned, the response has no body. `Location` points to the roles of the user. Assigning an already held role from the same issuer replaces the earlier assignment.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -56,6 +56,9 @@
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
+              "Location": {
+                "$ref": "#/components/headers/Location-created"
+              },
               "X-Powered-By": {
                 "$ref": "#/components/headers/X-Powered-By"
               }
@@ -69,19 +72,7 @@
                 "url": "https://http.dev/201",
                 "name": "HTTP.dev"
               }
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RoleAssignment"
-                },
-                "examples": {
-                  "default": {
-                    "x-ember-nexus-recording": "api-endpoints/user/post-user-role/201-response-body.json"
-                  }
-                }
-              }
-            }
+            ]
           }
         }
       }

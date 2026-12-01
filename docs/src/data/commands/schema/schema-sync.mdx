@@ -7,9 +7,13 @@ exampleCommand: php bin/console schema:sync
 exampleOutput: schema-sync.html
 ---
 
-Creates the schema of every node label and relation type which does not have one yet, and repairs the stored schemas of the [built-in types](/reference/schemas): the properties and the mode of the code always win, extensions which were added to a built-in schema are kept. A repair is a new version with a revision of the action `sync`.
+Creates the schema of every node label and relation type which does not have one yet, and repairs the stored schemas of
+the [built-in types](/reference/schemas): the properties and the mode of the code always win, extensions which were
+added to a built-in schema are kept. A repair is a new version with a revision of the action `sync`.
 
-Schemas are created implicitly when a type is first used, so the command mainly matters for databases which were filled before schemas existed, e.g. by loading an older backup. [`backup:load`](/command/backup-load) runs the same step after loading.
+Schemas are created implicitly when a type is first used, so the command mainly matters for databases which were filled
+before schemas existed, e.g. by loading an older backup. [`backup:load`](/command/backup-load) runs the same step after
+loading.
 
 <Info>
     Every API instance runs this command every ten minutes (see

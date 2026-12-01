@@ -5,7 +5,7 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
+        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "in Seoul Forest, South Korea",
@@ -28,7 +28,7 @@
         ],
         "hasFile": true,
         "name": "Tulip",
-        "updated": "2026-11-21T09:46:33+00:00",
+        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "Tulipa",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Tulip",
@@ -53,7 +53,7 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
+        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Red-hot poker plants (Kniphofia uvaria) on the shore of Lake Jindabyne, New South Wales, Australia.",
@@ -64,7 +64,7 @@
         ],
         "hasFile": true,
         "name": "Red Hot Poker",
-        "updated": "2026-11-21T09:46:33+00:00",
+        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "K. uvaria",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Kniphofia_uvaria",
@@ -89,7 +89,7 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMM1RjHnrdKCZC9YSQcRh6HVB",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
+        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Saucer Magnolia -- Magnolia × soulangeana 'Rustica Rubra' found in Houston, Texas",
@@ -106,7 +106,7 @@
         ],
         "hasFile": true,
         "name": "Magnolia",
-        "updated": "2026-11-21T09:46:33+00:00",
+        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "M. denudata",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Magnolia_denudata",

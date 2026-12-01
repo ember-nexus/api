@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrFOD0xe3guYePp7Q56rkmY64xrAqxNEJ",
+  "detail": "The rule 'temperature-range' of the schema 'Place' rejected the request: The minimum temperature must not be above the maximum temperature."
+}

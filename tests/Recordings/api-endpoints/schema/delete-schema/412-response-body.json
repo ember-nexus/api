@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/412/precondition-failed",
+  "title": "Precondition Failed",
+  "status": 412,
+  "instance": "urn:uuid:02IiNr0G8viOVKklrWi46nDIw1E8Z3ITepR2M",
+  "detail": "Precondition does not match."
+}

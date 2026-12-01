@@ -58,10 +58,9 @@ function assertPrimed(): void {
 }
 
 /** "config:set" -> "config", "healthcheck" -> "system" (no namespace = "system"). */
-export const commandNamespace = (command: string): string => {
-  const colonIdx = command.indexOf(":");
-  return colonIdx === -1 ? "system" : command.slice(0, colonIdx);
-};
+/** The group of a command is its folder under `src/data/commands`, the same as in the sidebar. */
+export const commandGroup = (entry: CollectionEntry<"commands">): string =>
+  entry.id.split("/")[0];
 
 export function endpointsInGroup(
   group: string,
@@ -75,7 +74,7 @@ export function endpointsInGroup(
 export function commandsInGroup(group: string): CollectionEntry<"commands">[] {
   assertPrimed();
   return commands
-    .filter((e) => commandNamespace(e.data.command) === group)
+    .filter((e) => commandGroup(e) === group)
     .sort((a, b) => a.data.command.localeCompare(b.data.command));
 }
 

@@ -58,7 +58,7 @@ class MigrationGenerateCommand extends Command
             if ($dryRun) {
                 continue;
             }
-            $id = $this->migrationService->generate($name);
+            $id = $this->migrationService->generate($name, $steps);
             if (null === $id) {
                 continue;
             }

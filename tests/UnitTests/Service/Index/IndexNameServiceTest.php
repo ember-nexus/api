@@ -17,8 +17,15 @@ class IndexNameServiceTest extends TestCase
     {
         $service = new IndexNameService();
 
-        $this->assertSame('ember_nexus_node_id_data_'.substr(hash('sha256', 'Data'), 0, 8), $service->getNodeIndexName('Data'));
-        $this->assertSame('ember_nexus_relation_id_has_read_access_'.substr(hash('sha256', 'HAS_READ_ACCESS'), 0, 8), $service->getRelationIndexName('HAS_READ_ACCESS'));
+        $this->assertSame('eni_data_'.substr(hash('xxh3', '["neo4j-id","node","Data"]'), 0, 8), $service->getNodeIndexName('Data'));
+        $this->assertSame('eni_has_read_access_'.substr(hash('xxh3', '["neo4j-id","relation","HAS_READ_ACCESS"]'), 0, 8), $service->getRelationIndexName('HAS_READ_ACCESS'));
+    }
+
+    public function testNodeAndRelationTypesWithTheSameNameGetDifferentNames(): void
+    {
+        $service = new IndexNameService();
+
+        $this->assertNotSame($service->getNodeIndexName('Data'), $service->getRelationIndexName('Data'));
     }
 
     public function testNamesAreUniqueForTypesDifferingOnlyInCase(): void
@@ -32,14 +39,18 @@ class IndexNameServiceTest extends TestCase
     {
         $name = (new IndexNameService())->getNodeIndexName(str_repeat('a b', 40).'`;');
 
-        $this->assertMatchesRegularExpression('/^ember_nexus_node_id_[a-z0-9_]{1,40}_[0-9a-f]{8}$/', $name);
+        $this->assertMatchesRegularExpression('/^eni_[a-z0-9_]{32}_[0-9a-f]{8}$/', $name);
     }
 
     public function testIsManagedIndexName(): void
     {
         $service = new IndexNameService();
 
-        $this->assertTrue($service->isManagedIndexName('ember_nexus_node_id_x_00000000'));
+        $this->assertTrue($service->isManagedIndexName('eni_x_00000000'));
+        $this->assertTrue($service->isManagedIndexName('ember_nexus_node_id_x_00000000'), 'names of earlier versions');
+        $this->assertTrue($service->isLegacyIndexName('ember_nexus_node_id_x_00000000'));
+        $this->assertFalse($service->isLegacyIndexName('eni_x_00000000'));
         $this->assertFalse($service->isManagedIndexName('some_other_index'));
+        $this->assertFalse($service->isManagedIndexName('ens_data_name_exact_00000000'), 'schema indices are managed by the migrations');
     }
 }

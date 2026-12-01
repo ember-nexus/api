@@ -16,16 +16,17 @@ class PatchDeleteSchemaTest extends BaseRequestTestCase
         $this->putSchema($type, $this->bookDefinition());
 
         $response = $this->runPatchRequest('/schema/'.$type, $this->getSchemaAdminToken(), [
-            'properties' => ['year' => null, 'isbn' => ['type' => 'keyword']],
+            'properties' => ['year' => null, 'isbn' => ['type' => 'string']],
             'files' => null,
         ]);
 
-        $this->assertIsNodeResponse($response, 'Schema');
-        $data = $this->getBody($response)['data'];
+        $this->assertSame(204, $response->getStatusCode());
+        $this->assertSame('', (string) $response->getBody());
+        $data = $this->getSchemaData($type);
         $this->assertSame(2, $data['version']);
         $this->assertSame('partial', $data['mode']);
         $this->assertEqualsCanonicalizing(['title', 'tags', 'isbn'], array_keys($data['properties']));
-        $this->assertArrayNotHasKey('files', $data);
+        $this->assertNull($data['files']);
     }
 
     public function testPatchOfAnUnknownTypeIsNotFound(): void

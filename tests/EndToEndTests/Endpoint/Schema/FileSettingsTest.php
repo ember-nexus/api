@@ -50,6 +50,56 @@ class FileSettingsTest extends BaseRequestTestCase
         $this->assertIsProblemResponse($this->sendFile($this->getAdminWithoutCapabilityToken(), 'PUT', $id, 'plain text'), 400);
     }
 
+    /**
+     * Creates a resumable upload without a body, the first chunk follows with a `PATCH`, so the creation of the upload
+     * can not check the mime type.
+     *
+     * @return array{string, string} id of the element and of the upload
+     */
+    private function createEmptyUploadOfType(string $type): array
+    {
+        $id = $this->createOfType($type);
+        $response = $this->sendFile($this->getAdminWithoutCapabilityToken(), 'POST', $id, '', ['Upload-Complete' => '?0']);
+        $this->assertSame(204, $response->getStatusCode(), (string) $response->getBody());
+
+        return [$id, $this->getUuidFromLocation($response)];
+    }
+
+    private function appendFirstChunk(string $uploadId, string $content): \Psr\Http\Message\ResponseInterface
+    {
+        return $this->runUploadRequest('PATCH', '/upload/'.$uploadId, $content, $this->getAdminWithoutCapabilityToken(), [
+            'Upload-Complete' => '?1',
+            'Upload-Offset' => '0',
+            'Content-Type' => 'application/partial-upload',
+        ]);
+    }
+
+    public function testMimeTypesAreEnforcedForResumableUploadsWhoseFirstChunkFollowsLater(): void
+    {
+        $type = $this->newLabel('Imgs');
+        $this->putSchema($type, ['mode' => 'auto', 'files' => ['mimeTypes' => ['image/*']]]);
+        [$id, $uploadId] = $this->createEmptyUploadOfType($type);
+
+        $response = $this->appendFirstChunk($uploadId, 'plain text, not an image');
+
+        $this->assertIsProblemResponse($response, 400);
+        $this->assertStringContainsString("mime type 'text/plain' is not allowed", $this->getBody($response)['detail']);
+        $this->assertArrayNotHasKey('file', $this->getBody($this->runGetRequest('/'.$id, $this->getAdminWithoutCapabilityToken())));
+    }
+
+    public function testAllowedMimeTypesPassForResumableUploadsWhoseFirstChunkFollowsLater(): void
+    {
+        $type = $this->newLabel('Imgs');
+        $this->putSchema($type, ['mode' => 'auto', 'files' => ['mimeTypes' => ['image/*']]]);
+        [, $uploadId] = $this->createEmptyUploadOfType($type);
+
+        // the smallest valid PNG, a single transparent pixel
+        $png = \Safe\base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+
+        // completed, the file is created in the background
+        $this->assertSame(202, $this->appendFirstChunk($uploadId, $png)->getStatusCode());
+    }
+
     public function testTypesWithoutFileSettingsAreNotRestricted(): void
     {
         $id = $this->createOfType('Data');

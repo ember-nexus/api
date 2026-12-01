@@ -14,9 +14,9 @@
           "type": {
             "type": "string",
             "enum": [
-              "RoleAssignment"
+              "_RoleAssignment"
             ],
-            "example": "RoleAssignment"
+            "example": "_RoleAssignment"
           },
           "role": {
             "type": "string",

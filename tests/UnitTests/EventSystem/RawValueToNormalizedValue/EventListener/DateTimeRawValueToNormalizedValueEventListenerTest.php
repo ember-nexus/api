@@ -83,4 +83,25 @@ class DateTimeRawValueToNormalizedValueEventListenerTest extends TestCase
          */
         $this->assertSame('0001-08-15T15:52:01+00:00', $normalizedValue->format(DateTime::ATOM));
     }
+
+    public function testUtcDesignatorIsNormalized(): void
+    {
+        $eventListener = new DateTimeRawValueToNormalizedValueEventListener();
+        $event = new RawValueToNormalizedValueEvent('2026-01-31T12:00:00Z');
+        $eventListener->onRawValueToNormalizedValueEvent($event);
+        $this->assertTrue($event->isPropagationStopped());
+        $normalizedValue = $event->getNormalizedValue();
+        $this->assertInstanceOf(DateTimeInterface::class, $normalizedValue);
+        $this->assertSame('2026-01-31T12:00:00+00:00', $normalizedValue->format(DateTime::ATOM));
+    }
+
+    public function testOffsetsWithoutColonAndImpossibleDatesAreIgnored(): void
+    {
+        $eventListener = new DateTimeRawValueToNormalizedValueEventListener();
+        foreach (['2026-01-31T12:00:00+0100', '2026-02-31T12:00:00Z', '2026-01-31T12:00:00 Z'] as $value) {
+            $event = new RawValueToNormalizedValueEvent($value);
+            $eventListener->onRawValueToNormalizedValueEvent($event);
+            $this->assertFalse($event->isPropagationStopped(), $value);
+        }
+    }
 }

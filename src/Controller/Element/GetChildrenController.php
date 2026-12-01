@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Element;
 
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsGeometryPreference;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Helper\CypherHelper;
@@ -47,6 +48,7 @@ class GetChildrenController extends AbstractController
         methods: ['GET']
     )]
     #[EndpointSupportsEtag(EtagType::CHILDREN_COLLECTION)]
+    #[EndpointSupportsGeometryPreference]
     public function getChildren(string $id): CollectionResponse
     {
         $parentId = Uuid::fromString($id);

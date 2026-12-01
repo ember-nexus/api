@@ -121,6 +121,7 @@ class UploadCreationService
         foreach ($requestDigestHeaderValues as $headerName => $requestDigestHeaderValue) {
             $this->verifyRequestDigest($headerName, $requestDigestHeaderValue, $hash);
         }
+        $this->schemaFileRuleService->assertRulesAllowFile($element, $contentLength ?? StreamHelper::getSize($resource), $uploadFileOperation->getMimeType(), $resumableUploadRequest->getExtension(), $hash);
 
         // authoritative length, the Content-Length header is optional (e.g. chunked transfer encoding)
         $this->stopwatch->start(self::PROFILER_DIRECT_UPLOAD_S3_UPLOAD);

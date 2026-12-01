@@ -6,7 +6,7 @@
         "in": "query",
         "required": false,
         "example": 25,
-        "description": "Number of elements to be returned in a single page.",
+        "description": "Number of elements to be returned in a single page. The limits are configurable, the defaults are 5 to 100; values outside of them are reduced or raised to the nearest limit instead of being rejected.",
         "x-ember-nexus-links": [
           {
             "url": "/guide/pagination",
@@ -15,7 +15,8 @@
         ],
         "schema": {
           "type": "integer",
-          "minimum": 1,
+          "minimum": 5,
+          "maximum": 100,
           "default": 25
         }
       }

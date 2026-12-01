@@ -1,0 +1,59 @@
+---
+type: reference
+title: Vector
+---
+
+`vector` holds an embedding, a list of numbers with a fixed number of dimensions.
+
+| Value | Example |
+| ----- | ------- |
+| list of exactly `dimensions` numbers | `[0.12, -0.5, 0.33]` |
+
+## Settings
+
+| Setting | Meaning |
+| ------- | ------- |
+| `dimensions` | Required. The number of dimensions, a positive whole number. |
+| `elementType` | `float` (default), `byte` (whole numbers from -128 to 127) or `bit` (8 dimensions per number, `dimensions` has to be a multiple of 8). |
+| `similarity` | `cosine` (default), `dot_product`, `l2_norm` or `max_inner_product`. `bit` vectors only use `l2_norm`. |
+| `visibility` | `hidden` (default) or `public`. Hidden vectors are stored and searchable but not part of element responses, see [visibility](/reference/schemas#visibility). The normalized definition always states it. |
+
+Values are lists of numbers with exactly `dimensions` entries. Vectors of the type `bit` store 8 dimensions in every
+integer (-128 to 127), so values have `dimensions / 8` entries. A vector can be required like every property, but it
+can not be the `items` of a list. Searching by vector similarity is not part of the API yet, the definition makes sure
+that the data is stored in the right shape in the meantime. The index is described in
+[vector indices](/reference/indices/vector).
+
+## Storage
+
+| Database | Stored as | Notes |
+| -------- | --------- | ----- |
+| MongoDB | array of numbers | (default) |
+| Neo4j | list of numbers | with `"storage": "graph"` or the [placement role](/reference/schemas/placement#placement-roles) `vector` moved to Neo4j |
+| Elasticsearch | `dense_vector` | search copy, indexed for the intent `vector` |
+
+The [search copy](/reference/databases/elasticsearch) is written unless the property or the type sets `"search": false`.
+Where a property is stored is explained in [placement](/reference/schemas/placement).
+
+## Indices
+
+`vector`, also inside objects, see [the vector intent](/reference/indices/vector).
+
+## Limits
+
+The API does not limit the number of dimensions. Elasticsearch accepts at most 4096 dimensions for `dense_vector`,
+see [Elasticsearch](/reference/databases/elasticsearch).
+
+## Example
+
+Schema:
+
+```json
+{"type": "vector", "dimensions": 3, "similarity": "cosine", "index": "vector"}
+```
+
+Input, the element response does not contain the hidden vector unless the schema sets `"visibility": "public"`:
+
+```json
+{"data": {"embedding": [0.12, -0.5, 0.33]}}
+```

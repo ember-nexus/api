@@ -1,0 +1,23 @@
+{
+  "components": {
+    "headers": {
+      "Preference-Applied": {
+        "description": "The preferences of the `Prefer` request header which were applied, e.g. `geometry=wkt`. Only present if the request contained a supported preference.",
+        "schema": {
+          "type": "string",
+          "example": "geometry=wkt"
+        },
+        "x-ember-nexus-links": [
+          {
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Preference-Applied",
+            "name": "MDN"
+          },
+          {
+            "url": "/reference/formats-and-languages/geojson#response-format",
+            "name": "Response format"
+          }
+        ]
+      }
+    }
+  }
+}
