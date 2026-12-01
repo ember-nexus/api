@@ -304,6 +304,8 @@ jobs:
     runs-on: ubuntu-26.04
     name: 'Unit Test ExprRules (Go)'
     timeout-minutes: 5
+    needs:
+      - build-docker-image
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
