@@ -1,0 +1,47 @@
+name: 'Run command example generation part'
+description: >
+  Runs one part of the command example generation (see tests/phpunit.example-generation-command.xml.dist) on its own
+  fresh stack: loads the development image, brings up the stack, runs the part and uploads the stack's logs, also on
+  failure. The caller checks out the repository first.
+inputs:
+  part:
+    description: 'Part to run (1 or 2), i.e. the composer script test:example-generation-command:part-<part>'
+    required: true
+  dockerhub-username:
+    description: 'Docker Hub username, used to log in before the stack pulls its images (avoids anonymous pull rate limits)'
+    required: true
+  dockerhub-password:
+    description: 'Docker Hub password/token'
+    required: true
+runs:
+  using: 'composite'
+  steps:
+    - uses: ./.github/actions/load-docker-image
+      with:
+        artifact-name: docker-image-api-dev-amd
+        tar-filename: dev-amd.tar.gz
+
+    - name: Login to Docker Hub
+      uses: docker/login-action@v4
+      with:
+        username: ${{ inputs.dockerhub-username }}
+        password: ${{ inputs.dockerhub-password }}
+
+    - uses: ./.github/actions/compose-stack-up
+      with:
+        compose-file: ./tests/ExampleGenerationCommand/docker-compose.yml
+        exec-container: api
+        prepare-script: ./bin/test-end-to-end-command-prepare
+
+    - name: Command Example Generation Test - Part ${{ inputs.part }}
+      shell: bash
+      env:
+        PART: ${{ inputs.part }}
+      run: |
+        docker exec --user "$(id -u):$(id -g)" api bash -c "BACKUP_FOLDER_CAN_BE_RESET=1 composer test:example-generation-command:part-$PART"
+
+    - uses: ./.github/actions/collect-docker-logs
+      if: always()
+      with:
+        compose-file: ./tests/ExampleGenerationCommand/docker-compose.yml
+        artifact-name: docker-logs-example-generation-command-part-${{ inputs.part }}

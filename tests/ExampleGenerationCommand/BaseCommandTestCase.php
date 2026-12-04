@@ -4,13 +4,23 @@ declare(strict_types=1);
 
 namespace App\Tests\ExampleGenerationCommand;
 
+use App\Factory\S3ClientFactory;
+use AsyncAws\S3\S3Client;
+use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Exception;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Symfony\Component\Dotenv\Dotenv;
 
 abstract class BaseCommandTestCase extends TestCase
 {
     private const string FALLBACK_REFERENCE_DATASET_VERSION = '0.2.0';
+
+    /**
+     * A relation of the reference dataset which has a file. `database:drop` empties the storage bucket as well, so
+     * finding its file there means that the reference dataset, or a backup made from it, is loaded.
+     */
+    public const string REFERENCE_DATASET_RELATION_WITH_FILE_ID = '02IiNr0GOoKiPMLr84HizN5swhk7q0WNFmwfq';
 
     /**
      * Runs the command and returns its stdout. Stderr is captured as well: it contains e.g. progress bars, which would
@@ -93,6 +103,57 @@ abstract class BaseCommandTestCase extends TestCase
                 $pathToProjectRoot.$pathToDocumentationFile
             )
         );
+    }
+
+    /**
+     * Fetches the reference dataset into `var/backup/reference-dataset`, unless it is there already.
+     */
+    public function fetchReferenceDatasetIfMissing(): void
+    {
+        $this->runCommand(sprintf(
+            'test -d var/backup/reference-dataset || APP_ENV=prod php bin/console backup:fetch reference-dataset https://github.com/ember-nexus/reference-dataset/archive/refs/tags/%s.zip',
+            $this->getReferenceDatasetVersion()
+        ));
+    }
+
+    /**
+     * Loading the reference dataset takes more than a minute, as it recreates every Elasticsearch index. Tests which
+     * only need its data skip the reload when it is loaded already (e.g. by BackupLoadTest), see
+     * {@see self::REFERENCE_DATASET_RELATION_WITH_FILE_ID}. Tests which need its exact state, e.g. no tokens created
+     * by other tests, have to run before anything changes it; the order is defined in
+     * `tests/phpunit.example-generation-command.xml.dist`.
+     */
+    public function ensureReferenceDatasetIsLoaded(): void
+    {
+        if ($this->isFileInStorage(self::REFERENCE_DATASET_RELATION_WITH_FILE_ID)) {
+            return;
+        }
+        $this->fetchReferenceDatasetIfMissing();
+        $this->runCommand('php bin/console database:drop -f');
+        $this->runCommand('php bin/console backup:load reference-dataset');
+    }
+
+    public function createS3ClientForAssertions(): S3Client
+    {
+        return (new S3ClientFactory(
+            $_ENV['S3_ENDPOINT'],
+            $_ENV['S3_ACCESS_KEY_ID'],
+            $_ENV['S3_SECRET_ACCESS_KEY'],
+            new NullLogger(),
+            (new EmberNexusConfiguration())->setFileS3MaxHostConnections(16),
+        ))->createS3Client();
+    }
+
+    public function isFileInStorage(string $elementId): bool
+    {
+        $s3Client = $this->createS3ClientForAssertions();
+        foreach ($s3Client->listObjectsV2(['Bucket' => 'api-storage']) as $object) {
+            if (str_contains((string) $object->getKey(), $elementId)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function getCurrentVersion(): string

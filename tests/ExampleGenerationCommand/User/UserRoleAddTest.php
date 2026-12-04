@@ -9,6 +9,11 @@ use App\Tests\ExampleGenerationCommand\BaseCommandTestCase;
 class UserRoleAddTest extends BaseCommandTestCase
 {
     private const string PATH_TO_ROOT = __DIR__.'/../../../';
+    /**
+     * Shared by the user role tests, which build on each other instead of resetting the database in between: the
+     * creation fails silently if the user exists already, and assigning a role again replaces the earlier assignment,
+     * so the user never has more than one assignment of the role 'admin'.
+     */
     private const string EMAIL = 'user-role-command-test@localhost.dev';
 
     public function testUserRoleAddHelp(): void
@@ -22,8 +27,6 @@ class UserRoleAddTest extends BaseCommandTestCase
 
     public function testUserRoleAdd(): void
     {
-        \Safe\exec('APP_ENV=prod php bin/console database:drop -f');
-        \Safe\exec('APP_ENV=prod php bin/console backup:load reference-dataset');
         \Safe\exec(sprintf('APP_ENV=prod php bin/console user:create %s 1234', self::EMAIL));
         $commandOutput = $this->runCommand(sprintf(
             'APP_ENV=prod VERSION=%s php bin/console user:role:add %s admin --ansi | aha -s --black --css "./cli-style.css"',
@@ -35,7 +38,7 @@ class UserRoleAddTest extends BaseCommandTestCase
             'tests/Recordings/commands/assets/user-role-add.html',
             $commandOutput,
             [
-                'user-role-command-test@localhost.dev',
+                self::EMAIL,
                 'has 1 role',
                 'Assigned',
                 'cli',

@@ -21,6 +21,7 @@ class UpdateOwnershipTest extends BaseCommandTestCase
 
     public function testUpdateOwnership(): void
     {
+        $this->ensureReferenceDatasetIsLoaded();
         $commandOutput = $this->runCommand(sprintf(
             'APP_ENV=prod VERSION=%s php bin/console cron:update-ownership --ansi | aha -s --black --css "./cli-style.css"',
             $this->getCurrentVersion()

@@ -42,14 +42,19 @@ class UserPasswordHasherTest extends TestCase
 
         $time = static function (callable $callback): float {
             $start = hrtime(true);
-            for ($i = 0; $i < 3; ++$i) {
-                $callback();
-            }
+            $callback();
 
-            return (hrtime(true) - $start) / 3e6;
+            return (hrtime(true) - $start) / 1e6;
         };
-        $real = $time(static fn () => $hasher->verifyPassword('wrong', $realHash));
-        $dummy = $time(static fn () => $hasher->verifyAgainstDummyHash('wrong'));
+        // The unit tests run in parallel, often with more workers than CPU cores: a single measurement can take several
+        // times longer while other workers hog the CPU. Real and dummy runs are interleaved, so that such phases hit
+        // both, and the fastest run of each is compared, since contention only ever adds time.
+        $real = INF;
+        $dummy = INF;
+        for ($i = 0; $i < 5; ++$i) {
+            $real = min($real, $time(static fn () => $hasher->verifyPassword('wrong', $realHash)));
+            $dummy = min($dummy, $time(static fn () => $hasher->verifyAgainstDummyHash('wrong')));
+        }
 
         $this->assertGreaterThan(0.5 * $real, $dummy);
         $this->assertLessThan(2 * $real, $dummy);

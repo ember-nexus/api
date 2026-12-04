@@ -117,7 +117,12 @@
     "test:example-generation-controller:with-different-configuration-2": "API_DOMAIN=${API_DOMAIN_DIFFERENT_CONFIGURATION_2:-http://api-different-configuration-2} php vendor/phpunit/phpunit/phpunit --configuration tests/phpunit.end-to-end.xml.dist ./tests/ExampleGenerationControllerWithDifferentConfiguration2",
     "test:example-generation-controller:test-orig": "php bin/console cache:clear && ./bin/test-end-to-end-prepare && php vendor/phpunit/phpunit/phpunit --configuration tests/phpunit.end-to-end.xml.dist ./tests/ExampleGenerationControllerWithDefaultConfiguration --group test && php bin/console cache:clear",
     "test:example-generation-controller:test": "php vendor/phpunit/phpunit/phpunit --configuration tests/phpunit.end-to-end.xml.dist ./tests/ExampleGenerationControllerWithDefaultConfiguration --group test",
-    "test:example-generation-command": "php bin/console cache:clear && php bin/console cache:clear --env=prod && ./bin/test-end-to-end-command-prepare && php vendor/phpunit/phpunit/phpunit --configuration tests/phpunit.end-to-end.xml.dist ./tests/ExampleGenerationCommand && php bin/console cache:clear && php bin/console cache:clear --env=prod",
+    "test:example-generation-command": [
+      "@test:example-generation-command:part-1",
+      "@test:example-generation-command:part-2"
+    ],
+    "test:example-generation-command:part-1": "php bin/console cache:clear && php bin/console cache:clear --env=prod && ./bin/test-end-to-end-command-prepare && php vendor/phpunit/phpunit/phpunit --configuration tests/phpunit.example-generation-command.xml.dist --testsuite part-1 && php bin/console cache:clear && php bin/console cache:clear --env=prod",
+    "test:example-generation-command:part-2": "php bin/console cache:clear && php bin/console cache:clear --env=prod && ./bin/test-end-to-end-command-prepare && php vendor/phpunit/phpunit/phpunit --configuration tests/phpunit.example-generation-command.xml.dist --testsuite part-2 && php bin/console cache:clear && php bin/console cache:clear --env=prod",
     "test:coverage:xml": "export XDEBUG_MODE=coverage && php ./vendor/phpunit/phpunit/phpunit --configuration tests/phpunit.xml.dist --coverage-clover coverage.xml",
     "test:coverage:html": "export XDEBUG_MODE=coverage && php ./vendor/phpunit/phpunit/phpunit --configuration tests/phpunit.xml.dist --coverage-html ./tmp",
     "test:mutant": "export XDEBUG_MODE=coverage && php vendor/infection/infection/bin/infection --configuration=tests/infection.json5 --threads=max",

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- https://phpunit.readthedocs.io/en/latest/configuration.html -->
+<!--
+  The command example generation is split in two parts, which CI runs in parallel, each one on its own fresh stack.
+  Most of the time is spent loading backups (more than a minute each), so the parts are split by those loads, not by
+  directory. Files run in the listed order, and later tests build on the database state of earlier ones instead of
+  resetting it. Every test file has to be listed in exactly one part, ExampleGenerationCommandPartsTest checks that.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../vendor/phpunit/phpunit/phpunit.xsd" backupGlobals="false" colors="true" failOnEmptyTestSuite="true" bootstrap="bootstrap.php" cacheDirectory=".phpunit.cache">
+  <php>
+    <ini name="display_errors" value="1"/>
+    <ini name="error_reporting" value="-1"/>
+    <server name="APP_ENV" value="test" force="true"/>
+    <server name="SHELL_VERBOSITY" value="-1"/>
+  </php>
+  <testsuites>
+    <testsuite name="part-1">
+      <!-- fetches the reference dataset, loads it once (recorded), then the round trip backups build on it -->
+      <file>ExampleGenerationCommand/Backup/BackupFetchTest.php</file>
+      <file>ExampleGenerationCommand/Backup/BackupLoadTest.php</file>
+      <!-- the cache and cron examples are recorded on the freshly loaded reference dataset -->
+      <file>ExampleGenerationCommand/Cache/CacheClearEtagTest.php</file>
+      <file>ExampleGenerationCommand/Cron/DeleteExpiredUploadsTest.php</file>
+      <file>ExampleGenerationCommand/Cron/ExpireTokensTest.php</file>
+      <file>ExampleGenerationCommand/Cron/FinalizeUploadsTest.php</file>
+      <file>ExampleGenerationCommand/Cron/ReindexFilesTest.php</file>
+      <file>ExampleGenerationCommand/Cron/UpdateOwnershipTest.php</file>
+      <file>ExampleGenerationCommand/Backup/BackupFilesRoundTripTest.php</file>
+      <!-- everything from here on expects an empty database -->
+      <file>ExampleGenerationCommand/Database/DatabaseDropTest.php</file>
+      <file>ExampleGenerationCommand/Database/IndexEnsureTest.php</file>
+      <file>ExampleGenerationCommand/Database/MphfBuildTest.php</file>
+      <file>ExampleGenerationCommand/Other/ConfigDumpReferenceEmberNexusTest.php</file>
+      <file>ExampleGenerationCommand/Schema/MigrationGenerateTest.php</file>
+      <file>ExampleGenerationCommand/Schema/MigrationListenTest.php</file>
+      <file>ExampleGenerationCommand/Schema/MigrationRunTest.php</file>
+      <file>ExampleGenerationCommand/Schema/SchemaSyncTest.php</file>
+      <file>ExampleGenerationCommand/System/SystemHealthcheckTest.php</file>
+      <file>ExampleGenerationCommand/Token/TokenCreateTest.php</file>
+    </testsuite>
+    <testsuite name="part-2">
+      <!-- empty database: backs it up as "test", which BackupListTest lists next to the fetched reference dataset -->
+      <file>ExampleGenerationCommand/Backup/BackupCreateTest.php</file>
+      <file>ExampleGenerationCommand/Backup/BackupConvertTest.php</file>
+      <file>ExampleGenerationCommand/Backup/BackupListTest.php</file>
+      <!-- loads the reference dataset, needs its tokens untouched -->
+      <file>ExampleGenerationCommand/Token/TokenRevokeTest.php</file>
+      <file>ExampleGenerationCommand/User/UserCreateTest.php</file>
+      <file>ExampleGenerationCommand/User/UserRoleAddTest.php</file>
+      <file>ExampleGenerationCommand/User/UserRoleListTest.php</file>
+      <file>ExampleGenerationCommand/User/UserRoleRemoveTest.php</file>
+      <file>ExampleGenerationCommand/Backup/BackupFilesHashVerificationTest.php</file>
+    </testsuite>
+  </testsuites>
+  <source>
+    <include>
+      <directory suffix=".php">../src</directory>
+      <directory suffix=".php">../lib/EmberNexusBundle</directory>
+    </include>
+  </source>
+</phpunit>

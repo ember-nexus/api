@@ -21,6 +21,7 @@ class ExpireTokensTest extends BaseCommandTestCase
 
     public function testExpireTokens(): void
     {
+        $this->ensureReferenceDatasetIsLoaded();
         $commandOutput = $this->runCommand(sprintf(
             'APP_ENV=prod VERSION=%s php bin/console cron:expire-tokens --ansi | aha -s --black --css "./cli-style.css"',
             $this->getCurrentVersion()

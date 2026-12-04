@@ -21,6 +21,7 @@ class FinalizeUploadsTest extends BaseCommandTestCase
 
     public function testFinalizeUploads(): void
     {
+        $this->ensureReferenceDatasetIsLoaded();
         $commandOutput = $this->runCommand(sprintf(
             'APP_ENV=prod VERSION=%s php bin/console cron:finalize-uploads --drain --ansi | aha -s --black --css "./cli-style.css"',
             $this->getCurrentVersion()

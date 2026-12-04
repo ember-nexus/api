@@ -21,6 +21,7 @@ class ReindexFilesTest extends BaseCommandTestCase
 
     public function testReindexFiles(): void
     {
+        $this->ensureReferenceDatasetIsLoaded();
         $commandOutput = $this->runCommand(sprintf(
             'APP_ENV=prod VERSION=%s php bin/console cron:reindex-files --ansi | aha -s --black --css "./cli-style.css"',
             $this->getCurrentVersion()

@@ -21,8 +21,8 @@ class TokenRevokeTest extends BaseCommandTestCase
 
     public function testTokenRevoke(): void
     {
-        \Safe\exec('APP_ENV=prod php bin/console database:drop -f');
-        \Safe\exec('APP_ENV=prod php bin/console backup:load reference-dataset');
+        // needs the tokens of the reference dataset and no others, i.e. it has to run before any test creates tokens
+        $this->ensureReferenceDatasetIsLoaded();
         $commandOutput = $this->runCommand(sprintf(
             'APP_ENV=prod VERSION=%s php bin/console token:revoke -f --ansi | aha -s --black --css "./cli-style.css"',
             $this->getCurrentVersion()

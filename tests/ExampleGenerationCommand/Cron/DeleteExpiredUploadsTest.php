@@ -21,6 +21,7 @@ class DeleteExpiredUploadsTest extends BaseCommandTestCase
 
     public function testDeleteExpiredUploads(): void
     {
+        $this->ensureReferenceDatasetIsLoaded();
         $commandOutput = $this->runCommand(sprintf(
             'APP_ENV=prod VERSION=%s php bin/console cron:delete-expired-uploads --ansi | aha -s --black --css "./cli-style.css"',
             $this->getCurrentVersion()
