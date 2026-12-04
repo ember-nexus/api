@@ -73,4 +73,27 @@ class ZeroByteResumableUploadTest extends BaseRequestTestCase
 
         $this->runDeleteRequest(sprintf('/%s', $elementId), self::TOKEN);
     }
+
+    /**
+     * A zero-byte upload consists of one empty chunk with the offset 0. Status requests check the consistency of an
+     * upload which is being finalized; they once took this for an inconsistency and deleted the upload while the worker
+     * was finalizing it, which made the upload disappear depending on which came first.
+     */
+    public function testStatusRequestsDuringTheFinalizationKeepAZeroByteUpload(): void
+    {
+        $elementId = $this->getUuidFromLocation($this->runPostRequest('/', self::TOKEN, ['type' => 'Data', 'data' => ['name' => 'zero-byte-status-during-finalization']]));
+        $createUploadResponse = $this->runUploadRequest('POST', sprintf('/%s/file', $elementId), '', self::TOKEN, ['Upload-Complete' => '?0', 'Content-Type' => 'application/octet-stream']);
+        $uploadId = $this->getUuidFromLocation($createUploadResponse);
+        $finishUploadResponse = $this->runUploadRequest('PATCH', sprintf('/upload/%s', $uploadId), '', self::TOKEN, ['Upload-Complete' => '?1', 'Upload-Offset' => 0, 'Content-Type' => 'application/partial-upload']);
+        $this->assertSame(202, $finishUploadResponse->getStatusCode());
+
+        // no worker ran yet: the upload is finalizing, and asking for its status must not delete it
+        foreach ([1, 2] as $attempt) {
+            $statusResponse = $this->runHeadRequest(sprintf('/upload/%s', $uploadId), self::TOKEN);
+            $this->assertSame(204, $statusResponse->getStatusCode(), sprintf('status request %d', $attempt));
+        }
+
+        $this->assertSame('completed', $this->finalizeUpload($uploadId, self::TOKEN));
+        $this->runDeleteRequest(sprintf('/%s', $elementId), self::TOKEN);
+    }
 }

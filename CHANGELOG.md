@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One Go module for Expr (`lib/Expr`): the rule engine, the `EmberNexus\Expr` extension and `expr-cli` share one
   version of Expr and the same handling of expressions. Integers in search expressions stay integers (e.g. `x % 2`
   works), and `nil` parameters can be guarded (`file == nil || file.size > 1`) like in rules.
+- Capabilities `user.manage` and `group.manage`: read and search access to all `User` and `Group` nodes, the explicit
+  exception to "capabilities never grant access to elements". Read only, tokens and owned data are not covered; with
+  both, the memberships (`IS_IN_GROUP`) become readable.
 - Error `423 Locked`: writes of elements of a type, and changes of its schema, are refused while the databases of the
   type are prepared for its schema (schema save, running migration).
 - `Prefer: geometry=wkt` returns geo values as WKT, with `Preference-Applied`, `Vary: Prefer` and a `-wkt` ETag variant.
@@ -101,6 +104,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upload to be gone, after the completing `PATCH`.
 
 ### Fixed
+- Status requests (`HEAD /upload/<uuid>`) no longer delete a zero-byte upload while it is finalized: an empty chunk with
+  the offset 0 was taken for an inconsistent upload, which made such uploads fail at random.
 - OpenAPI spec: `POST /{uuid}` declares its path parameter, `PartialCollection` uses `$ref` and an enum list, the
   `Problem` schema cites RFC 9457 without an OpenAPI 3.0 `$schema`, `pageSize` states its default limits (5 to 100),
   the element id description matches UUIDsv2a7 (27 bytes), all id path parameters are named `uuid`, and the error

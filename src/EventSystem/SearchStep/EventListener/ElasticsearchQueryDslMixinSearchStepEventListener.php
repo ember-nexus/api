@@ -10,6 +10,7 @@ use App\Factory\Exception\Server500InternalServerErrorExceptionFactory;
 use App\Helper\ElasticsearchClientHelper;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
+use App\Service\CapabilityReadAccessService;
 use App\Service\ExpressionService;
 use App\Service\GraphStructureService;
 use App\Service\Search\ElasticsearchQueryDefinitionService;
@@ -30,6 +31,7 @@ class ElasticsearchQueryDslMixinSearchStepEventListener
         private ExpressionService $expressionService,
         private GraphStructureService $graphStructureService,
         private ElasticsearchQueryDefinitionService $elasticsearchQueryDefinitionService,
+        private CapabilityReadAccessService $capabilityReadAccessService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Server500InternalServerErrorExceptionFactory $server500InternalServerErrorExceptionFactory,
     ) {
@@ -254,6 +256,30 @@ class ElasticsearchQueryDslMixinSearchStepEventListener
             $stringUserGroups[] = $userGroup->toString();
         }
 
+        $accessClauses = [
+            [
+                'terms' => [
+                    '_groupsWithSearchAccess.keyword' => $stringUserGroups,
+                ],
+            ],
+            [
+                'term' => [
+                    '_usersWithSearchAccess.keyword' => [
+                        'value' => $currentUserId->toString(),
+                    ],
+                ],
+            ],
+        ];
+        // search access is precomputed in the documents; nodes which a capability of the current request makes
+        // readable, e.g. all users for `user.manage`, are matched by their index instead, see CapabilityReadAccessService
+        foreach ($this->capabilityReadAccessService->getReadableLabels($currentUserId) as $label) {
+            $accessClauses[] = [
+                'term' => [
+                    '_index' => sprintf('node_%s', strtolower($label)),
+                ],
+            ];
+        }
+
         $combinedQuery = [
             '_source' => [
                 '_id',
@@ -267,20 +293,7 @@ class ElasticsearchQueryDslMixinSearchStepEventListener
                         $query,
                         [
                             'bool' => [
-                                'should' => [
-                                    [
-                                        'terms' => [
-                                            '_groupsWithSearchAccess.keyword' => $stringUserGroups,
-                                        ],
-                                    ],
-                                    [
-                                        'term' => [
-                                            '_usersWithSearchAccess.keyword' => [
-                                                'value' => $currentUserId->toString(),
-                                            ],
-                                        ],
-                                    ],
-                                ],
+                                'should' => $accessClauses,
                                 'minimum_should_match' => 1,
                             ],
                         ],

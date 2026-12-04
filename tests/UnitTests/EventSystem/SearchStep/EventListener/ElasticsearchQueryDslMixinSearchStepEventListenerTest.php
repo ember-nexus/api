@@ -12,6 +12,7 @@ use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Server500InternalServerErrorExceptionFactory;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
+use App\Service\CapabilityReadAccessService;
 use App\Service\ExpressionService;
 use App\Service\GraphStructureService;
 use App\Service\Search\ElasticsearchForbiddenFeatureCheckService;
@@ -62,6 +63,7 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
         ?ElasticsearchQueryDefinitionService $elasticsearchQueryDefinitionService = null,
         ?Client400BadContentExceptionFactory $client400BadContentExceptionFactory = null,
         ?Server500InternalServerErrorExceptionFactory $server500InternalServerErrorExceptionFactory = null,
+        ?CapabilityReadAccessService $capabilityReadAccessService = null,
     ): ElasticsearchQueryDslMixinSearchStepEventListener {
         $authProvider = $authProvider ?? $this->prophesize(AuthProvider::class)->reveal();
         $accessChecker = $accessChecker ?? $this->prophesize(AccessChecker::class)->reveal();
@@ -82,9 +84,21 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
             $expressionService,
             $graphStructureService,
             $elasticsearchQueryDefinitionService,
+            $capabilityReadAccessService ?? $this->buildCapabilityReadAccessService([]),
             $client400BadContentExceptionFactory,
             $server500InternalServerErrorExceptionFactory
         );
+    }
+
+    /**
+     * @param list<string> $labels
+     */
+    private function buildCapabilityReadAccessService(array $labels): CapabilityReadAccessService
+    {
+        $service = $this->prophesize(CapabilityReadAccessService::class);
+        $service->getReadableLabels(Argument::any())->willReturn($labels);
+
+        return $service->reveal();
     }
 
     public function testGetIndicesReturnsStarIfNoIndicesAreDefined(): void
@@ -819,7 +833,7 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private function buildCombinedQueryFor(array $query): array
+    private function buildCombinedQueryFor(array $query, array $capabilityLabels = []): array
     {
         $userId = Uuid::fromString('02IiNr0G8viOVKkeeEiCB89pEDlc8Mwl2SaCa');
         $authProvider = $this->prophesize(AuthProvider::class);
@@ -829,7 +843,8 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
 
         $listener = $this->buildElasticsearchQueryDslMixinSearchStepEventListener(
             authProvider: $authProvider->reveal(),
-            accessChecker: $accessChecker->reveal()
+            accessChecker: $accessChecker->reveal(),
+            capabilityReadAccessService: $this->buildCapabilityReadAccessService($capabilityLabels)
         );
         $method = new ReflectionMethod(ElasticsearchQueryDslMixinSearchStepEventListener::class, 'buildCombinedQuery');
         $event = new SearchStepEvent(SearchStepType::ELASTICSEARCH_QUERY_DSL_MIXIN, $query, []);
@@ -842,6 +857,19 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
     }
 
     private ?SearchStepEvent $lastEvent = null;
+
+    public function testNodesOfACapabilityAreMatchedByTheirIndexInsteadOfThePrecomputedAccess(): void
+    {
+        $without = $this->buildCombinedQueryFor(['match' => ['name' => 'lily']]);
+        $with = $this->buildCombinedQueryFor(['match' => ['name' => 'lily']], ['User', 'Group']);
+
+        $this->assertCount(2, $without['query']['bool']['must'][1]['bool']['should']);
+        $this->assertSame(
+            [['term' => ['_index' => 'node_user']], ['term' => ['_index' => 'node_group']]],
+            array_slice($with['query']['bool']['must'][1]['bool']['should'], 2)
+        );
+        $this->assertSame(1, $with['query']['bool']['must'][1]['bool']['minimum_should_match']);
+    }
 
     public function testBuildCombinedQueryWithShorthandQueryHasNoHighlightAndNoSort(): void
     {

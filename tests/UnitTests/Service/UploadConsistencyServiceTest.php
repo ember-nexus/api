@@ -147,19 +147,27 @@ class UploadConsistencyServiceTest extends TestCase
     }
 
     /**
-     * The symmetric case of {@see testUploadWithOffsetButWithoutChunksIsDeleted()}: a non-empty chunk list can not
-     * coincide with a zero offset either.
+     * An empty request body is stored as an empty chunk, so a chunk list with a zero offset is valid, e.g. the one
+     * empty chunk of a zero-byte upload. It must not be deleted, neither while the upload is running nor while it is
+     * finalized in the background (status requests check it as well).
      */
-    public function testUploadWithChunksButZeroOffsetIsDeleted(): void
+    #[DataProvider('zeroByteStateProvider')]
+    public function testUploadWithEmptyChunksAndZeroOffsetIsConsistent(?UploadFinalizationState $state): void
     {
-        $upload = $this->createUpload(['aaaa'], 0);
-        $this->s3Service->deleteFile(Argument::any())->shouldNotBeCalled();
-        $this->uploadService->deleteUploadAndChunks($upload)->shouldBeCalledOnce();
-        $this->elementManager->flush()->shouldBeCalledOnce()->willReturn($this->elementManager->reveal());
-        $this->logger->error(Argument::type('string'))->shouldBeCalledOnce();
+        $this->expectNothingToBeDeleted();
 
-        $this->expectException(Client409ConflictException::class);
-        $this->service->assertConsistent($this->createElement('aaaa'), $upload);
+        $this->service->assertConsistent($this->createElement('aaaa'), $this->createUpload(['aaaa'], 0, $state));
+    }
+
+    /**
+     * @return array<string, array{UploadFinalizationState|null}>
+     */
+    public static function zeroByteStateProvider(): array
+    {
+        return [
+            'running' => [null],
+            'finalizing' => [UploadFinalizationState::FINALIZING],
+        ];
     }
 
     public function testUploadWithInvalidLastChunkIdIsDeleted(): void
