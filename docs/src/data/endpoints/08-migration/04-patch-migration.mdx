@@ -23,6 +23,7 @@ Requires the capability `schema.manage`, see [roles and capabilities](/reference
 without it, including requests of the anonymous user, are answered with `403 Forbidden`. `If-Match` is supported with
 the `ETag` of [`GET /migration/<uuid>`](/api/get-migration).
 
-The background job [`migration:run`](/command/migration-run), which runs every minute, executes queued migrations oldest
-first. The steps are run one after another, and the result of every step is recorded on the migration. A failing step
+Queuing announces the migration to the background job [`migration:listen`](/command/migration-listen), which runs it
+right away; [`migration:run`](/command/migration-run) sweeps every 15 minutes for queued migrations which were not
+announced, oldest first. The steps are run one after another, and the result of every step is recorded on the migration. A failing step
 stops the migration (`failed`, with the `error`), earlier steps are not rolled back.

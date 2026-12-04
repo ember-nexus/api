@@ -215,8 +215,8 @@ curl -X PATCH \
 
 <Code lang="http" code="HTTP/1.1 204 No Content" />
 
-The command [`migration:run`](/command/migration-run), which runs every minute as a background job of every instance,
-executes queued migrations. Poll [`GET /migration/<uuid>`](/api/get-migration) until its `status` is `succeeded`; it
+The background job [`migration:listen`](/command/migration-listen) of every instance runs a queued migration right
+away. Poll [`GET /migration/<uuid>`](/api/get-migration) until its `status` is `succeeded`; it
 shows the result of every step:
 
 ```bash

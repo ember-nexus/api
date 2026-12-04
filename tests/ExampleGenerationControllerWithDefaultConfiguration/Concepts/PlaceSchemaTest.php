@@ -81,7 +81,9 @@ class PlaceSchemaTest extends BaseRequestTestCase
         $response = $this->runPatchRequest(sprintf('/migration/%s', self::$migrationId), self::$token, ['status' => 'queued']);
         $this->assertSame(204, $response->getStatusCode(), (string) $response->getBody());
 
-        $process = new Process(['php', 'bin/console', 'migration:run'], self::PATH_TO_ROOT);
+        // the migration of this test by its id: without a tty, `migration:run` without id is the cron sweep, which
+        // terminates early where cron is disabled (DISABLE_CRON, e.g. in CI)
+        $process = new Process(['php', 'bin/console', 'migration:run', self::$migrationId], self::PATH_TO_ROOT);
         $process->setTimeout(120);
         $process->run();
         $this->assertSame(0, $process->getExitCode(), $process->getOutput().$process->getErrorOutput());
