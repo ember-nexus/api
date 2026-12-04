@@ -19,8 +19,10 @@ use App\Service\CreateElementFromRawDataService;
 use App\Service\ElementManager;
 use App\Service\RequestContentService;
 use App\Service\RequestUtilService;
+use App\Service\UserRoleService;
 use App\Type\NodeElement;
 use App\Type\Response\CreatedResponse;
+use App\Type\RoleAssignment;
 use App\Type\Uuid;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Exception;
@@ -57,6 +59,7 @@ class PostRegisterControllerTest extends TestCase
         ?Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory = null,
         ?Server500LogicErrorExceptionFactory $server500LogicExceptionFactory = null,
         ?Client400BadContentExceptionFactory $client400BadContentExceptionFactory = null,
+        ?UserRoleService $userRoleService = null,
     ): PostRegisterController {
         return new PostRegisterController(
             $elementManager ?? $this->createMock(ElementManager::class),
@@ -66,6 +69,7 @@ class PostRegisterControllerTest extends TestCase
             $emberNexusConfiguration ?? $this->createMock(EmberNexusConfiguration::class),
             $requestUtilService ?? $this->createMock(RequestUtilService::class),
             $createElementFromRawDataService ?? $this->createMock(CreateElementFromRawDataService::class),
+            $userRoleService ?? $this->createMock(UserRoleService::class),
             $client400BadContentExceptionFactory ?? $this->createMock(Client400BadContentExceptionFactory::class),
             $client400ReservedIdentifierExceptionFactory ?? $this->createMock(Client400ReservedIdentifierExceptionFactory::class),
             $client403ForbiddenExceptionFactory ?? $this->createMock(Client403ForbiddenExceptionFactory::class),
@@ -190,6 +194,82 @@ class PostRegisterControllerTest extends TestCase
         $this->assertInstanceOf(CreatedResponse::class, $response);
         $this->assertSame(201, $response->getStatusCode());
         $this->assertSame('url', $response->headers->get('Location'));
+    }
+
+    public function testPostRegisterAssignsTheDefaultRoles(): void
+    {
+        $emberNexusConfiguration = $this->createMock(EmberNexusConfiguration::class);
+        $emberNexusConfiguration->method('getRegisterUniqueIdentifier')->willReturn('email');
+        $emberNexusConfiguration->method('getRegisterUniqueIdentifierRegex')->willReturn(false);
+        $emberNexusConfiguration->method('isRegisterEnabled')->willReturn(true);
+        $emberNexusConfiguration->method('getRegisterDefaultRoles')->willReturn(['member']);
+
+        $null = null;
+        $cypherClient = $this->createMock(ClientInterface::class);
+        $cypherClient->method('runStatement')->willReturn(new SummarizedResult($null, [new CypherMap(['count' => 0])]));
+        $cypherEntityManager = $this->createMock(EntityManager::class);
+        $cypherEntityManager->method('getClient')->willReturn($cypherClient);
+
+        $userNode = new NodeElement();
+        $createElementFromRawDataService = $this->createMock(CreateElementFromRawDataService::class);
+        $createElementFromRawDataService->method('createElementFromRawData')->willReturn($userNode);
+
+        $assignments = [['role' => 'member', 'issuer' => 'register', 'assigned' => '2026-12-04T00:00:00+00:00']];
+        $userRoleService = $this->createMock(UserRoleService::class);
+        $userRoleService->expects($this->once())
+            ->method('createInitialAssignments')
+            ->with(['member'], RoleAssignment::ISSUER_REGISTER)
+            ->willReturn($assignments);
+
+        $postRegisterController = $this->getPostRegisterController(
+            cypherEntityManager: $cypherEntityManager,
+            userPasswordHasher: new UserPasswordHasher(),
+            emberNexusConfiguration: $emberNexusConfiguration,
+            createElementFromRawDataService: $createElementFromRawDataService,
+            userRoleService: $userRoleService,
+        );
+
+        $request = $this->createMock(Request::class);
+        $request->method('getContent')->willReturn('{"type": "User", "password": "1234", "uniqueUserIdentifier": "test@example.com"}');
+
+        $postRegisterController->postRegister($request);
+        $this->assertSame($assignments, $userNode->getProperty(UserRoleService::PROPERTY_NAME));
+    }
+
+    public function testPostRegisterWithoutDefaultRolesDoesNotAddRoleProperty(): void
+    {
+        $emberNexusConfiguration = $this->createMock(EmberNexusConfiguration::class);
+        $emberNexusConfiguration->method('getRegisterUniqueIdentifier')->willReturn('email');
+        $emberNexusConfiguration->method('getRegisterUniqueIdentifierRegex')->willReturn(false);
+        $emberNexusConfiguration->method('isRegisterEnabled')->willReturn(true);
+        $emberNexusConfiguration->method('getRegisterDefaultRoles')->willReturn([]);
+
+        $null = null;
+        $cypherClient = $this->createMock(ClientInterface::class);
+        $cypherClient->method('runStatement')->willReturn(new SummarizedResult($null, [new CypherMap(['count' => 0])]));
+        $cypherEntityManager = $this->createMock(EntityManager::class);
+        $cypherEntityManager->method('getClient')->willReturn($cypherClient);
+
+        $userNode = new NodeElement();
+        $createElementFromRawDataService = $this->createMock(CreateElementFromRawDataService::class);
+        $createElementFromRawDataService->method('createElementFromRawData')->willReturn($userNode);
+
+        $userRoleService = $this->createMock(UserRoleService::class);
+        $userRoleService->method('createInitialAssignments')->willReturn([]);
+
+        $postRegisterController = $this->getPostRegisterController(
+            cypherEntityManager: $cypherEntityManager,
+            userPasswordHasher: new UserPasswordHasher(),
+            emberNexusConfiguration: $emberNexusConfiguration,
+            createElementFromRawDataService: $createElementFromRawDataService,
+            userRoleService: $userRoleService,
+        );
+
+        $request = $this->createMock(Request::class);
+        $request->method('getContent')->willReturn('{"type": "User", "password": "1234", "uniqueUserIdentifier": "test@example.com"}');
+
+        $postRegisterController->postRegister($request);
+        $this->assertFalse($userNode->hasProperty(UserRoleService::PROPERTY_NAME));
     }
 
     public function testPostRegisterWithDisabledRegister(): void

@@ -62,7 +62,8 @@ a configuration without `admin` has no admin role. Role names consist of letters
 ## Role assignments
 
 Roles are assigned to users. Every assignment records the role, its issuer and the time of the assignment. The issuer
-is `cli` for assignments through the CLI and `api:user:<uuid>` for assignments through the API. The assignments are
+is `cli` for assignments through the CLI, `api:user:<uuid>` for assignments through the API and `register` for the
+[default roles of the registration](#default-roles-of-the-registration). The assignments are
 stored in the internal property `_roles` of the user, which is neither readable nor writable through the element
 endpoints. Like all properties they are part of backups: loading a backup restores the privileges it contains, so the
 `backup:load` command warns if the anonymous user holds roles. The anonymous user never has capabilities.
@@ -77,6 +78,29 @@ An actor may only assign or remove roles whose capabilities the actor holds itse
 of the actor's user, i.e. it does not matter which capabilities the used token was restricted to.
 
 Roles which are no longer defined in the configuration grant no capabilities. They stay assigned and can be removed.
+
+## Default roles of the registration
+
+Instances which allow self-registration can hand out roles to every new user, e.g. a `member` role:
+
+```yaml
+ember_nexus:
+  roles:
+    admin:
+      capabilities: ['*']
+    member:
+      capabilities: []
+  register:
+    defaultRoles: ['member']   # default: []
+```
+
+The roles are assigned by [`POST /register`](/api/post-register) with the issuer `register`, once, when the account is
+created. Changing the configuration later does not affect existing users. [`user:create`](/command/user-create) does
+not assign them, it only assigns the roles given via `--role`.
+
+Every default role must be defined in `roles`, otherwise the API refuses to start. If a default role contains `*` or
+`role.assign`, `cache:warmup` and `cache:clear` print a warning, which is part of the output of the container start:
+everyone who registers would get admin rights, even though tokens still have to name the capabilities explicitly.
 
 ## Token capabilities
 

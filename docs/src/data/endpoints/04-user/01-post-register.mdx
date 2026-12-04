@@ -16,3 +16,6 @@ Endpoint used to create a new user account.
 `password` can be any string; it is hashed internally and no complexity check is performed. Leading/trailing
 whitespace is preserved, though discouraged. `uniqueUserIdentifier` must not already be in use by another account,
 otherwise a `400 Bad Request` is returned.
+
+New users get the roles of the configuration option `register.defaultRoles`, which is empty by default; see
+[roles and capabilities](/reference/roles-and-capabilities#default-roles-of-the-registration).

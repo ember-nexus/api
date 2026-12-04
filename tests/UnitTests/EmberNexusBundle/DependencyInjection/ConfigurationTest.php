@@ -359,4 +359,35 @@ class ConfigurationTest extends TestCase
             'leading dash' => ['-role'],
         ];
     }
+
+    public function testRegisterDefaultRolesDefaultToAnEmptyList(): void
+    {
+        $this->assertSame([], $this->process([])[EmberNexusConfiguration::REGISTER][EmberNexusConfiguration::REGISTER_DEFAULT_ROLES]);
+    }
+
+    public function testRegisterDefaultRolesMustBeDefinedRoles(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage("Default role 'member' of the registration is not defined in the roles of the configuration; defined roles are: admin.");
+        $this->process([EmberNexusConfiguration::REGISTER => [EmberNexusConfiguration::REGISTER_DEFAULT_ROLES => ['member']]]);
+    }
+
+    public function testRegisterDefaultRolesAreRejectedIfNoRolesAreDefined(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('defined roles are: none.');
+        $this->process([
+            EmberNexusConfiguration::ROLES => [],
+            EmberNexusConfiguration::REGISTER => [EmberNexusConfiguration::REGISTER_DEFAULT_ROLES => ['admin']],
+        ]);
+    }
+
+    public function testRegisterDefaultRolesAcceptDefinedRoles(): void
+    {
+        $processed = $this->process([
+            EmberNexusConfiguration::ROLES => ['member' => [EmberNexusConfiguration::ROLES_CAPABILITIES => []]],
+            EmberNexusConfiguration::REGISTER => [EmberNexusConfiguration::REGISTER_DEFAULT_ROLES => ['member']],
+        ]);
+        $this->assertSame(['member'], $processed[EmberNexusConfiguration::REGISTER][EmberNexusConfiguration::REGISTER_DEFAULT_ROLES]);
+    }
 }
