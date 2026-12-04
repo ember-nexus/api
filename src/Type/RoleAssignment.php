@@ -14,6 +14,10 @@ use Safe\DateTimeImmutable;
 final readonly class RoleAssignment
 {
     public const string ISSUER_CLI = 'cli';
+    /**
+     * Default roles of the registration, see the configuration `register.defaultRoles`.
+     */
+    public const string ISSUER_REGISTER = 'register';
     public const string ISSUER_API_USER_PREFIX = 'api:user:';
 
     public function __construct(

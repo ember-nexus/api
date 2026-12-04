@@ -38,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Schema writes support `If-Match`; `GET /schema`, `GET /schema/<type>/revisions` and `GET /migration` have ETags, and
   reduced schema views get the ETag suffix `-min` with `Vary: Authorization`.
 - Schema caching via a local file per cache generation; `healthcheck` shows the generation and its build time.
+- Configuration option `register.defaultRoles`: roles which `POST /register` assigns to new users (issuer `register`),
+  once, on creation; `user:create` does not apply them. Every listed role must be defined in `roles`, otherwise the API
+  refuses to start; `cache:warmup` warns if a default role contains `*` or `role.assign`.
 - User roles and capabilities. Roles are named sets of capabilities (`role.assign`, `user.manage`, `group.manage`,
   `index.manage`, `schema.manage`, wildcard `*`), defined by the new `roles` instance configuration; by default only `admin` (`*`)
   exists. Roles are assigned to users (internal property `_roles`, recorded with issuer and time), tokens carry a

@@ -46,6 +46,7 @@ class EmberNexusConfiguration
     public const string REGISTER_ENABLED = 'enabled';
     public const string REGISTER_UNIQUE_IDENTIFIER = 'uniqueIdentifier';
     public const string REGISTER_UNIQUE_IDENTIFIER_REGEX = 'uniqueIdentifierRegex';
+    public const string REGISTER_DEFAULT_ROLES = 'defaultRoles';
 
     public const string EXPRESSION = 'expression';
     public const string EXPRESSION_ENABLED = 'enabled';
@@ -109,6 +110,10 @@ class EmberNexusConfiguration
     private bool $registerEnabled;
     private string $registerUniqueIdentifier;
     private string|false $registerUniqueIdentifierRegex;
+    /**
+     * @var list<string>
+     */
+    private array $registerDefaultRoles = [];
     private bool $expressionEnabled;
     private int $expressionWarningLength;
     private int $expressionMaxLength;
@@ -355,6 +360,8 @@ class EmberNexusConfiguration
         ));
 
         $emberNexusConfiguration->setRolesFromConfiguration($configuration);
+        // depends on the roles, which must be set before
+        $emberNexusConfiguration->setRegisterDefaultRolesFromConfiguration($configuration);
 
         $emberNexusConfiguration->setElementAccessMaxPrincipals(self::getIntValueFromConfig($configuration, [self::ELEMENT_ACCESS, self::ELEMENT_ACCESS_MAX_PRINCIPALS]));
         $emberNexusConfiguration->setSchemaMaxRules(self::getIntValueFromConfig($configuration, [self::SCHEMA, self::SCHEMA_MAX_RULES]));
@@ -664,6 +671,48 @@ class EmberNexusConfiguration
         return $this;
     }
 
+    /**
+     * Roles which are assigned to users when they register via `POST /register`.
+     *
+     * @return list<string>
+     */
+    public function getRegisterDefaultRoles(): array
+    {
+        return $this->registerDefaultRoles;
+    }
+
+    /**
+     * @param list<string> $registerDefaultRoles
+     */
+    public function setRegisterDefaultRoles(array $registerDefaultRoles): static
+    {
+        foreach ($registerDefaultRoles as $role) {
+            if (!$this->hasRole($role)) {
+                throw new Exception(sprintf("Default role '%s' of the registration is not defined in the roles of the configuration.", $role));
+            }
+        }
+        $this->registerDefaultRoles = array_values(array_unique($registerDefaultRoles));
+
+        return $this;
+    }
+
+    /**
+     * Default roles of the registration which contain the wildcard or role.assign, i.e. which hand out admin rights
+     * to everyone who registers.
+     *
+     * @return list<string>
+     */
+    public function getPrivilegedRegisterDefaultRoles(): array
+    {
+        return array_values(array_filter(
+            $this->registerDefaultRoles,
+            fn (string $role): bool => [] !== array_intersect(
+                $this->roles[$role] ?? [],
+                [self::CAPABILITY_WILDCARD, self::CAPABILITY_ROLE_ASSIGN]
+            )
+        ));
+    }
+
     public function isExpressionEnabled(): bool
     {
         return $this->expressionEnabled;
@@ -764,6 +813,27 @@ class EmberNexusConfiguration
             $roles[$roleName] = array_values(array_unique($capabilities));
         }
         $this->roles = $roles;
+    }
+
+    /**
+     * @param array<array-key, mixed> $configuration
+     */
+    private function setRegisterDefaultRolesFromConfiguration(array $configuration): void
+    {
+        $keyParts = [self::REGISTER, self::REGISTER_DEFAULT_ROLES];
+        $rawRoles = self::getValueFromConfig($configuration, $keyParts);
+        if (!is_array($rawRoles)) {
+            throw self::createInvalidTypeException($keyParts, 'array', $rawRoles);
+        }
+        $roles = [];
+        /** @psalm-suppress MixedAssignment */
+        foreach ($rawRoles as $role) {
+            if (!is_string($role)) {
+                throw self::createInvalidTypeException($keyParts, 'list of strings', $role);
+            }
+            $roles[] = $role;
+        }
+        $this->setRegisterDefaultRoles($roles);
     }
 
     /**

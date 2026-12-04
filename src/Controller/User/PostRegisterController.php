@@ -14,7 +14,9 @@ use App\Security\UserPasswordHasher;
 use App\Service\CreateElementFromRawDataService;
 use App\Service\ElementManager;
 use App\Service\RequestUtilService;
+use App\Service\UserRoleService;
 use App\Type\Response\CreatedResponse;
+use App\Type\RoleAssignment;
 use App\Type\Uuid;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Laudis\Neo4j\Databags\Statement;
@@ -34,6 +36,7 @@ class PostRegisterController extends AbstractController
         private EmberNexusConfiguration $emberNexusConfiguration,
         private RequestUtilService $requestUtilService,
         private CreateElementFromRawDataService $createElementFromRawDataService,
+        private UserRoleService $userRoleService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client400ReservedIdentifierExceptionFactory $client400ReservedIdentifierExceptionFactory,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
@@ -77,6 +80,14 @@ class PostRegisterController extends AbstractController
         $userNode->addProperty('createdBy', $userId->toString());
         $userNode->addProperty('updatedBy', $userId->toString());
         $userNode->addProperty('_passwordHash', $this->userPasswordHasher->hashPassword($password));
+        // assigned once on creation; later changes of the configuration do not affect existing users
+        $defaultRoleAssignments = $this->userRoleService->createInitialAssignments(
+            $this->emberNexusConfiguration->getRegisterDefaultRoles(),
+            RoleAssignment::ISSUER_REGISTER
+        );
+        if (count($defaultRoleAssignments) > 0) {
+            $userNode->addProperty(UserRoleService::PROPERTY_NAME, $defaultRoleAssignments);
+        }
         $this->elementManager->create($userNode);
         $this->elementManager->flush();
 

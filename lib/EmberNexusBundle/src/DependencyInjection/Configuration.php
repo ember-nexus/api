@@ -96,6 +96,12 @@ class Configuration implements ConfigurationInterface
                         ->info('Either false or a regex for checking the identifier content. Defaults to a loose check for an "@" sign, since the identifier is an email address by default.')
                         ->defaultValue('/^[^\s@]+@[^\s@]+$/')
                     ->end()
+                    ->arrayNode(EmberNexusConfiguration::REGISTER_DEFAULT_ROLES)
+                        ->info('Roles which are assigned to users when they register via the /register endpoint, e.g. a member role. Every role must be defined in "roles". The roles are assigned once, when the account is created; changing this list does not affect existing users. Users created via the command user:create only get the roles given explicitly.')
+                        ->example(['member'])
+                        ->scalarPrototype()->end()
+                        ->defaultValue([])
+                    ->end()
                 ->end()
             ->end()
 
@@ -338,9 +344,43 @@ class Configuration implements ConfigurationInterface
             ->end()
 
             ->end()
+            ->validate()
+                ->always(self::validateRegisterDefaultRoles(...))
+            ->end()
         ;
 
         return $treeBuilder;
+    }
+
+    /**
+     * Default roles of the registration must exist, otherwise the API refuses to start.
+     *
+     * @param array<array-key, mixed> $configuration
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function validateRegisterDefaultRoles(array $configuration): array
+    {
+        /** @psalm-suppress MixedAssignment */
+        $roles = $configuration[EmberNexusConfiguration::ROLES] ?? [];
+        /** @psalm-suppress MixedAssignment */
+        $register = $configuration[EmberNexusConfiguration::REGISTER] ?? [];
+        /** @psalm-suppress MixedAssignment */
+        $defaultRoles = is_array($register) ? ($register[EmberNexusConfiguration::REGISTER_DEFAULT_ROLES] ?? []) : [];
+        if (!is_array($roles) || !is_array($defaultRoles)) {
+            return $configuration;
+        }
+        /** @psalm-suppress MixedAssignment */
+        foreach ($defaultRoles as $defaultRole) {
+            if (!is_string($defaultRole)) {
+                throw new InvalidConfigurationException(sprintf('Default roles of the registration must be role names, got %s.', get_debug_type($defaultRole)));
+            }
+            if (!array_key_exists($defaultRole, $roles)) {
+                throw new InvalidConfigurationException(sprintf("Default role '%s' of the registration is not defined in the roles of the configuration; defined roles are: %s.", $defaultRole, [] === $roles ? 'none' : implode(', ', array_map(strval(...), array_keys($roles)))));
+            }
+        }
+
+        return $configuration;
     }
 
     /**

@@ -313,4 +313,59 @@ class EmberNexusConfigurationTest extends TestCase
         $this->expectException(Exception::class);
         EmberNexusConfiguration::createFromConfiguration($configuration);
     }
+
+    public function testRegisterDefaultRolesAreEmptyByDefault(): void
+    {
+        $configuration = $this->createFromConfig([]);
+        $this->assertSame([], $configuration->getRegisterDefaultRoles());
+        $this->assertSame([], $configuration->getPrivilegedRegisterDefaultRoles());
+    }
+
+    public function testRegisterDefaultRolesCanBeConfigured(): void
+    {
+        $configuration = $this->createFromConfig([
+            'roles' => [
+                'member' => ['capabilities' => []],
+                'indexer' => ['capabilities' => ['index.manage']],
+            ],
+            'register' => ['defaultRoles' => ['member', 'indexer', 'member']],
+        ]);
+
+        $this->assertSame(['member', 'indexer'], $configuration->getRegisterDefaultRoles());
+        $this->assertSame([], $configuration->getPrivilegedRegisterDefaultRoles());
+    }
+
+    public function testPrivilegedRegisterDefaultRolesContainTheWildcardAndRoleAssign(): void
+    {
+        $configuration = $this->createFromConfig([
+            'roles' => [
+                'admin' => ['capabilities' => ['*']],
+                'role-manager' => ['capabilities' => ['role.assign']],
+                'member' => ['capabilities' => ['index.manage']],
+            ],
+            'register' => ['defaultRoles' => ['admin', 'role-manager', 'member']],
+        ]);
+
+        $this->assertSame(['admin', 'role-manager'], $configuration->getPrivilegedRegisterDefaultRoles());
+    }
+
+    public function testCreateFromConfigurationRejectsUndefinedRegisterDefaultRoles(): void
+    {
+        $configuration = $this->processDefaultConfiguration();
+        $configuration['register']['defaultRoles'] = ['member'];
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage("Default role 'member' of the registration is not defined in the roles of the configuration.");
+        EmberNexusConfiguration::createFromConfiguration($configuration);
+    }
+
+    public function testCreateFromConfigurationRejectsNonStringRegisterDefaultRoles(): void
+    {
+        $configuration = $this->processDefaultConfiguration();
+        $configuration['register']['defaultRoles'] = [['admin']];
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage("Configuration key 'register.defaultRoles' must be list of strings, got array.");
+        EmberNexusConfiguration::createFromConfiguration($configuration);
+    }
 }
