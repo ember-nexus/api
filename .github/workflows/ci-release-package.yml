@@ -19,7 +19,7 @@ permissions:
 jobs:
 
   actionlint:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Actionlint'
     timeout-minutes: 3
     steps:
@@ -27,7 +27,7 @@ jobs:
       - uses: ./.github/actions/lint-actions
 
   yml-lint:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'YML lint'
     timeout-minutes: 3
     steps:
@@ -35,7 +35,7 @@ jobs:
       - uses: ./.github/actions/lint-yml
 
   markdown-lint:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Markdown lint'
     timeout-minutes: 3
     steps:
@@ -43,7 +43,7 @@ jobs:
       - uses: ./.github/actions/lint-markdown
 
   caddyfile-fmt-check:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Caddyfile format check'
     timeout-minutes: 3
     steps:
@@ -51,7 +51,7 @@ jobs:
       - uses: ./.github/actions/check-caddyfile-fmt
 
   changelog-verify:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Changelog verify'
     timeout-minutes: 3
     steps:
@@ -80,7 +80,7 @@ jobs:
 
 
   checkout-repo-and-bump-version:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: Check out Repo and Bump Version
     timeout-minutes: 10
     needs:
@@ -157,7 +157,7 @@ jobs:
 
 
   build-docker-image-amd:
-    runs-on: gh-4vcpu-ubuntu-latest-amd
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: Build Docker Image - AMD
     # GitHub Actions has no way to exempt a composite action's post/cleanup steps (e.g. setup-buildx-action's
     # builder teardown) from the job's timeout - it's one wall-clock budget for the whole job. The few extra
@@ -200,7 +200,7 @@ jobs:
           artifact-name: docker-image-api-dev-amd
 
   build-docker-image-arm:
-    runs-on: gh-4vcpu-ubuntu-latest-arm
+    runs-on: blacksmith-4vcpu-ubuntu-2604-arm
     name: Build Docker Image - ARM
     timeout-minutes: 35
     needs: checkout-repo-and-bump-version
@@ -235,7 +235,7 @@ jobs:
 
 
   build-docs-dist:
-    runs-on: gh-4vcpu-ubuntu-latest-amd
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Build docs dist'
     timeout-minutes: 15
     needs: checkout-repo-and-bump-version
@@ -261,7 +261,7 @@ jobs:
           retention-days: 7
 
   build-docs-image-amd:
-    runs-on: gh-4vcpu-ubuntu-latest-amd
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Build docs Docker Image - AMD'
     timeout-minutes: 15
     needs: build-docs-dist
@@ -284,7 +284,7 @@ jobs:
           tarball-filename: docs-release-amd.tar.gz
 
   build-docs-image-arm:
-    runs-on: gh-4vcpu-ubuntu-latest-arm
+    runs-on: blacksmith-4vcpu-ubuntu-2604-arm
     name: 'Build docs Docker Image - ARM'
     timeout-minutes: 15
     needs: build-docs-dist
@@ -307,7 +307,7 @@ jobs:
           tarball-filename: docs-release-arm.tar.gz
 
   push-docs-multiarch-ghcr:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Push docs multi arch image to GHCR'
     timeout-minutes: 15
     needs:
@@ -328,7 +328,7 @@ jobs:
           registry-password: ${{ secrets.GITHUB_TOKEN }}
 
   e2e-test-amd:
-    runs-on: gh-4vcpu-ubuntu-latest-amd
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: End To End Test - AMD
     timeout-minutes: 30
     needs:
@@ -364,7 +364,7 @@ jobs:
           artifact-name: docker-logs-release-e2e-amd
 
   e2e-test-arm:
-    runs-on: gh-4vcpu-ubuntu-latest-arm
+    runs-on: blacksmith-4vcpu-ubuntu-2604-arm
     name: End To End Test - ARM
     timeout-minutes: 30
     needs:
@@ -401,7 +401,7 @@ jobs:
 
 
   publish-release:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: Publish release
     timeout-minutes: 10
     needs:

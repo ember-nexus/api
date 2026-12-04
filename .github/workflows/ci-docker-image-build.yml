@@ -4,7 +4,7 @@ on:
     - cron: "10 2 * * 2"
 jobs:
   build-docker-image-amd:
-    runs-on: gh-4vcpu-ubuntu-latest-amd
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Build Docker Image - AMD'
     timeout-minutes: 20
     steps:
@@ -32,7 +32,7 @@ jobs:
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
 
   build-docker-image-arm:
-    runs-on: gh-4vcpu-ubuntu-latest-arm
+    runs-on: blacksmith-4vcpu-ubuntu-2604-arm
     name: 'Build Docker Image - ARM'
     timeout-minutes: 20
     steps:
