@@ -8,16 +8,22 @@ use App\EventSystem\ElementPropertyReturn\Event\ElementPropertyReturnEvent;
 use App\EventSystem\ElementPropertyReturn\EventListener\TokenElementPropertyReturnEventListener;
 use App\EventSystem\NormalizedValueToRawValue\Event\NormalizedValueToRawValueEvent;
 use App\Service\ElementToRawService;
+use App\Service\ResponsePreferenceService;
+use App\Service\Schema\GeoValueConverter;
+use App\Service\Schema\SchemaService;
 use App\Type\NodeElement;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
+use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 #[Small]
 #[CoversClass(ElementToRawService::class)]
 class ElementToRawServiceTest extends TestCase
 {
+    use ProphecyTrait;
+
     private function createToken(): NodeElement
     {
         $token = new NodeElement();
@@ -47,9 +53,33 @@ class ElementToRawServiceTest extends TestCase
         return $dispatcher;
     }
 
+    public function testDefaultPropertiesAreLocatedTogetherAtTheEndOfData(): void
+    {
+        $service = new ElementToRawService($this->createDispatcherWithTokenListener(), $this->createSchemaService(), new GeoValueConverter(), new ResponsePreferenceService());
+        $node = new NodeElement();
+        $node->setLabel('Data');
+        $node->addProperty('updatedBy', 'u2');
+        $node->addProperty('name', 'a');
+        $node->addProperty('createdAt', '2020-01-01T00:00:00+00:00');
+        $node->addProperty('zeta', 1);
+        $node->addProperty('updatedAt', '2020-01-02T00:00:00+00:00');
+        $node->addProperty('createdBy', 'u1');
+        $node->addProperty('alpha', 2);
+
+        $this->assertSame(
+            ['name', 'zeta', 'alpha', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'],
+            array_keys($service->elementToRaw($node)['data'])
+        );
+        $this->assertSame(
+            ['updatedBy', 'name', 'createdAt', 'zeta', 'updatedAt', 'createdBy', 'alpha'],
+            array_keys($service->elementToRaw($node, false)['data']),
+            'the unfiltered data of backups keeps the stored order'
+        );
+    }
+
     public function testElementToRawWithBlacklistAppliedHidesTokenHash(): void
     {
-        $service = new ElementToRawService($this->createDispatcherWithTokenListener());
+        $service = new ElementToRawService($this->createDispatcherWithTokenListener(), $this->createSchemaService(), new GeoValueConverter(), new ResponsePreferenceService());
 
         $rawData = $service->elementToRaw($this->createToken());
 
@@ -61,7 +91,7 @@ class ElementToRawServiceTest extends TestCase
 
     public function testElementToRawWithBlacklistDisabledKeepsTokenHash(): void
     {
-        $service = new ElementToRawService($this->createDispatcherWithTokenListener());
+        $service = new ElementToRawService($this->createDispatcherWithTokenListener(), $this->createSchemaService(), new GeoValueConverter(), new ResponsePreferenceService());
 
         $rawData = $service->elementToRaw($this->createToken(), false);
 
@@ -89,9 +119,17 @@ class ElementToRawServiceTest extends TestCase
             }
         );
 
-        $service = new ElementToRawService($dispatcher);
+        $service = new ElementToRawService($dispatcher, $this->createSchemaService(), new GeoValueConverter(), new ResponsePreferenceService());
         $service->elementToRaw($this->createToken(), false);
 
         $this->assertFalse($dispatcherWasCalled);
+    }
+
+    private function createSchemaService(): SchemaService
+    {
+        $schemaService = $this->prophesize(SchemaService::class);
+        $schemaService->getEffective(\Prophecy\Argument::any())->willReturn(null);
+
+        return $schemaService->reveal();
     }
 }

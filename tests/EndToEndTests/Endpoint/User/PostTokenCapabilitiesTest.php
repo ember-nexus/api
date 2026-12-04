@@ -165,7 +165,7 @@ class PostTokenCapabilitiesTest extends BaseRequestTestCase
     public function testRemovedRoleTakesTheCapabilitiesOfExistingTokensAway(): void
     {
         $user = $this->registerUser('roles-token-lifecycle');
-        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $user['id']), self::ADMIN_TOKEN, ['type' => 'RoleAssignment', 'role' => 'admin'])->getStatusCode());
+        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $user['id']), self::ADMIN_TOKEN, ['type' => '_RoleAssignment', 'role' => 'admin'])->getStatusCode());
         $token = $this->createTokenWithCapabilities($user['email'], ['role.assign']);
         $this->assertSame(['role.assign'], $this->getCapabilitiesOfToken($token));
         $this->assertSame(204, $this->runDeleteRequest(sprintf('/user/%s/roles/admin', $user['id']), self::ADMIN_TOKEN)->getStatusCode());
@@ -176,7 +176,7 @@ class PostTokenCapabilitiesTest extends BaseRequestTestCase
         $this->assertIsProblemResponse($this->runGetRequest(sprintf('/user/%s/roles', $user['id']), $token), 403);
 
         // re-assigning the role revives the token
-        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $user['id']), self::ADMIN_TOKEN, ['type' => 'RoleAssignment', 'role' => 'admin'])->getStatusCode());
+        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $user['id']), self::ADMIN_TOKEN, ['type' => '_RoleAssignment', 'role' => 'admin'])->getStatusCode());
         $this->assertSame(200, $this->runGetRequest(sprintf('/user/%s/roles', $user['id']), $token)->getStatusCode());
     }
 }

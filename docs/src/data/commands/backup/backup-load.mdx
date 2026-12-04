@@ -24,12 +24,16 @@ Options:
 - `--skip-mphf-build` - does not build the [element type index](/command/mphf-build) after loading; run `mphf:build`
   afterwards instead.
 
-The node labels and relation types are read from the `graphStructure` of the `summary.json`, and the id indices (see
-[`index:ensure`](/command/index-ensure)) for all of them are created before the first element is loaded, so that nodes
-and relations are never matched without them. Backups from before the summary contained the graph structure are
-loaded the old way: the indices are created after the nodes and after the relations. When everything is loaded, the
-cached graph structure is dropped and read again from the loaded database, and the element type index is built at the
-end. The command takes the maintenance locks, so these tasks stay quiet in the meantime.
+The node labels and relation types are read from the schema files of the backup (older backups: from the
+`graphStructure` of the `summary.json`), and the id indices (see [`index:ensure`](/command/index-ensure)) for all of
+them are created before the first element is loaded, so that nodes and relations are never matched without them. Backups
+from before the summary contained the graph structure are loaded the old way: the indices are created after the nodes
+and after the relations. When everything is loaded, the cached graph structure is dropped and read again from the loaded
+database, and the element type index is built at the end. Right after the schemas are loaded, the additive steps of
+Elasticsearch and MongoDB (index, mapping, collection and validator,
+[not indices](/reference/schemas/migrations#additive-steps-are-applied-right-away)) are applied, so the loaded elements
+never create an index with a dynamic mapping, and the cache of the schemas is invalidated. The command takes the
+maintenance locks, so these tasks stay quiet in the meantime.
 
 Backups are loaded as they are, their content is never rewritten. Which backups can be loaded is decided by the
 `version` property of the `summary.json`: backups created before 0.2.0 use an older format and are refused, with the

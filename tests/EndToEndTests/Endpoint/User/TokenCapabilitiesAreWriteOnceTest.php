@@ -22,7 +22,7 @@ class TokenCapabilitiesAreWriteOnceTest extends BaseRequestTestCase
     private function createUserWithRestrictedToken(): array
     {
         $user = $this->registerUser('roles-worm');
-        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $user['id']), self::ADMIN_TOKEN, ['type' => 'RoleAssignment', 'role' => 'admin'])->getStatusCode());
+        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $user['id']), self::ADMIN_TOKEN, ['type' => '_RoleAssignment', 'role' => 'admin'])->getStatusCode());
         $token = $this->createTokenWithCapabilities($user['email'], ['index.manage']);
         $tokenId = $this->getBody($this->runGetRequest('/token', $token))['id'];
 

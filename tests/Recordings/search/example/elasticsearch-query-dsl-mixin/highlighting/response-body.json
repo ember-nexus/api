@@ -5,7 +5,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "",
@@ -22,11 +21,12 @@
         ],
         "hasFile": true,
         "name": "Flame Lily",
-        "updated": "2026-11-21T09:46:33+00:00",
         "scientificName": "G. superba",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_superba",
-        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily."
+        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily.",
+        "createdAt": "2026-12-03T12:05:26+00:00",
+        "updatedAt": "2026-12-03T12:05:26+00:00"
       },
       "file": {
         "contentLength": 90681,
@@ -37,7 +37,7 @@
         }
       },
       "metadata": {
-        "score": 3.9679806,
+        "score": 4.0113134,
         "highlight": {
           "description": [
             "Common names include flame <mark>lily</mark>, climbing <mark>lily</mark>, creeping <mark>lily</mark>, glory <mark>lily</mark>, gloriosa <mark>lily</mark>, tiger claw,"
@@ -49,7 +49,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Red-hot poker plants (Kniphofia uvaria) on the shore of Lake Jindabyne, New South Wales, Australia.",
@@ -60,11 +59,12 @@
         ],
         "hasFile": true,
         "name": "Red Hot Poker",
-        "updated": "2026-11-21T09:46:33+00:00",
         "scientificName": "K. uvaria",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Kniphofia_uvaria",
-        "description": "Kniphofia uvaria is a species of flowering plant in the family Asphodelaceae, commonly known as tritomea, torch lily, or red hot poker, due to the shape and color of its inflorescence. The leaves are reminiscent of a lily, and the flowerhead can reach up to 1.5 m (5 ft) in height. There are many varieties of torch lily, and they bloom at different times during the growing season. The flowers are red, orange, and yellow."
+        "description": "Kniphofia uvaria is a species of flowering plant in the family Asphodelaceae, commonly known as tritomea, torch lily, or red hot poker, due to the shape and color of its inflorescence. The leaves are reminiscent of a lily, and the flowerhead can reach up to 1.5 m (5 ft) in height. There are many varieties of torch lily, and they bloom at different times during the growing season. The flowers are red, orange, and yellow.",
+        "createdAt": "2026-12-03T12:05:26+00:00",
+        "updatedAt": "2026-12-03T12:05:26+00:00"
       },
       "file": {
         "contentLength": 123686,
@@ -75,7 +75,7 @@
         }
       },
       "metadata": {
-        "score": 3.220324,
+        "score": 3.2554708,
         "highlight": {
           "description": [
             "The leaves are reminiscent of a <mark>lily</mark>, and the flowerhead can reach up to 1.5 m (5 ft) in height."
@@ -87,7 +87,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Lilium candidum, Israel",
@@ -104,11 +103,12 @@
         ],
         "hasFile": true,
         "name": "Lily",
-        "updated": "2026-11-21T09:46:33+00:00",
         "scientificName": "L. candidum",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilium_candidum",
-        "description": "Lilium candidum, the Madonna lily or white lily, is a plant in the true lily family. It is native to the Balkans and Middle East, and naturalized in other parts of Europe, including France, Italy, and Ukraine, and in North Africa, the Canary Islands, Mexico, and other regions. It has been cultivated since antiquity, for at least 3,000 years, and has great symbolic value since then for many cultures. It is susceptible to several virus diseases common to lilies, and especially to Botrytis fungus. One technique to avoid problems with viruses is to grow plants from seed instead of bulblets."
+        "description": "Lilium candidum, the Madonna lily or white lily, is a plant in the true lily family. It is native to the Balkans and Middle East, and naturalized in other parts of Europe, including France, Italy, and Ukraine, and in North Africa, the Canary Islands, Mexico, and other regions. It has been cultivated since antiquity, for at least 3,000 years, and has great symbolic value since then for many cultures. It is susceptible to several virus diseases common to lilies, and especially to Botrytis fungus. One technique to avoid problems with viruses is to grow plants from seed instead of bulblets.",
+        "createdAt": "2026-12-03T12:05:26+00:00",
+        "updatedAt": "2026-12-03T12:05:26+00:00"
       },
       "file": {
         "contentLength": 115168,
@@ -119,7 +119,7 @@
         }
       },
       "metadata": {
-        "score": 3.027005,
+        "score": 3.060035,
         "highlight": {
           "description": [
             "Lilium candidum, the Madonna <mark>lily</mark> or white <mark>lily</mark>, is a plant in the true <mark>lily</mark> family."
@@ -162,7 +162,7 @@
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
-      "start": 1795257786.314449,
+      "start": 1796299632.884961,
       "indices": "node_plant",
       "combinedQuery": {
         "_source": [
@@ -215,8 +215,8 @@
           "encoder": "html"
         }
       },
-      "end": 1795257786.32639,
-      "duration": 0.011941
+      "end": 1796299632.896111,
+      "duration": 0.01115
     },
     {
       "input": {
@@ -230,7 +230,7 @@
                   "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.9679806,
+                    "score": 4.0113134,
                     "highlight": {
                       "description": [
                         "Common names include flame <mark>lily</mark>, climbing <mark>lily</mark>, creeping <mark>lily</mark>, glory <mark>lily</mark>, gloriosa <mark>lily</mark>, tiger claw,"
@@ -242,7 +242,7 @@
                   "id": "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.220324,
+                    "score": 3.2554708,
                     "highlight": {
                       "description": [
                         "The leaves are reminiscent of a <mark>lily</mark>, and the flowerhead can reach up to 1.5 m (5 ft) in height."
@@ -254,7 +254,7 @@
                   "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.027005,
+                    "score": 3.060035,
                     "highlight": {
                       "description": [
                         "Lilium candidum, the Madonna <mark>lily</mark> or white <mark>lily</mark>, is a plant in the true <mark>lily</mark> family."
@@ -264,20 +264,20 @@
                 }
               ],
               "totalHits": 8,
-              "maxScore": 3.9679806
+              "maxScore": 4.0113134
             }
           ]
         }
       },
       "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
-      "start": 1795257786.326697,
+      "start": 1796299632.896516,
       "accessibleElementIds": [
         "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
         "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
         "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP"
       ],
-      "end": 1795257786.345137,
-      "duration": 0.01844
+      "end": 1796299632.912607,
+      "duration": 0.016091
     }
   ]
 }

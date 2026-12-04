@@ -13,13 +13,26 @@ class ElementPropertyChangeEvent implements EventInterface
     use StoppableEventTrait;
 
     /**
-     * @param array<string, mixed> $changedProperties
+     * @param array<string, mixed>      $changedProperties
+     * @param array<string, mixed>|null $previousProperties the stored properties before the request, if they differ from
+     *                                                      the ones of the element, e.g. because PUT reset them already
      */
     public function __construct(
         private string $labelOrType,
         private ?ElementInterface $element,
         private array $changedProperties,
+        private ?array $previousProperties = null,
     ) {
+    }
+
+    /**
+     * @param array<string, mixed> $changedProperties
+     */
+    public function setChangedProperties(array $changedProperties): static
+    {
+        $this->changedProperties = $changedProperties;
+
+        return $this;
     }
 
     public function getLabelOrType(): string
@@ -30,6 +43,16 @@ class ElementPropertyChangeEvent implements EventInterface
     public function getElement(): ?ElementInterface
     {
         return $this->element;
+    }
+
+    /**
+     * The stored properties before the request, null if the element is created.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getPreviousProperties(): ?array
+    {
+        return $this->previousProperties ?? $this->element?->getProperties();
     }
 
     /**

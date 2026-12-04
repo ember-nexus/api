@@ -36,6 +36,11 @@ tasks:
     cmds:
       - docker compose -f ./tools/docker-compose.yml exec docs sh -c "cd /docs && pnpm install && pnpm exec astro dev --ignore-lock --host"
 
+  dev:neo4j:reset:
+    desc: Recreate the Neo4j container with a fresh data volume, a database which is empty down to the last label. `database:drop` deletes all nodes, but runs which left schemas of old test types behind were only fixed by this; `database:drop` warns if Neo4j still reports types (the warning names no task, `task` does not exist in production images).
+    cmds:
+      - docker compose -f ./tools/docker-compose.yml up -d --force-recreate -V neo4j
+
   test:meta:
     desc: Run the meta tests (tests/MetaTests) inside the `api` container started by dev:up; they check the repository itself and need no other service.
     cmds:
@@ -56,6 +61,12 @@ tasks:
     dir: ./lib/UuidToTypeMphfLookup
     cmds:
       - docker run --rm -v "$(pwd):/src" -w /src -e GOTOOLCHAIN=auto golang:alpine sh -c "go vet ./mphf/... ./cmd/... && go test ./mphf/... ./cmd/..."
+
+  test:unit:go:expr:
+    desc: Run vet and the unit tests of the Go module lib/Expr (the shared Expr code, the rule engine and the expr-cli command; without its cgo extension module) in a throwaway Go container; the extension is compiled by the Docker build, `docker build --target frankenphp_extensions_check` does that without building FrankenPHP.
+    dir: ./lib/Expr
+    cmds:
+      - docker run --rm -v "$(pwd):/src" -w /src -e GOTOOLCHAIN=auto golang:alpine sh -c "go vet ./... && go test ./..."
 
   prod:build:
     vars:

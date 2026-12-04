@@ -1,0 +1,15 @@
+---
+type: reference
+title: Raw indices
+---
+
+[Index intents](/reference/indices) describe what an index is for and leave the details to the databases, so the same
+schema keeps working with other databases and versions. Raw indices are the escape hatch: they configure an index of one
+database directly, for the cases which the intents do not cover.
+
+| Database                                                       | Setting                                      | Scope                                      |
+| -------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------ |
+| [Elasticsearch](/reference/indices/raw-indices/elasticsearch)  | `elasticsearch` of a property                | the mapping of one property                |
+| [Neo4j](/reference/indices/raw-indices/neo4j)                  | `neo4j` of a property, `indices.neo4j` of the schema | one property, or several properties |
+
+Raw indices are tied to one database, prefer the intents where they are enough.

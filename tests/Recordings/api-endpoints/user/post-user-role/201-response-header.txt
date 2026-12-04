@@ -1,9 +1,11 @@
 Access-Control-Allow-Headers: Authorization, Content-Type
 Access-Control-Allow-Methods: GET, HEAD, OPTIONS, POST
 Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Location
 Allow: GET, HEAD, OPTIONS, POST
 Cache-Control: no-cache, private
-Content-Type: application/json; charset=utf-8
-Date: Sun, 29 Nov 2026 23:02:36 GMT
-Transfer-Encoding: chunked
+Content-Length: 0
+Content-Type: text/html; charset=UTF-8
+Date: Fri, 04 Dec 2026 15:26:11 GMT
+Location: /user/02IiNr0GPDtGWy3FOoYmoGq7N1givE2kj3Cwo/roles
 X-Powered-By: Ember Nexus API

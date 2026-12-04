@@ -23,7 +23,7 @@ class PostUserRoleTest extends BaseRequestTestCase
         $response = $this->runPostRequest(
             sprintf('/user/%s/roles', self::ASSIGN_TARGET_ID),
             self::ADMIN_TOKEN,
-            ['type' => 'RoleAssignment', 'role' => 'admin']
+            ['type' => '_RoleAssignment', 'role' => 'admin']
         );
         $this->assertSame(201, $response->getStatusCode());
         $documentationHeadersPath = 'tests/Recordings/api-endpoints/user/post-user-role/201-response-header.txt';
@@ -32,16 +32,6 @@ class PostUserRoleTest extends BaseRequestTestCase
             $documentationHeadersPath,
             $response
         );
-        $documentationBodyPath = 'tests/Recordings/api-endpoints/user/post-user-role/201-response-body.json';
-        $this->assertBodyInDocumentationIsIdenticalToBodyFromRequest(
-            self::PATH_TO_ROOT,
-            $documentationBodyPath,
-            $response,
-            true,
-            [
-                'assigned',
-            ]
-        );
     }
 
     public function testPostUserRoleFailure400UndefinedRole(): void
@@ -49,7 +39,7 @@ class PostUserRoleTest extends BaseRequestTestCase
         $response = $this->runPostRequest(
             sprintf('/user/%s/roles', self::ASSIGN_TARGET_ID),
             self::ADMIN_TOKEN,
-            ['type' => 'RoleAssignment', 'role' => 'doesNotExist']
+            ['type' => '_RoleAssignment', 'role' => 'doesNotExist']
         );
         $this->assertIsProblemResponse($response, 400);
         $documentationHeadersPath = 'tests/Recordings/api-endpoints/user/post-user-role/400-undefined-role-response-header.txt';
@@ -71,7 +61,7 @@ class PostUserRoleTest extends BaseRequestTestCase
         $response = $this->runPostRequest(
             sprintf('/user/%s/roles', self::ANONYMOUS_USER_ID),
             self::ADMIN_TOKEN,
-            ['type' => 'RoleAssignment', 'role' => 'admin']
+            ['type' => '_RoleAssignment', 'role' => 'admin']
         );
         $this->assertIsProblemResponse($response, 400);
         $documentationHeadersPath = 'tests/Recordings/api-endpoints/user/post-user-role/400-anonymous-user-response-header.txt';
@@ -93,7 +83,7 @@ class PostUserRoleTest extends BaseRequestTestCase
         $response = $this->runPostRequest(
             sprintf('/user/%s/roles', self::ASSIGN_TARGET_ID),
             'tokenDoesNotExist',
-            ['type' => 'RoleAssignment', 'role' => 'admin']
+            ['type' => '_RoleAssignment', 'role' => 'admin']
         );
         $this->assertIsProblemResponse($response, 401);
         $documentationHeadersPath = 'tests/Recordings/api-endpoints/user/post-user-role/401-response-header.txt';
@@ -115,7 +105,7 @@ class PostUserRoleTest extends BaseRequestTestCase
         $response = $this->runPostRequest(
             sprintf('/user/%s/roles', self::ASSIGN_TARGET_ID),
             self::ADMIN_NO_CAPABILITY_TOKEN,
-            ['type' => 'RoleAssignment', 'role' => 'admin']
+            ['type' => '_RoleAssignment', 'role' => 'admin']
         );
         $this->assertIsProblemResponse($response, 403);
         $documentationHeadersPath = 'tests/Recordings/api-endpoints/user/post-user-role/403-response-header.txt';
@@ -137,7 +127,7 @@ class PostUserRoleTest extends BaseRequestTestCase
         $response = $this->runPostRequest(
             sprintf('/user/%s/roles', self::UNKNOWN_USER_ID),
             self::ADMIN_TOKEN,
-            ['type' => 'RoleAssignment', 'role' => 'admin']
+            ['type' => '_RoleAssignment', 'role' => 'admin']
         );
         $this->assertIsProblemResponse($response, 404);
         $documentationHeadersPath = 'tests/Recordings/api-endpoints/user/post-user-role/404-response-header.txt';

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Helper\CypherHelper;
 use App\Helper\ElasticsearchClientHelper;
 use App\Service\Index\IndexEnsurer;
 use App\Service\MaintenanceLockService;
 use App\Service\Mphf\MphfStorageService;
 use App\Service\Mphf\SystemBucketService;
+use App\Service\Schema\Neo4jMigrationPlanner;
+use App\Service\Schema\SchemaCacheService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
 use App\Type\MaintenanceLock;
@@ -55,6 +58,7 @@ class DatabaseDropCommand extends Command
         private MaintenanceLockService $maintenanceLockService,
         private IndexEnsurer $indexEnsurer,
         private SystemBucketService $systemBucketService,
+        private SchemaCacheService $schemaCacheService,
     ) {
         parent::__construct();
     }
@@ -156,11 +160,60 @@ class DatabaseDropCommand extends Command
         );
         // deleting the data does not delete its indices, they would be left behind for types which never come back
         $this->indexEnsurer->dropManagedIndices();
+        $this->dropSchemaIndices();
         // the type index describes the deleted data
         foreach ($this->systemBucketService->list(MphfStorageService::BUCKET_PREFIX) as $key) {
             $this->systemBucketService->delete($key);
         }
+        $this->warnAboutLeftoverGraphTypes();
         $this->io->stopSection('Successfully deleted cypher data.');
+    }
+
+    /**
+     * The indices of the schemas are left behind as well, they would make the next migration plans depend on old data.
+     */
+    private function dropSchemaIndices(): void
+    {
+        $client = $this->cypherEntityManager->getClient();
+        $rows = $client->runStatement(Statement::create(
+            'SHOW INDEXES YIELD name WHERE name STARTS WITH $prefix RETURN name',
+            ['prefix' => Neo4jMigrationPlanner::INDEX_PREFIX]
+        ));
+        foreach ($rows as $row) {
+            /** @psalm-suppress MixedAssignment */
+            $name = $row->get('name');
+            if (is_string($name)) {
+                $client->runStatement(Statement::create(sprintf('DROP INDEX %s IF EXISTS', CypherHelper::escapeIdentifier($name))));
+            }
+        }
+    }
+
+    /**
+     * After deleting every node, no label or relationship type is in use anymore. If Neo4j still reports some, every
+     * schema sync would bring them back as schemas, which is hard to find later, so it is said here.
+     */
+    private function warnAboutLeftoverGraphTypes(): void
+    {
+        $client = $this->cypherEntityManager->getClient();
+        $leftovers = [];
+        foreach ([
+            'nodes' => 'CALL db.labels() YIELD label RETURN label AS name',
+            'relation types' => 'CALL db.relationshipTypes() YIELD relationshipType RETURN relationshipType AS name',
+        ] as $kind => $query) {
+            foreach ($client->runStatement(Statement::create($query)) as $row) {
+                /** @psalm-suppress MixedAssignment */
+                $name = $row->get('name');
+                if (is_string($name)) {
+                    $leftovers[] = sprintf('%s (%s)', $name, $kind);
+                }
+            }
+        }
+        if ([] !== $leftovers) {
+            $this->io->warning(sprintf(
+                "Neo4j still reports types after all nodes were deleted: %s.\nThe next schema sync creates schemas for them; recreate the Neo4j data volume for a really empty database.",
+                implode(', ', $leftovers)
+            ));
+        }
     }
 
     private function deleteMongo(): void
@@ -287,6 +340,8 @@ class DatabaseDropCommand extends Command
         $this->io->startSection('Task 5 of 6: Redis');
         $this->io->writeln('Deleting Redis data...');
         $this->redisClient->flushdb();
+        // the generation was in Redis, the compiled files of the old schemas would not be named by it anymore
+        $this->schemaCacheService->purge();
         $this->io->stopSection('Successfully deleted Redis data.');
     }
 

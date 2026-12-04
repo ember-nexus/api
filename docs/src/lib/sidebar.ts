@@ -25,6 +25,9 @@ import { extractSchemas } from "../util/index.ts";
 const byId = (a: { id: string }, b: { id: string }): number =>
   a.id.localeCompare(b.id);
 
+// Folders without a page of their own (plain groups) which start collapsed, by folder name.
+const collapsedFolders = new Set<string>();
+
 /**
  * Internal entry type that carries both the original (full) id for URL
  * building and a shortened id (with the top-level section folder stripped)
@@ -34,6 +37,8 @@ interface InternalEntry {
   shortId: string; // path relative to the section folder, e.g. "01-installation.mdx"
   name: string; // display label
   url: string; // already-computed absolute href
+  expanded?: boolean; // pages with sub pages are open in the sidebar
+  hasApp?: boolean; // the page contains an interactive app, marked with an icon
 }
 
 /**
@@ -97,6 +102,8 @@ function buildTree(entries: InternalEntry[]): SidebarItem[] {
           name: matchingEntry.name,
           url: matchingEntry.url,
           items: children,
+          hasApp: matchingEntry.hasApp,
+          collapsed: !matchingEntry.expanded,
         };
         folderNodes.set(key, node);
         parentItems.push(node);
@@ -106,6 +113,7 @@ function buildTree(entries: InternalEntry[]): SidebarItem[] {
           name: humanize(head),
           variant: "nested",
           items: children,
+          collapsed: collapsedFolders.has(head),
         };
         folderNodes.set(key, node);
         parentItems.push(node);
@@ -127,7 +135,12 @@ function buildTree(entries: InternalEntry[]): SidebarItem[] {
     if (isFolderParent.has(entry.shortId)) continue;
 
     const parentItems = ensureFolder(segments, root, "");
-    parentItems.push({ type: "link", name: entry.name, url: entry.url });
+    parentItems.push({
+      type: "link",
+      name: entry.name,
+      url: entry.url,
+      hasApp: entry.hasApp,
+    });
   }
 
   return root;
@@ -182,6 +195,8 @@ async function pagesSection(includeHidden = false): Promise<SidebarItem[]> {
         shortId: e.id.slice(key.length + 1), // strip leading "01-getting-started/"
         name: e.data.name ?? e.data.title,
         url: pagePath(e.id),
+        expanded: e.data.expanded,
+        hasApp: e.data.hasApp,
       }));
 
     if (sectionEntries.length === 0) continue;
@@ -267,6 +282,8 @@ async function apiSection(): Promise<SidebarItem[]> {
       name: humanize(group),
       variant: "nested",
       items,
+      // the error responses are the same for every endpoint, nobody needs to scan them on every visit
+      collapsed: group === "error",
     }),
   );
 

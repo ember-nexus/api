@@ -1,0 +1,17 @@
+---
+endpoint: post-migration
+group: migration
+method: post
+name: Post migration
+endpointUrl: /migration
+swaggerUrl: /migration
+---
+
+Plans the steps which the schema of the type needs, see [`GET /schema/<type>/plan`](/api/get-schema-plan), and stores
+them in a new migration with the status `pending`. The body names the type, `{"schemaName": "Library"}`. Nothing is run:
+queue it with [`PATCH /migration/<uuid>`](/api/patch-migration) and `{"status": "queued"}`, the background job
+([`migration:run`](/command/migration-run)) then executes it. `204 No Content` is returned instead if there is nothing
+to do.
+
+Requires the capability `schema.manage`, see [roles and capabilities](/reference/roles-and-capabilities). Requests
+without it, including requests of the anonymous user, are answered with `403 Forbidden`.

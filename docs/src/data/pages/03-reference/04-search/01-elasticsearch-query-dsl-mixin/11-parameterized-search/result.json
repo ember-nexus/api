@@ -5,7 +5,7 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
+        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Lilium candidum, Israel",
@@ -22,7 +22,7 @@
         ],
         "hasFile": true,
         "name": "Lily",
-        "updated": "2026-11-21T09:46:33+00:00",
+        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "L. candidum",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilium_candidum",
@@ -44,7 +44,7 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
+        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "",
@@ -61,7 +61,7 @@
         ],
         "hasFile": true,
         "name": "Flame Lily",
-        "updated": "2026-11-21T09:46:33+00:00",
+        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "G. superba",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_superba",
@@ -83,7 +83,7 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7",
       "data": {
-        "created": "2026-11-21T09:46:33+00:00",
+        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "in Seoul Forest, South Korea",
@@ -106,7 +106,7 @@
         ],
         "hasFile": true,
         "name": "Tulip",
-        "updated": "2026-11-21T09:46:33+00:00",
+        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "Tulipa",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Tulip",

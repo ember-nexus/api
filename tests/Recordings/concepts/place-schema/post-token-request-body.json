@@ -1,0 +1,6 @@
+{
+  "type": "Token",
+  "uniqueUserIdentifier": "admin@roles.user.endpoint.localhost.dev",
+  "password": "1234",
+  "capabilities": ["schema.manage"]
+}

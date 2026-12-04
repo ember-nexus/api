@@ -19,6 +19,7 @@ use MongoDB\Driver\CursorInterface;
 use MongoDB\Model\BSONDocument;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 use Predis\Client as RedisClient;
@@ -44,6 +45,7 @@ class HealthcheckCommandVersionsTest extends TestCase
         ?MongoEntityManager $mongoEntityManager = null,
         ?RedisClient $redisClient = null,
         ?AMQPStreamConnection $amqpStreamConnection = null,
+        ?\App\Service\Schema\SchemaCacheService $schemaCacheService = null,
     ): HealthcheckCommand {
         return new HealthcheckCommand(
             $cypherEntityManager ?? $this->prophesize(CypherEntityManager::class)->reveal(),
@@ -55,6 +57,7 @@ class HealthcheckCommandVersionsTest extends TestCase
             $this->prophesize(EmberNexusConfiguration::class)->reveal(),
             $this->prophesize(\App\Contract\MphfInterface::class)->reveal(),
             $this->prophesize(\App\Factory\Type\RedisKeyFactory::class)->reveal(),
+            $schemaCacheService ?? $this->prophesize(\App\Service\Schema\SchemaCacheService::class)->reveal(),
             $this->prophesize(Server500LogicErrorExceptionFactory::class)->reveal(),
         );
     }
@@ -63,6 +66,28 @@ class HealthcheckCommandVersionsTest extends TestCase
     {
         /** @var string */
         return (new ReflectionMethod($command, $method))->invoke($command);
+    }
+
+    /**
+     * @return iterable<string, array{array{generation: int|null, builtAt: string|null}, string}>
+     */
+    public static function schemaCacheStatuses(): iterable
+    {
+        yield 'built' => [['generation' => 12, 'builtAt' => '2026-12-03T10:00:00+00:00'], 'generation 12, built at 2026-12-03T10:00:00+00:00'];
+        yield 'not built yet' => [['generation' => 12, 'builtAt' => null], 'generation 12, not built yet'];
+        yield 'not available' => [['generation' => null, 'builtAt' => null], 'not available, schemas are read from the database'];
+    }
+
+    /**
+     * @param array{generation: int|null, builtAt: string|null} $status
+     */
+    #[DataProvider('schemaCacheStatuses')]
+    public function testGetSchemaCacheStatus(array $status, string $expected): void
+    {
+        $cache = $this->prophesize(\App\Service\Schema\SchemaCacheService::class);
+        $cache->getStatus()->willReturn($status);
+
+        $this->assertSame($expected, $this->invoke($this->buildCommand(schemaCacheService: $cache->reveal()), 'getSchemaCacheStatus'));
     }
 
     public function testGetCypherVersion(): void

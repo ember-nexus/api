@@ -24,6 +24,8 @@ const hasActiveChild = (items: SidebarItem[]): boolean =>
     );
 
 const nextLevel = level + 1;
+// groups and pages with sub pages are collapsible from the third level on, and where the data asks for it
+const collapsible = level >= 2 || ('collapsed' in item && item.collapsed === true);
 const panelId = crypto.randomUUID();
 
 const btnClass =
@@ -43,7 +45,7 @@ const btnClass =
 )}
 
 {/* ── Nested group heading (smaller, with left-border indented children) ─────── */}
-{item.type === 'group' && item.variant === 'nested' && level < 2 && (
+{item.type === 'group' && item.variant === 'nested' && !collapsible && (
 <li>
     <p class="sidebar-nested-group-title mt-2 px-3">{item.name}</p>
     <ul class="flex flex-col gap-0.5 border-l border-zinc-200 dark:border-zinc-700 ml-3 pl-2">
@@ -54,7 +56,7 @@ const btnClass =
 </li>
 )}
 
-{item.type === 'group' && item.variant === 'nested' && level >= 2 && (
+{item.type === 'group' && item.variant === 'nested' && collapsible && (
 <li x-data={`{ open: ${hasActiveChild(item.items)} }`}>
     <div class="mt-2 flex items-center gap-1 px-3">
         <p class="sidebar-nested-group-title min-w-0 flex-1">{item.name}</p>
@@ -95,15 +97,27 @@ const btnClass =
     <a
         href={item.url}
         aria-current={isActive(item.url) ? 'page' : undefined}
-        class="block rounded-md px-3 py-1.5 text-[0.8125rem] no-underline text-zinc-900 dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/[0.06] aria-[current]:bg-black/[0.06] dark:aria-[current]:bg-white/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
+        class:list={[
+            'rounded-md px-3 py-1.5 text-[0.8125rem] no-underline text-zinc-900 dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/[0.06] aria-[current]:bg-black/[0.06] dark:aria-[current]:bg-white/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]',
+            item.hasApp ? 'flex items-center gap-2' : 'block',
+        ]}
     >
-        {item.name}
+        {item.hasApp ? <span class="min-w-0 flex-1 break-words">{item.name}</span> : item.name}
+        {item.hasApp && (
+            <Icon
+                name="app-window-mac"
+                class="ml-auto size-3.5 shrink-0 text-zinc-500 dark:text-zinc-400"
+                title="contains interactive element"
+                aria-label="contains interactive element"
+                role="img"
+            />
+        )}
     </a>
 </li>
 )}
 
 {/* ── Link with nested children (left-border indented sub-list) ──────────────── */}
-{item.type === 'link-group' && level < 2 && (
+{item.type === 'link-group' && !collapsible && (
 <li>
     <a
         href={item.url}
@@ -120,7 +134,7 @@ const btnClass =
 </li>
 )}
 
-{item.type === 'link-group' && level >= 2 && (
+{item.type === 'link-group' && collapsible && (
 <li x-data={`{ open: ${isActive(item.url) || hasActiveChild(item.items)} }`}>
     <div class="flex items-center gap-1">
         <a

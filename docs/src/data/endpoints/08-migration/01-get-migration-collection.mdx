@@ -1,0 +1,16 @@
+---
+endpoint: get-migration-collection
+group: migration
+method: get
+name: Get migration collection
+endpointUrl: /migration
+swaggerUrl: /migration
+---
+
+Lists the migrations of all schemas, newest first, as a [collection](/reference/endpoints). Migrations are nodes of the
+reserved type `Migration`, which are connected to their schema with `HAS_MIGRATION`. The response has an `ETag`, which
+changes when a migration is created or changes, e.g. its status, see
+[conditional requests](/guide/caching-and-conditional-requests).
+
+Requires the capability `schema.manage`, see [roles and capabilities](/reference/roles-and-capabilities). Requests
+without it, including requests of the anonymous user, are answered with `403 Forbidden`.

@@ -1,0 +1,51 @@
+{
+    "name": "Schema",
+    "kind": "node",
+    "mode": "partial",
+    "properties": {
+        "name": {
+            "type": "string",
+            "required": true,
+            "index": "exact"
+        },
+        "kind": {
+            "type": "string",
+            "required": true
+        },
+        "mode": {
+            "type": "string",
+            "required": true
+        },
+        "version": {
+            "type": "integer",
+            "required": true
+        },
+        "builtIn": {
+            "type": "boolean",
+            "required": true
+        },
+        "properties": {
+            "type": "object",
+            "required": false
+        },
+        "files": {
+            "type": "object",
+            "required": false
+        },
+        "rules": {
+            "type": "list",
+            "required": false
+        },
+        "placement": {
+            "type": "object",
+            "required": false
+        },
+        "indices": {
+            "type": "object",
+            "required": false
+        }
+    },
+    "files": null,
+    "rules": [],
+    "placement": null
+}

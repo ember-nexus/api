@@ -48,10 +48,12 @@ class UserRolesTest extends BaseRequestTestCase
     {
         $path = sprintf('/user/%s/roles', self::MANAGER_TARGET_ID);
 
-        $assign = $this->runPostRequest($path, self::MANAGER_TOKEN, ['type' => 'RoleAssignment', 'role' => 'role-manager']);
+        $assign = $this->runPostRequest($path, self::MANAGER_TOKEN, ['type' => '_RoleAssignment', 'role' => 'role-manager']);
         $this->assertSame(201, $assign->getStatusCode());
-        $this->assertSame('api:user:'.self::MANAGER_ID, $this->getBody($assign)['issuer']);
         $this->assertContains('role-manager', $this->getRoleNames(self::MANAGER_TARGET_ID));
+        $assignments = $this->getBody($this->runGetRequest($path, self::ADMIN_TOKEN))['roles'];
+        $issuers = array_column(array_filter($assignments, static fn (array $assignment): bool => 'role-manager' === $assignment['role']), 'issuer');
+        $this->assertSame(['api:user:'.self::MANAGER_ID], array_values($issuers));
 
         $remove = $this->runDeleteRequest($path.'/role-manager', self::MANAGER_TOKEN);
         $this->assertNoContentResponse($remove);
@@ -63,7 +65,7 @@ class UserRolesTest extends BaseRequestTestCase
         $response = $this->runPostRequest(
             sprintf('/user/%s/roles', self::MANAGER_TARGET_ID),
             self::MANAGER_TOKEN,
-            ['type' => 'RoleAssignment', 'role' => 'indexer']
+            ['type' => '_RoleAssignment', 'role' => 'indexer']
         );
 
         $this->assertIsProblemResponse($response, 403);
@@ -75,7 +77,7 @@ class UserRolesTest extends BaseRequestTestCase
         $response = $this->runPostRequest(
             sprintf('/user/%s/roles', self::MANAGER_TARGET_ID),
             self::MANAGER_TOKEN,
-            ['type' => 'RoleAssignment', 'role' => 'admin']
+            ['type' => '_RoleAssignment', 'role' => 'admin']
         );
 
         $this->assertIsProblemResponse($response, 403);
@@ -96,7 +98,7 @@ class UserRolesTest extends BaseRequestTestCase
             $response = $this->runPostRequest(
                 sprintf('/user/%s/roles', self::MANAGER_ID),
                 self::MANAGER_TOKEN,
-                ['type' => 'RoleAssignment', 'role' => $role]
+                ['type' => '_RoleAssignment', 'role' => $role]
             );
             $this->assertIsProblemResponse($response, 403);
         }
@@ -107,7 +109,7 @@ class UserRolesTest extends BaseRequestTestCase
     {
         $path = sprintf('/user/%s/roles', self::MANAGER_TARGET_ID);
 
-        $assign = $this->runPostRequest($path, self::ADMIN_TOKEN, ['type' => 'RoleAssignment', 'role' => 'indexer']);
+        $assign = $this->runPostRequest($path, self::ADMIN_TOKEN, ['type' => '_RoleAssignment', 'role' => 'indexer']);
         $this->assertSame(201, $assign->getStatusCode());
         $this->assertSame(['indexer'], array_values(array_intersect($this->getRoleNames(self::MANAGER_TARGET_ID), ['indexer'])));
 
@@ -121,7 +123,7 @@ class UserRolesTest extends BaseRequestTestCase
         $response = $this->runPostRequest(
             sprintf('/user/%s/roles', self::MANAGER_TARGET_ID),
             self::ADMIN_TOKEN,
-            ['type' => 'RoleAssignment', 'role' => 'editor']
+            ['type' => '_RoleAssignment', 'role' => 'editor']
         );
 
         $this->assertIsProblemResponse($response, 400);

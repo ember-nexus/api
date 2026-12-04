@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\EventSystem\RawValueToNormalizedValue\EventListener;
 
 use App\EventSystem\RawValueToNormalizedValue\Event\RawValueToNormalizedValueEvent;
-use DateTime;
+use App\Helper\Rfc3339Helper;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 class DateTimeRawValueToNormalizedValueEventListener
@@ -18,13 +18,13 @@ class DateTimeRawValueToNormalizedValueEventListener
             return;
         }
         if (
-            strlen($rawValue) < 22
+            strlen($rawValue) < 18
             || strlen($rawValue) > 25
         ) {
             return;
         }
-        $possibleDate = DateTime::createFromFormat(DateTime::ATOM, $rawValue);
-        if (false === $possibleDate) {
+        $possibleDate = Rfc3339Helper::parse($rawValue);
+        if (null === $possibleDate) {
             return;
         }
         $event->setNormalizedValue($possibleDate);

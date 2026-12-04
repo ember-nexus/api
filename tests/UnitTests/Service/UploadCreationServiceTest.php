@@ -23,7 +23,9 @@ use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Service\FileSizeLimitService;
 use App\Service\IncrementalHashService;
+use App\Service\MimeTypeService;
 use App\Service\S3Service;
+use App\Service\Schema\SchemaFileRuleService;
 use App\Service\UploadBodyLimitService;
 use App\Service\UploadChunkValidator;
 use App\Service\UploadCreationService;
@@ -159,6 +161,8 @@ class UploadCreationServiceTest extends TestCase
             $this->elementFileDeletionService->reveal(),
             $this->elementService->reveal(),
             new Stopwatch(),
+            $this->prophesize(SchemaFileRuleService::class)->reveal(),
+            new MimeTypeService(),
             $badContentFactory,
         );
     }

@@ -11,8 +11,12 @@ Alias endpoint, returns the current user's node. This is equivalent to `GET /<uu
 `id`, and is especially useful to find out that `id`, e.g. to use it when creating new relations, without already
 knowing it.
 
-In addition to the element, the response contains the top-level properties `roles` (the role assignments of the user)
-and `capabilities` (the capabilities the roles grant to the user, `*` for all). The capabilities of the used token may
-be further restricted, see [roles and capabilities](/reference/roles-and-capabilities).
+The response is the user element with two additional properties next to `data`:
+
+- `roles`: the roles which are assigned to the user, e.g. `admin`, with the issuer and the time of the assignment.
+- `capabilities`: what these roles allow the user, e.g. `schema.manage`, or `*` for everything.
+
+Both describe the user, not the token used for the request: a token only has the capabilities which were requested
+when it was created, see [`GET /token`](/api/get-token) and [roles and capabilities](/reference/roles-and-capabilities).
 
 If no token is supplied, the request is treated as the default anonymous user.

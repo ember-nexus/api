@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/409/conflict",
+  "title": "Conflict",
+  "status": 409,
+  "instance": "urn:uuid:02IiNre2CrSCBqwLgojsvUCZP65EfT0mRsFHx",
+  "detail": "placement: the change would move where existing values of the schema 'Magazine' are stored, which is not supported yet. Where a property is stored can only be changed while no element has a value for it, the placement of the type only while the type has no elements."
+}

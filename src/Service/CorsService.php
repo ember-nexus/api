@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsGeometryPreference;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use ReflectionException;
 use ReflectionMethod;
@@ -111,6 +112,10 @@ class CorsService
             if (count($reflectionMethod->getAttributes(EndpointSupportsEtag::class)) > 0) {
                 $requestHeaders = [...$requestHeaders, ...self::ETAG_REQUEST_HEADERS];
                 $exposedHeaders = [...$exposedHeaders, ...self::ETAG_EXPOSED_HEADERS];
+            }
+            if (count($reflectionMethod->getAttributes(EndpointSupportsGeometryPreference::class)) > 0) {
+                $requestHeaders = [...$requestHeaders, 'Prefer'];
+                $exposedHeaders = [...$exposedHeaders, 'Preference-Applied'];
             }
             foreach ($reflectionMethod->getAttributes(EndpointCorsHeaders::class) as $reflectionAttribute) {
                 $attribute = $reflectionAttribute->newInstance();

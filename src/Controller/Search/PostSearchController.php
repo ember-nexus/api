@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Search;
 
 use App\Attribute\EndpointCanBeUsedByReadonlyAnonymousUser;
+use App\Attribute\EndpointSupportsGeometryPreference;
 use App\Service\RequestUtilService;
 use App\Service\Search\SearchPipelineService;
 use App\Type\Response\JsonResponse;
@@ -26,6 +27,7 @@ class PostSearchController extends AbstractController
         methods: ['POST']
     )]
     #[EndpointCanBeUsedByReadonlyAnonymousUser]
+    #[EndpointSupportsGeometryPreference]
     public function postSearch(Request $request): JsonResponse
     {
         $body = $this->requestUtilService->getJsonBodyFromRequest($request);

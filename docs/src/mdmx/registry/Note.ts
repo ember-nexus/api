@@ -7,7 +7,7 @@ interface Props {
 
 /**
  * Not part of the task's reference table, but `Note` is used in real content
- * (`src/data/endpoints/01-element/07-post-element.mdx`) and would otherwise
+ * (`src/data/endpoints/01-element/08-post-element.mdx`) and would otherwise
  * hit the "Expected component X to be defined" failure on the markdown
  * target. Rendered as a blockquote with a bold warning label, the closest
  * CommonMark equivalent of the callout box.

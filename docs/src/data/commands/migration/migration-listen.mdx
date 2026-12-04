@@ -1,0 +1,28 @@
+---
+command: migration:listen
+name: migration:listen
+helpCommand: php bin/console migration:listen --help
+helpOutput: migration-listen-help.html
+exampleCommand: php bin/console migration:listen --drain
+exampleOutput: migration-listen.html
+---
+
+Runs migrations as soon as they are queued with [`PATCH /migration/<uuid>`](/api/patch-migration). Queuing a migration
+sends a message to RabbitMQ, and this command waits for these messages: nothing is polled, the databases are only asked
+when a message arrives. The message is only a trigger. The migration is checked again before it runs, so a migration
+which is not queued anymore, which is run by somebody else or whose type is locked right now is skipped; outdated or
+repeated messages are harmless.
+
+Like [`cron:finalize-uploads`](/command/cron-finalize-uploads), the command stays attached to its queue until its time
+budget (`MAX_WORK_TIME_IN_S`, 2 minutes and 45 seconds when scheduled) is used up, and it is scheduled again every
+3 minutes. Use `--drain` to terminate as soon as the queue is empty instead, which is also what happens when the command
+is run by hand in a terminal.
+
+If a message is lost, e.g. because RabbitMQ was not reachable when the migration was queued, the sweep of
+[`migration:run`](/command/migration-run) runs the migration instead.
+
+<Info>
+    Every API instance schedules this command on its own (see
+    [Background tasks](/reference/configuration#background-tasks)). It is skipped (successfully) while a backup is
+    being loaded or the database is being reset.
+</Info>

@@ -4,11 +4,12 @@ group: user
 method: get
 name: Get user roles
 endpointUrl: /user/<uuid>/roles
-swaggerUrl: /user/{userId}/roles
+swaggerUrl: /user/{uuid}/roles
 ---
 
 Lists the role assignments of a user. Every assignment contains the `role`, the `issuer` (`cli` or
-`api:user:<uuid>`) and the time of the assignment.
+`api:user:<uuid>`) and the time of the assignment. `capabilities` lists what these roles allow the user, e.g.
+`role.assign`, or `*` for everything, the same as [`GET /me`](/api/get-me) shows for the current user.
 
 Requires the capability `role.assign`, see [roles and capabilities](/reference/roles-and-capabilities). Requests
 without it, including requests of the anonymous user, are answered with `403 Forbidden`.

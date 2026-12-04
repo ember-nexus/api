@@ -1,0 +1,51 @@
+{
+  "paths": {
+    "/migration/{uuid}": {
+      "get": {
+        "summary": "Get migration",
+        "description": "Returns a migration with its steps and their result. Requires the capability `schema.manage`.",
+        "operationId": "get-migration",
+        "tags": [
+          "Migration"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "Id of the migration, i.e. the id of its `Migration` node: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) is accepted as well.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+            }
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/migration/02IiNr0GPGCa4HzqSQ6Lovja18rcTKC7JIHxl",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

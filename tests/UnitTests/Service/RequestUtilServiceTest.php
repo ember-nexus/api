@@ -326,4 +326,32 @@ class RequestUtilServiceTest extends TestCase
         $this->expectException(Client400MissingPropertyException::class);
         $requestUtilService->getUuidFromBody('id', []);
     }
+
+    public function testElementPropertiesKeepEmptyObjectsBelowTheRoot(): void
+    {
+        $requestUtilService = $this->getRequestUtilService();
+
+        $properties = $requestUtilService->getElementPropertiesFromRequest(new Request(content: '{"a": {}, "b": [], "c": {"d": {}}, "e": {"f": 1}}'));
+
+        $this->assertSame('{"a":{},"b":[],"c":{"d":{}},"e":{"f":1}}', json_encode($properties));
+        $this->assertSame([], $requestUtilService->getElementPropertiesFromRequest(new Request(content: '{}')));
+    }
+
+    public function testWrappedElementPropertiesKeepEmptyObjectsInsideOfData(): void
+    {
+        $requestUtilService = $this->getRequestUtilService();
+
+        $body = $requestUtilService->getElementPropertiesFromRequest(new Request(content: '{"type": "Data", "data": {"a": {}, "b": [], "c": {"d": {}}}}'), true);
+
+        $this->assertSame('{"type":"Data","data":{"a":{},"b":[],"c":{"d":{}}}}', json_encode($body));
+        $body = $requestUtilService->getElementPropertiesFromRequest(new Request(content: '{"type": "Data", "data": {}}'), true);
+        $this->assertSame(['type' => 'Data', 'data' => []], $body);
+    }
+
+    #[DataProvider('invalidJsonBodyProvider')]
+    public function testElementPropertiesRejectNonObjects(string $content): void
+    {
+        $this->expectException(Client400BadContentException::class);
+        $this->getRequestUtilService()->getElementPropertiesFromRequest(new Request(content: $content));
+    }
 }

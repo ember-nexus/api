@@ -1,0 +1,14 @@
+---
+type: reference
+title: User
+---
+
+import schema from '../../../../../../../tests/Recordings/built-in-schemas/User.json';
+
+`User` is the built-in node label of user accounts, which hold tokens. The property which identifies a user is
+configurable, `email` by default, see [configuration](/reference/configuration).
+
+The definition below is generated from the code of the API. Schemas of built-in types can extend it, but never overrule
+it, see [built-in schemas](/reference/schemas/built-in-schemas).
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(schema, null, 2)} />

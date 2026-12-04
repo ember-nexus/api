@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Search;
 
 use App\Attribute\EndpointCanBeUsedByReadonlyAnonymousUser;
+use App\Attribute\EndpointSupportsGeometryPreference;
 use App\EventSystem\ElementPropertyChange\EventListener\SavedSearchElementPropertyChangeEventListener;
 use App\Factory\Exception\Client400ForbiddenPropertyExceptionFactory;
 use App\Factory\Exception\Client403ForbiddenExceptionFactory;
@@ -58,6 +59,7 @@ class PostSavedSearchController extends AbstractController
         methods: ['POST']
     )]
     #[EndpointCanBeUsedByReadonlyAnonymousUser]
+    #[EndpointSupportsGeometryPreference]
     public function postSavedSearch(Request $request, string $id): JsonResponse
     {
         $searchId = Uuid::fromString($id);

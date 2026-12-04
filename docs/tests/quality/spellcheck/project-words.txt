@@ -2,6 +2,7 @@
 # One word per line. Lines starting with # are comments.
 
 # Ember Nexus / project vocabulary
+fulltext
 hypergraph
 backlinks
 MPHF
@@ -78,3 +79,14 @@ hhiiss
 madvise
 maxmemory
 noeviction
+linestring
+dsphere
+SRID
+supernode
+supernodes
+multipolygon
+multipoint
+multilinestring
+MULTIPOINT
+MULTIPOLYGON
+MULTILINESTRING

@@ -9,6 +9,7 @@ use App\Exception\Client400MissingPropertyException;
 use App\Exception\InvalidUuidException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client400MissingPropertyExceptionFactory;
+use App\Helper\JsonObjectHelper;
 use App\Type\Uuid;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -29,6 +30,28 @@ class RequestUtilService
     public function getJsonBodyFromRequest(Request $request): array
     {
         $body = \Safe\json_decode($this->requestContentService->getContent($request), true);
+        if (!is_array($body) || (count($body) > 0 && array_is_list($body))) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf('Unable to parse request as JSON object, got %s.', get_debug_type($body)));
+        }
+
+        /** @var array<string, mixed> $body */
+        return $body;
+    }
+
+    /**
+     * Empty objects in the values of the properties of an element are kept as such (empty {@see \stdClass}), see
+     * {@see JsonObjectHelper}.
+     *
+     * @param bool $wrapped whether the properties are the object `data` of the body (create requests), otherwise the
+     *                      body is the map of the properties (`PUT` and `PATCH`)
+     *
+     * @return array<string, mixed>
+     *
+     * @throws Client400BadContentException
+     */
+    public function getElementPropertiesFromRequest(Request $request, bool $wrapped = false): array
+    {
+        $body = JsonObjectHelper::decode($this->requestContentService->getContent($request), $wrapped ? 2 : 1);
         if (!is_array($body) || (count($body) > 0 && array_is_list($body))) {
             throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf('Unable to parse request as JSON object, got %s.', get_debug_type($body)));
         }

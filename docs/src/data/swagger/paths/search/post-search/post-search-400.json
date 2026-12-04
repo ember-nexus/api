@@ -85,15 +85,6 @@
                 "examples": {
                   "missingProperty": {
                     "$ref": "#/components/examples/MissingPropertyProblemExample"
-                  },
-                  "elasticsearchParseError": {
-                    "$ref": "#/components/examples/SearchElasticsearchParseErrorProblemExample"
-                  },
-                  "cypherTypeMismatch": {
-                    "$ref": "#/components/examples/SearchCypherTypeMismatchProblemExample"
-                  },
-                  "expressionError": {
-                    "$ref": "#/components/examples/SearchExpressionErrorProblemExample"
                   }
                 }
               }

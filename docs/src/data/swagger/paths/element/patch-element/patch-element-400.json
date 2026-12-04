@@ -4,7 +4,7 @@
       "patch": {
         "responses": {
           "400": {
-            "description": "General issues with the user provided request, e.g. malformed content, or the request tries to set a protected property (e.g. `created`, `updated`) directly.",
+            "description": "General issues with the user provided request, e.g. malformed content, or the request tries to set a protected property (e.g. `createdAt`, `updatedAt`) directly.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

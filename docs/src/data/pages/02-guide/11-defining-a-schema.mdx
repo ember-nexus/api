@@ -1,0 +1,367 @@
+---
+type: guide
+title: Defining a schema
+---
+
+import schemaResponse from '../../../../../tests/Recordings/concepts/place-schema/get-schema-response-body.json';
+import planResponse from '../../../../../tests/Recordings/concepts/place-schema/plan-response-body.json';
+import migrationResponse from '../../../../../tests/Recordings/concepts/place-schema/get-migration-response-body.json';
+import getResponse from '../../../../../tests/Recordings/concepts/place-schema/get-response-body.json';
+import getWktResponse from '../../../../../tests/Recordings/concepts/place-schema/get-wkt-response-body.json';
+
+Every node label and relation type has a [schema](/reference/schemas). Until you define one, the schema accepts every
+property, which is the right choice while you explore your data. Once you know its shape, a schema checks every write,
+tells the databases which properties to index, and decides where each property is stored.
+
+**This guide defines a schema for places, e.g. cities, step by step.**
+
+A place has these properties:
+
+| Property               | Type                                              | Meaning                                         |
+| ---------------------- | ------------------------------------------------- | ----------------------------------------------- |
+| `name`                 | [`string`](/reference/schemas/types/string)       | The name of the place, required.                |
+| `location`             | [`point`](/reference/schemas/types/point)         | The center of the place, required.              |
+| `area`                 | [`polygon`](/reference/schemas/types/polygon)     | The area of the place, here a bounding box.     |
+| `population`           | [`integer`](/reference/schemas/types/integer)     | The number of inhabitants.                      |
+| `elevation`            | [`number`](/reference/schemas/types/number)       | The height above sea level in meters.           |
+| `coastal`              | [`boolean`](/reference/schemas/types/boolean)     | Whether the place lies at the coast.            |
+| `climate`              | [`object`](/reference/schemas/types/object)       | Temperatures in °C and precipitation in mm/year. |
+| `descriptionEmbedding` | [`vector`](/reference/schemas/types/vector)       | An embedding of a description of the place.     |
+
+## Step 1: Getting a token
+
+Changing schemas needs the capability `schema.manage`, which users with the role `admin` have, see
+[roles and capabilities](/reference/roles-and-capabilities). Tokens only carry the capabilities which they ask for, so
+create a token for such a user with [`POST /token`](/api/post-token) and request `schema.manage` in `capabilities`:
+
+```bash
+curl \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "type": "Token",
+        "uniqueUserIdentifier": "admin@roles.user.endpoint.localhost.dev",
+        "password": "1234",
+        "capabilities": [
+          "schema.manage"
+        ]
+      }' \
+  https://api.example.com/token
+```
+
+<Code lang="http" code="HTTP/1.1 201 Created" />
+
+The response contains the token. Send it in the `Authorization` header of all further requests, as
+`Authorization: Bearer secret-token:...`; the commands below use the token of this response:
+
+<Code lang="json" code={JSON.stringify({ type: '_TokenResponse', token: 'secret-token:LkFR5OTYejnPWgmYepCYSO' }, null, 2)} />
+
+See [authentication](/guide/authentication) for more about tokens.
+
+## Step 2: Defining the schema of places
+
+A schema is written with [`PUT /schema/<type>`](/api/put-schema), here `PUT /schema/Place`:
+
+```bash
+curl -X PUT \
+  -H 'Authorization: Bearer secret-token:LkFR5OTYejnPWgmYepCYSO' \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "mode": "partial",
+        "properties": {
+          "name": {
+            "type": "string",
+            "required": true,
+            "maxLength": 100,
+            "index": [
+              "exact",
+              "fulltext"
+            ]
+          },
+          "location": {
+            "type": "point",
+            "required": true,
+            "index": "geo"
+          },
+          "area": {
+            "type": "polygon",
+            "index": "geo"
+          },
+          "population": {
+            "type": "integer",
+            "index": "exact"
+          },
+          "elevation": {
+            "type": "number"
+          },
+          "coastal": {
+            "type": "boolean"
+          },
+          "climate": {
+            "type": "object",
+            "properties": {
+              "temperatureMin": {
+                "type": "number"
+              },
+              "temperatureMax": {
+                "type": "number"
+              },
+              "temperatureAvg": {
+                "type": "number"
+              },
+              "precipitation": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          },
+          "descriptionEmbedding": {
+            "type": "vector",
+            "dimensions": 4,
+            "index": "vector"
+          }
+        }
+      }' \
+  https://api.example.com/schema/Place
+```
+
+<Code lang="http" code={"HTTP/1.1 201 Created\nLocation: /schema/Place"} mark={/^Location: .*/g} />
+
+Going through the definition from top to bottom:
+
+- `mode` `partial` checks the properties which the schema defines and accepts further ones. `strict` would reject
+  them, `auto` checks nothing, see [modes](/reference/schemas#modes).
+- `name` is `required` and at most 100 characters long. It is indexed twice: `exact` for lookups and sorting,
+  `fulltext` for the words in it, see [indices](/reference/indices).
+- `location` and `area` are [geo values](/reference/formats-and-languages/geojson). The intent `geo` gives them a
+  `2dsphere` index in
+  MongoDB, see [geo indices](/reference/indices/geo).
+- `population` gets an `exact` index for range queries, e.g. all places with more than 100000 inhabitants.
+  `elevation` and `coastal` are only stored.
+- `climate` is an object whose properties are defined as well. `"additionalProperties": false` rejects other keys, so
+  a misspelled key is rejected instead of silently stored.
+- `descriptionEmbedding` is a [vector](/reference/indices/vector) of exactly four numbers. Real embeddings have hundreds
+  of dimensions, four keep the example short.
+  Vectors are `hidden` by default: the schema response states `"visibility": "hidden"`, the value is stored and
+  searchable, but element responses leave it out, see [visibility](/reference/schemas#visibility).
+
+Like the writes of elements, the response has no body. [`GET /schema/<type>`](/api/get-schema) returns the schema
+node, with every setting spelled out:
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:LkFR5OTYejnPWgmYepCYSO' \
+  https://api.example.com/schema/Place
+```
+
+<Code lang="http" code="HTTP/1.1 200 OK" />
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(schemaResponse, null, 2)} />
+
+The `data` of this response can be edited and sent back with `PUT`: the fields which the API sets (`name`, `kind`,
+`builtIn`, `version`, `createdAt`, ...) are accepted as long as they match the stored schema.
+
+The schema is active right away: from now on, every write of a `Place` is validated. Where each property is stored
+follows from its type, see [placement](/reference/schemas/placement): the scalar values (`name`, `population`,
+`elevation`, `coastal`) live in the `graph` database (Neo4j), the geo values, the object and the vector in the
+`document` database (MongoDB), and all of them are copied to Elasticsearch for the search.
+
+## Step 3: Planning the migration
+
+The schema only describes the indices, nothing has been created in the databases yet. This is on purpose: creating
+indices can take a long time for big types, so it is a separate step, a [migration](/reference/schemas/migrations).
+[`GET /schema/<type>/plan`](/api/get-schema-plan) shows what a migration would do, without changing anything:
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:LkFR5OTYejnPWgmYepCYSO' \
+  https://api.example.com/schema/Place/plan
+```
+
+<Code lang="http" code="HTTP/1.1 200 OK" />
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(planResponse, null, 2)} />
+
+Every step names its database (`target`), what it does and why, and shows the `statement` which it would execute. Read
+the plan before you run it, especially when a schema changes: steps which drop indices are listed as well.
+
+## Step 4: Running the migration
+
+[`POST /migration`](/api/post-migration) stores the plan as a migration:
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:LkFR5OTYejnPWgmYepCYSO' \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "schemaName": "Place"
+      }' \
+  https://api.example.com/migration
+```
+
+<Code lang="http" code={"HTTP/1.1 201 Created\nLocation: /migration/02IiNr0GPLiTIqtt3gc78PTWp8FhbBKFXLyD4"} mark={/^Location: .*/g} />
+
+The `Location` header contains the id of the migration, `<uuid of the migration>` in the following commands.
+Setting its `status` to `queued` with [`PATCH /migration/<uuid>`](/api/patch-migration) runs it:
+
+```bash
+curl -X PATCH \
+  -H 'Authorization: Bearer secret-token:LkFR5OTYejnPWgmYepCYSO' \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "status": "queued"
+      }' \
+  'https://api.example.com/migration/<uuid of the migration>'
+```
+
+<Code lang="http" code="HTTP/1.1 204 No Content" />
+
+The background job [`migration:listen`](/command/migration-listen) of every instance runs a queued migration right
+away. Poll [`GET /migration/<uuid>`](/api/get-migration) until its `status` is `succeeded`; it
+shows the result of every step:
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:LkFR5OTYejnPWgmYepCYSO' \
+  'https://api.example.com/migration/<uuid of the migration>'
+```
+
+<Code lang="http" code="HTTP/1.1 200 OK" />
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(migrationResponse, null, 2)} />
+
+The internal property `_steps` is only part of the response because the token has the capability `schema.manage`, see
+[built-in schemas](/reference/schemas/built-in-schemas).
+
+A migration with the status `succeeded` has created all indices. If a step fails, the migration stops there and keeps
+the error; fix the cause and queue it again with `PATCH /migration/<uuid>` and
+`{"status": "queued"}`, which continues with the failed step.
+
+## Step 5: Writing an element
+
+Elements of the type are created like every other element, with [`POST /`](/api/post-index):
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:LkFR5OTYejnPWgmYepCYSO' \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "type": "Place",
+        "data": {
+          "name": "Kiel",
+          "location": "POINT (10.1228 54.3233)",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  10.03,
+                  54.25
+                ],
+                [
+                  10.22,
+                  54.25
+                ],
+                [
+                  10.22,
+                  54.43
+                ],
+                [
+                  10.03,
+                  54.43
+                ],
+                [
+                  10.03,
+                  54.25
+                ]
+              ]
+            ]
+          },
+          "population": 247000,
+          "elevation": 5,
+          "coastal": true,
+          "climate": {
+            "temperatureMin": -1.2,
+            "temperatureMax": 21.8,
+            "temperatureAvg": 9.1,
+            "precipitation": 778
+          },
+          "descriptionEmbedding": [
+            0.12,
+            -0.48,
+            0.33,
+            0.8
+          ]
+        }
+      }' \
+  https://api.example.com/
+```
+
+<Code lang="http" code={"HTTP/1.1 201 Created\nLocation: /02IiNr0GPLgGXr5nUZDH97KgabD5yE4EyzOla"} mark={/^Location: .*/g} />
+
+`location` is sent as [WKT](/reference/formats-and-languages/geojson#wkt) and `area` as GeoJSON: both formats are
+accepted for every geo property. The response contains the id of the new place in its `Location` header, which is
+`<uuid of the place>` in the following commands.
+
+A value which does not match the schema is refused with `400 Bad Request` before anything is stored, e.g. a `name`
+with more than 100 characters, a point outside the valid coordinates, or a vector with three numbers instead of four.
+Here the `population` is `"many"` instead of a number:
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:LkFR5OTYejnPWgmYepCYSO' \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "type": "Place",
+        "data": {
+          "name": "Atlantis",
+          "location": "POINT (0 0)",
+          "population": "many"
+        }
+      }' \
+  https://api.example.com/
+```
+
+<Code lang="http" code="HTTP/1.1 400 Bad Request" />
+
+## Step 6: Reading the place back
+
+[`GET /<uuid>`](/api/get-element) returns the place, whichever database stores which property. The hidden vector is
+not part of the response:
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:LkFR5OTYejnPWgmYepCYSO' \
+  'https://api.example.com/<uuid of the place>'
+```
+
+<Code lang="http" code="HTTP/1.1 200 OK" />
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(getResponse, null, 2)} />
+
+The location, which was written as WKT, is returned as GeoJSON, the default format. Clients which prefer WKT ask for it
+with the `Prefer` header, see [response format](/reference/formats-and-languages/geojson#response-format):
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:LkFR5OTYejnPWgmYepCYSO' \
+  -H 'Prefer: geometry=wkt' \
+  'https://api.example.com/<uuid of the place>'
+```
+
+<Code lang="http" code={"HTTP/1.1 200 OK\nPreference-Applied: geometry=wkt"} mark={/^Preference-Applied: .*/g} />
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(getWktResponse, null, 2)} />
+
+`Preference-Applied` confirms the format, and the `ETag` carries the suffix `-wkt`, as the response differs from the
+GeoJSON one.
+
+## Next steps
+
+- Add properties with [`PATCH /schema/<type>`](/api/patch-schema), and plan and run a migration afterwards.
+- Switch to `strict` once the shape is stable.
+- Add [rules](/guide/writing-schema-rules) for checks which the property types can not express, e.g. that
+  `temperatureMin` is not larger than `temperatureMax`.
+- Look up every type and setting in the [schema reference](/reference/schemas).
+
+Every change of a schema creates a revision, see [`GET /schema/<type>/revisions`](/api/get-schema-revisions), and
+[`DELETE /schema/<type>`](/api/delete-schema) resets it to the default.

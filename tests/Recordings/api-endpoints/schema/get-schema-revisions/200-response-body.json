@@ -1,0 +1,165 @@
+{
+  "type": "_PartialCollection",
+  "id": "/schema/Journal/revisions",
+  "totalNodes": 2,
+  "links": {
+    "first": "/schema/Journal/revisions",
+    "previous": null,
+    "next": null,
+    "last": "/schema/Journal/revisions"
+  },
+  "nodes": [
+    {
+      "type": "SchemaRevision",
+      "id": "02IiNr0GPQNhvQZ3MIEZ5NAFvVdI4Rrpuj9YG",
+      "data": {
+        "schemaName": "Journal",
+        "kind": "node",
+        "schemaVersion": 2,
+        "action": "update",
+        "changes": [
+          "mode"
+        ],
+        "_before": {
+          "mode": "partial",
+          "properties": {
+            "title": {
+              "type": "string",
+              "required": true,
+              "index": [
+                "fulltext"
+              ]
+            },
+            "year": {
+              "type": "integer",
+              "required": false,
+              "index": [
+                "exact"
+              ]
+            },
+            "tags": {
+              "type": "list",
+              "required": false,
+              "items": {
+                "type": "string",
+                "nullable": false
+              }
+            }
+          },
+          "files": {
+            "maxSize": 1048576,
+            "mimeTypes": [
+              "application/pdf",
+              "image/*"
+            ]
+          },
+          "rules": [],
+          "placement": null,
+          "indices": null
+        },
+        "_after": {
+          "mode": "strict",
+          "properties": {
+            "title": {
+              "type": "string",
+              "required": true,
+              "index": [
+                "fulltext"
+              ]
+            },
+            "year": {
+              "type": "integer",
+              "required": false,
+              "index": [
+                "exact"
+              ]
+            },
+            "tags": {
+              "type": "list",
+              "required": false,
+              "items": {
+                "type": "string",
+                "nullable": false
+              }
+            }
+          },
+          "files": {
+            "maxSize": 1048576,
+            "mimeTypes": [
+              "application/pdf",
+              "image/*"
+            ]
+          },
+          "rules": [],
+          "placement": null,
+          "indices": null
+        },
+        "createdAt": "2026-12-04T01:36:41+00:00",
+        "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "updatedAt": "2026-12-04T01:36:41+00:00",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
+      }
+    },
+    {
+      "type": "SchemaRevision",
+      "id": "02IiNr0GPQNhtQY7dQmEud3qQhI7LyIwIMjiU",
+      "data": {
+        "schemaName": "Journal",
+        "kind": "node",
+        "schemaVersion": 1,
+        "action": "update",
+        "changes": [
+          "mode",
+          "files",
+          "rules",
+          "properties.title",
+          "properties.year",
+          "properties.tags"
+        ],
+        "_before": null,
+        "_after": {
+          "mode": "partial",
+          "properties": {
+            "title": {
+              "type": "string",
+              "required": true,
+              "index": [
+                "fulltext"
+              ]
+            },
+            "year": {
+              "type": "integer",
+              "required": false,
+              "index": [
+                "exact"
+              ]
+            },
+            "tags": {
+              "type": "list",
+              "required": false,
+              "items": {
+                "type": "string",
+                "nullable": false
+              }
+            }
+          },
+          "files": {
+            "maxSize": 1048576,
+            "mimeTypes": [
+              "application/pdf",
+              "image/*"
+            ]
+          },
+          "rules": [],
+          "placement": null,
+          "indices": null
+        },
+        "createdAt": "2026-12-04T01:36:41+00:00",
+        "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "updatedAt": "2026-12-04T01:36:41+00:00",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
+      }
+    }
+  ],
+  "relations": []
+}

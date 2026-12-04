@@ -1,0 +1,9 @@
+ Error 423 - Locked
+
+ The HTTP 423 Locked client error response status code indicates that the target resource is locked, i.e. it can not
+ be changed right now. Ember Nexus API returns it for writes to elements of a type whose databases are being prepared
+ for its schema, e.g. while indices are built. Repeat the request later.
+
+ Link to the documentation: https://ember-nexus.github.io/api
+
+ Link to http.dev's explanation of the 423 error code: https://http.dev/423

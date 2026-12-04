@@ -36,6 +36,7 @@ class AccessGrantingRelationGuardService
     public function __construct(
         private AccessChecker $accessChecker,
         private ElementTypeService $elementTypeService,
+        private ManagedNodeAccessService $managedNodeAccessService,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
     ) {
     }
@@ -118,6 +119,10 @@ class AccessGrantingRelationGuardService
     {
         $grantedAccessTypes = $this->getRequiredAccessTypes($relationType);
         if ([] === $grantedAccessTypes) {
+            return;
+        }
+        // schemas and their revisions are administered with a capability, there is no owner who could hand out access
+        if ($this->managedNodeAccessService->holdsCapabilityOverNode($endNodeId)) {
             return;
         }
         foreach (array_unique([AccessType::GOVERN, ...$grantedAccessTypes], SORT_REGULAR) as $accessType) {

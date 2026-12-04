@@ -1,6 +1,6 @@
 {
   "paths": {
-    "/user/{userId}/roles/{role}": {
+    "/user/{uuid}/roles/{role}": {
       "delete": {
         "summary": "Delete user role",
         "description": "Removes a role, i.e. all of its assignments, from a user. Requires the capability `role.assign`, and that the actor holds all capabilities of the role.",
@@ -16,10 +16,10 @@
         ],
         "parameters": [
           {
-            "name": "userId",
+            "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the user.",
+            "description": "Id of the user, i.e. the id of its `User` node: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) is accepted as well.",
             "schema": {
               "type": "string",
               "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"

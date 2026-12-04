@@ -1,0 +1,28 @@
+---
+type: reference
+title: S3
+---
+
+An S3 compatible object storage is the primary database of [files](/reference/elements/file). It stores the content of
+the file of every element, never its properties; the metadata of a file, e.g. its size and hash, is a property of the
+element. Resumable [uploads](/reference/elements/upload) store their chunks in S3 until they are merged.
+
+## Supported services
+
+The API is tested against these S3 compatible services, each with the complete end-to-end test suite:
+
+| Service                                             | Notes                                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| [MinIO](https://github.com/minio/minio)             | The service of the development setup and of the Docker Compose example.                     |
+| [Versity Gateway](https://github.com/versity/versitygw) | Lifecycle policies are not implemented, see [file storage buckets](/reference/configuration#file-storage-buckets). |
+| [SeaweedFS](https://github.com/seaweedfs/seaweedfs) | Uses its S3 gateway.                                                                        |
+
+Other services which implement the S3 API, including AWS S3, are likely to work, but are not tested. The
+[`healthcheck`](/command/healthcheck) command shows which provider the API is connected to.
+
+## Limits
+
+- **5 TiB per file**: the maximum size of an object. The configured maximum file size of the API is checked against it
+  at startup, see [file size limits](/reference/elements/file#size-limits).
+- **Chunks**: S3 limits the size and number of the parts of a multipart upload, which bounds resumable uploads, see
+  [upload limits](/reference/elements/upload#limits).

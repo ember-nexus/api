@@ -1,0 +1,229 @@
+{
+  "type": "_PartialCollection",
+  "id": "/schema?pageSize=5",
+  "totalNodes": 48,
+  "links": {
+    "first": "/schema?pageSize=5",
+    "previous": null,
+    "next": "/schema?page=2&pageSize=5",
+    "last": "/schema?page=10&pageSize=5"
+  },
+  "nodes": [
+    {
+      "type": "Schema",
+      "id": "02IiNr0GPQNhhBx82x0FgHOn17bpJbqMKVDg2",
+      "data": {
+        "name": "ALBUM_HAS_TRACK",
+        "kind": "relation",
+        "builtIn": false,
+        "version": 1,
+        "mode": "partial",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "required": true,
+            "index": [
+              "exact"
+            ]
+          },
+          "remastered": {
+            "type": "boolean",
+            "required": false
+          }
+        },
+        "files": null,
+        "rules": [],
+        "placement": null,
+        "indices": null,
+        "createdAt": "2026-12-04T01:36:39+00:00",
+        "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "updatedAt": "2026-12-04T01:36:39+00:00",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
+      }
+    },
+    {
+      "type": "Schema",
+      "id": "02IiNr0GPQNhjIi8sG1koH37qdSxq7X3zr8uG",
+      "data": {
+        "name": "Account",
+        "kind": "node",
+        "builtIn": false,
+        "version": 1,
+        "mode": "strict",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "required": true,
+            "maxLength": 64,
+            "index": [
+              "exact"
+            ]
+          },
+          "balance": {
+            "type": "number",
+            "required": false
+          }
+        },
+        "files": {
+          "maxSize": 1048576,
+          "mimeTypes": [
+            "application/pdf",
+            "image/*"
+          ]
+        },
+        "rules": [
+          {
+            "name": "balance-not-negative",
+            "expression": "document.balance >= 0",
+            "description": "The balance must not be negative."
+          }
+        ],
+        "placement": null,
+        "indices": null,
+        "createdAt": "2026-12-04T01:36:40+00:00",
+        "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "updatedAt": "2026-12-04T01:36:40+00:00",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
+      }
+    },
+    {
+      "type": "Schema",
+      "id": "02IiNr0GPQNhlG6d5mAwXK7WWHvIRIZ5nldLE",
+      "data": {
+        "name": "Address",
+        "kind": "node",
+        "builtIn": false,
+        "version": 1,
+        "mode": "partial",
+        "properties": {
+          "street": {
+            "type": "string",
+            "required": false,
+            "index": [
+              "exact",
+              "fulltext"
+            ]
+          },
+          "floor": {
+            "type": "integer",
+            "required": false
+          },
+          "location": {
+            "type": "point",
+            "required": false,
+            "dimensions": 2,
+            "index": [
+              "geo"
+            ]
+          },
+          "embedding": {
+            "type": "vector",
+            "required": false,
+            "dimensions": 3,
+            "elementType": "float",
+            "similarity": "cosine",
+            "visibility": "hidden",
+            "index": [
+              "vector"
+            ]
+          },
+          "tags": {
+            "type": "list",
+            "required": false,
+            "items": {
+              "type": "string",
+              "nullable": false
+            }
+          },
+          "details": {
+            "type": "object",
+            "required": false,
+            "additionalProperties": true,
+            "storage": "document"
+          }
+        },
+        "files": null,
+        "rules": [],
+        "placement": {
+          "roles": {
+            "geo": "document"
+          },
+          "search": true
+        },
+        "indices": null,
+        "createdAt": "2026-12-04T01:36:40+00:00",
+        "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "updatedAt": "2026-12-04T01:36:40+00:00",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
+      }
+    },
+    {
+      "type": "Schema",
+      "id": "02IiNr0GPQNhNRslPdlYNY6rT2lxcfQEH0Gq8",
+      "data": {
+        "name": "Archive",
+        "kind": "node",
+        "builtIn": false,
+        "version": 3,
+        "mode": "partial",
+        "properties": {
+          "title": {
+            "type": "string",
+            "required": true,
+            "index": [
+              "fulltext"
+            ]
+          },
+          "year": {
+            "type": "integer",
+            "required": false,
+            "index": [
+              "exact"
+            ]
+          },
+          "tags": {
+            "type": "list",
+            "required": false,
+            "items": {
+              "type": "string",
+              "nullable": false
+            }
+          }
+        },
+        "files": {
+          "maxSize": 1048576,
+          "mimeTypes": [
+            "application/pdf",
+            "image/*"
+          ]
+        },
+        "rules": [],
+        "placement": null,
+        "indices": null,
+        "createdAt": "2026-12-04T01:36:37+00:00",
+        "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+        "updatedAt": "2026-12-04T01:36:38+00:00",
+        "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
+      }
+    },
+    {
+      "type": "Schema",
+      "id": "02IiNr0GPQNXYN2VSSQQo8n40xaHgpSYMTA8X",
+      "data": {
+        "name": "Collection",
+        "kind": "node",
+        "builtIn": false,
+        "version": 1,
+        "mode": "auto",
+        "properties": {},
+        "files": null,
+        "rules": [],
+        "placement": null,
+        "indices": null,
+        "createdAt": "2026-12-04T01:35:24+00:00",
+        "updatedAt": "2026-12-04T01:35:24+00:00"
+      }
+    }
+  ],
+  "relations": []
+}

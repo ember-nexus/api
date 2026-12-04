@@ -16,6 +16,7 @@ use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Factory\Type\UploadFactory;
 use App\Security\AuthProvider;
+use App\Service\Schema\SchemaFileRuleService;
 use App\Type\FileHashAlgorithm;
 use App\Type\RabbitMQQueueType;
 use App\Type\UploadFinalizationState;
@@ -56,6 +57,7 @@ class UploadFinalizationService
         private FileCreationLockService $fileCreationLockService,
         private QueueService $queueService,
         private AuthProvider $authProvider,
+        private SchemaFileRuleService $schemaFileRuleService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
@@ -82,8 +84,11 @@ class UploadFinalizationService
 
         $mergeFileChunksOperation = $this->s3OperationFactory->createMergeFileOperationFromUpload($upload);
 
+        $element = $this->elementManager->getElementOrFail($upload->getUploadTarget());
+
         try {
             $this->fileSizeLimitService->assertWithinMaxFileSize($upload->getUploadOffset());
+            $this->schemaFileRuleService->assertSizeAllowed($element, $upload->getUploadOffset());
         } catch (Client400BadContentException $exception) {
             $this->discardUpload($upload, $mergeFileChunksOperation);
 
@@ -112,6 +117,19 @@ class UploadFinalizationService
 
                 throw $exception;
             }
+        }
+
+        // the mime type is detected from the first chunk, like the merge does. The allowed mime types of the schema are
+        // checked here as well, as the first chunk can arrive after the creation of the upload, which then could not
+        // check them; the rules of the schema see the whole file
+        try {
+            $mimeType = $this->s3Service->getMimeTypeFromMergeFileChunksOperation($mergeFileChunksOperation);
+            $this->schemaFileRuleService->assertMimeTypeAllowed($element, $mimeType);
+            $this->schemaFileRuleService->assertRulesAllowFile($element, $upload->getUploadOffset(), $mimeType, $upload->getExtension(), $hash);
+        } catch (Client400BadContentException $exception) {
+            $this->discardUpload($upload, $mergeFileChunksOperation);
+
+            throw $exception;
         }
 
         if (!$this->uploadService->markUploadAsFinalizing($upload, $hashState)) {

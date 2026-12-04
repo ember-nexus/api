@@ -35,8 +35,8 @@ const BOUNDARIES: Record<string, CategoryBoundary> = {
   page: {
     first: { url: "/", title: "Ember Nexus: Knowledge Graph API" },
     last: {
-      url: "/reference/roles-and-capabilities",
-      title: "Roles and capabilities",
+      url: "/reference/openapi-schemas",
+      title: "OpenAPI schemas",
     },
   },
   endpoint: {

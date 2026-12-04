@@ -7,7 +7,8 @@ endpointUrl: /upload/<uuid>
 swaggerUrl: /upload/{uuid}
 ---
 
-Appends the next chunk to a resumable upload created by [`POST /<uuid>/file`](/api/post-element-file) or [`PUT /<uuid>/file`](/api/put-element-file).
+Appends the next chunk to a resumable upload created by [`POST /<uuid>/file`](/api/post-element-file) or
+[`PUT /<uuid>/file`](/api/put-element-file).
 
 Every request requires `Content-Type: application/partial-upload` and an `Upload-Offset` header equal to the upload's
 current offset - the value from the previous response's `Upload-Offset` header (or `HEAD`'s, if reconnecting after a
@@ -25,12 +26,13 @@ the upload is deleted. While another request on the same upload is being process
 answers `409 Conflict`.
 
 Once the final chunk is stored, all chunks are merged and attached as the target element's file (as if uploaded via
-[`PUT /<uuid>/file`](/api/put-element-file)), and the resumable upload itself ceases to exist - subsequent requests against its
+`PUT /<uuid>/file`), and the resumable upload itself ceases to exist - subsequent requests against its
 URL respond with `404`.
 
 <Note>
     Every unfinished upload has a limited lifetime, reported in the `max-age` field of its `Upload-Limit` header and
-    reflected in its `Expires` header (`max-age` is the remaining lifetime). Once that time passes, appending further chunks fails with `410 Gone`; the
+    reflected in its `Expires` header (`max-age` is the remaining lifetime). Once that time passes, appending further
+    chunks fails with `410 Gone`; the
     upload has to be recreated from scratch via `POST` or `PUT`.
 </Note>
 
@@ -40,7 +42,6 @@ URL respond with `404`.
 </Info>
 
 On the chunk that sets `Upload-Complete: ?1`, a `Repr-Digest` header (or `Content-Digest`, as a fallback) can be sent
-with the SHA-256 digest of the complete, reassembled file, in
-[RFC 9530](https://datatracker.ietf.org/doc/html/rfc9530) structured-field format (`sha-256=:[base64]:`), the same as
-for a direct upload on [`POST /<uuid>/file`](/api/post-element-file). A mismatch fails with `400 Bad Request`; the
-upload's target element keeps whatever file it had before (if any).
+with the SHA-256 digest of the complete, reassembled file, in [RFC 9530](https://datatracker.ietf.org/doc/html/rfc9530)
+structured-field format (`sha-256=:[base64]:`), the same as for a direct upload on `POST /<uuid>/file`. A mismatch fails
+with `400 Bad Request`; the upload's target element keeps whatever file it had before (if any).

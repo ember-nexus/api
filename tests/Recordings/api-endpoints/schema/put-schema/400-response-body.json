@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrbsz7G6xOLg171A84U9EZogKoQ5J7ZUd",
+  "detail": "Endpoint expects property 'mode' to be one of auto, partial and strict, got string 'loose'."
+}

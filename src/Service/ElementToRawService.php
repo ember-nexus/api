@@ -8,12 +8,27 @@ use App\Contract\NodeElementInterface;
 use App\Contract\RelationElementInterface;
 use App\EventSystem\ElementPropertyReturn\Event\ElementPropertyReturnEvent;
 use App\EventSystem\NormalizedValueToRawValue\Event\NormalizedValueToRawValueEvent;
+use App\Helper\SchemaResponseShapeHelper;
+use App\Service\Schema\BuiltInSchemaProvider;
+use App\Service\Schema\GeoValueConverter;
+use App\Service\Schema\SchemaService;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class ElementToRawService
 {
+    /**
+     * The properties which the API sets on every element. In responses they are located together at the end of `data`, in
+     * this order.
+     */
+    private const array TRAILING_PROPERTIES = ['createdAt', 'createdBy', 'updatedAt', 'updatedBy'];
+
     public function __construct(
         private EventDispatcherInterface $eventDispatcher,
+        #[Autowire(lazy: true)]
+        private SchemaService $schemaService,
+        private GeoValueConverter $geoValueConverter,
+        private ResponsePreferenceService $responsePreferenceService,
     ) {
     }
 
@@ -53,7 +68,7 @@ class ElementToRawService
         if ($applyPropertyBlacklist) {
             $elementPropertyReturnEvent = new ElementPropertyReturnEvent($element);
             $this->eventDispatcher->dispatch($elementPropertyReturnEvent);
-            $normalizedProperties = $elementPropertyReturnEvent->getElementPropertiesWhichAreNotOnBlacklist();
+            $normalizedProperties = $this->formatGeoProperties((string) $rawData['type'], $elementPropertyReturnEvent->getElementPropertiesWhichAreNotOnBlacklist());
         } else {
             $normalizedProperties = $element->getProperties();
         }
@@ -64,6 +79,14 @@ class ElementToRawService
             $rawData['data'][$normalizedPropertyName] = $normalizedValueToRawValueEvent->getRawValue();
         }
 
+        if ($applyPropertyBlacklist) {
+            // tokens without capabilities do not store the property, clients always get the list
+            if ('Token' === $rawData['type'] && !array_key_exists('capabilities', $rawData['data'])) {
+                $rawData['data']['capabilities'] = [];
+            }
+            $rawData['data'] = $this->moveTrailingPropertiesToEnd(SchemaResponseShapeHelper::shape((string) $rawData['type'], $rawData['data']));
+        }
+
         if (array_key_exists('file', $rawData['data'])) {
             $rawData['file'] = $rawData['data']['file'];
             unset($rawData['data']['file']);
@@ -72,5 +95,47 @@ class ElementToRawService
         }
 
         return $rawData;
+    }
+
+    /**
+     * @psalm-suppress MixedAssignment
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function moveTrailingPropertiesToEnd(array $data): array
+    {
+        foreach (self::TRAILING_PROPERTIES as $name) {
+            if (array_key_exists($name, $data)) {
+                $value = $data[$name];
+                unset($data[$name]);
+                $data[$name] = $value;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * Geo properties are returned in the format which the client prefers for the response, see
+     * {@see ResponsePreferenceService}. Backups and other internal uses keep the stored GeoJSON.
+     *
+     * @param array<string, mixed> $properties
+     *
+     * @return array<string, mixed>
+     */
+    private function formatGeoProperties(string $type, array $properties): array
+    {
+        if (in_array($type, BuiltInSchemaProvider::MANAGED_LABELS, true)) {
+            return $properties;
+        }
+        $format = $this->responsePreferenceService->getGeometryFormat();
+        if (GeoValueConverter::FORMAT_GEOJSON === $format) {
+            return $properties;
+        }
+        $schema = $this->schemaService->getEffective($type);
+
+        return null === $schema ? $properties : $this->geoValueConverter->formatOutput($schema->getProperties(), $properties, $format);
     }
 }

@@ -19,7 +19,8 @@ The following safeguards are in place:
 - The **user's query is validated against a stricter subset of Cypher 25, called Cypher Path Subset**. It is limited to
   path searches only, i.e. clauses resulting in write access or side effects like existence clauses and function calls
   are forbidden.  
-  The query can only return the variable `paths`, which must be of type [Path](https://neo4j.com/docs/cypher-manual/current/patterns/reference/#path-patterns).
+  The query can only return the variable `paths`, which must be of type
+  [Path](https://neo4j.com/docs/cypher-manual/current/patterns/reference/#path-patterns).
 
 With all the different safeguards in place and full test coverage across all guards, **this search step is considered
 safe**.
@@ -29,7 +30,7 @@ property `hash` can not be used on tokens: it is rejected for nodes with the lab
 groups and `IS`), and for nodes whose label can not be determined, i.e. variables without a label expression or with
 a wildcard or negated one. Other nodes, like a `Data` node with its own `hash` property, and relations can use it.
 For example `MATCH path=(n:Data) WHERE n.hash = $hash RETURN path` is valid, `MATCH path=(n) WHERE n.hash = $hash
-RETURN path` is not. See [grammar](/reference/search/cypher-path-subset/grammar) for the full list of rejected
+RETURN path` is not. See [grammar](/reference/formats-and-languages/cypher-grammar) for the full list of rejected
 constructs.
 
 ## Input parameters
@@ -51,7 +52,7 @@ List of paths result objects, which contain a list of node ids and relation ids.
 
 ## Grammar
 
-See the [grammar page](/reference/search/cypher-path-subset/grammar) for the ANTLR railroad diagram and how Cypher
+See the [grammar page](/reference/formats-and-languages/cypher-grammar) for the ANTLR railroad diagram and how Cypher
 Path Subset differs from the full Cypher 25 grammar.
 
 ## Examples

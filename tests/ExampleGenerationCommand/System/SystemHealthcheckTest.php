@@ -39,6 +39,7 @@ class SystemHealthcheckTest extends BaseCommandTestCase
                 'FrankenPHP version:',
                 'Caddy version:',
                 'Type index:',
+                'Schema cache:',
                 'PHP version:',
             ]
         );

@@ -1,0 +1,12 @@
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
+Access-Control-Allow-Methods: GET, HEAD, OPTIONS
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag
+Allow: GET, HEAD, OPTIONS
+Cache-Control: no-cache, private
+Content-Type: application/json; charset=utf-8
+Date: Thu, 03 Dec 2026 12:24:40 GMT
+Etag: "JGFdWPGb1pR"
+Transfer-Encoding: chunked
+Vary: Authorization, Accept-Encoding
+X-Powered-By: Ember Nexus API

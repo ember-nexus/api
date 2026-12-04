@@ -14,6 +14,7 @@ use App\Factory\Type\Response\NoContentResponseFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Helper\StreamHelper;
 use App\Security\AuthProvider;
+use App\Service\Schema\SchemaFileRuleService;
 use App\Type\FileHashAlgorithm;
 use App\Type\Response\CreatedResponse;
 use App\Type\Response\NoContentResponse;
@@ -27,6 +28,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Stopwatch\Stopwatch;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+
+use function Safe\rewind;
 
 class UploadCreationService
 {
@@ -56,6 +59,8 @@ class UploadCreationService
         private ElementFileDeletionService $elementFileDeletionService,
         private ElementService $elementService,
         private Stopwatch $stopwatch,
+        private SchemaFileRuleService $schemaFileRuleService,
+        private MimeTypeService $mimeTypeService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
     ) {
     }
@@ -64,10 +69,11 @@ class UploadCreationService
     {
         $element = $this->elementManager->getElementOrFail($elementId);
 
+        $this->schemaFileRuleService->assertFilesEnabled($element);
         $resumableUploadRequest = $this->resumableUploadRequestFactory->createResumableUploadRequestFromRequest($request, $elementId);
 
         if (false === $resumableUploadRequest->isUploadComplete()) {
-            return $this->createNewResumableUpload($resumableUploadRequest, $this->elementService->hasFile($element));
+            return $this->createNewResumableUpload($element, $resumableUploadRequest, $this->elementService->hasFile($element));
         }
 
         // the body of a single request is the whole file, so `Repr-Digest` and `Content-Digest` describe the same bytes
@@ -95,6 +101,7 @@ class UploadCreationService
         $contentLength = $resumableUploadRequest->getContentLength();
         if (null !== $contentLength) {
             $this->fileSizeLimitService->assertWithinMaxFileSize($contentLength);
+            $this->schemaFileRuleService->assertSizeAllowed($element, $contentLength);
         }
         // a single request is bound by the maximum chunk size; the content itself is bound in the request factory
         $this->uploadBodyLimitService->assertDeclaredLengthWithinLimit($contentLength);
@@ -109,10 +116,12 @@ class UploadCreationService
         $this->stopwatch->stop(self::PROFILER_DIRECT_UPLOAD_HASH_CALCULATION);
 
         $uploadFileOperation = $this->s3OperationFactory->createUploadFileOperationFromResumableUploadRequest($resumableUploadRequest);
+        $this->schemaFileRuleService->assertMimeTypeAllowed($element, $uploadFileOperation->getMimeType());
 
         foreach ($requestDigestHeaderValues as $headerName => $requestDigestHeaderValue) {
             $this->verifyRequestDigest($headerName, $requestDigestHeaderValue, $hash);
         }
+        $this->schemaFileRuleService->assertRulesAllowFile($element, $contentLength ?? StreamHelper::getSize($resource), $uploadFileOperation->getMimeType(), $resumableUploadRequest->getExtension(), $hash);
 
         // authoritative length, the Content-Length header is optional (e.g. chunked transfer encoding)
         $this->stopwatch->start(self::PROFILER_DIRECT_UPLOAD_S3_UPLOAD);
@@ -144,6 +153,20 @@ class UploadCreationService
         return new CreatedResponse();
     }
 
+    /**
+     * The mime type of a resumable upload is only known once it is merged, which would replace an existing file. The
+     * first chunk is enough to detect it for most files.
+     *
+     * @param resource $resource
+     */
+    private function assertMimeTypeAllowed(NodeElementInterface|RelationElementInterface $element, mixed $resource): void
+    {
+        $this->schemaFileRuleService->assertMimeTypeAllowed($element, $this->mimeTypeService->getMimeTypeFromResource($resource));
+        if (stream_get_meta_data($resource)['seekable']) {
+            rewind($resource);
+        }
+    }
+
     private function verifyRequestDigest(string $headerName, string $requestDigestHeaderValue, string $actualHash): void
     {
         $expectedHash = $this->digestService->parseSha256HexFromHeaderValue($requestDigestHeaderValue);
@@ -155,11 +178,12 @@ class UploadCreationService
         }
     }
 
-    private function createNewResumableUpload(ResumableUploadRequestInterface $resumableUploadRequest, bool $targetHadFileAtCreation): NoContentResponse
+    private function createNewResumableUpload(NodeElementInterface|RelationElementInterface $element, ResumableUploadRequestInterface $resumableUploadRequest, bool $targetHadFileAtCreation): NoContentResponse
     {
         $uploadLength = $resumableUploadRequest->getUploadLength();
         if (null !== $uploadLength) {
             $this->fileSizeLimitService->assertWithinMaxFileSize($uploadLength);
+            $this->schemaFileRuleService->assertSizeAllowed($element, $uploadLength);
         }
 
         $uploadId = Uuid::generate();
@@ -178,6 +202,7 @@ class UploadCreationService
             }
         } else {
             // rejected before anything is sent to S3
+            $this->assertMimeTypeAllowed($element, $resource);
             $this->stopwatch->start(self::PROFILER_CHUNK_UPLOAD_LENGTH_CHECK);
             $this->uploadChunkValidator->assertWithinDeclaredLength($contentLength, false, 0, $uploadLength);
             $this->stopwatch->stop(self::PROFILER_CHUNK_UPLOAD_LENGTH_CHECK);

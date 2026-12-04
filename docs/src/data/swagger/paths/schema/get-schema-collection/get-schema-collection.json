@@ -1,0 +1,47 @@
+{
+  "paths": {
+    "/schema": {
+      "get": {
+        "summary": "Get schema collection",
+        "description": "Lists the schemas of all types, ordered by name. Every node label and relation type has a schema, it is created when the type is first used. Schemas are readable by everyone, without the internal data of their revisions. The result can be paged with `page` and `pageSize`; for filtering use the search.",
+        "operationId": "get-schema-collection",
+        "tags": [
+          "Schema"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/schema?pageSize=5",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

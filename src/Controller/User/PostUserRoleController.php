@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace App\Controller\User;
 
+use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\RequiresCapability;
 use App\Helper\Regex;
 use App\Security\AuthProvider;
 use App\Service\RequestUtilService;
 use App\Service\UserRoleService;
-use App\Type\Response\JsonResponse;
+use App\Type\Response\CreatedResponse;
 use App\Type\RoleAssignment;
 use App\Type\Uuid;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\RouterInterface;
 
 class PostUserRoleController extends AbstractController
 {
@@ -23,6 +25,7 @@ class PostUserRoleController extends AbstractController
         private UserRoleService $userRoleService,
         private RequestUtilService $requestUtilService,
         private AuthProvider $authProvider,
+        private RouterInterface $router,
     ) {
     }
 
@@ -35,11 +38,12 @@ class PostUserRoleController extends AbstractController
         methods: ['POST']
     )]
     #[RequiresCapability(EmberNexusConfiguration::CAPABILITY_ROLE_ASSIGN)]
-    public function postUserRole(Request $request, string $userId): JsonResponse
+    #[EndpointCorsHeaders(exposedHeaders: ['Location'])]
+    public function postUserRole(Request $request, string $userId): CreatedResponse
     {
         $userUuid = Uuid::fromString($userId);
         $body = $this->requestUtilService->getJsonBodyFromRequest($request);
-        $this->requestUtilService->validateTypeFromBody('RoleAssignment', $body);
+        $this->requestUtilService->validateTypeFromBody('_RoleAssignment', $body);
         $role = $this->requestUtilService->getStringFromBody('role', $body);
 
         $this->userRoleService->assertRoleCanBeAssignedToUser($userUuid, $role);
@@ -49,15 +53,13 @@ class PostUserRoleController extends AbstractController
             $role
         );
 
-        $assignment = $this->userRoleService->assignRole(
+        $this->userRoleService->assignRole(
             $userUuid,
             $role,
             RoleAssignment::issuerFromApiUser($this->authProvider->getUserId())
         );
 
-        return new JsonResponse(
-            ['type' => 'RoleAssignment', ...$assignment->toArray()],
-            201
-        );
+        // like the other writes without body; the assignment is listed by GET /user/<uuid>/roles
+        return new CreatedResponse($this->router->generate('get-user-roles', ['userId' => $userUuid->toString()]));
     }
 }

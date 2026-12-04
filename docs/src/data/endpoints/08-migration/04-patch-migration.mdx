@@ -1,0 +1,29 @@
+---
+endpoint: patch-migration
+group: migration
+method: patch
+name: Patch migration
+endpointUrl: /migration/<uuid>
+swaggerUrl: /migration/{uuid}
+---
+
+Changes the status of a migration, the only property which clients set. The body is `{"status": "queued"}` or
+`{"status": "cancelled"}`, every other property or status is answered with `400 Bad Request`. The response is
+`204 No Content`, it does not wait for the migration to run.
+
+| Status      | Allowed from                        | Effect                                                                                   |
+| ----------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `queued`    | `pending` (run), `failed` (retry)   | the background job runs it; a retry skips the steps which already succeeded               |
+| `cancelled` | `pending`, `queued`, `failed`       | the migration is never run, the databases are not changed                                 |
+
+Every other transition is answered with `409 Conflict`, as is queueing a migration whose schema was changed after it was
+generated: generate a new one then. The API moves a queued migration on to `running`, `succeeded` or `failed` itself.
+
+Requires the capability `schema.manage`, see [roles and capabilities](/reference/roles-and-capabilities). Requests
+without it, including requests of the anonymous user, are answered with `403 Forbidden`. `If-Match` is supported with
+the `ETag` of [`GET /migration/<uuid>`](/api/get-migration).
+
+Queuing announces the migration to the background job [`migration:listen`](/command/migration-listen), which runs it
+right away; [`migration:run`](/command/migration-run) sweeps every 15 minutes for queued migrations which were not
+announced, oldest first. The steps are run one after another, and the result of every step is recorded on the migration. A failing step
+stops the migration (`failed`, with the `error`), earlier steps are not rolled back.

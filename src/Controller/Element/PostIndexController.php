@@ -16,6 +16,7 @@ use App\Service\AccessGrantingRelationGuardService;
 use App\Service\CreateElementFromRawDataService;
 use App\Service\ElementAccessGuardService;
 use App\Service\ElementManager;
+use App\Service\ManagedNodeAccessService;
 use App\Service\RequestUtilService;
 use App\Type\AccessType;
 use App\Type\RelationElement;
@@ -37,6 +38,7 @@ class PostIndexController extends AbstractController
         private CreateElementFromRawDataService $createElementFromRawDataService,
         private AccessGrantingRelationGuardService $accessGrantingRelationGuardService,
         private RequestUtilService $requestUtilService,
+        private ManagedNodeAccessService $managedNodeAccessService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client400MissingPropertyExceptionFactory $client400MissingPropertyExceptionFactory,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
@@ -61,7 +63,7 @@ class PostIndexController extends AbstractController
             }
         }
 
-        $body = $this->requestUtilService->getJsonBodyFromRequest($request);
+        $body = $this->requestUtilService->getElementPropertiesFromRequest($request, true);
 
         if (array_key_exists('id', $body)) {
             $elementId = $this->requestUtilService->getUuidFromBody('id', $body);
@@ -90,7 +92,7 @@ class PostIndexController extends AbstractController
         if (array_key_exists('end', $body)) {
             $endId = $this->requestUtilService->getUuidFromBody('end', $body);
             $endElement = $this->elementManager->getElementOrFail($endId);
-            if (!$this->accessChecker->hasAccessToElement($userId, $endId, AccessType::READ)) {
+            if (!$this->accessChecker->hasAccessToElement($userId, $endId, AccessType::READ) && !$this->managedNodeAccessService->holdsCapabilityOverNode($endId)) {
                 throw $this->client404NotFoundExceptionFactory->createFromTemplate();
             }
             if (!($endElement instanceof NodeElementInterface)) {

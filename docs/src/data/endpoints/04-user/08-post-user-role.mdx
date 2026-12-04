@@ -4,12 +4,13 @@ group: user
 method: post
 name: Post user role
 endpointUrl: /user/<uuid>/roles
-swaggerUrl: /user/{userId}/roles
+swaggerUrl: /user/{uuid}/roles
 ---
 
 Assigns a role to a user. The request is idempotent: assigning a role which the user already holds through the same
 issuer replaces the earlier assignment and always returns `201 Created`. A role which was assigned by another issuer
-stays untouched, i.e. a user can hold the same role twice.
+stays untouched, i.e. a user can hold the same role twice. Like the other writes, the response has no body: `Location`
+points to [`GET /user/<uuid>/roles`](/api/get-user-roles), which lists the assignment with its issuer and time.
 
 Requires the capability `role.assign`, see [roles and capabilities](/reference/roles-and-capabilities). The actor
 must additionally hold every capability of the assigned role, otherwise `403 Forbidden` is returned. Because of that,

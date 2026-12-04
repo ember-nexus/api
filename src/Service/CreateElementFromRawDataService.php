@@ -12,7 +12,11 @@ use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client400IncompleteMutualDependencyExceptionFactory;
 use App\Factory\Exception\Client400ReservedIdentifierExceptionFactory;
 use App\Factory\Exception\Client400ReservedTypeExceptionFactory;
+use App\Helper\NullPropertyHelper;
 use App\Helper\Regex;
+use App\Helper\SchemaTypeNameHelper;
+use App\Service\Schema\SchemaService;
+use App\Type\ElementKind;
 use App\Type\NodeElement;
 use App\Type\RelationElement;
 use App\Type\Uuid;
@@ -22,11 +26,12 @@ use function Safe\preg_match;
 
 class CreateElementFromRawDataService
 {
-    public const array RESERVED_TYPES = ['User', 'Token', 'Upload'];
+    public const array RESERVED_TYPES = ['User', 'Token', 'Upload', 'Schema', 'SchemaRevision', 'Migration', 'HAS_REVISION', 'HAS_MIGRATION', 'default'];
 
     public function __construct(
         private ElementManager $elementManager,
         private EventDispatcherInterface $eventDispatcher,
+        private SchemaService $schemaService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client400IncompleteMutualDependencyExceptionFactory $client400IncompleteMutualDependencyExceptionFactory,
         private Client400ReservedIdentifierExceptionFactory $client400ReservedIdentifierExceptionFactory,
@@ -36,6 +41,8 @@ class CreateElementFromRawDataService
 
     /**
      * @psalm-suppress MixedAssignment
+     *
+     * @SuppressWarnings("PHPMD.NPathComplexity")
      *
      * @param array<string, mixed> $rawData
      */
@@ -64,7 +71,7 @@ class CreateElementFromRawDataService
         foreach ($rawData as $rawPropertyName => $rawPropertyValue) {
             $rawValueToNormalizedValueEvent = new RawValueToNormalizedValueEvent($rawPropertyValue);
             $this->eventDispatcher->dispatch($rawValueToNormalizedValueEvent);
-            $normalizedData[$rawPropertyName] = $rawValueToNormalizedValueEvent->getNormalizedValue();
+            $normalizedData[$rawPropertyName] = NullPropertyHelper::strip($rawValueToNormalizedValueEvent->getNormalizedValue());
         }
 
         if (1 !== preg_match(Regex::TYPE, $type)) {
@@ -73,6 +80,12 @@ class CreateElementFromRawDataService
 
         if (in_array($type, self::RESERVED_TYPES) && !$skipReservedTypeCheck) {
             throw $this->client400ReservedTypeExceptionFactory->createFromTemplate($type);
+        }
+
+        // types which exist already are not renamed, new types have to follow the naming rules
+        $kind = null !== $startNodeId ? ElementKind::RELATION : ElementKind::NODE;
+        if (!SchemaTypeNameHelper::isValid($kind, $type) && !$this->schemaService->isKnownType($kind, $type)) {
+            throw $this->client400BadContentExceptionFactory->createFromTemplate('type', ElementKind::NODE === $kind ? 'a new node label in UpperCamelCase, e.g. SavedSearch' : 'a new relation type in SCREAMING_SNAKE_CASE, e.g. HAS_FILE', $type);
         }
 
         $elementPropertyChangeEvent = new ElementPropertyChangeEvent($type, null, $normalizedData);

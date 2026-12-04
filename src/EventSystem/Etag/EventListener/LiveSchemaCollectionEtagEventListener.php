@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\EventSystem\Etag\EventListener;
+
+use App\EventSystem\Etag\Event\SchemaCollectionEtagEvent;
+use App\Service\EtagCalculatorService;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+
+/**
+ * The collections of schema related nodes are small and read rarely, so their ETag is calculated for every request
+ * instead of being cached in Redis.
+ */
+class LiveSchemaCollectionEtagEventListener
+{
+    public function __construct(
+        private EtagCalculatorService $etagCalculatorService,
+    ) {
+    }
+
+    #[AsEventListener]
+    public function onSchemaCollectionEtagEvent(SchemaCollectionEtagEvent $event): void
+    {
+        $event->setEtag($this->etagCalculatorService->calculateSchemaCollectionEtag());
+        $event->stopPropagation();
+    }
+}

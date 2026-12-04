@@ -1,0 +1,28 @@
+---
+endpoint: get-error-423-locked
+group: error
+method: get
+name: 423 locked
+endpointUrl: /error/423/locked
+swaggerUrl: /error/423/locked
+---
+
+General error response. As this endpoint is static, it can not return specific details or logs for a previously sent
+error response.
+
+Returned when elements of a type are written while the databases of the type are prepared for its schema: while a
+schema is saved together with its immediate database changes, and while a [migration](/reference/schemas/migrations)
+of the type runs. Saving the schema of a type is refused the same way while one of its migrations runs. Reads are not
+affected. Repeat the request later.
+
+Example problem response body (`application/problem+json`):
+
+```json
+{
+  "type": "https://api.example.com/error/423/locked",
+  "title": "Locked",
+  "status": 423,
+  "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+  "detail": "Elements of the type 'Place' can't be changed right now, the databases are being prepared for its schema. Try again later."
+}
+```

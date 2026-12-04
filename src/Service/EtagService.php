@@ -4,50 +4,112 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\EventSystem\ElementPropertyReturn\EventListener\SchemaElementPropertyReturnEventListener;
 use App\EventSystem\Etag\Event\ChildrenCollectionEtagEvent;
 use App\EventSystem\Etag\Event\ElementEtagEvent;
 use App\EventSystem\Etag\Event\FileEtagEvent;
 use App\EventSystem\Etag\Event\IndexCollectionEtagEvent;
+use App\EventSystem\Etag\Event\MigrationCollectionEtagEvent;
 use App\EventSystem\Etag\Event\ParentsCollectionEtagEvent;
 use App\EventSystem\Etag\Event\RelatedCollectionEtagEvent;
+use App\EventSystem\Etag\Event\SchemaCollectionEtagEvent;
+use App\EventSystem\Etag\Event\SchemaRevisionsCollectionEtagEvent;
+use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Security\AuthProvider;
+use App\Service\Schema\BuiltInSchemaProvider;
+use App\Service\Schema\SchemaService;
 use App\Type\AccessType;
 use App\Type\Etag;
 use App\Type\EtagType;
 use App\Type\Uuid;
+use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Exception;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 class EtagService
 {
+    /** the name which is appended to ETags of the reduced view of schema related nodes, `abc-min` */
+    public const string VARIANT_REDUCED_VIEW = 'min';
+
     private ?Etag $currentRequestEtag = null;
+    private ?Request $currentRequest = null;
+    private ?EtagType $currentEtagType = null;
+    private bool $viewDependsOnToken = false;
 
     public function __construct(
         private EventDispatcherInterface $eventDispatcher,
         private AuthProvider $authProvider,
         private ElementAccessGuardService $elementAccessGuardService,
+        private SchemaService $schemaService,
+        private ResponsePreferenceService $responsePreferenceService,
+        private ElementTypeService $elementTypeService,
+        private CapabilityService $capabilityService,
+        private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
     ) {
     }
 
+    /**
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     * @SuppressWarnings("PHPMD.NPathComplexity")
+     */
     public function setCurrentRequestEtagFromRequestAndEtagType(Request $request, EtagType $etagType): static
     {
+        $this->currentRequest = $request;
+        $this->currentEtagType = $etagType;
+        $this->viewDependsOnToken = false;
+        $schemaType = $request->attributes->has('type') ? $request->attributes->getString('type') : null;
+        $label = null;
         if (EtagType::INDEX_COLLECTION === $etagType) {
             $event = new IndexCollectionEtagEvent($this->authProvider->getUserId());
+        } elseif (EtagType::SCHEMA_COLLECTION === $etagType) {
+            $event = new SchemaCollectionEtagEvent();
+            $label = BuiltInSchemaProvider::SCHEMA_LABEL;
+        } elseif (EtagType::MIGRATION_COLLECTION === $etagType) {
+            $event = new MigrationCollectionEtagEvent();
+            $label = BuiltInSchemaProvider::MIGRATION_LABEL;
+        } elseif (EtagType::SCHEMA_REVISIONS_COLLECTION === $etagType) {
+            $event = new SchemaRevisionsCollectionEtagEvent($this->schemaService->getIdOrFail(is_string($schemaType) ? $schemaType : throw new Exception('Route should have attribute type.'), create: false));
+            $label = BuiltInSchemaProvider::SCHEMA_REVISION_LABEL;
         } else {
-            if (!$request->attributes->has('id')) {
-                throw new Exception('Route should have attribute id.');
+            if (EtagType::SCHEMA === $etagType) {
+                // the schema of a type, its view is reduced to what the token may see, instead of denying access; the
+                // schema is only read, types without schema node have no current representation
+                $requestId = $this->schemaService->getStored(is_string($schemaType) ? $schemaType : throw new Exception('Route should have attribute type.'))?->getId();
+                $label = BuiltInSchemaProvider::SCHEMA_LABEL;
+                if (null === $requestId) {
+                    $this->currentRequestEtag = null;
+
+                    return $this;
+                }
+            } elseif (EtagType::MIGRATION === $etagType) {
+                // migrations are guarded by the capability `schema.manage` of their endpoints, not by element access;
+                // other elements are not found, like the controllers answer
+                $requestId = Uuid::fromString($request->attributes->getString('id'));
+                $label = BuiltInSchemaProvider::MIGRATION_LABEL;
+                if (BuiltInSchemaProvider::MIGRATION_LABEL !== $this->elementTypeService->resolveNodeLabel($requestId)) {
+                    throw $this->client404NotFoundExceptionFactory->createFromTemplate();
+                }
+            } else {
+                if (!$request->attributes->has('id')) {
+                    throw new Exception('Route should have attribute id.');
+                }
+                $rawRequestId = $request->attributes->get('id');
+                if (!is_string($rawRequestId)) {
+                    throw new Exception(sprintf('Route attribute id should be string, got %s.', get_debug_type($rawRequestId)));
+                }
+                $requestId = Uuid::fromString($rawRequestId);
+                // Conditional requests must not reveal whether an element exists or changed, so the user needs the same
+                // access as the controller requires; answers exactly like the controller does without access.
+                $this->elementAccessGuardService->assertHasAccessToElement($this->authProvider->getUserId(), $requestId, $this->getRequiredAccessType($request, $etagType));
+                if (EtagType::ELEMENT === $etagType) {
+                    $label = $this->elementTypeService->resolveNodeLabel($requestId);
+                }
             }
-            $rawRequestId = $request->attributes->get('id');
-            if (!is_string($rawRequestId)) {
-                throw new Exception(sprintf('Route attribute id should be string, got %s.', get_debug_type($rawRequestId)));
-            }
-            $requestId = Uuid::fromString($rawRequestId);
-            // Conditional requests must not reveal whether an element exists or changed, so the user needs the same
-            // access as the controller requires; answers exactly like the controller does without access.
-            $this->elementAccessGuardService->assertHasAccessToElement($this->authProvider->getUserId(), $requestId, $this->getRequiredAccessType($request, $etagType));
             switch ($etagType) {
                 case EtagType::ELEMENT:
+                case EtagType::SCHEMA:
+                case EtagType::MIGRATION:
                     $event = new ElementEtagEvent($requestId);
                     break;
                 case EtagType::CHILDREN_COLLECTION:
@@ -62,13 +124,51 @@ class EtagService
                 case EtagType::FILE:
                     $event = new FileEtagEvent($requestId);
                     break;
+                default:
+                    throw new Exception('Etag type is not supported here.');
             }
         }
 
         $this->eventDispatcher->dispatch($event);
-        $this->currentRequestEtag = $event->getEtag();
+        $this->currentRequestEtag = $this->addVariants($event->getEtag(), $this->isReducedViewApplied($request, $label));
 
         return $this;
+    }
+
+    /**
+     * Calculates the ETag of the request again, e.g. after the controller changed the element and answers with its new
+     * representation.
+     */
+    public function refreshCurrentRequestEtag(): static
+    {
+        if (null === $this->currentRequest || null === $this->currentEtagType) {
+            return $this;
+        }
+
+        return $this->setCurrentRequestEtagFromRequestAndEtagType($this->currentRequest, $this->currentEtagType);
+    }
+
+    /**
+     * The view of schema related nodes depends on the capabilities of the token, which makes the response of the
+     * same URL differ between tokens, see {@see SchemaElementPropertyReturnEventListener}.
+     */
+    private function isReducedViewApplied(Request $request, ?string $label): bool
+    {
+        $route = $request->attributes->get('_route');
+        if (!is_string($route) || !in_array($route, SchemaElementPropertyReturnEventListener::FULL_VIEW_ROUTES, true) || !in_array($label, BuiltInSchemaProvider::MANAGED_LABELS, true)) {
+            return false;
+        }
+        $this->viewDependsOnToken = true;
+
+        return !$this->capabilityService->hasEffectiveCapability(EmberNexusConfiguration::CAPABILITY_SCHEMA_MANAGE);
+    }
+
+    /**
+     * Whether the response of the request differs between tokens (the reduced view), caches must key it by the token.
+     */
+    public function doesViewDependOnToken(): bool
+    {
+        return $this->viewDependsOnToken;
     }
 
     private function getRequiredAccessType(Request $request, EtagType $etagType): AccessType
@@ -78,10 +178,29 @@ class EtagService
         }
 
         return match ($etagType) {
-            EtagType::ELEMENT => 'DELETE' === $request->getMethod() ? AccessType::DELETE : AccessType::UPDATE,
+            EtagType::ELEMENT, EtagType::SCHEMA, EtagType::MIGRATION => 'DELETE' === $request->getMethod() ? AccessType::DELETE : AccessType::UPDATE,
             EtagType::FILE => AccessType::UPDATE,
-            EtagType::CHILDREN_COLLECTION, EtagType::PARENTS_COLLECTION, EtagType::RELATED_COLLECTION, EtagType::INDEX_COLLECTION => throw new Exception(sprintf('Etag type %s does not support non-safe HTTP methods.', $etagType->value)),
+            EtagType::CHILDREN_COLLECTION, EtagType::PARENTS_COLLECTION, EtagType::RELATED_COLLECTION, EtagType::INDEX_COLLECTION, EtagType::SCHEMA_COLLECTION, EtagType::SCHEMA_REVISIONS_COLLECTION, EtagType::MIGRATION_COLLECTION => throw new Exception(sprintf('Etag type %s does not support non-safe HTTP methods.', $etagType->value)),
         };
+    }
+
+    /**
+     * Representations in other formats than the default one, e.g. with geometries as WKT, or with the reduced view
+     * of schema related nodes have their own ETag: the names of the variants are appended in alphabetical order,
+     * `abc-min-wkt`.
+     */
+    private function addVariants(?Etag $etag, bool $reducedView): ?Etag
+    {
+        $variants = $this->responsePreferenceService->getEtagVariants();
+        if ($reducedView) {
+            $variants[] = self::VARIANT_REDUCED_VIEW;
+        }
+        sort($variants);
+        if (null === $etag || [] === $variants) {
+            return $etag;
+        }
+
+        return new Etag(sprintf('%s-%s', $etag->getEtag(), implode('-', $variants)));
     }
 
     public function getCurrentRequestEtag(): ?Etag

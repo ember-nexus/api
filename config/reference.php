@@ -1055,6 +1055,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     elementAccess?: array{ // Configures the GET /{id}/access endpoint, which lists who is allowed to do what with an element.
  *         maxPrincipals?: int|Param, // Maximum number of distinct users and groups in one response. If more would be listed, the list is cut and "truncated" is set to true. // Default: 50
  *     },
+ *     schema?: array{ // Configures the schemas of types.
+ *         maxRules?: int|Param, // Maximum number of rules of one schema. Every rule is evaluated on every write of an element of the type, so more rules make writes slower. // Default: 16
+ *     },
  *     mphf?: array{ // Configures the schedule of the element type index (id to type lookup table), which is built by the mphf:build command. The command runs every few minutes, but only builds if the next build time has come or the Redis overlay is big.
  *         intervalInSeconds?: int|Param, // Time between two scheduled builds. At most 7 days. // Default: 86400
  *         varianceIntervalInSeconds?: int|Param, // After each build, the next build time is moved by a random part of this value, earlier or later, so that instances which run side by side do not build at the same time. Must not be bigger than the interval. // Default: 10800

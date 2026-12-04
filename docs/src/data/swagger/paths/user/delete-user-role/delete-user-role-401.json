@@ -1,6 +1,6 @@
 {
   "paths": {
-    "/user/{userId}/roles/{role}": {
+    "/user/{uuid}/roles/{role}": {
       "delete": {
         "responses": {
           "401": {

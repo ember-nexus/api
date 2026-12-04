@@ -81,6 +81,7 @@ class HealthcheckCommandS3Test extends TestCase
             $configuration->reveal(),
             $this->prophesize(\App\Contract\MphfInterface::class)->reveal(),
             $this->prophesize(\App\Factory\Type\RedisKeyFactory::class)->reveal(),
+            $this->prophesize(\App\Service\Schema\SchemaCacheService::class)->reveal(),
             $this->prophesize(Server500LogicErrorExceptionFactory::class)->reveal(),
         );
 

@@ -60,6 +60,65 @@ function isBrokenHref(href: string): boolean {
   return normalized === "" || normalized.includes("todo");
 }
 
+// Inline elements whose complete text is at most this long are kept together
+// with the icon; longer ones (e.g. a long inline code span) may still wrap
+// inside, but not between their end and the icon, see the word joiner below.
+const MAX_UNBREAKABLE_ELEMENT_LENGTH = 40;
+
+// U+2060 WORD JOINER: prohibits a line break between the text before it and
+// the inline-block icon after it (UAX #14, rule LB11).
+const WORD_JOINER = "\u2060";
+
+function textLength(node: ElementContent): number {
+  if (node.type === "text") return (node as Text).value.length;
+  if ("children" in node && Array.isArray(node.children)) {
+    return (node.children as ElementContent[]).reduce(
+      (sum, child) => sum + textLength(child),
+      0,
+    );
+  }
+  return 0;
+}
+
+/**
+ * Appends the icon to the children of a link so that it never ends up alone on
+ * a new line: the last word of the link text and the icon are wrapped in one
+ * `white-space: nowrap` span. A trailing inline element (e.g. `<code>`) is
+ * moved into the span as a whole if it is short.
+ */
+export function appendIconWithoutLineBreak(
+  children: ElementContent[],
+  icon: ElementContent,
+): ElementContent[] {
+  const head = [...children];
+  const last = head.pop();
+  const wrap = (content: ElementContent[]): ElementContent =>
+    h("span", { class: "link-icon-wrap" }, content as never) as ElementContent;
+
+  if (last === undefined) return [wrap([icon])];
+
+  if (last.type === "text") {
+    const value = (last as Text).value.replace(/\s+$/, "");
+    const match = /^([\s\S]*?)(\S+)$/.exec(value);
+    if (match === null) return [...head, last, wrap([icon])];
+    const [, before, lastWord] = match;
+    const result = [...head];
+    if (before !== "") result.push({ type: "text", value: before } as Text);
+    result.push(wrap([{ type: "text", value: lastWord } as Text, icon]));
+    return result;
+  }
+
+  if (textLength(last) <= MAX_UNBREAKABLE_ELEMENT_LENGTH) {
+    return [...head, wrap([last, icon])];
+  }
+
+  return [
+    ...head,
+    last,
+    wrap([{ type: "text", value: WORD_JOINER } as Text, icon]),
+  ];
+}
+
 export function isExternalHref(href: string): boolean {
   const trimmed = href.trim();
 
@@ -118,11 +177,10 @@ export function linkAugmentation() {
           );
         }
 
-        // Wrap icon in a no-break span to prevent gap+icon from orphaning onto its own line
-        node.children = [
-          ...node.children,
-          h("span", { class: "link-icon-wrap" }, [makeIconNode(iconName)]),
-        ];
+        node.children = appendIconWithoutLineBreak(
+          node.children,
+          makeIconNode(iconName),
+        );
 
         // The MDX/JSX compilation step that follows (hast -> estree) drops
         // whitespace that immediately follows this element once it ends in the

@@ -51,8 +51,8 @@ curl \
   "type": "User",
   "id": "02IiNr0G8viOVKjzAMjHS4DASb93nrGVPG8KU",
   "data": {
-    "created": "2026-07-27T10:39:51+00:00",
-    "updated": "2026-07-27T10:39:51+00:00",
+    "createdAt": "2026-07-27T10:39:51+00:00",
+    "updatedAt": "2026-07-27T10:39:51+00:00",
     "name": "Anonymous user"
   }
 }
@@ -60,8 +60,13 @@ curl \
 
 ## Notes
 
-- As the anonymous user is still a regular user, he **can create, change and delete data**. Disabling write-access is a
-  [planned feature](https://github.com/ember-nexus/api/issues/231).
+- By default, the anonymous user is **read-only**: requests without a token may only use `GET` and `HEAD` endpoints,
+  every other method is answered with `403 Forbidden`. The exceptions are endpoints which have to work without
+  authentication, such as [`POST /token`](/api/post-token), `POST /register`,
+  [`POST /search`](/api/post-search) and [`POST /change-password`](/api/post-change-password). Set the environment
+  variable `ANONYMOUS_USER_READONLY` to `false` to let the anonymous user also create, change and delete data, see
+  [configuration](/reference/configuration). Only enable this if everybody who can reach the API should be allowed to
+  write data.
 - Other users can grant the anonymous user access to private data, thereby making it public.
   - In sensitive situations, the anonymous user should not be enabled, or should be heavily restricted and monitored.
 - It is not possible for a normal user to be implicitly granted all permissions the anonymous user has. As a workaround

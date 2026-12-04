@@ -5,13 +5,13 @@
       "type": "Data",
       "id": "02IiNr0GPCxzIN7fcgG5BuqZJi30Pcu4LtxB5",
       "data": {
-        "created": "2026-11-29T16:25:43+00:00",
         "name": "Quarterly report beta",
-        "updated": "2026-11-29T16:25:43+00:00",
-        "scenario": "endpoint.search.postSavedSearch"
+        "scenario": "endpoint.search.postSavedSearch",
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       },
       "metadata": {
-        "score": 10.368293
+        "score": 10.319504
       }
     }
   ],
@@ -33,7 +33,7 @@
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
-      "start": 1795970617.591633,
+      "start": 1796299636.889694,
       "indices": "node_data",
       "combinedQuery": {
         "_source": [
@@ -72,8 +72,8 @@
           }
         }
       },
-      "end": 1795970617.71039,
-      "duration": 0.118757
+      "end": 1796299637.012695,
+      "duration": 0.123001
     },
     {
       "input": {
@@ -88,23 +88,23 @@
                   "id": "02IiNr0GPCxzIN7fcgG5BuqZJi30Pcu4LtxB5",
                   "type": "Data",
                   "metadata": {
-                    "score": 10.368293
+                    "score": 10.319504
                   }
                 }
               ],
               "totalHits": 1,
-              "maxScore": 10.368293
+              "maxScore": 10.319504
             }
           ]
         }
       },
       "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
-      "start": 1795970617.710666,
+      "start": 1796299637.01306,
       "accessibleElementIds": [
         "02IiNr0GPCxzIN7fcgG5BuqZJi30Pcu4LtxB5"
       ],
-      "end": 1795970617.714521,
-      "duration": 0.003855
+      "end": 1796299637.018488,
+      "duration": 0.005428
     }
   ]
 }

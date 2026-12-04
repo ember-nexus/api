@@ -34,26 +34,22 @@ The command runs on every instance every 5 minutes, and most runs end right away
 is true:
 
 - the Redis overlay tracks more than `mphf.overlayThresholdInElements` elements (default 100000),
-- the time of the next scheduled build (Redis key `mphf-next-build`, a Unix timestamp) has come. A missing or invalid value
+- the time of the next scheduled build (Redis key `mphf-next-build`, a Unix timestamp) has come. A missing or invalid
+  value
   counts as "has come", and so does one which is further in the future than a build could ever have scheduled it,
 - the `--force` option is used.
 
-After every build the next time is set to now + `mphf.intervalInSeconds` + `mphf.varianceIntervalInSeconds` * a random number between -1 and 1
-(default 24 hours and 3 hours), so the builds of parallel instances spread over the day. Set `mphf-next-build` to the string `false`
-to disable the scheduled builds of a Redis (the overlay threshold and `--force` still apply); the value is then never
-changed by builds.
+After every build the next time is set to now + `mphf.intervalInSeconds` + `mphf.varianceIntervalInSeconds` * a random
+number between -1 and 1 (default 24 hours and 3 hours), so the builds of parallel instances spread over the day. Set
+`mphf-next-build` to the string `false` to disable the scheduled builds of a Redis (the overlay threshold and `--force`
+still apply); the value is then never changed by builds.
 
 Builds are never started less than 2 seconds after the last one ended (`mphf-last-build`), not even with `--force`, as
 the files are named by the second.
 
 The command takes the lock `lock:maintenance:mphf`, so only one build runs at a time; it is skipped (successfully) if
 another build, a backup load or a database reset is running. A failed build exits with a non-zero code and publishes
-nothing. Until a table exists the API resolves elements with a slower untyped query, so a fresh instance works without it.
-
-<Note title="Redis requirements">
-    The overlay and the version live in Redis and must not be evicted: configure Redis with
-    `maxmemory-policy noeviction` (or no `maxmemory`), as an evicted overlay entry makes an element unreachable until
-    the next build.
-</Note>
+nothing. Until a table exists the API resolves elements with a slower untyped query, so a fresh instance works without
+it.
 
 Related environment variables are listed in the [configuration reference](/reference/configuration#element-type-index).

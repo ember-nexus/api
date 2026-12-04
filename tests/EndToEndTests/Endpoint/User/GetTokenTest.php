@@ -23,6 +23,14 @@ class GetTokenTest extends BaseRequestTestCase
         $this->assertSame((string) $tokenResponse->getBody(), (string) $directTokenResponse->getBody());
     }
 
+    public function testTokenWithoutCapabilitiesReturnsEmptyList(): void
+    {
+        $data = $this->getBody($this->runGetRequest('/token', self::TOKEN))['data'];
+
+        $this->assertArrayHasKey('capabilities', $data, 'the property is not stored for this token, but always returned');
+        $this->assertSame([], $data['capabilities']);
+    }
+
     public function testGetAnonymousTokenFails(): void
     {
         $response = $this->runGetRequest('/token', null);

@@ -1,0 +1,23 @@
+{
+  "type": "Schema",
+  "id": "02IiNr0GPQNWYfImotlmn6qRd8R0CxfVv59d5",
+  "data": {
+    "name": "SavedSearch",
+    "kind": "node",
+    "builtIn": true,
+    "version": 1,
+    "mode": "partial",
+    "properties": {
+      "query": {
+        "type": "object",
+        "required": false
+      }
+    },
+    "files": null,
+    "rules": [],
+    "placement": null,
+    "indices": null,
+    "createdAt": "2026-12-04T01:35:17+00:00",
+    "updatedAt": "2026-12-04T01:35:17+00:00"
+  }
+}

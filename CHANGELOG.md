@@ -6,14 +6,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Added
+- `GET /schema/<type>/plan` returns a `_MigrationPlan` with the names of a migration (`schemaName`, `kind`,
+  `schemaVersion`, `steps`); every step has its `statement` and `blocking`. The statements of MongoDB and Elasticsearch
+  steps are JSON objects instead of encoded strings. Backups contain no migration statements, `backup:load` plans
+  pending and failed migrations again.
+- Globally defined schemas: every node label and relation type has a `Schema` (`auto`, `partial` or `strict`) with typed
+  properties, file settings and Expr rules, managed by the new `/schema` and `/migration` endpoints and commands; see the
+  reference page "Schemas". New types must be UpperCamelCase (nodes) or SCREAMING_SNAKE_CASE (relations), which breaks
+  clients creating types like `some_type`.
+- Property types (incl. `elementId`, `vector`, the GeoJSON types `point` to `multipolygon` and string `enum`s) with index
+  intents (`exact`, `fulltext`, `vector`, `geo`, also for nested properties) and raw Elasticsearch and Neo4j indices,
+  created by migrations in the database which stores the value.
+- Configurable placement of properties in Neo4j or MongoDB; Elasticsearch only holds the search copy. The placement of
+  an existing schema can be changed as long as no stored value has to move; strings with `storage: graph` are limited
+  to 1024 characters.
+- One Go module for Expr (`lib/Expr`): the rule engine, the `EmberNexus\Expr` extension and `expr-cli` share one
+  version of Expr and the same handling of expressions. Integers in search expressions stay integers (e.g. `x % 2`
+  works), and `nil` parameters can be guarded (`file == nil || file.size > 1`) like in rules.
+- Error `423 Locked`: writes of elements of a type, and changes of its schema, are refused while the databases of the
+  type are prepared for its schema (schema save, running migration).
+- `Prefer: geometry=wkt` returns geo values as WKT, with `Preference-Applied`, `Vary: Prefer` and a `-wkt` ETag variant.
+- Queued schema migrations are announced in RabbitMQ and run right away by the background job `migration:listen`;
+  `migration:run` sweeps every 15 minutes for migrations which were not announced.
+- Property setting `visibility` (`public`, `hidden`): hidden properties, e.g. vectors by default, stay searchable but
+  are left out of element responses.
+- The built-in schemas of `Token`, `Upload` and `Migration` declare the properties which the API writes itself (except
+  `_` properties); the hash of a token and the machine state of an upload are `internal` and never part of responses.
+- Schema writes support `If-Match`; `GET /schema`, `GET /schema/<type>/revisions` and `GET /migration` have ETags, and
+  reduced schema views get the ETag suffix `-min` with `Vary: Authorization`.
+- Schema caching via a local file per cache generation; `healthcheck` shows the generation and its build time.
 - User roles and capabilities. Roles are named sets of capabilities (`role.assign`, `user.manage`, `group.manage`,
-  `index.manage`, wildcard `*`), defined by the new `roles` instance configuration; by default only `admin` (`*`)
+  `index.manage`, `schema.manage`, wildcard `*`), defined by the new `roles` instance configuration; by default only `admin` (`*`)
   exists. Roles are assigned to users (internal property `_roles`, recorded with issuer and time), tokens carry a
   write-once `capabilities` list (empty by default), and the effective capabilities of a request are the intersection
   of both, evaluated on every request. New endpoints `GET`/`POST /user/<uuid>/roles` and
   `DELETE /user/<uuid>/roles/<role>` (capability `role.assign`; actors can only hand out or take away roles whose
-  capabilities they hold), `GET /me` additionally returns `roles` and `capabilities`, `POST /token` accepts
-  `capabilities`. New commands `user:role:add`, `user:role:remove`, `user:role:list`, options `user:create --role` and
+  capabilities they hold; `GET` also returns the resulting `capabilities`), `GET /me` additionally returns `roles`
+  and `capabilities`, `POST /token` accepts `capabilities`, tokens always return `capabilities` (`[]` if none). New commands `user:role:add`, `user:role:remove`, `user:role:list`, options `user:create --role` and
   `token:create --capability`. `backup:load` warns if the anonymous user holds roles. See the new reference page
   "Roles and capabilities".
 - Saved searches. New reserved node type `SavedSearch`: the search pipeline (`steps` and optional default `parameters`)
@@ -34,6 +63,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   working. Origins which are not listed get no `Access-Control-Allow-Origin` header.
 
 ### Changed
+- **Breaking:** the type of role assignments is `_RoleAssignment` instead of `RoleAssignment`, in the request body of
+  `POST /user/<uuid>/roles`, like the other types which are not elements. `POST /user/<uuid>/roles` answers with
+  `201 Created` and `Location` (the roles of the user) without body, like the other writes.
+- `healthcheck` shows the runtime (Alpine, Caddy, FrankenPHP, PHP) and the caches and indices (type index, schema
+  cache) in two sections, instead of one section "internal services".
+- **Breaking:** the properties `created` and `updated` of all elements are renamed to `createdAt` and `updatedAt`
+  (`createdBy` and `updatedBy` keep their names). Clients, queries (search, sorting, Cypher) and schemas which use the old
+  names have to be changed; existing databases are not migrated. `backup:load` renames the properties of backups which
+  still use the old names.
+- In responses, `createdAt`, `createdBy`, `updatedAt` and `updatedBy` are located together at the end of `data`.
+- **Breaking:** the indices on `id` which `index:ensure` creates are named `eni_<type>_<hash>` instead of
+  `ember_nexus_<kind>_id_<type>_<hash>`, with the same name rules as the indices of schemas (`ens_`). `index:ensure`
+  replaces indices with the old names, `database:drop` removes both.
+- The `Vary` response header is sent as one line with comma separated values, e.g. `Vary: Authorization, Prefer`.
 - CORS headers no longer use the wildcard `*`, which browsers do not accept for `Authorization` (so requests with a
   bearer token failed in browsers). `Access-Control-Allow-Headers` and `Access-Control-Expose-Headers` list the headers
   which the requested endpoint really reads and sends, e.g. `Range` and `Content-Range` for file downloads, the
@@ -58,6 +101,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upload to be gone, after the completing `PATCH`.
 
 ### Fixed
+- OpenAPI spec: `POST /{uuid}` declares its path parameter, `PartialCollection` uses `$ref` and an enum list, the
+  `Problem` schema cites RFC 9457 without an OpenAPI 3.0 `$schema`, `pageSize` states its default limits (5 to 100),
+  the element id description matches UUIDsv2a7 (27 bytes), all id path parameters are named `uuid`, and the error
+  pages need no authentication.
+- Empty JSON objects in element properties are returned as `{}` instead of `[]`, on every nesting level.
 - Updating a property so that it moves between Neo4j (short scalars) and MongoDB (strings longer than 1024 bytes, arrays,
   objects) left the old value behind in the store it came from. A short string replaced by a long one kept being
   returned in its old form, as the stale Neo4j value took precedence over the new MongoDB one; a long string replaced

@@ -87,8 +87,8 @@ class CorsResponseEventListenerTest extends TestCase
         $request->attributes->set('_controller', GetElementController::class.'::getElement');
         $response = $this->handle(null, $request);
 
-        $this->assertSame('Authorization, Content-Type, If-Match, If-None-Match', $response->headers->get('Access-Control-Allow-Headers'));
-        $this->assertSame('ETag', $response->headers->get('Access-Control-Expose-Headers'));
+        $this->assertSame('Authorization, Content-Type, If-Match, If-None-Match, Prefer', $response->headers->get('Access-Control-Allow-Headers'));
+        $this->assertSame('ETag, Preference-Applied', $response->headers->get('Access-Control-Expose-Headers'));
         $this->assertFalse($response->headers->has('Access-Control-Max-Age'));
     }
 

@@ -18,7 +18,7 @@ class UserRolesAreInternalTest extends BaseRequestTestCase
 
     private function assignAdminRole(string $userId): void
     {
-        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $userId), self::ADMIN_TOKEN, ['type' => 'RoleAssignment', 'role' => 'admin'])->getStatusCode());
+        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $userId), self::ADMIN_TOKEN, ['type' => '_RoleAssignment', 'role' => 'admin'])->getStatusCode());
     }
 
     public function testRolesAreNotPartOfTheUserElement(): void

@@ -317,4 +317,62 @@ class IfMatchControllerEventListenerTest extends TestCase
 
         $this->assertSame($closure, $event->getController());
     }
+
+    /**
+     * @param array<string, string> $attributes
+     */
+    private function runListener(string $ifMatch, ?Etag $currentEtag, EtagType $etagType = EtagType::ELEMENT, array $attributes = []): void
+    {
+        $closure = #[EndpointSupportsEtag(EtagType::ELEMENT)]
+        fn () => true;
+        if (EtagType::FILE === $etagType) {
+            $closure = #[EndpointSupportsEtag(EtagType::FILE)]
+            fn () => true;
+        }
+        if (EtagType::SCHEMA === $etagType) {
+            $closure = #[EndpointSupportsEtag(EtagType::SCHEMA)]
+            fn () => true;
+        }
+        $request = new Request(attributes: $attributes);
+        $request->headers->set('If-Match', $ifMatch);
+        $event = new ControllerEvent($this->prophesize(HttpKernelInterface::class)->reveal(), $closure, $request, HttpKernelInterface::MAIN_REQUEST);
+        $etagService = $this->prophesize(EtagService::class);
+        $etagService->getCurrentRequestEtag()->willReturn($currentEtag);
+        $factory = $this->prophesize(Client412PreconditionFailedExceptionFactory::class);
+        $factory->createFromTemplate()->willReturn(new Client412PreconditionFailedException('title'));
+
+        (new IfMatchControllerEventListener($etagService->reveal(), $factory->reveal()))->onKernelController($event);
+    }
+
+    public function testEtagsOfTheReducedViewAndOfOtherFormatsMatchTheStateTheyAreDerivedFrom(): void
+    {
+        foreach (['"abc-min"', '"abc-min-wkt"', '"abc-wkt"', '"abc"', '"x", "abc-min"'] as $ifMatch) {
+            $this->runListener($ifMatch, new Etag('abc'));
+        }
+        $this->addToAssertionCount(1);
+    }
+
+    public function testEtagsWithVariantsOfAnotherStateFail(): void
+    {
+        foreach (['"abd-min"', '"abd-min-wkt"', '"min"', '"abc-max"'] as $ifMatch) {
+            try {
+                $this->runListener($ifMatch, new Etag('abc'));
+                $this->fail('Expected 412 for '.$ifMatch);
+            } catch (Client412PreconditionFailedException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testIfMatchOnASchemaWhichDoesNotExistYetReturns412(): void
+    {
+        $this->expectException(Client412PreconditionFailedException::class);
+        $this->runListener('*', null, EtagType::SCHEMA, ['type' => 'Plant']);
+    }
+
+    public function testIfMatchOnAnElementWithoutCalculableEtagIsStillIgnored(): void
+    {
+        $this->runListener('"abc"', null, EtagType::ELEMENT, ['id' => '02IiNr0G8viOVKjbsoLbAzNdbleW5NVJZSwLP']);
+        $this->addToAssertionCount(1);
+    }
 }

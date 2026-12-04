@@ -9,6 +9,7 @@ use App\EventSystem\NormalizedValueToRawValue\EventListener\GenericNormalizedVal
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 
 #[Small]
 #[CoversClass(GenericNormalizedValueToRawValueEventListener::class)]
@@ -114,5 +115,22 @@ class GenericNormalizedValueToRawValueEventListenerTest extends TestCase
         $this->assertSame('a', $normalizedValue['A']);
         $this->assertSame('b', $normalizedValue['B']);
         $this->assertSame('c', $normalizedValue['C']);
+    }
+
+    public function testEmptyObjectsAreKept(): void
+    {
+        $event = new NormalizedValueToRawValueEvent(new stdClass());
+        (new GenericNormalizedValueToRawValueEventListener())->onNormalizedValueToRawValueEvent($event);
+
+        $this->assertTrue($event->isPropagationStopped());
+        $this->assertSame('{}', json_encode($event->getRawValue()));
+    }
+
+    public function testObjectsWithPropertiesAreNotHandled(): void
+    {
+        $event = new NormalizedValueToRawValueEvent((object) ['a' => 1]);
+        (new GenericNormalizedValueToRawValueEventListener())->onNormalizedValueToRawValueEvent($event);
+
+        $this->assertFalse($event->isPropagationStopped());
     }
 }

@@ -73,7 +73,7 @@ trait AuditHelperTrait
         $this->getCypherClient()->run(
             sprintf(
                 'MATCH (s {id: $startId}), (e {id: $endId}) '.
-                'CREATE (s)-[r:%s {id: $relationId, created: datetime(), updated: datetime()}]->(e)%s',
+                'CREATE (s)-[r:%s {id: $relationId, createdAt: datetime(), updatedAt: datetime()}]->(e)%s',
                 $relationType,
                 [] === $properties ? '' : ' SET r += $properties'
             ),

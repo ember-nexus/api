@@ -25,6 +25,7 @@ use App\Service\FileSizeLimitService;
 use App\Service\IncrementalHashService;
 use App\Service\QueueService;
 use App\Service\S3Service;
+use App\Service\Schema\SchemaFileRuleService;
 use App\Service\UploadFinalizationService;
 use App\Service\UploadService;
 use App\Type\RabbitMQQueueType;
@@ -61,6 +62,7 @@ class UploadFinalizationServiceTest extends TestCase
     private ObjectProphecy $upload;
     private ObjectProphecy $element;
     private ObjectProphecy $elementManager;
+    private ObjectProphecy $schemaFileRuleService;
     private ObjectProphecy $eventDispatcher;
     private ObjectProphecy $s3Service;
     private ObjectProphecy $uploadService;
@@ -155,6 +157,8 @@ class UploadFinalizationServiceTest extends TestCase
         $this->fileCreationLockService->acquire(Argument::any())->willReturn('lock-token');
         $this->fileCreationLockService->release(Argument::any(), Argument::any())->will(function () {});
 
+        $this->schemaFileRuleService = $this->prophesize(SchemaFileRuleService::class);
+
         $this->service = new UploadFinalizationService(
             $this->elementManager->reveal(),
             $this->eventDispatcher->reveal(),
@@ -171,6 +175,7 @@ class UploadFinalizationServiceTest extends TestCase
             $this->fileCreationLockService->reveal(),
             $this->queueService->reveal(),
             $this->authProvider->reveal(),
+            $this->schemaFileRuleService->reveal(),
             $badContentFactory->reveal(),
             $conflictFactory->reveal(),
         );
@@ -266,6 +271,26 @@ class UploadFinalizationServiceTest extends TestCase
     public function testScheduleAboveMaxFileSizeDiscardsUpload(): void
     {
         $this->fileSizeLimitService->assertWithinMaxFileSize(5)->shouldBeCalledOnce()->willThrow(new Client400BadContentException('too-big'));
+        $this->expectUploadToBeDiscarded();
+
+        $this->expectException(Client400BadContentException::class);
+        $this->schedule();
+    }
+
+    public function testScheduleChecksTheDetectedMimeType(): void
+    {
+        $this->queueService->publishEvent(Argument::cetera())->shouldBeCalledOnce();
+
+        $this->schedule();
+
+        $this->schemaFileRuleService->assertMimeTypeAllowed($this->element->reveal(), 'text/plain')->shouldHaveBeenCalledOnce();
+    }
+
+    public function testScheduleWithForbiddenMimeTypeDiscardsUpload(): void
+    {
+        $this->schemaFileRuleService->assertSizeAllowed(Argument::cetera())->will(function () {});
+        $this->schemaFileRuleService->assertMimeTypeAllowed(Argument::cetera())->willThrow(new Client400BadContentException('mime type not allowed'));
+        $this->schemaFileRuleService->assertRulesAllowFile(Argument::cetera())->shouldNotBeCalled();
         $this->expectUploadToBeDiscarded();
 
         $this->expectException(Client400BadContentException::class);

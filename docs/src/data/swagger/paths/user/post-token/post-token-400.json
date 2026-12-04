@@ -78,10 +78,6 @@
                 "examples": {
                   "missingProperty": {
                     "$ref": "#/components/examples/MissingPropertyProblemExample"
-                  },
-                  "wildcardCapability": {
-                    "x-ember-nexus-recording": "api-endpoints/user/post-token/400-wildcard-capability-response-body.json",
-                    "summary": "The wildcard capability `*` was requested, which is not allowed."
                   }
                 }
               }

@@ -1,0 +1,18 @@
+---
+endpoint: get-schema-collection
+group: schema
+method: get
+name: Get schema collection
+endpointUrl: /schema
+swaggerUrl: /schema
+---
+
+Lists the schemas of all types, ordered by name, as a [collection](/reference/endpoints). Every node label and relation
+type has a schema (a node of the reserved type `Schema`), which is created when the type is used for the first time or
+by [`schema:sync`](/command/schema-sync). The schemas of the [built-in types](/reference/schemas/built-in-schemas) are
+part of the result as well.
+
+Schemas are readable by everybody. The response has an `ETag`, which changes when a schema is created or changed. As the
+view of the schemas depends on the capability `schema.manage`, the `ETag` of the reduced view for other tokens has the
+suffix `-min` (`"abc-min"`) and the response carries `Vary: Authorization`, see
+[conditional requests](/guide/caching-and-conditional-requests).

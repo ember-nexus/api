@@ -7,7 +7,7 @@ namespace App\Tests\ExampleGenerationControllerWithDefaultConfiguration\Concepts
 use App\Tests\ExampleGenerationControllerWithDefaultConfiguration\BaseRequestTestCase;
 
 /**
- * The requests of the guide "Sharing access and managing groups". Every step has its own users and elements in the
+ * The requests of the guides "Sharing elements" and "Managing groups". Every step has its own users and elements in the
  * static scenario security.grantMatrix of the reference dataset (folders ), so steps do not influence each
  * other. The steps which delete a relation can only be run once per loaded dataset.
  */

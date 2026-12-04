@@ -13,3 +13,5 @@ ember_nexus:
       capabilities: ['role.assign']
     indexer:
       capabilities: ['index.manage']
+  schema:
+    maxRules: 4

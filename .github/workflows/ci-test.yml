@@ -37,6 +37,21 @@ jobs:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/check-caddyfile-fmt
 
+  no-stray-markdown-files:
+    runs-on: ubuntu-26.04
+    name: 'No stray markdown files in the repository root'
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - name: 'Check the repository root for markdown files'
+        run: |
+          stray=$(find . -maxdepth 1 -type f -name '*.md' ! -name 'CHANGELOG.md' ! -name 'CLAUDE.md' ! -name 'README.md' | sort)
+          if [ -n "$stray" ]; then
+            echo "::error::Only CHANGELOG.md, CLAUDE.md and README.md are allowed as markdown files in the repository root. Found:"
+            echo "$stray"
+            exit 1
+          fi
+
   docs-swagger-up-to-date:
     runs-on: ubuntu-26.04
     name: 'Docs: swagger.json up to date'
@@ -64,6 +79,7 @@ jobs:
       - yml-lint
       - markdown-lint
       - caddyfile-fmt-check
+      - no-stray-markdown-files
       - docs-swagger-up-to-date
     steps:
       - uses: actions/checkout@v5
@@ -109,6 +125,7 @@ jobs:
       - yml-lint
       - markdown-lint
       - caddyfile-fmt-check
+      - no-stray-markdown-files
       - docs-swagger-up-to-date
     steps:
       - uses: actions/checkout@v5
@@ -291,7 +308,8 @@ jobs:
           go-version-file: lib/UuidToTypeMphfLookup/go.mod
           # the module has no dependencies (no go.sum), so there is nothing to cache
           cache: false
-      # the FrankenPHP extension package (./extension) needs cgo and FrankenPHP's toolchain, it is built and loaded by
+      # ./... covers the shared code, the rule engine and the expr-cli command; the FrankenPHP extension (./extension, own
+      # module, not part of ./...) needs cgo and FrankenPHP's toolchain, it is built and loaded by
       # the Docker image and covered by the PHP tests
       - name: Vet
         working-directory: lib/UuidToTypeMphfLookup
@@ -299,6 +317,29 @@ jobs:
       - name: Unit Test
         working-directory: lib/UuidToTypeMphfLookup
         run: go test ./mphf/... ./cmd/...
+
+  test-unit-go-expr:
+    runs-on: ubuntu-26.04
+    name: 'Unit Test Expr (Go)'
+    timeout-minutes: 5
+    needs:
+      - build-docker-image
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: lib/Expr/go.mod
+          cache-dependency-path: lib/Expr/go.sum
+      # ./... covers the shared code, the rule engine and the expr-cli command; the FrankenPHP extension (./extension, own
+      # module, not part of ./...) needs cgo and FrankenPHP's toolchain, it is compiled by the Docker
+      # image build (`docker build --target frankenphp_extensions_check` is the fast way to try it) and covered by the
+      # PHP tests
+      - name: Vet
+        working-directory: lib/Expr
+        run: go vet ./...
+      - name: Unit Test
+        working-directory: lib/Expr
+        run: go test -race ./...
 
   test-meta:
     runs-on: ubuntu-26.04
@@ -340,6 +381,7 @@ jobs:
     needs:
       - test-unit
       - test-unit-go-uuid-to-type-mphf-lookup
+      - test-unit-go-expr
       - test-meta
       - phpstan
       - psalm
@@ -392,6 +434,7 @@ jobs:
     needs:
       - test-unit
       - test-unit-go-uuid-to-type-mphf-lookup
+      - test-unit-go-expr
       - test-meta
       - phpstan
       - psalm
@@ -434,6 +477,7 @@ jobs:
     needs:
       - test-unit
       - test-unit-go-uuid-to-type-mphf-lookup
+      - test-unit-go-expr
       - test-meta
       - phpstan
       - psalm
@@ -471,6 +515,7 @@ jobs:
     needs:
       - test-unit
       - test-unit-go-uuid-to-type-mphf-lookup
+      - test-unit-go-expr
       - test-meta
       - phpstan
       - psalm

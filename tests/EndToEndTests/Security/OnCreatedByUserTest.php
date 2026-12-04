@@ -56,7 +56,7 @@ class OnCreatedByUserTest extends BaseRequestTestCase
         $this->getCypherClient()->run(
             sprintf(
                 'MATCH (u:User {id: $userId}), (e {id: $elementId}) '.
-                'CREATE (u)-[r:%s {id: $relationId, created: datetime(), updated: datetime()}]->(e)%s',
+                'CREATE (u)-[r:%s {id: $relationId, createdAt: datetime(), updatedAt: datetime()}]->(e)%s',
                 $type,
                 [] === $properties ? '' : ' SET r += $properties'
             ),

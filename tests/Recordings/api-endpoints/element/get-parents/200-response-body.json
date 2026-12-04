@@ -13,9 +13,9 @@
       "type": "Sphere",
       "id": "02IiNr0GOoKiPMLnIN41QcgfMCWnNHrICz2ko",
       "data": {
-        "created": "2026-11-21T09:30:53+00:00",
         "name": "Tag",
-        "updated": "2026-11-21T09:30:53+00:00"
+        "createdAt": "2026-12-03T12:05:16+00:00",
+        "updatedAt": "2026-12-03T12:05:16+00:00"
       }
     }
   ],
@@ -26,8 +26,8 @@
       "start": "02IiNr0GOoKiPMLnIN41QcgfMCWnNHrICz2ko",
       "end": "02IiNr0GOoKiPMLegJjeNqVMrLPHabnYmR6eX",
       "data": {
-        "created": "2026-11-21T09:31:02+00:00",
-        "updated": "2026-11-21T09:31:02+00:00"
+        "createdAt": "2026-12-03T12:05:27+00:00",
+        "updatedAt": "2026-12-03T12:05:27+00:00"
       }
     }
   ]

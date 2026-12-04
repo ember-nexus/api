@@ -7,6 +7,8 @@ $finder = (new PhpCsFixer\Finder())
     ->exclude('var')
     ->exclude('tools/volumes')
     ->notPath('config/reference.php')
+    // positional constructor arguments in its unit tests would break if the exception factories were moved to the end
+    ->notPath('src/Service/AccessGrantingRelationGuardService.php')
 ;
 
 return (new PhpCsFixer\Config())

@@ -19,8 +19,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Gloriosa_superba_1.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Flame Lily",
         "scenario": "general.botanicExample",
         "scientificName": "G. superba",
@@ -40,8 +40,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Kniphofia_uvaria_close.JPG"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Red Hot Poker",
         "scenario": "general.botanicExample",
         "scientificName": "K. uvaria",
@@ -67,8 +67,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Lilium_candidum_1.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Lily",
         "scenario": "general.botanicExample",
         "scientificName": "L. candidum",
@@ -94,8 +94,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Nelumbo_nucifera1romainguy.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Lotus",
         "scenario": "general.botanicExample",
         "scientificName": "N. nucifera",
@@ -121,8 +121,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Yulan_1.JPG"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Magnolia",
         "scenario": "general.botanicExample",
         "scientificName": "M. denudata",
@@ -148,8 +148,8 @@
             "link": "https://en.wikipedia.org/wiki/File:RCN_Mother.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Desert Rose",
         "scenario": "general.botanicExample",
         "scientificName": "A. obesum",
@@ -169,8 +169,8 @@
             "link": "https://en.wikipedia.org/wiki/File:Narcissus_pseudonarcissus_flower_300303.jpg"
           }
         ],
-        "created": "2025-09-25T18:35:28+00:00",
-        "updated": "2025-09-25T18:35:28+00:00",
+        "createdAt": "2025-09-25T18:35:28+00:00",
+        "updatedAt": "2025-09-25T18:35:28+00:00",
         "name": "Daffodil",
         "scenario": "general.botanicExample",
         "scientificName": "N. pseudonarcissus",
@@ -185,7 +185,7 @@
         "type": "elasticsearch-query-dsl-mixin",
         "query": {
           "range": {
-            "created": {
+            "createdAt": {
               "gte": "2025-09-25T18:35:27+00:00"
             }
           }
@@ -208,7 +208,7 @@
             "must": [
               {
                 "range": {
-                  "created": {
+                  "createdAt": {
                     "gte": "2025-09-25T18:35:27+00:00"
                   }
                 }

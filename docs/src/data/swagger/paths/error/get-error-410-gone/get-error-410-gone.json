@@ -8,12 +8,7 @@
         "tags": [
           "Error"
         ],
-        "security": [
-          {
-            "BearerAuth": []
-          },
-          {}
-        ],
+        "security": [],
         "parameters": [],
         "x-ember-nexus-har-example": [
           {
@@ -22,12 +17,7 @@
               "url": "https://api.example.com/error/410/gone",
               "httpVersion": "HTTP/1.1",
               "cookies": [],
-              "headers": [
-                {
-                  "name": "Authorization",
-                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
-                }
-              ],
+              "headers": [],
               "queryString": [],
               "headersSize": -1,
               "bodySize": -1

@@ -5,6 +5,7 @@ parameters:
     - ../lib/EmberNexusBundle/src
   scanFiles:
     - ../stubs/mphf.stub.php
+    - ../stubs/expr.stub.php
   ignoreErrors:
     -
       identifier: missingType.generics

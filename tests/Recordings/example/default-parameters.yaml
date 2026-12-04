@@ -1,8 +1,12 @@
 # Default configuration for extension with alias: "ember_nexus"
 ember_nexus:
 
-  # Roles are named sets of capabilities, which can be assigned to users. Capabilities unlock instance-wide features, they never grant access to elements. Defining roles replaces the default roles completely, e.g. to define a limited admin role or none at all. Allowed capabilities are role.assign, user.manage, group.manage, index.manage and the wildcard "*", which stands for all capabilities.
+  # Roles are named sets of capabilities, which can be assigned to users. Capabilities unlock instance-wide features, they never grant access to elements. Defining roles replaces the default roles completely, e.g. to define a limited admin role or none at all. Allowed capabilities are role.assign, user.manage, group.manage, index.manage, schema.manage and the wildcard "*", which stands for all capabilities. The default is the single role admin with the capability "*"; the key of each entry is the name of the role.
   roles:
+
+    # Examples:
+    # admin: { capabilities: ['*'] }
+    # schema-manager: { capabilities: [schema.manage] }
 
     # Prototype
     name:
@@ -60,6 +64,12 @@ ember_nexus:
 
     # Maximum number of distinct users and groups in one response. If more would be listed, the list is cut and "truncated" is set to true.
     maxPrincipals: 50
+
+  # Configures the schemas of types.
+  schema:
+
+    # Maximum number of rules of one schema. Every rule is evaluated on every write of an element of the type, so more rules make writes slower.
+    maxRules: 16
 
   # Configures the schedule of the element type index (id to type lookup table), which is built by the mphf:build command. The command runs every few minutes, but only builds if the next build time has come or the Redis overlay is big.
   mphf:

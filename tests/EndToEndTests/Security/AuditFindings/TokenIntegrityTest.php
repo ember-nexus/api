@@ -48,6 +48,7 @@ class TokenIntegrityTest extends BaseRequestTestCase
             'expirationDate' => '2999-01-01T00:00:00+00:00',
             'token' => 'secret-token:chosen-by-the-caller',
             '_tokenHash' => 'x',
+            'capabilities' => ['schema.manage'],
         ];
         foreach (TokenElementPropertyChangeEventListener::PROTECTED_PROPERTIES as $property) {
             yield $property => [$property, $values[$property]];

@@ -1,6 +1,7 @@
 ---
 type: reference
 title: Search
+expanded: true
 ---
 
 ## General search process
@@ -38,8 +39,9 @@ failure details is returned. Raw database error messages are never forwarded, as
 ### Elasticsearch query
 
 Executes search queries against **Elasticsearch**. Great for full text search, explorative search requests, small logic
-etc. Supports (almost) the full [Elasticsearch Query DSL](https://www.elastic.co/docs/explore-analyze/query-filter/languages/querydsl).
-See the [detail page](/reference/search/elasticsearch-query-dsl-mixin) for its parameters, security aspects and examples.
+etc. Supports (almost) the full
+[Elasticsearch Query DSL](https://www.elastic.co/docs/explore-analyze/query-filter/languages/querydsl). See the
+[detail page](/reference/search/elasticsearch-query-dsl-mixin) for its parameters, security aspects and examples.
 
 ### Cypher path query
 
@@ -47,15 +49,15 @@ Executes search queries against **Neo4j**. Great for structural search, e.g. "li
 restricted subset of Cypher 25 dedicated to path searches only, called Cypher Path Subset.
 See the [detail page](/reference/search/cypher-path-subset) for its parameters, security aspects and examples.
 
-Note that properties are internally split across several databases — see [element schema](/reference/element-schema)
+Note that properties are internally split across several databases — see [databases](/reference/databases)
 for how this affects queries targeting Neo4j directly.
 
 ### Element hydration
 
 Converts a list of element ids to a collection response, containing elements and all their properties.  
 This step is mostly used to convert results of other search steps to collection responses usable by clients, and is
-therefore commonly used as the last step of a search request.
-See the [detail page](/reference/search/element-hydration) for its parameters and examples.
+therefore commonly used as the last step of a search request. See the [detail page](/reference/search/element-hydration)
+for its parameters and examples.
 
 ## Examples
 
@@ -68,7 +70,8 @@ In this example, only Elasticsearch is queried for all elements, whose `descript
 `lily`.  
 The `element-hydration`-step only makes sure, that the results from Elasticsearch are correctly hydrated and returned.
 
-See also [Elasticsearch's documentation about the match query clause](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-match-query).
+See also
+[Elasticsearch's documentation about the match query clause](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-match-query).
 
 
 ```json

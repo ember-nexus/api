@@ -27,6 +27,16 @@ class GetUserRolesTest extends BaseRequestTestCase
         foreach ($body['roles'] as $assignment) {
             $this->assertSame(['role', 'issuer', 'assigned'], array_keys($assignment));
         }
+        $this->assertSame(['type', 'roles', 'capabilities'], array_keys($body));
+        $this->assertContains('*', $body['capabilities'], 'the capabilities which the roles grant, like in GET /me');
+    }
+
+    public function testCapabilitiesAreTheSameAsInGetMe(): void
+    {
+        $roles = $this->getBody($this->runGetRequest(sprintf('/user/%s/roles', self::ADMIN_ID), self::ADMIN_TOKEN));
+        $meBody = $this->getBody($this->runGetRequest('/me', self::ADMIN_TOKEN));
+
+        $this->assertSame($meBody['capabilities'], $roles['capabilities']);
     }
 
     public function testUserWithoutRolesHasAnEmptyList(): void
@@ -35,6 +45,7 @@ class GetUserRolesTest extends BaseRequestTestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame([], $this->getBody($response)['roles']);
+        $this->assertSame([], $this->getBody($response)['capabilities']);
     }
 
     public function testRolesOfFreshlyRegisteredUserAreEmpty(): void

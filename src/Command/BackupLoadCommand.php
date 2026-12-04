@@ -10,7 +10,9 @@ use App\DependencyInjection\DeactivatableTraceableEventDispatcher;
 use App\EventSystem\EntityManager\Event\ElementUpdateAfterBackupLoadEvent;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
+use App\Helper\JsonObjectHelper;
 use App\Helper\Regex;
+use App\Helper\SchemaTypeNameHelper;
 use App\Service\AppStateService;
 use App\Service\ElementManager;
 use App\Service\FileHashService;
@@ -21,6 +23,9 @@ use App\Service\MaintenanceLockService;
 use App\Service\Mphf\MphfBuildService;
 use App\Service\RawToElementService;
 use App\Service\S3Service;
+use App\Service\Schema\MigrationService;
+use App\Service\Schema\SchemaImmediateApplyService;
+use App\Service\Schema\SchemaService;
 use App\Service\UserRoleService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
@@ -28,6 +33,7 @@ use App\Type\AppStateType;
 use App\Type\MaintenanceLock;
 use App\Type\MaintenanceLockType;
 use App\Type\RelationElement;
+use App\Type\Schema\MigrationStatus;
 use App\Type\Uuid;
 use Laudis\Neo4j\Databags\Statement;
 use League\Flysystem\FilesystemOperator;
@@ -51,6 +57,10 @@ use Throwable;
  * @psalm-suppress PropertyNotSetInConstructor $io
  *
  * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
+ *
+ * @psalm-suppress MixedAssignment
+ * @psalm-suppress MixedReturnStatement
+ * @psalm-suppress MixedArgument
  */
 #[AsCommand(name: 'backup:load', description: 'Loads a local backup into the empty database.')]
 class BackupLoadCommand extends Command
@@ -71,6 +81,20 @@ class BackupLoadCommand extends Command
      * @var array{nodeTypes: string[], relationTypes: string[]}|null
      */
     private ?array $graphStructure = null;
+
+    /**
+     * Whether the graph structure names all node labels and relation types of the backup. True for the structure of a
+     * summary, false for the structure derived from the schemas of the backup: types which never got a schema are
+     * missing there, their indices are created after their elements are loaded.
+     */
+    private bool $graphStructureIsComplete = false;
+
+    /**
+     * Raw schema nodes of the backup, which is the content of its `schema` folder.
+     *
+     * @var list<array<string, mixed>>
+     */
+    private array $schemas = [];
 
     private EmberNexusStyle $io;
 
@@ -94,6 +118,9 @@ class BackupLoadCommand extends Command
         private MphfBuildService $mphfBuildService,
         private GraphStructureService $graphStructureService,
         private ParameterBagInterface $bag,
+        private SchemaService $schemaService,
+        private SchemaImmediateApplyService $schemaImmediateApplyService,
+        private MigrationService $migrationService,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
         parent::__construct();
@@ -128,6 +155,13 @@ class BackupLoadCommand extends Command
         $this->skipVerify = $this->isOptionActive($input, 'skip-verify');
 
         $this->loadSummary();
+        $this->readSchemas();
+        $duplicates = $this->findTypesWhichDifferOnlyInCase();
+        if ([] !== $duplicates) {
+            $this->io->error(sprintf('Unable to load the backup, type names have to be unique regardless of their case: %s. Rename the types in the backup first.', implode(', ', array_map(static fn (array $pair): string => sprintf("'%s' and '%s'", $pair[0], $pair[1]), $duplicates))));
+
+            return Command::FAILURE;
+        }
 
         /** @var MaintenanceLock[] $locks */
         $locks = [];
@@ -146,12 +180,15 @@ class BackupLoadCommand extends Command
 
         try {
             $this->prepareIndices();
+            $this->loadSchemas();
             $this->loadNodes();
             $this->ensureIndicesIfUnknownStructure(true);
             $this->loadRelations();
             $this->ensureIndicesIfUnknownStructure(false);
             $this->loadFiles();
             $this->afterBackupTasks();
+            $this->syncSchemas();
+            $this->replanMigrations();
             $this->reportUuidConversion();
             $this->reportRolesOfAnonymousUser();
         } finally {
@@ -185,7 +222,7 @@ class BackupLoadCommand extends Command
             if (!str_ends_with($nodeFile->path(), '.json')) {
                 continue;
             }
-            $data = $this->readJsonObject($nodeFile->path());
+            $data = $this->readJsonObject($nodeFile->path(), true);
             $nodeElement = $this->rawToElementService->rawToElement($data, true);
             unset($data);
             $this->warnIfIdIsInFuture($nodeElement->getId());
@@ -228,7 +265,7 @@ class BackupLoadCommand extends Command
      */
     private function ensureIndicesIfUnknownStructure(bool $nodes): void
     {
-        if (null !== $this->graphStructure) {
+        if ($this->graphStructureIsComplete) {
             return;
         }
         $this->io->writeln(sprintf('  Creating %s id indices...', $nodes ? 'node' : 'relation'));
@@ -267,7 +304,7 @@ class BackupLoadCommand extends Command
                 continue;
             }
             try {
-                $data = $this->readJsonObject($relationFile->path());
+                $data = $this->readJsonObject($relationFile->path(), true);
                 $relationElement = $this->rawToElementService->rawToElement($data, true);
                 unset($data);
                 $this->warnIfIdIsInFuture($relationElement->getId());
@@ -511,9 +548,23 @@ class BackupLoadCommand extends Command
         ));
     }
 
+    /**
+     * Nobody runs the migrations which were queued or running when the backup was created, and their locks do not exist
+     * anymore. They are pending again and have to be requested again.
+     */
+    private function resetMigrations(): void
+    {
+        $this->cypherEntityManager->getClient()->runStatement(Statement::create(
+            'MATCH (m:Migration) WHERE m.status IN $statuses SET m.status = $pending REMOVE m.queuedAt',
+            ['statuses' => [MigrationStatus::QUEUED->value, MigrationStatus::RUNNING->value], 'pending' => MigrationStatus::PENDING->value]
+        ));
+    }
+
     private function afterBackupTasks(): void
     {
         $this->io->startSection('Step 4 of 4: After Backup Tasks');
+
+        $this->resetMigrations();
 
         $pageSize = 200;
         $page = 0;
@@ -611,15 +662,38 @@ class BackupLoadCommand extends Command
     /**
      * @return array<string, mixed>
      */
-    private function readJsonObject(string $path): array
+    private function readJsonObject(string $path, bool $isElement = false): array
     {
-        $data = \Safe\json_decode($this->backupStorage->read($path), true);
+        // the properties of elements keep their empty objects, see JsonObjectHelper
+        $data = $isElement ? JsonObjectHelper::decode($this->backupStorage->read($path), 2) : \Safe\json_decode($this->backupStorage->read($path), true);
         if (!is_array($data)) {
             throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf("Expected file '%s' of backup to contain a JSON object, got %s.", $path, get_debug_type($data)));
         }
 
         /** @var array<string, mixed> $data */
-        return $data;
+        return $isElement ? self::renameLegacyDateProperties($data) : $data;
+    }
+
+    /**
+     * Backups of earlier versions store the properties `createdAt` and `updatedAt` as `created` and `updated`.
+     *
+     * @param array<string, mixed> $element
+     *
+     * @return array<string, mixed>
+     */
+    public static function renameLegacyDateProperties(array $element): array
+    {
+        if (!isset($element['data']) || !is_array($element['data'])) {
+            return $element;
+        }
+        foreach (['created' => 'createdAt', 'updated' => 'updatedAt'] as $legacyName => $name) {
+            if (array_key_exists($legacyName, $element['data']) && !array_key_exists($name, $element['data'])) {
+                $element['data'][$name] = $element['data'][$legacyName];
+                unset($element['data'][$legacyName]);
+            }
+        }
+
+        return $element;
     }
 
     /**
@@ -649,6 +723,127 @@ class BackupLoadCommand extends Command
         $this->relationCount = $this->getCountFromSummary($data, 'relationCount');
         $this->fileCount = $this->getCountFromSummary($data, 'fileCount');
         $this->graphStructure = $this->getGraphStructureFromSummary($data);
+        $this->graphStructureIsComplete = null !== $this->graphStructure;
+    }
+
+    /**
+     * Reads the schemas of the backup, which are the first thing which is loaded. They name all types which have a
+     * schema, so the structure of backups without a summary structure is taken from them.
+     */
+    private function readSchemas(): void
+    {
+        $this->schemas = [];
+        $names = [];
+        foreach ($this->backupStorage->listContents($this->backupName.'/schema/', false) as $schemaFile) {
+            if (!$schemaFile->isFile() || !str_ends_with($schemaFile->path(), '.json')) {
+                continue;
+            }
+            $data = $this->readJsonObject($schemaFile->path());
+            $this->schemas[] = $data;
+            $schemaData = $data['data'] ?? null;
+            if (is_array($schemaData) && is_string($schemaData['name'] ?? null)) {
+                $names[] = ['name' => $schemaData['name'], 'kind' => $schemaData['kind'] ?? null];
+            }
+        }
+        if (null !== $this->graphStructure || [] === $names) {
+            return;
+        }
+        $this->graphStructure = [
+            'nodeTypes' => array_values(array_map(static fn (array $schema): string => $schema['name'], array_filter($names, static fn (array $schema): bool => !in_array($schema['kind'], ['relation', 'default'], true)))),
+            'relationTypes' => array_values(array_map(static fn (array $schema): string => $schema['name'], array_filter($names, static fn (array $schema): bool => 'relation' === $schema['kind']))),
+        ];
+    }
+
+    /**
+     * Search indices and other database objects are named after the types in lower case, so types which differ only in
+     * their case would share them. The types are known from the summary or from the schemas of the backup.
+     *
+     * @return list<array{string, string}>
+     */
+    private function findTypesWhichDifferOnlyInCase(): array
+    {
+        $names = [...($this->graphStructure['nodeTypes'] ?? []), ...($this->graphStructure['relationTypes'] ?? [])];
+        foreach ($this->schemas as $schema) {
+            $data = $schema['data'] ?? null;
+            $name = is_array($data) ? ($data['name'] ?? null) : null;
+            if (is_string($name)) {
+                $names[] = $name;
+            }
+        }
+
+        return SchemaTypeNameHelper::findCaseInsensitiveDuplicates(array_values(array_unique($names)));
+    }
+
+    /**
+     * The schemas are loaded before any other element: afterwards, the types of the loaded elements already have their
+     * schema, and the schema of a type is never created implicitly while the backup is loaded.
+     */
+    private function loadSchemas(): void
+    {
+        if ([] === $this->schemas) {
+            return;
+        }
+        $this->io->writeln('  Loading schemas...');
+        $this->schemaService->setImplicitCreationEnabled(false);
+        /** @var list<string> $names */
+        $names = [];
+        try {
+            foreach ($this->schemas as $data) {
+                $this->elementManager->create($this->rawToElementService->rawToElement($data, true));
+                $schemaData = $data['data'] ?? null;
+                if (is_array($schemaData) && is_string($schemaData['name'] ?? null)) {
+                    $names[] = $schemaData['name'];
+                }
+            }
+            $this->elementManager->flush();
+        } finally {
+            $this->schemaService->setImplicitCreationEnabled(true);
+        }
+        foreach ($names as $name) {
+            $this->schemaService->forget($name);
+        }
+        $this->applyAdditiveSteps($names);
+        $this->io->writeln(sprintf('  Loaded <info>%d</info> schemas.', count($this->schemas)));
+        $this->schemas = [];
+    }
+
+    /**
+     * Prepares Elasticsearch and MongoDB for the loaded schemas before any element is written, so that the first
+     * elements of a type don't create their index with a dynamic mapping. Failures are logged, migrations report them.
+     *
+     * @param array<array-key, mixed> $names
+     */
+    private function applyAdditiveSteps(array $names): void
+    {
+        $applied = 0;
+        foreach ($names as $name) {
+            $schema = is_string($name) ? $this->schemaService->getStored($name) : null;
+            if (null !== $schema) {
+                $applied += $this->schemaImmediateApplyService->apply($schema);
+            }
+        }
+        $this->io->writeln(sprintf('  Applied <info>%d</info> additive schema steps.', $applied));
+    }
+
+    /**
+     * Creates the schemas of the types which do not have one yet, e.g. in backups from before schemas existed, and
+     * repairs the built-in schemas: the definitions of the code win over the ones of the backup.
+     */
+    private function syncSchemas(): void
+    {
+        $this->io->writeln('  Syncing schemas...');
+        $result = $this->schemaService->sync();
+        $this->io->writeln(sprintf('  Created <info>%d</info> schemas, repaired <info>%d</info> built-in schemas.', $result['created'], $result['updated']));
+    }
+
+    /**
+     * Backups contain no statements of migrations: the migrations which can still run get new steps for the current
+     * schemas and databases.
+     */
+    private function replanMigrations(): void
+    {
+        $result = $this->migrationService->replanAfterBackupLoad();
+        $this->io->writeln(sprintf('  Planned <info>%d</info> migrations again, cancelled <info>%d</info> migrations with nothing left to do.', $result['replanned'], $result['cancelled']));
     }
 
     /**

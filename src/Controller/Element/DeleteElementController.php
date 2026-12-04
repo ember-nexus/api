@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Controller\Element;
 
 use App\Attribute\EndpointSupportsEtag;
+use App\Contract\NodeElementInterface;
+use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Helper\Regex;
 use App\Security\AuthProvider;
 use App\Service\DeletionService;
 use App\Service\ElementAccessGuardService;
 use App\Service\ElementFileDeletionService;
 use App\Service\ElementManager;
+use App\Service\Schema\BuiltInSchemaProvider;
+use App\Service\Schema\TypeWriteLockService;
 use App\Service\UploadService;
 use App\Type\AccessType;
 use App\Type\EtagType;
@@ -28,6 +32,9 @@ class DeleteElementController extends AbstractController
         private UploadService $uploadService,
         private ElementFileDeletionService $elementFileDeletionService,
         private DeletionService $deletionService,
+        private BuiltInSchemaProvider $builtInSchemaProvider,
+        private TypeWriteLockService $typeWriteLockService,
+        private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
     ) {
     }
 
@@ -48,6 +55,11 @@ class DeleteElementController extends AbstractController
         $this->elementAccessGuardService->assertHasAccessToElement($userId, $elementId, AccessType::DELETE);
 
         $element = $this->elementManager->getElementOrFail($elementId);
+        $type = (string) ($element instanceof NodeElementInterface ? $element->getLabel() : $element->getType());
+        if ($this->builtInSchemaProvider->isManagedType($type)) {
+            throw $this->client403ForbiddenExceptionFactory->createFromTemplate(sprintf("Elements of the type '%s' can't be deleted with the generic element endpoints.", $type));
+        }
+        $this->typeWriteLockService->assertNotLocked($type);
         $fileOperations = $this->elementFileDeletionService->getFileOperationsForDeletionOfElement($element);
 
         // intentionally not clearing the FileCreationLockService/UploadLockService Redis lock for this element

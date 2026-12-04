@@ -42,8 +42,7 @@ class MphfVersionSyncEventListener
 
     /**
      * Downloads run after the response was sent, so no request has to wait for them.
-     */
-    /**
+     *
      * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
     #[AsEventListener(KernelEvents::TERMINATE)]

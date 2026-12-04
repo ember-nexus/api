@@ -5,10 +5,10 @@
       "type": "Tag",
       "id": "02IiNr0GOoKiPMLG7ZkYUiPGhkyTBJ2oGnD3D",
       "data": {
-        "created": "2026-11-21T09:46:31+00:00",
+        "createdAt": "2026-11-21T09:46:31+00:00",
         "description": "Magenta (/m\\u0259\\u02c8d\\u0292\\u025bnt\\u0259/) is a purple-red color. On color wheels of the RGB (additive) and CMY (subtractive) color models, it is located precisely midway between blue and red. It is one of the four colors of ink used in color printing by most color printers, along with yellow, cyan, and black to make all the other colors. The tone of magenta used in printing, printer's magenta, is redder than the magenta of the RGB (additive) model, the former being closer to rose.\n\nMagenta took its name from an aniline dye made and patented in 1859 by the French chemist Fran\\u00e7ois-Emmanuel Verguin, who originally called it fuchsine. It was renamed to celebrate the French-Sardinian victory under French Emperor Napoleon III at the Battle of Magenta against the larger army of the Austrian Empire on 4 June 1859 near the Italian town of Magenta, at the time in Austria. This battle was decisive in liberating Italy from Austrian domination.\n\nA virtually identical color, called roseine, was created in 1860 by two British chemists, Edward Chambers Nicholson, and George Maule.\n\nThe web color magenta is also called fuchsia.",
         "name": "magenta",
-        "updated": "2026-11-21T09:46:31+00:00",
+        "updatedAt": "2026-11-21T09:46:31+00:00",
         "color": "#f032e6",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Magenta"
@@ -21,9 +21,9 @@
       "type": "Tag",
       "id": "02IiNr0GOoKiPMLHSX67drKeoBXC5YlR1KvZf",
       "data": {
-        "created": "2026-11-21T09:46:31+00:00",
+        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "apricot",
-        "updated": "2026-11-21T09:46:31+00:00",
+        "updatedAt": "2026-11-21T09:46:31+00:00",
         "color": "#ffd8b1",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Apricot_(color)",
@@ -37,9 +37,9 @@
       "type": "Tag",
       "id": "02IiNr0GOoKiPMLPN7Dz58CKiE6BpQRj6t0MP",
       "data": {
-        "created": "2026-11-21T09:46:31+00:00",
+        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "cyan",
-        "updated": "2026-11-21T09:46:31+00:00",
+        "updatedAt": "2026-11-21T09:46:31+00:00",
         "color": "#42d4f4",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Cyan",
@@ -53,10 +53,10 @@
       "type": "Tag",
       "id": "02IiNr0GOoKiPMLThAH5OocZVjBBMJ655wiCz",
       "data": {
-        "created": "2026-11-21T09:46:31+00:00",
+        "createdAt": "2026-11-21T09:46:31+00:00",
         "description": "Maroon (US: UK: /m\\u0259\\u02c8ru\\u02d0n/ m\\u0259-ROON, Australia: /m\\u0259\\u02c8ro\\u028an/ m\\u0259-ROHN) is a brownish crimson color that takes its name from the French word marron, meaning chestnut. Marron is also one of the French translations for \"brown\".\n\nTerms describing interchangeable shades, with overlapping RGB ranges, include burgundy, claret, mulberry, and crimson.\n\nDifferent dictionaries define maroon differently. The Cambridge English Dictionary defines maroon as a dark reddish-purple color while its \"American Dictionary\" section defines maroon as dark brown-red. Lexico online dictionary defines maroon as a brownish-red. Similarly, Dictionary.com defines maroon as a dark brownish-red. The Shorter Oxford English Dictionary describes maroon as \"a brownish-crimson or claret colour,\" while the Merriam-Webster online dictionary simply defines it as a dark red.\n\nIn the sRGB color model for additive color representation, the web color called maroon is created by turning down the brightness of pure red to about one half. It is also noted that maroon is the complement of the web color called teal.",
         "name": "maroon",
-        "updated": "2026-11-21T09:46:31+00:00",
+        "updatedAt": "2026-11-21T09:46:31+00:00",
         "color": "#800000",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Maroon"
@@ -69,9 +69,9 @@
       "type": "Tag",
       "id": "02IiNr0GOoKiPMLYtmHu5ztzZBppcv9KcIpS9",
       "data": {
-        "created": "2026-11-21T09:46:31+00:00",
+        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "teal",
-        "updated": "2026-11-21T09:46:31+00:00",
+        "updatedAt": "2026-11-21T09:46:31+00:00",
         "color": "#469990",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Teal",

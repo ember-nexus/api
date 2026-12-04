@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNr4kUHUB5vozMQXVaI6U13VKg7g6qklCt",
+  "detail": "Endpoint expects property 'status' to be 'queued' or 'cancelled', got string 'running'."
+}

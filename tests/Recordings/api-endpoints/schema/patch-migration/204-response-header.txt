@@ -1,0 +1,8 @@
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
+Access-Control-Allow-Methods: GET, HEAD, OPTIONS, PATCH
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag
+Allow: GET, HEAD, OPTIONS, PATCH
+Cache-Control: no-cache, private
+Date: Fri, 04 Dec 2026 01:36:42 GMT
+X-Powered-By: Ember Nexus API

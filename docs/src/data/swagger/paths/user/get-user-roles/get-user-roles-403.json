@@ -1,6 +1,6 @@
 {
   "paths": {
-    "/user/{userId}/roles": {
+    "/user/{uuid}/roles": {
       "get": {
         "responses": {
           "403": {

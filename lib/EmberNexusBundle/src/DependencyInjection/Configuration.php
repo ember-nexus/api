@@ -36,7 +36,11 @@ class Configuration implements ConfigurationInterface
             ->children()
 
             ->arrayNode(EmberNexusConfiguration::ROLES)
-                ->info('Roles are named sets of capabilities, which can be assigned to users. Capabilities unlock instance-wide features, they never grant access to elements. Defining roles replaces the default roles completely, e.g. to define a limited admin role or none at all. Allowed capabilities are role.assign, user.manage, group.manage, index.manage and the wildcard "*", which stands for all capabilities.')
+                ->info('Roles are named sets of capabilities, which can be assigned to users. Capabilities unlock instance-wide features, they never grant access to elements. Defining roles replaces the default roles completely, e.g. to define a limited admin role or none at all. Allowed capabilities are role.assign, user.manage, group.manage, index.manage, schema.manage and the wildcard "*", which stands for all capabilities. The default is the single role admin with the capability "*"; the key of each entry is the name of the role.')
+                ->example([
+                    EmberNexusConfiguration::DEFAULT_ADMIN_ROLE => [EmberNexusConfiguration::ROLES_CAPABILITIES => [EmberNexusConfiguration::CAPABILITY_WILDCARD]],
+                    'schema-manager' => [EmberNexusConfiguration::ROLES_CAPABILITIES => [EmberNexusConfiguration::CAPABILITY_SCHEMA_MANAGE]],
+                ])
                 ->normalizeKeys(false)
                 ->useAttributeAsKey('name', false)
                 ->defaultValue([EmberNexusConfiguration::DEFAULT_ADMIN_ROLE => [EmberNexusConfiguration::ROLES_CAPABILITIES => [EmberNexusConfiguration::CAPABILITY_WILDCARD]]])
@@ -139,6 +143,18 @@ class Configuration implements ConfigurationInterface
                         ->info('Maximum number of distinct users and groups in one response. If more would be listed, the list is cut and "truncated" is set to true.')
                         ->min(1)
                         ->defaultValue(50)
+                    ->end()
+                ->end()
+            ->end()
+
+            ->arrayNode(EmberNexusConfiguration::SCHEMA)
+                ->info('Configures the schemas of types.')
+                ->addDefaultsIfNotSet()
+                ->children()
+                    ->integerNode(EmberNexusConfiguration::SCHEMA_MAX_RULES)
+                        ->info('Maximum number of rules of one schema. Every rule is evaluated on every write of an element of the type, so more rules make writes slower.')
+                        ->min(0)
+                        ->defaultValue(16)
                     ->end()
                 ->end()
             ->end()

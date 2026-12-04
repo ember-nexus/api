@@ -88,7 +88,7 @@ class DeleteUserRoleTest extends BaseRequestTestCase
     public function testRemovedRoleTakesEffectImmediatelyForExistingTokens(): void
     {
         $user = $this->registerUser('roles-revoke');
-        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $user['id']), self::ADMIN_TOKEN, ['type' => 'RoleAssignment', 'role' => 'admin'])->getStatusCode());
+        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $user['id']), self::ADMIN_TOKEN, ['type' => '_RoleAssignment', 'role' => 'admin'])->getStatusCode());
         $token = $this->createTokenWithCapabilities($user['email'], ['role.assign']);
         $this->assertSame(200, $this->runGetRequest(sprintf('/user/%s/roles', $user['id']), $token)->getStatusCode());
         $this->assertSame(['*'], $this->getBody($this->runGetRequest('/me', $token))['capabilities']);
@@ -116,7 +116,7 @@ class DeleteUserRoleTest extends BaseRequestTestCase
     {
         // no lock-out protection in the API, the CLI is the recovery path
         $user = $this->registerUser('roles-lock-out');
-        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $user['id']), self::ADMIN_TOKEN, ['type' => 'RoleAssignment', 'role' => 'admin'])->getStatusCode());
+        $this->assertSame(201, $this->runPostRequest(sprintf('/user/%s/roles', $user['id']), self::ADMIN_TOKEN, ['type' => '_RoleAssignment', 'role' => 'admin'])->getStatusCode());
         $token = $this->createTokenWithCapabilities($user['email'], ['role.assign']);
 
         $this->assertNoContentResponse($this->runDeleteRequest(sprintf('/user/%s/roles/admin', $user['id']), $token));

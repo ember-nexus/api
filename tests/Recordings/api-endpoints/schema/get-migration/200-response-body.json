@@ -1,0 +1,37 @@
+{
+  "type": "Migration",
+  "id": "02IiNr0GPOmyRxt5m622VMf6VZHe0FXOXFwOq",
+  "data": {
+    "_steps": [
+      {
+        "target": "neo4j",
+        "action": "create-index",
+        "name": "ens_library_title_fulltext_fc9b9eaa",
+        "description": "Create a fulltext index on property 'title'.",
+        "statement": "CREATE FULLTEXT INDEX `ens_library_title_fulltext_fc9b9eaa` IF NOT EXISTS FOR (e:`Library`) ON EACH [e.`title`]",
+        "blocking": false,
+        "status": "pending",
+        "error": null
+      },
+      {
+        "target": "neo4j",
+        "action": "create-index",
+        "name": "ens_library_year_exact_93c74bc2",
+        "description": "Create a range index on property 'year'.",
+        "statement": "CREATE RANGE INDEX `ens_library_year_exact_93c74bc2` IF NOT EXISTS FOR (e:`Library`) ON (e.`year`)",
+        "blocking": false,
+        "status": "pending",
+        "error": null
+      }
+    ],
+    "schemaVersion": 1,
+    "kind": "node",
+    "schemaName": "Library",
+    "stepCount": 2,
+    "status": "pending",
+    "createdAt": "2026-12-03T13:00:52+00:00",
+    "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
+    "updatedAt": "2026-12-03T13:00:52+00:00",
+    "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
+  }
+}

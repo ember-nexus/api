@@ -10,6 +10,7 @@ enum RedisPrefixType: string
     case USER_ROLES = 'user-roles:';
     case VALIDATED_QUERY_CYPHER_PATH_SUBSET = 'validated-query:cypher-path-subset:';
     case GRAPH_STRUCTURE = 'graph-structure:';
+    case SCHEMA_GENERATION = 'schema-generation';
     case REWRITTEN_QUERY_CYPHER_PATH_SUBSET = 'rewritten-query:cypher-path-subset:';
 
     case ETAG_ELEMENT = 'etag:element:';
@@ -29,4 +30,7 @@ enum RedisPrefixType: string
     case MPHF_OVERLAY = 'mphf-overlay:';
     case ELEMENT_ID_FILTER = 'element-id-filter:';
     case LOCK_MAINTENANCE = 'lock:maintenance:';
+    case LOCK_SCHEMA = 'lock:schema:';
+    case LOCK_MIGRATION = 'lock:migration:';
+    case LOCK_TYPE_WRITE = 'lock:type-write:';
 }

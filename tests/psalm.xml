@@ -18,6 +18,7 @@
     </projectFiles>
     <stubs>
         <file name="../stubs/mphf.stub.php"/>
+        <file name="../stubs/expr.stub.php"/>
     </stubs>
     <issueHandlers>
         <PropertyNotSetInConstructor>

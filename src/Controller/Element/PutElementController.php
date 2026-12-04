@@ -56,10 +56,12 @@ class PutElementController extends AbstractController
             $this->accessGrantingRelationGuardService->assertMayModify($userId, $element);
         }
 
-        $rawData = $this->requestUtilService->getJsonBodyFromRequest($request);
+        $rawData = $this->requestUtilService->getElementPropertiesFromRequest($request);
 
+        // rules have to see the stored state as `previous`, not the reset one
+        $previousProperties = $element->getProperties();
         $element = $this->resetElementPropertiesService->resetElementProperties($element);
-        $element = $this->updateElementFromRawDataService->updateElementFromRawData($element, $rawData);
+        $element = $this->updateElementFromRawDataService->updateElementFromRawData($element, $rawData, $previousProperties);
 
         $this->elementManager->merge($element);
         $this->elementManager->flush();

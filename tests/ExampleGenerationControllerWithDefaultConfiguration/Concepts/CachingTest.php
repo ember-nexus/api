@@ -27,8 +27,8 @@ class CachingTest extends BaseRequestTestCase
             $response,
             true,
             [
-                'created',
-                'updated',
+                'createdAt',
+                'updatedAt',
             ]
         );
     }

@@ -39,6 +39,7 @@ import pagefind from "./src/plugins/pagefind.ts";
 import trailingSlashRedirect from "./src/plugins/trailingSlashRedirect.ts";
 import { buildLastmodMap, schemaLastmod } from "./src/lib/lastmod.ts";
 
+import { prettyJson } from "./src/plugins/remark/prettyJson.ts";
 import mdxRollup from '@mdx-js/rollup';
 import remarkFrontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
@@ -61,7 +62,7 @@ function mdxMarkdownPlugin() {
   const compiler = mdxRollup({
     jsxImportSource: 'mdmx',
     elementAttributeNameCase: 'react',
-    remarkPlugins: [remarkFrontmatter, remarkGfm],
+    remarkPlugins: [remarkFrontmatter, remarkGfm, prettyJson],
     // Only inlineCodeAttrs: strips the `{.hl-1}`-style meta blob from the
     // inline code's own text (content, not styling) before the mdmx JSX
     // runtime sees it. No expressive-code, no link/http-method augmentation —
@@ -148,6 +149,10 @@ export default defineConfig({
     allowedHosts: ['localhost', 'docs']
   },
   site: 'https://api.docs.ember-nexus.dev',
+  // pages which moved, so that links to their old URLs keep working
+  redirects: {
+    '/guide/migrating-to-0-2-0': '/guide/migration/migrating-to-0-2-0',
+  },
   integrations: [
     trailingSlashRedirect(),
     mdRobotsHeaders(),
@@ -162,6 +167,7 @@ export default defineConfig({
     })
   ],
   markdown: {
+    remarkPlugins: [prettyJson],
     shikiConfig: {
       theme: 'min-light',
       langs: [

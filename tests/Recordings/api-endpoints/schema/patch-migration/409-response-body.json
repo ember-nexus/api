@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/409/conflict",
+  "title": "Conflict",
+  "status": 409,
+  "instance": "urn:uuid:02IiNrOBY6zPFsQSTNIUGB5OxNza54NrDR125",
+  "detail": "A migration with status 'queued' can't be queued."
+}

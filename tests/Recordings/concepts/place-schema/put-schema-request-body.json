@@ -1,0 +1,22 @@
+{
+  "mode": "partial",
+  "properties": {
+    "name": { "type": "string", "required": true, "maxLength": 100, "index": ["exact", "fulltext"] },
+    "location": { "type": "point", "required": true, "index": "geo" },
+    "area": { "type": "polygon", "index": "geo" },
+    "population": { "type": "integer", "index": "exact" },
+    "elevation": { "type": "number" },
+    "coastal": { "type": "boolean" },
+    "climate": {
+      "type": "object",
+      "properties": {
+        "temperatureMin": { "type": "number" },
+        "temperatureMax": { "type": "number" },
+        "temperatureAvg": { "type": "number" },
+        "precipitation": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "descriptionEmbedding": { "type": "vector", "dimensions": 4, "index": "vector" }
+  }
+}
