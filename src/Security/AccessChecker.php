@@ -9,6 +9,7 @@ use App\Helper\AccessGrantingRelationTypeHelper;
 use App\Helper\CypherHelper;
 use App\Helper\ReadAccessCypherHelper;
 use App\Service\AccessResultCacheService;
+use App\Service\CapabilityReadAccessService;
 use App\Service\ElementTypeService;
 use App\Type\AccessType;
 use App\Type\ElementType;
@@ -31,6 +32,7 @@ class AccessChecker
         private LoggerInterface $logger,
         private ElementTypeService $elementTypeService,
         private AccessResultCacheService $accessResultCacheService,
+        private CapabilityReadAccessService $capabilityReadAccessService,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
     }
@@ -176,19 +178,67 @@ class AccessChecker
     {
         if (ElementType::NODE === $this->getElementType($elementId)) {
             if (AccessType::READ === $accessType) {
-                return $this->hasReadAccessToNode($userId, $elementId);
+                return $this->hasCapabilityReadAccessToNode($userId, $elementId) || $this->hasReadAccessToNode($userId, $elementId);
             }
 
             return $this->hasGeneralAccessToNode($userId, $elementId, $accessType);
         }
         if (AccessType::READ === $accessType) {
-            return $this->hasReadAccessToRelation($userId, $elementId);
+            return $this->hasCapabilityReadAccessToRelation($userId, $elementId) ?? $this->hasReadAccessToRelation($userId, $elementId);
         }
         if (AccessType::UPDATE === $accessType || AccessType::DELETE === $accessType) {
             return $this->hasWriteAccessToRelation($userId, $elementId, $accessType);
         }
 
         return $this->hasGeneralAccessToRelation($userId, $elementId, $accessType);
+    }
+
+    /**
+     * Nodes which a capability of the current request makes readable, see {@see CapabilityReadAccessService}.
+     */
+    private function hasCapabilityReadAccessToNode(Uuid $userId, Uuid $nodeId): bool
+    {
+        if ([] === $this->capabilityReadAccessService->getReadableLabels($userId)) {
+            return false;
+        }
+
+        return $this->capabilityReadAccessService->canReadLabel($userId, $this->elementTypeService->resolveNodeLabel($nodeId));
+    }
+
+    /**
+     * A relation is readable if both of its nodes are. If a capability makes one of them readable, the graph query of
+     * {@see hasReadAccessToRelation()} can't decide it, the nodes are checked one by one instead.
+     *
+     * @return bool|null null if no capability is involved and the graph decides
+     */
+    private function hasCapabilityReadAccessToRelation(Uuid $userId, Uuid $relationId): ?bool
+    {
+        if ([] === $this->capabilityReadAccessService->getReadableLabels($userId)) {
+            return null;
+        }
+        $relationType = $this->getEscapedRelationType($relationId);
+        if (null === $relationType) {
+            return null;
+        }
+        $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
+            'MATCH (start)-[element:'.$relationType.' {id: $elementId}]->(end) RETURN start.id AS startId, end.id AS endId',
+            ['elementId' => $relationId->toString()]
+        ));
+        if (1 !== $res->count()) {
+            return null;
+        }
+        $rawStartId = $res->first()->get('startId');
+        $rawEndId = $res->first()->get('endId');
+        if (!is_string($rawStartId) || !is_string($rawEndId)) {
+            return null;
+        }
+        $startId = Uuid::fromString($rawStartId);
+        $endId = Uuid::fromString($rawEndId);
+        if (!$this->hasCapabilityReadAccessToNode($userId, $startId) && !$this->hasCapabilityReadAccessToNode($userId, $endId)) {
+            return null;
+        }
+
+        return $this->hasAccessToElement($userId, $startId, AccessType::READ) && $this->hasAccessToElement($userId, $endId, AccessType::READ);
     }
 
     /**
@@ -1178,11 +1228,19 @@ class AccessChecker
         /**
          * Execute access query against all nodes, once per label so the id index of that label can be used.
          */
+        /** @var array<string, true> $nodeIdsWithAccess */
+        $nodeIdsWithAccess = [];
         $nodeIdsByLabel = [];
         foreach ($nodeIds as $rawNodeId) {
-            if (array_key_exists($rawNodeId, $nodeLabels)) {
-                $nodeIdsByLabel[$nodeLabels[$rawNodeId]][] = $rawNodeId;
+            if (!array_key_exists($rawNodeId, $nodeLabels)) {
+                continue;
             }
+            // nodes which a capability of the current request makes readable, see CapabilityReadAccessService
+            if ($this->capabilityReadAccessService->canReadLabel($userId, $nodeLabels[$rawNodeId])) {
+                $nodeIdsWithAccess[$rawNodeId] = true;
+                continue;
+            }
+            $nodeIdsByLabel[$nodeLabels[$rawNodeId]][] = $rawNodeId;
         }
         $accessRows = [];
         foreach ($nodeIdsByLabel as $label => $labelNodeIds) {
@@ -1195,8 +1253,6 @@ class AccessChecker
             ));
         }
 
-        /** @var array<string, true> $nodeIdsWithAccess */
-        $nodeIdsWithAccess = [];
         foreach ($accessRows as $res) {
             foreach ($res as $row) {
                 $rawElementId = $row->get('elementId');

@@ -4,8 +4,9 @@ title: Roles and capabilities
 ---
 
 Access to elements is controlled by the [access model](/reference/access-model). Roles and capabilities are
-independent of it: they control who may use instance-wide functionality, e.g. handing out roles. A capability never
-grants access to an element.
+independent of it: they control who may use instance-wide functionality, e.g. handing out roles. A capability does not
+grant access to elements, with one explicit exception: [`user.manage` and `group.manage`](#reading-users-and-groups)
+make users and groups readable.
 
 ## Capabilities
 
@@ -14,13 +15,33 @@ A capability is a named permission which endpoints check. The following capabili
 | Capability     | Meaning                                              |
 | -------------- | ---------------------------------------------------- |
 | `role.assign`  | Assign, remove and list the roles of users.          |
-| `user.manage`  | Reserved for managing users.                         |
-| `group.manage` | Reserved for managing groups.                        |
+| `user.manage`  | Read and search all users, see [reading users and groups](#reading-users-and-groups). |
+| `group.manage` | Read and search all groups, see [reading users and groups](#reading-users-and-groups). |
 | `index.manage` | Reserved, no endpoint checks it yet. Indices of schemas are managed with `schema.manage`. |
 | `schema.manage` | Create, change and reset schemas (`PUT`/`PATCH`/`DELETE /schema/<type>`), plan and run migrations, which create the indices of schemas, read the internal data of schema nodes and revisions, and grant access to them. |
 | `*`            | Wildcard, stands for every capability.               |
 
 Custom capabilities and partial wildcards like `index.*` are not supported.
+
+## Reading users and groups
+
+Administrators can't list or find users and groups through the graph, as nobody owns them. The capabilities
+`user.manage` and `group.manage` are therefore the explicit exception to "capabilities never grant access to elements":
+
+- With `user.manage` on the token, every `User` node can be read with [`GET /<uuid>`](/api/get-element) and found by
+  every search step (Elasticsearch, Cypher path queries, element hydration). With `group.manage`, the same applies to
+  every `Group` node.
+- Only reading: changes and deletions of users and groups still need access through the graph, otherwise they answer
+  with `403 Forbidden`.
+- Only the nodes themselves: tokens stay visible to their user only, and the children of a user or a group, i.e. the
+  data they own, are not covered.
+- Internal properties like `_passwordHash` and `_roles` stay hidden, like for every other element.
+- Relations follow the normal rule, they are readable once both of their nodes are. **With both capabilities, the
+  memberships (`IS_IN_GROUP`) between users and groups become readable**: who belongs to which group, i.e. who shares
+  data with whom, without access to the data itself. This is intended for administrators; hand out both capabilities
+  together only to whom may know it.
+- The capabilities only extend what the token of the current request may read, never the access of other users, e.g.
+  in the [access list](/api/get-element-access) of an element.
 
 ## Roles
 

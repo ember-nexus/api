@@ -36,7 +36,7 @@ class Configuration implements ConfigurationInterface
             ->children()
 
             ->arrayNode(EmberNexusConfiguration::ROLES)
-                ->info('Roles are named sets of capabilities, which can be assigned to users. Capabilities unlock instance-wide features, they never grant access to elements. Defining roles replaces the default roles completely, e.g. to define a limited admin role or none at all. Allowed capabilities are role.assign, user.manage, group.manage, index.manage, schema.manage and the wildcard "*", which stands for all capabilities. The default is the single role admin with the capability "*"; the key of each entry is the name of the role.')
+                ->info('Roles are named sets of capabilities, which can be assigned to users. Capabilities unlock instance-wide features and do not grant access to elements, except that user.manage and group.manage make all users and groups readable. Defining roles replaces the default roles completely, e.g. to define a limited admin role or none at all. Allowed capabilities are role.assign, user.manage, group.manage, index.manage, schema.manage and the wildcard "*", which stands for all capabilities. The default is the single role admin with the capability "*"; the key of each entry is the name of the role.')
                 ->example([
                     EmberNexusConfiguration::DEFAULT_ADMIN_ROLE => [EmberNexusConfiguration::ROLES_CAPABILITIES => [EmberNexusConfiguration::CAPABILITY_WILDCARD]],
                     'schema-manager' => [EmberNexusConfiguration::ROLES_CAPABILITIES => [EmberNexusConfiguration::CAPABILITY_SCHEMA_MANAGE]],

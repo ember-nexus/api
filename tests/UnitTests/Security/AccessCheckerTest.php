@@ -8,6 +8,7 @@ use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
 use App\Service\AccessResultCacheService;
+use App\Service\CapabilityReadAccessService;
 use App\Service\ElementTypeService;
 use App\Type\AccessType;
 use App\Type\ElementKind;
@@ -60,6 +61,7 @@ class AccessCheckerTest extends TestCase
         ?ObjectProphecy $clientProphecy = null,
         ?ElementTypeService $elementTypeService = null,
         ?AccessResultCacheService $accessResultCacheService = null,
+        ?CapabilityReadAccessService $capabilityReadAccessService = null,
     ): AccessChecker {
         if (null === $clientProphecy) {
             $summaryReference = null;
@@ -78,6 +80,7 @@ class AccessCheckerTest extends TestCase
             $logger,
             $elementTypeService ?? $this->buildElementTypeService($resolved),
             $accessResultCacheService ?? new AccessResultCacheService(),
+            $capabilityReadAccessService ?? $this->buildCapabilityReadAccessService([]),
             $this->prophesize(Server500LogicErrorExceptionFactory::class)->reveal(),
         );
     }
@@ -238,7 +241,7 @@ class AccessCheckerTest extends TestCase
      *
      * @return array{0: Uuid[], 1: Uuid[], 2: list<string>}
      */
-    private function runMultipleElementsCheck(array $grantedNodeIds): array
+    private function runMultipleElementsCheck(array $grantedNodeIds, array $capabilityLabels = []): array
     {
         $userId = Uuid::generate();
         $nodeA = Uuid::generate();
@@ -293,6 +296,8 @@ class AccessCheckerTest extends TestCase
             null,
             $client,
             $elementTypeService->reveal(),
+            null,
+            $this->buildCapabilityReadAccessService($capabilityLabels),
         );
 
         $result = $accessChecker->checkUserAccessToMultipleElements($userId, [$nodeA, $nodeB, $relation, $unknown]);
@@ -316,6 +321,75 @@ class AccessCheckerTest extends TestCase
         [$result, $ids] = $this->runMultipleElementsCheck(['a']);
 
         $this->assertEquals([$ids[0]], $result);
+    }
+
+    public function testMultipleElementsCheckTreatsNodesOfACapabilityAsReadable(): void
+    {
+        // `group.manage`: the group needs no query, and the relation to it is readable as both of its nodes are
+        [$result, $ids, $queries] = $this->runMultipleElementsCheck(['a'], ['Group']);
+
+        $this->assertEquals($ids, $result);
+        $this->assertCount(2, $queries);
+        $this->assertStringNotContainsString('MATCH (element:`Group` {id: elementId})', implode("\n", $queries));
+    }
+
+    public function testMultipleElementsCheckKeepsTheGraphRulesForOtherNodes(): void
+    {
+        // the capability covers groups only, the relation from an unreadable node stays hidden
+        [$result, $ids] = $this->runMultipleElementsCheck([], ['Group']);
+
+        $this->assertEquals([$ids[1]], $result);
+    }
+
+    public function testCapabilityMakesNodesOfItsLabelReadableWithoutAQuery(): void
+    {
+        $client = $this->prophesize(ClientInterface::class);
+        $client->runStatement(Argument::any())->shouldNotBeCalled();
+        $accessChecker = $this->buildAccessChecker(
+            false,
+            '',
+            $this->prophesize(LoggerInterface::class)->reveal(),
+            $this->prophesize(AuthProvider::class)->reveal(),
+            new ResolvedType(ElementKind::NODE, 'User'),
+            $client,
+            null,
+            null,
+            $this->buildCapabilityReadAccessService(['User']),
+        );
+
+        $this->assertTrue($accessChecker->hasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::READ));
+    }
+
+    public function testCapabilityDoesNotGrantWriteAccess(): void
+    {
+        $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->isAnonymous()->willReturn(false);
+        $authProvider->getTokenId()->willReturn(Uuid::generate());
+        $accessChecker = $this->buildAccessChecker(
+            false,
+            '',
+            $this->prophesize(LoggerInterface::class)->reveal(),
+            $authProvider->reveal(),
+            new ResolvedType(ElementKind::NODE, 'User'),
+            null,
+            null,
+            null,
+            $this->buildCapabilityReadAccessService(['User']),
+        );
+
+        $this->assertFalse($accessChecker->hasAccessToElement(Uuid::generate(), Uuid::generate(), AccessType::UPDATE));
+    }
+
+    /**
+     * @param list<string> $labels
+     */
+    private function buildCapabilityReadAccessService(array $labels): CapabilityReadAccessService
+    {
+        $service = $this->prophesize(CapabilityReadAccessService::class);
+        $service->getReadableLabels(Argument::any())->willReturn($labels);
+        $service->canReadLabel(Argument::any(), Argument::any())->will(fn (array $args): bool => in_array($args[1], $labels, true));
+
+        return $service->reveal();
     }
 
     /**

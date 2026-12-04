@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One Go module for Expr (`lib/Expr`): the rule engine, the `EmberNexus\Expr` extension and `expr-cli` share one
   version of Expr and the same handling of expressions. Integers in search expressions stay integers (e.g. `x % 2`
   works), and `nil` parameters can be guarded (`file == nil || file.size > 1`) like in rules.
+- Capabilities `user.manage` and `group.manage`: read and search access to all `User` and `Group` nodes, the explicit
+  exception to "capabilities never grant access to elements". Read only, tokens and owned data are not covered; with
+  both, the memberships (`IS_IN_GROUP`) become readable.
 - Error `423 Locked`: writes of elements of a type, and changes of its schema, are refused while the databases of the
   type are prepared for its schema (schema save, running migration).
 - `Prefer: geometry=wkt` returns geo values as WKT, with `Preference-Applied`, `Vary: Prefer` and a `-wkt` ETag variant.
