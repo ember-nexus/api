@@ -104,6 +104,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upload to be gone, after the completing `PATCH`.
 
 ### Fixed
+- Status requests (`HEAD /upload/<uuid>`) no longer delete a zero-byte upload while it is finalized: an empty chunk with
+  the offset 0 was taken for an inconsistent upload, which made such uploads fail at random.
 - OpenAPI spec: `POST /{uuid}` declares its path parameter, `PartialCollection` uses `$ref` and an enum list, the
   `Problem` schema cites RFC 9457 without an OpenAPI 3.0 `$schema`, `pageSize` states its default limits (5 to 100),
   the element id description matches UUIDsv2a7 (27 bytes), all id path parameters are named `uuid`, and the error

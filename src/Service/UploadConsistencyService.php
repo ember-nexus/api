@@ -45,8 +45,8 @@ class UploadConsistencyService
 
         $chunkIds = $upload->getChunkIds();
         $isConsistent = $storedLastChunkId === $upload->getLastChunkId()
-            // an empty chunk list and a zero offset must coincide; neither can hold without the other
-            && ([] === $chunkIds) === (0 === $upload->getUploadOffset());
+            // bytes without chunks are impossible; chunks without bytes are not, an empty request body is an empty chunk
+            && ([] !== $chunkIds || 0 === $upload->getUploadOffset());
         if ($isConsistent) {
             return;
         }
