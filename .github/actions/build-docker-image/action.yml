@@ -12,8 +12,18 @@ inputs:
     description: >
       Whether this call exposes the GitHub runtime, sets up Buildx and logs in to Docker Hub. Set to 'false' if the
       caller did that already, in the same job, so that the builder and its layer cache are shared between calls.
+      With 'false' and blacksmith-cache-key, the caller must have set up the Blacksmith builder itself (with that key).
     required: false
     default: 'true'
+  blacksmith-cache-key:
+    description: >
+      If set, build on a Blacksmith builder (useblacksmith/setup-docker-builder) whose layer cache lives on a persistent
+      disk under this key, instead of on a plain Buildx builder with the GitHub Actions cache. The cache-from/cache-to
+      inputs are ignored then: Blacksmith recommends dropping exported caches, which re-serialize every layer on each
+      build, and Buildx's type=gha cache would still go to GitHub's backend rather than Blacksmith's. Only works on
+      Blacksmith runners. Use one key per Dockerfile and architecture; builds sharing a key evict each other's layers.
+    required: false
+    default: ''
   target:
     description: 'Dockerfile build target (development or production)'
     required: true
@@ -51,14 +61,20 @@ runs:
   using: 'composite'
   steps:
     - name: Expose GitHub Runtime
-      if: inputs.setup == 'true'
+      if: inputs.setup == 'true' && inputs.blacksmith-cache-key == ''
       uses: crazy-max/ghaction-github-runtime@v4
 
     - name: Set up Docker Buildx
-      if: inputs.setup == 'true'
+      if: inputs.setup == 'true' && inputs.blacksmith-cache-key == ''
       uses: docker/setup-buildx-action@v4
       with:
         version: latest
+
+    - name: Set up Blacksmith builder
+      if: inputs.setup == 'true' && inputs.blacksmith-cache-key != ''
+      uses: useblacksmith/setup-docker-builder@v2
+      with:
+        cache-key: ${{ inputs.blacksmith-cache-key }}
 
     - name: Login to Docker Hub
       if: inputs.setup == 'true' && inputs.dockerhub-username != ''
@@ -75,7 +91,9 @@ runs:
         TARBALL="${{ inputs.target == 'development' && 'dev' || 'prod' }}-${{ inputs.arch }}.tar.gz"
 
         CACHE_ARGS=()
-        if [ "${{ inputs.cache-from }}" = "true" ]; then
+        if [ -n "${{ inputs.blacksmith-cache-key }}" ]; then
+          : # the Blacksmith builder keeps its own layer cache, no import/export and no --no-cache
+        elif [ "${{ inputs.cache-from }}" = "true" ]; then
           CACHE_ARGS+=(--cache-from "type=gha,scope=${{ inputs.arch }}-${{ inputs.target }}")
         fi
         if [ "${{ inputs.cache-to }}" = "true" ]; then

@@ -17,7 +17,7 @@ permissions:
 jobs:
 
   build-dist:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: gh-4vcpu-ubuntu-latest-amd
     name: 'Build dist'
     timeout-minutes: 15
     steps:
@@ -40,7 +40,7 @@ jobs:
           retention-days: 7
 
   build-image-amd:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: gh-4vcpu-ubuntu-latest-amd
     name: 'Build Docker Image - AMD'
     timeout-minutes: 15
     needs:
@@ -61,7 +61,7 @@ jobs:
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
 
   build-image-arm:
-    runs-on: blacksmith-4vcpu-ubuntu-2604-arm
+    runs-on: gh-4vcpu-ubuntu-latest-arm
     name: 'Build Docker Image - ARM'
     timeout-minutes: 15
     needs:
@@ -82,7 +82,7 @@ jobs:
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
 
   push-multiarch-ghcr:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     name: 'Push multi arch image to GHCR'
     timeout-minutes: 15
     needs:
@@ -128,7 +128,7 @@ jobs:
           [ -n "$ID" ] && gh api --method DELETE "repos/${{ github.repository }}/actions/artifacts/$ID"
 
   docs-deploy:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     name: 'Docs deploy'
     timeout-minutes: 5
     needs:

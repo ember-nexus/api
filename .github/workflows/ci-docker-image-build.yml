@@ -16,6 +16,7 @@ jobs:
           target: development
           arch: amd
           cache-from: 'false'
+          cache-to: 'false'
           artifact-name: docker-image-api-dev-amd
           artifact-retention-days: 21
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -26,6 +27,7 @@ jobs:
           arch: amd
           version: ${{ steps.version.outputs.version }}
           cache-from: 'false'
+          cache-to: 'false'
           artifact-name: docker-image-api-prod-amd
           artifact-retention-days: 21
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -44,6 +46,7 @@ jobs:
           target: development
           arch: arm
           cache-from: 'false'
+          cache-to: 'false'
           artifact-name: docker-image-api-dev-arm
           artifact-retention-days: 21
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -54,6 +57,7 @@ jobs:
           arch: arm
           version: ${{ steps.version.outputs.version }}
           cache-from: 'false'
+          cache-to: 'false'
           artifact-name: docker-image-api-prod-arm
           artifact-retention-days: 21
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}

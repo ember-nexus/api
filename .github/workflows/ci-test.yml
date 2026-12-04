@@ -6,7 +6,7 @@ on:
 jobs:
 
   actionlint:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     name: 'Actionlint'
     timeout-minutes: 3
     steps:
@@ -14,7 +14,7 @@ jobs:
       - uses: ./.github/actions/lint-actions
 
   yml-lint:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     name: 'YML lint'
     timeout-minutes: 3
     steps:
@@ -22,7 +22,7 @@ jobs:
       - uses: ./.github/actions/lint-yml
 
   markdown-lint:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     name: 'Markdown lint'
     timeout-minutes: 3
     steps:
@@ -30,7 +30,7 @@ jobs:
       - uses: ./.github/actions/lint-markdown
 
   caddyfile-fmt-check:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     name: 'Caddyfile format check'
     timeout-minutes: 3
     steps:
@@ -38,7 +38,7 @@ jobs:
       - uses: ./.github/actions/check-caddyfile-fmt
 
   no-stray-markdown-files:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     name: 'No stray markdown files in the repository root'
     timeout-minutes: 3
     steps:
@@ -53,7 +53,7 @@ jobs:
           fi
 
   docs-swagger-up-to-date:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     name: 'Docs: swagger.json up to date'
     timeout-minutes: 3
     steps:
@@ -71,7 +71,7 @@ jobs:
           echo "docs/src/data/swagger.json is up to date (sha256 $beforeHash)."
 
   build-docker-image:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-8vcpu-ubuntu-2604
     name: 'Build Docker Image'
     timeout-minutes: 60
     needs:
@@ -85,12 +85,13 @@ jobs:
       - uses: actions/checkout@v5
       - id: version
         run: echo "version=$(cat composer.json | jq -r .version)" >> "$GITHUB_OUTPUT"
-      # Set up once and shared by both builds below, like in the release pipeline: a second builder in between would
-      # hand the development build a fresh, cache-less builder instead of production's just-built layers.
-      - name: Expose GitHub Runtime
-        uses: crazy-max/ghaction-github-runtime@v4
-      - name: Setup Blacksmith Builder
-        uses: useblacksmith/setup-docker-builder@v1
+      # Set up once and shared by both builds below: development reuses production's ancestor stages, so both targets
+      # deliberately share one key. The layer cache persists across runs on Blacksmith's side (evicted after 7 days
+      # without a build), which replaces the exported type=gha cache.
+      - name: Set up Blacksmith builder
+        uses: useblacksmith/setup-docker-builder@v2
+        with:
+          cache-key: api-amd
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
@@ -101,6 +102,7 @@ jobs:
       - uses: ./.github/actions/build-docker-image
         with:
           setup: 'false'
+          blacksmith-cache-key: api-amd
           target: production
           arch: amd
           version: ${{ steps.version.outputs.version }}
@@ -109,6 +111,7 @@ jobs:
       - uses: ./.github/actions/build-docker-image
         with:
           setup: 'false'
+          blacksmith-cache-key: api-amd
           target: development
           arch: amd
           artifact-name: docker-image-api-dev-amd
@@ -129,6 +132,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/build-docker-image-docs
         with:
+          blacksmith-cache-key: docs-amd
           target: development
           arch: amd
           artifact-name: docker-image-docs-dev-amd
@@ -161,7 +165,7 @@ jobs:
           command: spellcheck
 
   docs-quality:
-    runs-on: blacksmith-8vcpu-ubuntu-2604
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Docs: Quality'
     timeout-minutes: 5
     needs:
@@ -178,7 +182,7 @@ jobs:
           command: test
 
   docs-e2e:
-    runs-on: blacksmith-8vcpu-ubuntu-2604
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Docs: End To End Test'
     timeout-minutes: 15
     needs:
@@ -294,7 +298,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && composer test:unit"
 
   test-unit-go-uuid-to-type-mphf-lookup:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     name: 'Unit Test UuidToTypeMphfLookup (Go)'
     timeout-minutes: 5
     needs:
@@ -317,7 +321,7 @@ jobs:
         run: go test ./mphf/... ./cmd/...
 
   test-unit-go-expr:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-26.04
     name: 'Unit Test Expr (Go)'
     timeout-minutes: 5
     needs:
@@ -426,7 +430,7 @@ jobs:
           artifact-name: docker-logs-end-to-end-${{ matrix.dockerCompose }}
 
   test-example-generation-controller:
-    runs-on: blacksmith-8vcpu-ubuntu-2604
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Controller Example Generation Test'
     timeout-minutes: 15
     needs:
@@ -469,7 +473,7 @@ jobs:
 
 
   test-example-generation-command:
-    runs-on: blacksmith-8vcpu-ubuntu-2604
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Command Example Generation Test'
     timeout-minutes: 15
     needs:
