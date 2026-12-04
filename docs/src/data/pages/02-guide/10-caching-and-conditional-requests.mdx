@@ -172,6 +172,8 @@ before any `409 Conflict` is evaluated, and without the required access a condit
 elements which the user can see but not change). See the [file reference](/reference/elements/file#conditional-requests)
 for the file-specific rules.
 
+`If-Match` and `If-None-Match` accept at most 5 entity tags each; a header with more answers `400 Bad Request`.
+
 ### Other representations
 
 Responses in another representation than the default one carry the name of the representation in their `ETag`: an

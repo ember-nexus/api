@@ -6,7 +6,9 @@ namespace App\Tests\UnitTests\EventSystem\Controller\EventListener;
 
 use App\Attribute\EndpointSupportsEtag;
 use App\EventSystem\Controller\EventListener\IfNoneMatchControllerEventListener;
+use App\Exception\Client400BadContentException;
 use App\Exception\Client412PreconditionFailedException;
+use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client412PreconditionFailedExceptionFactory;
 use App\Service\EtagService;
 use App\Type\Etag;
@@ -39,6 +41,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $this->prophesize(EtagService::class)->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
         $eventListener->onKernelController($event);
@@ -63,6 +66,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
         $eventListener->onKernelController($event);
@@ -89,6 +93,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
         $eventListener->onKernelController($event);
@@ -115,6 +120,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
         $eventListener->onKernelController($event);
@@ -141,6 +147,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
 
@@ -172,6 +179,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $client412PreconditionFailedExceptionFactory->reveal()
         );
 
@@ -204,6 +212,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $client412PreconditionFailedExceptionFactory->reveal()
         );
 
@@ -236,6 +245,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $client412PreconditionFailedExceptionFactory->reveal()
         );
 
@@ -268,6 +278,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $client412PreconditionFailedExceptionFactory->reveal()
         );
 
@@ -297,6 +308,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
 
@@ -327,6 +339,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
 
@@ -357,6 +370,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
 
@@ -386,6 +400,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
 
@@ -415,6 +430,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
 
@@ -444,6 +460,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
         $eventListener->onKernelController($event);
@@ -476,6 +493,7 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $client412PreconditionFailedExceptionFactory->reveal()
         );
 
@@ -504,10 +522,58 @@ class IfNoneMatchControllerEventListenerTest extends TestCase
 
         $eventListener = new IfNoneMatchControllerEventListener(
             $etagService->reveal(),
+            $this->prophesize(Client400BadContentExceptionFactory::class)->reveal(),
             $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
         );
         $eventListener->onKernelController($event);
 
         $this->assertSame($closure, $event->getController());
+    }
+
+    private function runLimitTest(string $headerValue): void
+    {
+        $closure = #[EndpointSupportsEtag(EtagType::ELEMENT)]
+        fn () => true;
+
+        $request = new Request();
+        $request->headers->set('If-None-Match', $headerValue);
+
+        $event = new ControllerEvent(
+            $this->prophesize(HttpKernelInterface::class)->reveal(),
+            $closure,
+            $request,
+            HttpKernelInterface::MAIN_REQUEST
+        );
+
+        $etagService = $this->prophesize(EtagService::class);
+        $etagService->getCurrentRequestEtag()->willReturn(new Etag('someEtag'));
+
+        $client400BadContentExceptionFactory = $this->prophesize(Client400BadContentExceptionFactory::class);
+        $client400BadContentExceptionFactory->createFromDetail(\Prophecy\Argument::any())->willReturn(new Client400BadContentException('title'));
+
+        $eventListener = new IfNoneMatchControllerEventListener(
+            $etagService->reveal(),
+            $client400BadContentExceptionFactory->reveal(),
+            $this->prophesize(Client412PreconditionFailedExceptionFactory::class)->reveal()
+        );
+        $eventListener->onKernelController($event);
+    }
+
+    public function testFiveEtagsAreAccepted(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->runLimitTest('"a", "b", "c", "d", "someEtag"');
+    }
+
+    public function testMoreThanFiveEtagsAreRejected(): void
+    {
+        $this->expectException(Client400BadContentException::class);
+        $this->runLimitTest('"a", "b", "c", "d", "e", "someEtag"');
+    }
+
+    public function testMoreThanFiveEtagsAreRejectedEvenWithWildcard(): void
+    {
+        $this->expectException(Client400BadContentException::class);
+        $this->runLimitTest('*, "a", "b", "c", "d", "e"');
     }
 }
