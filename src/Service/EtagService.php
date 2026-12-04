@@ -32,6 +32,11 @@ class EtagService
     /** the name which is appended to ETags of the reduced view of schema related nodes, `abc-min` */
     public const string VARIANT_REDUCED_VIEW = 'min';
 
+    /**
+     * Maximum number of entity tags a client may list in one If-Match or If-None-Match header.
+     */
+    public const int MAX_ETAGS_PER_HEADER = 5;
+
     private ?Etag $currentRequestEtag = null;
     private ?Request $currentRequest = null;
     private ?EtagType $currentEtagType = null;
