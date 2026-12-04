@@ -71,7 +71,7 @@ jobs:
           echo "docs/src/data/swagger.json is up to date (sha256 $beforeHash)."
 
   build-docker-image:
-    runs-on: blacksmith-8vcpu-ubuntu-2604
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Build Docker Image'
     timeout-minutes: 60
     needs:
@@ -118,7 +118,7 @@ jobs:
           artifact-retention-days: 7
 
   docs-build-docker-image:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Docs: Build Docker Image'
     timeout-minutes: 20
     needs:
@@ -139,7 +139,7 @@ jobs:
           artifact-retention-days: 7
 
   docs-cs-lint:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Docs: CS Lint'
     timeout-minutes: 5
     needs:
@@ -152,7 +152,7 @@ jobs:
           command: cs
 
   docs-spellcheck:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Docs: Spellcheck'
     timeout-minutes: 5
     needs:
@@ -165,7 +165,7 @@ jobs:
           command: spellcheck
 
   docs-quality:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Docs: Quality'
     timeout-minutes: 5
     needs:
@@ -182,7 +182,7 @@ jobs:
           command: test
 
   docs-e2e:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Docs: End To End Test'
     timeout-minutes: 15
     needs:
@@ -234,7 +234,7 @@ jobs:
         run: docker rm -f docs-preview || true
 
   cs-lint:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'CS Lint'
     timeout-minutes: 5
     needs:
@@ -250,7 +250,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && PHP_CS_FIXER_IGNORE_ENV=1 composer cs:list"
 
   psalm:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Psalm'
     timeout-minutes: 5
     needs:
@@ -266,7 +266,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && composer psalm -- --no-progress"
 
   phpstan:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Phpstan'
     timeout-minutes: 5
     needs:
@@ -282,7 +282,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && composer phpstan -- --no-progress"
 
   test-unit:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Unit Test'
     timeout-minutes: 5
     needs:
@@ -344,7 +344,7 @@ jobs:
         run: go test -race ./...
 
   test-meta:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Meta Test'
     timeout-minutes: 5
     needs:
@@ -360,7 +360,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && composer test:meta"
 
   test-mess-detector:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Mess Detector'
     timeout-minutes: 5
     needs:
@@ -377,7 +377,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && composer mess"
 
   test-end-to-end:
-    runs-on: blacksmith-8vcpu-ubuntu-2604
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'End To End Test'
     timeout-minutes: 30
     needs:
@@ -430,7 +430,7 @@ jobs:
           artifact-name: docker-logs-end-to-end-${{ matrix.dockerCompose }}
 
   test-example-generation-controller:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Controller Example Generation Test'
     timeout-minutes: 15
     needs:
@@ -473,7 +473,7 @@ jobs:
 
 
   test-example-generation-command:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Command Example Generation Test'
     timeout-minutes: 15
     needs:
@@ -511,7 +511,7 @@ jobs:
           artifact-name: docker-logs-example-generation-command
 
   test-server:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Server Test'
     timeout-minutes: 15
     needs:
