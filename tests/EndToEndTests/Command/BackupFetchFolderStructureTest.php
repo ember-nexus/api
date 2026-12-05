@@ -23,6 +23,8 @@ class BackupFetchFolderStructureTest extends BaseRequestTestCase
 
         $this->runBackupFetchCommand($backupName, $zipPath);
         $this->assertNestedFileWasExtractedCorrectly($backupName);
+        // the schema folder is optional
+        $this->assertDirectoryDoesNotExist(sprintf('var/backup/%s/schema', $backupName));
 
         unlink($zipPath);
     }
@@ -33,7 +35,7 @@ class BackupFetchFolderStructureTest extends BaseRequestTestCase
         $backupName = 'backup-fetch-folder-structure-wrapped-test';
 
         $this->runBackupFetchCommand($backupName, $zipPath);
-        $this->assertNestedFileWasExtractedCorrectly($backupName);
+        $this->assertNestedFileWasExtractedCorrectly($backupName, ['node', 'relation', 'file', 'schema']);
 
         unlink($zipPath);
     }
@@ -63,9 +65,12 @@ class BackupFetchFolderStructureTest extends BaseRequestTestCase
         }
     }
 
-    private function assertNestedFileWasExtractedCorrectly(string $backupName): void
+    /**
+     * @param list<string> $topLevelFolders
+     */
+    private function assertNestedFileWasExtractedCorrectly(string $backupName, array $topLevelFolders = ['node', 'relation', 'file']): void
     {
-        foreach (['node', 'relation', 'file'] as $topLevelFolder) {
+        foreach ($topLevelFolders as $topLevelFolder) {
             $extractedFilePath = sprintf('var/backup/%s/%s/nested/folder/data.json', $backupName, $topLevelFolder);
             $this->assertFileExists($extractedFilePath);
             $this->assertSame(sprintf('{"nested":"%s"}', $topLevelFolder), file_get_contents($extractedFilePath));
@@ -74,7 +79,8 @@ class BackupFetchFolderStructureTest extends BaseRequestTestCase
 
     /**
      * Builds a minimal fixture ZIP containing a `summary.json`, and `node`/`relation`/`file` folders, each with a
-     * file nested two directories deep, optionally wrapped inside a single top level folder.
+     * file nested two directories deep, optionally wrapped inside a single top level folder. Wrapped archives also
+     * contain the optional `schema` folder.
      */
     private function buildFixtureZip(?string $wrapperFolder): string
     {
@@ -87,7 +93,7 @@ class BackupFetchFolderStructureTest extends BaseRequestTestCase
             $zip->addEmptyDir($wrapperFolder);
         }
         $zip->addFromString($prefix.'summary.json', '{"nodeCount":1,"relationCount":1,"fileCount":0}');
-        foreach (['node', 'relation', 'file'] as $topLevelFolder) {
+        foreach (null === $wrapperFolder ? ['node', 'relation', 'file'] : ['node', 'relation', 'file', 'schema'] as $topLevelFolder) {
             $zip->addEmptyDir($prefix.$topLevelFolder);
             $zip->addEmptyDir($prefix.$topLevelFolder.'/nested');
             $zip->addEmptyDir($prefix.$topLevelFolder.'/nested/folder');

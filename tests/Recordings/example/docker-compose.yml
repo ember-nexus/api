@@ -40,7 +40,7 @@ services:
 
   ember-nexus-elasticsearch:
     container_name: ember-nexus-elasticsearch
-    image: elasticsearch:8.8.1
+    image: elasticsearch:8.19.25
     ports:
       - "9200:9200"
     environment:

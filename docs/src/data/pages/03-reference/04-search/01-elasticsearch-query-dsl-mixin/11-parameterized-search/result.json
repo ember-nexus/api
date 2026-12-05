@@ -5,7 +5,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Lilium candidum, Israel",
@@ -22,11 +21,12 @@
         ],
         "hasFile": true,
         "name": "Lily",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "L. candidum",
         "scenario": "general.botanicExample",
+        "scientificName": "L. candidum",
         "link": "https://en.wikipedia.org/wiki/Lilium_candidum",
-        "description": "Lilium candidum, the Madonna lily or white lily, is a plant in the true lily family. It is native to the Balkans and Middle East, and naturalized in other parts of Europe, including France, Italy, and Ukraine, and in North Africa, the Canary Islands, Mexico, and other regions. It has been cultivated since antiquity, for at least 3,000 years, and has great symbolic value since then for many cultures. It is susceptible to several virus diseases common to lilies, and especially to Botrytis fungus. One technique to avoid problems with viruses is to grow plants from seed instead of bulblets."
+        "description": "Lilium candidum, the Madonna lily or white lily, is a plant in the true lily family. It is native to the Balkans and Middle East, and naturalized in other parts of Europe, including France, Italy, and Ukraine, and in North Africa, the Canary Islands, Mexico, and other regions. It has been cultivated since antiquity, for at least 3,000 years, and has great symbolic value since then for many cultures. It is susceptible to several virus diseases common to lilies, and especially to Botrytis fungus. One technique to avoid problems with viruses is to grow plants from seed instead of bulblets.",
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 115168,
@@ -37,14 +37,13 @@
         }
       },
       "metadata": {
-        "score": 1.0101794
+        "score": 1
       }
     },
     {
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "",
@@ -61,11 +60,12 @@
         ],
         "hasFile": true,
         "name": "Flame Lily",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "G. superba",
         "scenario": "general.botanicExample",
+        "scientificName": "G. superba",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_superba",
-        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily."
+        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily.",
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 90681,
@@ -76,14 +76,13 @@
         }
       },
       "metadata": {
-        "score": 1.0101794
+        "score": 1
       }
     },
     {
       "type": "Plant",
       "id": "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "in Seoul Forest, South Korea",
@@ -106,11 +105,12 @@
         ],
         "hasFile": true,
         "name": "Tulip",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "Tulipa",
         "scenario": "general.botanicExample",
+        "scientificName": "Tulipa",
         "link": "https://en.wikipedia.org/wiki/Tulip",
-        "description": "Tulips are spring-blooming perennial herbaceous bulbiferous geophytes in the Tulipa genus. Their flowers are usually large, showy, and brightly coloured, generally red, orange, pink, yellow, or white. They often have a different coloured blotch at the base of the tepals, internally. Because of a degree of variability within the populations and a long history of cultivation, classification has been complex and controversial. The tulip is a member of the lily family, Liliaceae, along with 14 other genera, where it is most closely related to Amana, Erythronium, and Gagea in the tribe Lilieae."
+        "description": "Tulips are spring-blooming perennial herbaceous bulbiferous geophytes in the Tulipa genus. Their flowers are usually large, showy, and brightly coloured, generally red, orange, pink, yellow, or white. They often have a different coloured blotch at the base of the tepals, internally. Because of a degree of variability within the populations and a long history of cultivation, classification has been complex and controversial. The tulip is a member of the lily family, Liliaceae, along with 14 other genera, where it is most closely related to Amana, Erythronium, and Gagea in the tribe Lilieae.",
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 105488,
@@ -121,7 +121,7 @@
         }
       },
       "metadata": {
-        "score": 1.0101794
+        "score": 1
       }
     }
   ],
@@ -144,7 +144,7 @@
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
-      "start": 1795257793.65138,
+      "start": 1796473117.654994,
       "indices": "*",
       "combinedQuery": {
         "_source": [
@@ -163,7 +163,9 @@
                     "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7"
                   ]
                 }
-              },
+              }
+            ],
+            "filter": [
               {
                 "bool": {
                   "should": [
@@ -187,8 +189,8 @@
           }
         }
       },
-      "end": 1795257793.744953,
-      "duration": 0.093573
+      "end": 1796473117.749476,
+      "duration": 0.094482
     },
     {
       "input": {
@@ -202,39 +204,39 @@
                   "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
                   "type": "Plant",
                   "metadata": {
-                    "score": 1.0101794
+                    "score": 1
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
                   "type": "Plant",
                   "metadata": {
-                    "score": 1.0101794
+                    "score": 1
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7",
                   "type": "Plant",
                   "metadata": {
-                    "score": 1.0101794
+                    "score": 1
                   }
                 }
               ],
               "totalHits": 3,
-              "maxScore": 1.0101794
+              "maxScore": 1
             }
           ]
         }
       },
       "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
-      "start": 1795257793.745284,
+      "start": 1796473117.749879,
       "accessibleElementIds": [
         "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
         "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
         "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7"
       ],
-      "end": 1795257793.764076,
-      "duration": 0.018792
+      "end": 1796473117.760658,
+      "duration": 0.010779
     }
   ]
 }

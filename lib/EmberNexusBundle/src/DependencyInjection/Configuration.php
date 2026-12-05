@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EmberNexusBundle\DependencyInjection;
 
+use EmberNexusBundle\Service\EmbeddingProviderConfiguration;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
@@ -36,7 +37,7 @@ class Configuration implements ConfigurationInterface
             ->children()
 
             ->arrayNode(EmberNexusConfiguration::ROLES)
-                ->info('Roles are named sets of capabilities, which can be assigned to users. Capabilities unlock instance-wide features and do not grant access to elements, except that user.manage and group.manage make all users and groups readable. Defining roles replaces the default roles completely, e.g. to define a limited admin role or none at all. Allowed capabilities are role.assign, user.manage, group.manage, index.manage, schema.manage and the wildcard "*", which stands for all capabilities. The default is the single role admin with the capability "*"; the key of each entry is the name of the role.')
+                ->info('Roles are named sets of capabilities, which can be assigned to users. Capabilities unlock instance-wide features and do not grant access to elements, except that user.manage and group.manage make all users and groups readable. Defining roles replaces the default roles completely, e.g. to define a limited admin role or none at all. Allowed capabilities are role.assign, user.manage, group.manage, index.manage, schema.manage, embedding.create and the wildcard "*", which stands for all capabilities. The default is the single role admin with the capability "*"; the key of each entry is the name of the role.')
                 ->example([
                     EmberNexusConfiguration::DEFAULT_ADMIN_ROLE => [EmberNexusConfiguration::ROLES_CAPABILITIES => [EmberNexusConfiguration::CAPABILITY_WILDCARD]],
                     'schema-manager' => [EmberNexusConfiguration::ROLES_CAPABILITIES => [EmberNexusConfiguration::CAPABILITY_SCHEMA_MANAGE]],
@@ -109,10 +110,6 @@ class Configuration implements ConfigurationInterface
                 ->info('Configures settings related to the execution of expressions')
                 ->addDefaultsIfNotSet()
                 ->children()
-                    ->booleanNode(EmberNexusConfiguration::EXPRESSION_ENABLED)
-                        ->info('If true, expressions are executed.')
-                        ->defaultTrue()
-                    ->end()
                     ->integerNode(EmberNexusConfiguration::EXPRESSION_WARNING_LENGTH)
                         ->info('Minimum length for executable expressions to trigger a warning in the logs.')
                         ->min(1)
@@ -126,6 +123,79 @@ class Configuration implements ConfigurationInterface
                     ->scalarNode(EmberNexusConfiguration::EXPRESSION_TIMEOUT_IN_MILLISECONDS)
                         ->info(sprintf('Maximum runtime of the Go Expr Lang CLI call in milliseconds, at least %d. Can be set to null to disable the limit.', EmberNexusConfiguration::EXPRESSION_MIN_TIMEOUT_IN_MILLISECONDS))
                         ->defaultValue(self::EXPRESSION_TIMEOUT_IN_MILLISECONDS)
+                    ->end()
+                ->end()
+            ->end()
+
+            ->arrayNode(EmberNexusConfiguration::EMBEDDING)
+                ->info('Configures the providers which turn texts into vectors (embeddings). Providers must offer the request and response format of OpenAI\'s POST /v1/embeddings, which is supported by most hosted and local inference servers. Vector properties of schemas and the search step text-embedding reference providers by their name.')
+                ->addDefaultsIfNotSet()
+                ->children()
+                    ->arrayNode(EmberNexusConfiguration::EMBEDDING_PROVIDERS)
+                        ->info('Embedding providers, the key of each entry is the name of the provider. No provider is defined by default.')
+                        ->example([
+                            'openai' => [
+                                EmberNexusConfiguration::EMBEDDING_PROVIDER_URL => 'https://api.openai.com/v1/embeddings',
+                                EmberNexusConfiguration::EMBEDDING_PROVIDER_MODEL => 'text-embedding-3-small',
+                                EmberNexusConfiguration::EMBEDDING_PROVIDER_DIMENSIONS => 1536,
+                                EmberNexusConfiguration::EMBEDDING_PROVIDER_API_KEY => '%env(OPENAI_API_KEY)%',
+                            ],
+                        ])
+                        ->normalizeKeys(false)
+                        ->useAttributeAsKey('name', false)
+                        ->arrayPrototype()
+                            ->children()
+                                ->scalarNode(EmberNexusConfiguration::EMBEDDING_PROVIDER_URL)
+                                    ->info('URL of the endpoint, e.g. https://api.openai.com/v1/embeddings.')
+                                    ->isRequired()
+                                    ->cannotBeEmpty()
+                                ->end()
+                                ->scalarNode(EmberNexusConfiguration::EMBEDDING_PROVIDER_MODEL)
+                                    ->info('Name of the model, sent as "model" with every request.')
+                                    ->isRequired()
+                                    ->cannotBeEmpty()
+                                ->end()
+                                ->integerNode(EmberNexusConfiguration::EMBEDDING_PROVIDER_DIMENSIONS)
+                                    ->info('Number of dimensions of the vectors which the model returns. Vector properties which use the provider get this number of dimensions, vectors of other lengths are rejected.')
+                                    ->isRequired()
+                                    ->min(1)
+                                ->end()
+                                ->scalarNode(EmberNexusConfiguration::EMBEDDING_PROVIDER_API_KEY)
+                                    ->info('Sent as bearer token in the Authorization header, if set. Use an environment variable or a Symfony secret, e.g. "%env(OPENAI_API_KEY)%", instead of writing the key into the file.')
+                                    ->defaultNull()
+                                ->end()
+                                ->booleanNode(EmberNexusConfiguration::EMBEDDING_PROVIDER_SEND_DIMENSIONS)
+                                    ->info('If true, the number of dimensions is sent as "dimensions" with every request. Only some models support it, e.g. OpenAI\'s text-embedding-3 models, which can shorten their vectors.')
+                                    ->defaultFalse()
+                                ->end()
+                                ->booleanNode(EmberNexusConfiguration::EMBEDDING_PROVIDER_BATCH)
+                                    ->info('If true, the background job sends several texts in one request, which is faster and often cheaper. Disable it for providers which accept a single text only.')
+                                    ->defaultTrue()
+                                ->end()
+                                ->integerNode(EmberNexusConfiguration::EMBEDDING_PROVIDER_BATCH_SIZE)
+                                    ->info('Maximum number of texts in one request, if batch is true.')
+                                    ->min(1)
+                                    ->defaultValue(EmbeddingProviderConfiguration::DEFAULT_BATCH_SIZE)
+                                ->end()
+                                ->integerNode(EmberNexusConfiguration::EMBEDDING_PROVIDER_CONCURRENCY)
+                                    ->info('Maximum number of requests the background job sends to this provider at the same time. Requests to different providers always run at the same time.')
+                                    ->min(1)
+                                    ->defaultValue(EmbeddingProviderConfiguration::DEFAULT_CONCURRENCY)
+                                ->end()
+                                ->integerNode(EmberNexusConfiguration::EMBEDDING_PROVIDER_TIMEOUT_IN_SECONDS)
+                                    ->info('Maximum duration of one request in seconds, including the connection.')
+                                    ->min(1)
+                                    ->defaultValue(EmbeddingProviderConfiguration::DEFAULT_TIMEOUT_IN_SECONDS)
+                                ->end()
+                                ->scalarNode(EmberNexusConfiguration::EMBEDDING_PROVIDER_CA_FILE)
+                                    ->info('Path of a file with the certificates of trusted certificate authorities (PEM). If not set, the certificate bundle of the system is used, /etc/ssl/certs/ca-certificates.crt in the Docker image.')
+                                    ->defaultNull()
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->validate()
+                            ->always(self::validateEmbeddingProviderNames(...))
+                        ->end()
                     ->end()
                 ->end()
             ->end()
@@ -381,6 +451,22 @@ class Configuration implements ConfigurationInterface
         }
 
         return $configuration;
+    }
+
+    /**
+     * @param array<array-key, mixed> $providers
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function validateEmbeddingProviderNames(array $providers): array
+    {
+        foreach (array_keys($providers) as $name) {
+            if (!preg_match(EmberNexusConfiguration::EMBEDDING_PROVIDER_NAME_REGEX, (string) $name)) {
+                throw new InvalidConfigurationException(sprintf("Embedding provider name '%s' is invalid, it must match %s.", $name, EmberNexusConfiguration::EMBEDDING_PROVIDER_NAME_REGEX));
+            }
+        }
+
+        return $providers;
     }
 
     /**

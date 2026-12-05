@@ -45,7 +45,8 @@ for details.
 ## Background tasks
 
 Every API container instance schedules [`cron:update-ownership`](/command/cron-update-ownership),
-[`cron:reindex-files`](/command/cron-reindex-files), [`cron:finalize-uploads`](/command/cron-finalize-uploads) (stays
+[`cron:reindex-files`](/command/cron-reindex-files),
+[`cron:calculate-embeddings`](/command/cron-calculate-embeddings), [`cron:finalize-uploads`](/command/cron-finalize-uploads) (stays
 attached to its queue for most of the 3 minutes between two runs, so completed uploads are finalized as soon as they
 arrive), [`cron:delete-expired-uploads`](/command/cron-delete-expired-uploads),
 [`cron:expire-tokens`](/command/cron-expire-tokens), [`index:ensure`](/command/index-ensure),
@@ -127,6 +128,45 @@ Environment variables, all optional:
   RedisBloom module; without it the filter is skipped automatically). Default `true`.
 - `ELEMENT_ID_FILTER_ERROR_RATE`: false positive rate of the filter. Default `0.001`.
 - `MAINTENANCE_LOCK_TTL`: seconds until a maintenance lock expires if its owner dies. Default 10800.
+
+## Embedding providers
+
+Embedding providers turn texts into vectors, for the [embeddings](/reference/schemas/types/vector#embeddings) of vector
+properties and the search step [`text-embedding`](/reference/search/text-embedding). They are configured in
+`embedding.providers` of the [YML configuration](#yml-configuration), the key of each entry is the name of the provider.
+Providers must offer the request and response format of OpenAI's `POST /v1/embeddings`, which most hosted APIs and
+local inference servers (e.g. Hugging Face's text-embeddings-inference, Ollama, vLLM) support:
+
+```yaml
+ember_nexus:
+  embedding:
+    providers:
+      openai:
+        url: 'https://api.openai.com/v1/embeddings'
+        model: 'text-embedding-3-small'
+        dimensions: 1536
+        apiKey: '%env(OPENAI_API_KEY)%'
+      local:
+        url: 'http://text-embeddings-inference/v1/embeddings'
+        model: 'sentence-transformers/all-MiniLM-L6-v2'
+        dimensions: 384
+```
+
+- `dimensions` is the number of dimensions of the vectors of the model. Vector properties take it over, vectors of
+  another length are rejected. Changing it requires changing the schemas which use the provider.
+- `apiKey` is sent as bearer token. Use an environment variable or a
+  [Symfony secret](https://symfony.com/doc/current/configuration/secrets.html) instead of writing it into the file.
+- `sendDimensions` sends `dimensions` with every request, for models which can shorten their vectors.
+- `batch` (default `true`) and `batchSize` (default 32) control how many texts the background job sends in one request.
+- `concurrency` (default 4) is the number of requests the background job sends to the provider at the same time.
+  Requests to different providers always run at the same time, so a slow provider does not delay the others.
+- `timeoutInSeconds` (default 30) limits each request, including the requests of searches.
+- If a provider limits the rate of requests (`429 Too Many Requests`), the background job does not send it further
+  requests until its next run; the other providers are not affected.
+- Certificates of `https` URLs are checked against the certificate bundle of the Docker image,
+  `/etc/ssl/certs/ca-certificates.crt`. To trust the certificates of the host instead, mount its bundle read-only over
+  that file, e.g. `/etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro`. `caFile` sets a bundle
+  for a single provider, e.g. of an internal certificate authority.
 
 ## Cross-origin requests (CORS)
 

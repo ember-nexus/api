@@ -45,6 +45,15 @@ interface ColDef {
 
 const UUID_KEYS = new Set(["id", "start", "end"]);
 
+/** Audit columns, shown after all other columns so that the relevant ones are visible first. */
+const AUDIT_KEYS = ["createdAt", "createdBy", "updatedAt", "updatedBy"];
+
+function columnPriority(key: string): number {
+  if (key === "name") return 4;
+  const auditIndex = AUDIT_KEYS.indexOf(key);
+  return auditIndex === -1 ? 10 : 20 + auditIndex;
+}
+
 /**
  * Derive column definitions from the records.
  *
@@ -54,7 +63,8 @@ const UUID_KEYS = new Set(["id", "start", "end"]);
  *   2  start
  *   3  end
  *   4  data.name / name
- *   5  everything else (alphabetical)
+ *  10  everything else (alphabetical)
+ *  20  createdAt, createdBy, updatedAt, updatedBy (always last, in this order)
  *
  * Nested objects (other than data.name) are rendered as clipped JSON.
  * The `data` bag is flattened one level: data.name → shown as "name", etc.
@@ -86,16 +96,13 @@ function deriveColumns(records: JsonRecord[], hasElements: boolean): ColDef[] {
   for (const rec of records) {
     for (const [k] of Object.entries(rec)) {
       if (["id", "type", "start", "end", "data"].includes(k)) continue;
-      const p = k === "name" ? 4 : 10;
-      add(k, k, p);
+      add(k, k, columnPriority(k));
     }
 
     // flatten data one level
     if (rec.data && typeof rec.data === "object") {
       for (const [k] of Object.entries(rec.data as JsonRecord)) {
-        const key = `data.${k}`;
-        const p = k === "name" ? 4 : 10;
-        add(key, k, p);
+        add(`data.${k}`, k, columnPriority(k));
       }
     }
   }

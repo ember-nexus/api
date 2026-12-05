@@ -5,7 +5,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMMeFdFREieZfdDYxEGHG3xKj",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Narcissus pseudonarcissus",
@@ -16,11 +15,12 @@
         ],
         "hasFile": true,
         "name": "Daffodil",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "N. pseudonarcissus",
         "scenario": "general.botanicExample",
+        "scientificName": "N. pseudonarcissus",
         "link": "https://en.wikipedia.org/wiki/Narcissus_pseudonarcissus",
-        "description": "Narcissus pseudonarcissus, commonly named the wild daffodil or Lent lily (Welsh: Cennin Pedr), is a perennial flowering plant.\n\nThis species has pale yellow tepals, with a darker central trumpet. The long, narrow leaves are slightly greyish green in colour and rise from the base of the stem. The plant grows from a bulb. The flowers produce seeds which, when germinated, take five to seven years to produce a flowering plant. (Sexual seed reproduction mixes the traits of both parent flowers, so if garden hybrid cultivars are planted close to wild populations of Narcissus pseudonarcissus, there is a danger that the new seedlings, having hybrid vigour, could out-compete the wild plants.)"
+        "description": "Narcissus pseudonarcissus, commonly named the wild daffodil or Lent lily (Welsh: Cennin Pedr), is a perennial flowering plant.\n\nThis species has pale yellow tepals, with a darker central trumpet. The long, narrow leaves are slightly greyish green in colour and rise from the base of the stem. The plant grows from a bulb. The flowers produce seeds which, when germinated, take five to seven years to produce a flowering plant. (Sexual seed reproduction mixes the traits of both parent flowers, so if garden hybrid cultivars are planted close to wild populations of Narcissus pseudonarcissus, there is a danger that the new seedlings, having hybrid vigour, could out-compete the wild plants.)",
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 62307,
@@ -31,7 +31,7 @@
         }
       },
       "metadata": {
-        "score": 1.8058954,
+        "score": 1.8153768,
         "sort": [
           "Daffodil"
         ]
@@ -41,7 +41,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMMr41NLkpxWBZFZ6Xwo147EV",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Adenium obesum (desert rose), macro of a flower, side view showing calyx, corolla and styles. Focus stack of 7 images. Uthandi, Chennai",
@@ -58,11 +57,12 @@
         ],
         "hasFile": true,
         "name": "Desert Rose",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "A. obesum",
         "scenario": "general.botanicExample",
+        "scientificName": "A. obesum",
         "link": "https://en.wikipedia.org/wiki/Adenium_obesum",
-        "description": "Adenium obesum, more commonly known as a desert rose, is a poisonous species of flowering plant belonging to the tribe Nerieae of the subfamily Apocynoideae of the dogbane family, Apocynaceae. It is native to the Sahel regions south of the Sahara (from Mauritania and Senegal to Sudan), tropical and subtropical eastern and southern Africa, as well as the Arabian Peninsula. Other names for the flower include Sabi star, kudu, mock azalea, and impala lily. Adenium obesum is a popular houseplant and bonsai in temperate regions."
+        "description": "Adenium obesum, more commonly known as a desert rose, is a poisonous species of flowering plant belonging to the tribe Nerieae of the subfamily Apocynoideae of the dogbane family, Apocynaceae. It is native to the Sahel regions south of the Sahara (from Mauritania and Senegal to Sudan), tropical and subtropical eastern and southern Africa, as well as the Arabian Peninsula. Other names for the flower include Sabi star, kudu, mock azalea, and impala lily. Adenium obesum is a popular houseplant and bonsai in temperate regions.",
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 58116,
@@ -73,7 +73,7 @@
         }
       },
       "metadata": {
-        "score": 1.9826578,
+        "score": 1.9940743,
         "sort": [
           "Desert Rose"
         ]
@@ -83,7 +83,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "",
@@ -100,11 +99,12 @@
         ],
         "hasFile": true,
         "name": "Flame Lily",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "G. superba",
         "scenario": "general.botanicExample",
+        "scientificName": "G. superba",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_superba",
-        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily."
+        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily.",
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 90681,
@@ -115,7 +115,7 @@
         }
       },
       "metadata": {
-        "score": 3.9679806,
+        "score": 4.001134,
         "sort": [
           "Flame Lily"
         ]
@@ -125,7 +125,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Lilium candidum, Israel",
@@ -142,11 +141,12 @@
         ],
         "hasFile": true,
         "name": "Lily",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "L. candidum",
         "scenario": "general.botanicExample",
+        "scientificName": "L. candidum",
         "link": "https://en.wikipedia.org/wiki/Lilium_candidum",
-        "description": "Lilium candidum, the Madonna lily or white lily, is a plant in the true lily family. It is native to the Balkans and Middle East, and naturalized in other parts of Europe, including France, Italy, and Ukraine, and in North Africa, the Canary Islands, Mexico, and other regions. It has been cultivated since antiquity, for at least 3,000 years, and has great symbolic value since then for many cultures. It is susceptible to several virus diseases common to lilies, and especially to Botrytis fungus. One technique to avoid problems with viruses is to grow plants from seed instead of bulblets."
+        "description": "Lilium candidum, the Madonna lily or white lily, is a plant in the true lily family. It is native to the Balkans and Middle East, and naturalized in other parts of Europe, including France, Italy, and Ukraine, and in North Africa, the Canary Islands, Mexico, and other regions. It has been cultivated since antiquity, for at least 3,000 years, and has great symbolic value since then for many cultures. It is susceptible to several virus diseases common to lilies, and especially to Botrytis fungus. One technique to avoid problems with viruses is to grow plants from seed instead of bulblets.",
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 115168,
@@ -157,7 +157,7 @@
         }
       },
       "metadata": {
-        "score": 3.027005,
+        "score": 3.0498557,
         "sort": [
           "Lily"
         ]
@@ -167,7 +167,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLVYC87gam9dbmx8E6khf0g8",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Flower of Nelumbo nucifera, bean of India.",
@@ -184,11 +183,12 @@
         ],
         "hasFile": true,
         "name": "Lotus",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "N. nucifera",
         "scenario": "general.botanicExample",
+        "scientificName": "N. nucifera",
         "link": "https://en.wikipedia.org/wiki/Nelumbo_nucifera",
-        "description": "Nelumbo nucifera, also known as Padma (Sanskrit: \\u092a\\u0926\\u094d\\u092e, romanized: Padm\\u0101, lit.\\u2009'Lotus') or Kamala (Sanskrit: \\u0915\\u092e\\u0932, lit. 'Lotus'), sacred lotus, pink lotus, Indian lotus, or simply lotus, is one of two extant species of aquatic plant in the family Nelumbonaceae. It is sometimes colloquially called a water lily, though this more often refers to members of the family Nymphaeaceae. The lotus belongs in the order Proteales."
+        "description": "Nelumbo nucifera, also known as Padma (Sanskrit: \\u092a\\u0926\\u094d\\u092e, romanized: Padm\\u0101, lit.\\u2009'Lotus') or Kamala (Sanskrit: \\u0915\\u092e\\u0932, lit. 'Lotus'), sacred lotus, pink lotus, Indian lotus, or simply lotus, is one of two extant species of aquatic plant in the family Nelumbonaceae. It is sometimes colloquially called a water lily, though this more often refers to members of the family Nymphaeaceae. The lotus belongs in the order Proteales.",
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 63295,
@@ -199,7 +199,7 @@
         }
       },
       "metadata": {
-        "score": 2.1064672,
+        "score": 2.1192396,
         "sort": [
           "Lotus"
         ]
@@ -231,7 +231,7 @@
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
-      "start": 1795257793.978278,
+      "start": 1796473118.058331,
       "indices": "node_plant",
       "combinedQuery": {
         "_source": [
@@ -246,7 +246,9 @@
                 "match": {
                   "description": "lily"
                 }
-              },
+              }
+            ],
+            "filter": [
               {
                 "bool": {
                   "should": [
@@ -276,8 +278,8 @@
         ],
         "track_scores": true
       },
-      "end": 1795257793.989119,
-      "duration": 0.010841
+      "end": 1796473118.068568,
+      "duration": 0.010237
     },
     {
       "input": {
@@ -291,7 +293,7 @@
                   "id": "02IiNr0GOoKiPMMeFdFREieZfdDYxEGHG3xKj",
                   "type": "Plant",
                   "metadata": {
-                    "score": 1.8058954,
+                    "score": 1.8153768,
                     "sort": [
                       "Daffodil"
                     ]
@@ -301,7 +303,7 @@
                   "id": "02IiNr0GOoKiPMMr41NLkpxWBZFZ6Xwo147EV",
                   "type": "Plant",
                   "metadata": {
-                    "score": 1.9826578,
+                    "score": 1.9940743,
                     "sort": [
                       "Desert Rose"
                     ]
@@ -311,7 +313,7 @@
                   "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.9679806,
+                    "score": 4.001134,
                     "sort": [
                       "Flame Lily"
                     ]
@@ -321,7 +323,7 @@
                   "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.027005,
+                    "score": 3.0498557,
                     "sort": [
                       "Lily"
                     ]
@@ -331,7 +333,7 @@
                   "id": "02IiNr0GOoKiPMLVYC87gam9dbmx8E6khf0g8",
                   "type": "Plant",
                   "metadata": {
-                    "score": 2.1064672,
+                    "score": 2.1192396,
                     "sort": [
                       "Lotus"
                     ]
@@ -339,13 +341,13 @@
                 }
               ],
               "totalHits": 8,
-              "maxScore": 3.9679806
+              "maxScore": 4.001134
             }
           ]
         }
       },
       "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
-      "start": 1795257793.98941,
+      "start": 1796473118.068903,
       "accessibleElementIds": [
         "02IiNr0GOoKiPMMeFdFREieZfdDYxEGHG3xKj",
         "02IiNr0GOoKiPMMr41NLkpxWBZFZ6Xwo147EV",
@@ -353,8 +355,8 @@
         "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
         "02IiNr0GOoKiPMLVYC87gam9dbmx8E6khf0g8"
       ],
-      "end": 1795257794.016952,
-      "duration": 0.027542
+      "end": 1796473118.087063,
+      "duration": 0.01816
     }
   ]
 }

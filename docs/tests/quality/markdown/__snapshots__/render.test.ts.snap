@@ -18,20 +18,18 @@ database. As Elasticsearch is a document-based database, **only a list of indivi
   compare numeric or date fields. This works out of the box, as Elasticsearch automatically maps well-formed numbers
   and dates to the appropriate field types.
 - [Vector search](https://www.elastic.co/docs/solutions/search/vector/knn), useful for semantic search.
-  - Ember Nexus does not yet generate vector embeddings itself, i.e. the user or some bot needs to provide vectors. It
-    is a planned feature: [Issue #110](https://github.com/ember-nexus/api/issues/110).
-  - Alternatively Elasticsearch also offers a
-    [semantic search](https://www.elastic.co/docs/solutions/search/semantic-search/semantic-search-semantic-text)
-    feature, where Elasticsearch handles the text-to-vector conversion itself. However, this feature seems to be
-    restricted towards enterprise-customers only.
+  - Vectors are properties of the type [\`vector\`](/reference/schemas/types/vector.md). They can be written by clients, or
+    be calculated by the API from the text of the element with an [embedding](/reference/schemas/types/vector.md#embeddings).
+  - The [\`text-embedding\`](/reference/search/text-embedding.md) step turns the text of a search into a vector, which a kNN
+    query of this step then uses, see the [vector search example](/reference/search/elasticsearch-query-dsl-mixin/vector-search.md).
 - [Geospatial search](https://www.elastic.co/docs/reference/query-languages/query-dsl/geo-queries), i.e. searching for
   coordinates, lines, polygons, distances to other points, inside/outside polygon checks and more.
-  - As with vector search, this requires elements to be indexed with a dedicated \`geo_point\` or \`geo_shape\` field
-    mapping, which Ember Nexus does not yet set up automatically.
+  - Properties of the [geo types](/reference/formats-and-languages/geojson.md#supported-geometries) are mapped as
+    \`geo_point\` (\`point\`) or \`geo_shape\` (all other geo types), see [geo indices](/reference/indices/geo.md). Queries like
+    \`geo_distance\`, \`geo_bounding_box\` and \`geo_shape\` work on them.
 
-**Note**: Elasticsearch indices are currently managed automatically, which works for most use cases. Advanced features
-like vector or geospatial search need manual index setup - this is possible, just not through the Ember Nexus API yet.
-Support for this is planned - see [ticket #477](https://github.com/ember-nexus/api/issues/477).
+**Note**: The Elasticsearch mappings of properties follow their [schemas](/reference/schemas.md) and
+[index intents](/reference/indices.md); [raw indices](/reference/indices/raw-indices.md) configure a mapping directly.
 
 ## Step query
 
@@ -131,6 +129,10 @@ In addition to \`query\`, the step's \`parameters\` object supports the followin
   - \`metadata.highlight\`: Only if \`highlight\` was requested and the element has highlights. Object of field names to
     lists of highlighted text fragments.
   - \`metadata.sort\`: Only if \`sort\` was requested. List of the values which the element was sorted by.
+  - \`metadata.matchedQueries\`: Only if the query contains named queries (\`_name\`) which match the element. Object of
+    query names to their own scores, e.g. the similarity of a kNN query, while \`metadata.score\` is the score of the
+    whole query. kNN queries without \`_name\` are named after their field, e.g. \`descriptionEmbedding\`, further kNN
+    queries of the same field \`descriptionEmbedding#2\` etc., so an element can have several vector scores.
 - \`totalHits\`: Integer, number of total elements found by the query. Can be used to calculate how many pages of
   results are available. Very high numbers of results might be rounded or estimates by Elasticsearch.
 - \`maxScore\`: Maximum score achieved by any element, regardless of whether it is part of the current page of results.
@@ -161,6 +163,7 @@ See the [parameterized search example](/reference/search/elasticsearch-query-dsl
 
 - [Full text search](/reference/search/elasticsearch-query-dsl-mixin/full-text-search.md)
 - [Exact keyword matching](/reference/search/elasticsearch-query-dsl-mixin/exact-keyword-matching.md)
+- [Vector search](/reference/search/elasticsearch-query-dsl-mixin/vector-search.md)
 - [Combining queries with bool](/reference/search/elasticsearch-query-dsl-mixin/combining-queries-with-bool.md)
 - [Range queries on numeric fields](/reference/search/elasticsearch-query-dsl-mixin/range-queries-on-numeric-fields.md)
 - [Restricting results with minScore](/reference/search/elasticsearch-query-dsl-mixin/restricting-results-with-min-score.md)
@@ -186,13 +189,21 @@ running a custom query against this step, including how to use Kibana's console 
 - Joining queries (\`nested\`, \`has_child\`, \`has_parent\`, \`parent_id\`) are rejected. Joins need custom index definitions,
   which are not supported yet; they will stay unavailable once administrators can define their own indices.
 - \`wrapper\` queries are rejected, as they would hide such features.
+- \`query_vector_builder\` of kNN queries is rejected. Vectors of texts are calculated with the search step
+  \`text-embedding\` and passed as \`query_vector\`.
+- Inference models and query rules which are configured in Elasticsearch are rejected: \`inference_id\` (e.g. of
+  \`sparse_vector\` and \`semantic\` queries), \`text_expansion\`, \`weighted_tokens\` and the rule sets of \`rule\` queries
+  (\`ruleset_ids\`).
 
 ## Security aspects
 
 This search step is limited in three ways:
 
 - Elasticsearch search requests are readonly by default.
-- Only elements accessible by the user can be searched.
+- Only elements accessible by the user can be searched. For kNN queries, the access filter is added to the \`filter\` of
+  the kNN query itself, so the nearest _accessible_ elements are found; filters outside of a kNN query are only applied
+  by Elasticsearch to the nearest elements it already found.
+- The access conditions are applied in filter context: they restrict the results, but do not change their scores.
 - Only accessible element ids are returned.
 
 While this removes support for aggregated properties and direct property lookups, this approach also disables additional
@@ -259,23 +270,22 @@ curl -X POST \\
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMLHurXARbcQUHxEJVbY9UJPL",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "name": "Gloriosa",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Colchicaceae/Gloriosa",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_(plant)",
-        "description": "Gloriosa is a genus of 12 species in the plant family Colchicaceae, and includes the formerly recogn..."
+        "description": "Gloriosa is a genus of 12 species in the plant family Colchicaceae, and includes the formerly recogn...",
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "metadata": {
-        "score": 4.5426874
+        "score": 4.5698752
       }
     },
     {
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "",
@@ -292,11 +302,12 @@ curl -X POST \\
         ],
         "hasFile": true,
         "name": "Flame Lily",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "G. superba",
         "scenario": "general.botanicExample",
+        "scientificName": "G. superba",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_superba",
-        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include fl..."
+        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include fl...",
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 90681,
@@ -307,23 +318,23 @@ curl -X POST \\
         }
       },
       "metadata": {
-        "score": 3.9679806
+        "score": 4.001134
       }
     },
     {
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
       "data": {
-        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "Lilieae",
-        "updatedAt": "2026-11-21T09:46:31+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Liliaceae/Lilioideae/Lilieae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilieae",
-        "description": "The Lilieae are a monophyletic tribe of monocotyledon perennial, herbaceous mainly bulbous flowering..."
+        "description": "The Lilieae are a monophyletic tribe of monocotyledon perennial, herbaceous mainly bulbous flowering...",
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 3.7307374
+        "score": 3.7523305
       }
     },
     "... 17 more items omitted (shapes seen: type:Taxon, type:Plant) ..."
@@ -344,7 +355,7 @@ curl -X POST \\
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\\\EventSystem\\\\SearchStep\\\\EventListener\\\\ElasticsearchQueryDslMixinSe...",
-      "start": 1795257792.608348,
+      "start": 1796473118.512843,
       "indices": "*",
       "combinedQuery": {
         "_source": [
@@ -361,7 +372,9 @@ curl -X POST \\
                     "query": "lily"
                   }
                 }
-              },
+              }
+            ],
+            "filter": [
               {
                 "bool": {
                   "should": [
@@ -385,8 +398,8 @@ curl -X POST \\
           }
         }
       },
-      "end": 1795257792.62104,
-      "duration": 0.012692
+      "end": 1796473118.522505,
+      "duration": 0.009662
     },
     {
       "input": {
@@ -400,41 +413,41 @@ curl -X POST \\
                   "id": "02IiNr0GOoKiPMLHurXARbcQUHxEJVbY9UJPL",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 4.5426874
+                    "score": 4.5698752
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.9679806
+                    "score": 4.001134
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.7307374
+                    "score": 3.7523305
                   }
                 },
                 "... 17 more items omitted (shapes seen: type:Taxon, type:Plant) ..."
               ],
               "totalHits": 20,
-              "maxScore": 4.5426874
+              "maxScore": 4.5698752
             }
           ]
         }
       },
       "step-handler": "element-hydration (App\\\\EventSystem\\\\SearchStep\\\\EventListener\\\\ElementHydrationSearchStepEventListener)",
-      "start": 1795257792.621327,
+      "start": 1796473118.522813,
       "accessibleElementIds": [
         "02IiNr0GOoKiPMLHurXARbcQUHxEJVbY9UJPL",
         "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
         "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
         "... 17 more items omitted (shapes seen: string) ..."
       ],
-      "end": 1795257792.712474,
-      "duration": 0.091147
+      "end": 1796473118.564486,
+      "duration": 0.041673
     }
   ]
 }
@@ -443,15 +456,16 @@ curl -X POST \\
 ##### Response Headers
 
 \`\`\`http
-Access-Control-Allow-Headers: *
+Access-Control-Allow-Headers: Authorization, Content-Type, Prefer
 Access-Control-Allow-Methods: OPTIONS, POST
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
+Access-Control-Expose-Headers: Preference-Applied
 Allow: OPTIONS, POST
 Cache-Control: no-cache, private
 Content-Type: application/json; charset=utf-8
-Date: Sat, 21 Nov 2026 10:43:12 GMT
+Date: Thu, 03 Dec 2026 12:24:50 GMT
 Transfer-Encoding: chunked
+Vary: Prefer, Accept-Encoding
 X-Powered-By: Ember Nexus API
 \`\`\`
 

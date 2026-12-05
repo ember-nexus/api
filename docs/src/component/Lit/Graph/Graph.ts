@@ -116,9 +116,17 @@ function readableOn(bg: string): string {
 
 const nodeDatum = (d: NodeData): NodeDatum => (d.data ?? {}) as NodeDatum;
 const edgeDatum = (d: EdgeData): EdgeDatum => (d.data ?? {}) as EdgeDatum;
-const nodeLabel = (d: NodeData): string => {
-  const x = nodeDatum(d);
-  return String(x.name ?? x.label ?? d.id);
+/**
+ * Label of a node. Without `labelProperty`, the name, label or id is shown. With `labelProperty`, only that property of
+ * the element is shown (`name` also falls back to `label`), never the id: ids are long, blow up the nodes and tell the
+ * reader nothing.
+ */
+const nodeLabel = (d: NodeData, labelProperty?: string): string => {
+  const x = nodeDatum(d) as NodeDatum & Record<string, unknown>;
+  if (!labelProperty) return String(x.name ?? x.label ?? d.id);
+  const value =
+    x[labelProperty] ?? (labelProperty === "name" ? x.label : undefined);
+  return value === undefined || value === null ? "" : String(value);
 };
 
 export class G6Graph extends LitElement {
@@ -173,6 +181,7 @@ export class G6Graph extends LitElement {
     scheme: { type: String, reflect: true },
     variant: { type: String, reflect: true },
     mode: { type: String, reflect: true },
+    labelProperty: { type: String, attribute: "label-property", reflect: true },
   };
 
   /** Layout variant. */
@@ -185,6 +194,11 @@ export class G6Graph extends LitElement {
    * 'manual': everything muted; `data.hl` drives the highlight color.
    */
   declare mode: StyleMode;
+  /**
+   * Property of the elements which is shown as node label, e.g. `name` or `title`. If set, ids are never shown;
+   * nodes without the property have no label.
+   */
+  declare labelProperty?: string;
 
   constructor() {
     super();
@@ -328,7 +342,7 @@ export class G6Graph extends LitElement {
         // Icon shape always reflects the type; only its color is themed below.
         iconType: (d: NodeData) => typeStyle(nodeDatum(d).type).icon,
         iconSize: 24,
-        labelText: (d: NodeData) => nodeLabel(d),
+        labelText: (d: NodeData) => nodeLabel(d, this.labelProperty),
         // Auto mode keeps the original white label; manual mode auto-contrasts
         // against the resolved fill (so the light muted gray gets dark text).
         labelFill: (d: NodeData) =>
@@ -343,7 +357,7 @@ export class G6Graph extends LitElement {
         size: (d: NodeData) =>
           2 *
           iconNodeGeometry({
-            labelText: nodeLabel(d),
+            labelText: nodeLabel(d, this.labelProperty),
             fontSize: 14,
             fontFamily: "Fira Code",
             iconSize: 24,

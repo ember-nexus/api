@@ -1,7 +1,7 @@
 {
   "type": "_PartialCollection",
   "id": "/schema?pageSize=5",
-  "totalNodes": 48,
+  "totalNodes": 49,
   "links": {
     "first": "/schema?pageSize=5",
     "previous": null,

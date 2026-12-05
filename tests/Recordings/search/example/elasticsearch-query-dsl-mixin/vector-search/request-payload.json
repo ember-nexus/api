@@ -1,0 +1,28 @@
+{
+  "debug": true,
+  "steps": [
+    {
+      "type": "text-embedding",
+      "query": "a hot drink made from roasted beans",
+      "parameters": {
+        "provider": "test"
+      }
+    },
+    {
+      "type": "elasticsearch-query-dsl-mixin",
+      "query": {
+        "knn": {
+          "field": "descriptionEmbedding",
+          "query_vector": "{{ stepResults[0].vector }}",
+          "num_candidates": 10
+        }
+      },
+      "parameters": {
+        "nodeTypes": ["KnowledgeArticle"]
+      }
+    },
+    {
+      "type": "element-hydration"
+    }
+  ]
+}

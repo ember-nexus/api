@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Exception\QueueConsumerStopException;
+use App\Exception\QueueMessageDeferredException;
 use App\Type\RabbitMQQueueType;
 use PhpAmqpLib\Channel\AMQPChannel;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
@@ -143,6 +144,135 @@ class QueueService
         $channel->close();
 
         return $processedMessages;
+    }
+
+    /**
+     * Like {@see self::consumeQueue()}, but hands up to $batchSize messages at once to $handler, e.g. to send them to an
+     * external API in one request. The handler returns the failures of the batch, by the index of the message in the
+     * batch; failed messages are retried or dropped like in {@see self::consumeQueue()}. Messages whose failure is a
+     * {@see QueueMessageDeferredException} are put back unchanged at the end of the run, without counting a try. A
+     * handler which throws fails the whole batch, a handler which throws {@see QueueConsumerStopException} puts the
+     * whole batch back as it was and stops the consumption. Undecodable messages are passed as empty arrays, the handler
+     * decides about them.
+     *
+     * Returns the number of successfully processed messages.
+     *
+     * @param callable(list<array<string, mixed>>): array<int, Throwable> $handler
+     *
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     */
+    public function consumeQueueInBatches(RabbitMQQueueType $queueType, int $batchSize, callable $handler, ?int $deadline = null): int
+    {
+        $channel = $this->amqpStreamConnection->channel();
+        $queue = $queueType->value;
+        $channel = $this->declareQueue($channel, $queueType);
+
+        $runStart = time();
+        $processedMessages = 0;
+        /** @var array<array{body: string, tries: int}> $messagesToRequeue */
+        $messagesToRequeue = [];
+        $reachedEnd = false;
+        while (!$reachedEnd && (null === $deadline || time() < $deadline)) {
+            /** @var list<AMQPMessage> $messages */
+            $messages = [];
+            /** @var list<array<string, mixed>> $batch */
+            $batch = [];
+            $maxMessages = max(1, $batchSize);
+            for ($fetched = 0; $fetched < $maxMessages; ++$fetched) {
+                $message = $channel->basic_get($queue);
+                if (null === $message) {
+                    $reachedEnd = true;
+                    break;
+                }
+                if ($this->getMessageTimestamp($message) > $runStart) {
+                    // see consumeQueue(): the message belongs to the backlog of a later run
+                    $message->nack(true);
+                    $reachedEnd = true;
+                    break;
+                }
+                $messages[] = $message;
+                try {
+                    $batch[] = $this->decodeEventData($message->getBody());
+                } catch (Throwable) {
+                    $batch[] = [];
+                }
+            }
+            if ([] === $messages) {
+                break;
+            }
+
+            try {
+                $failures = $handler($batch);
+            } catch (QueueConsumerStopException $stopException) {
+                $this->logger->warning(sprintf("Stopping consumption of queue '%s': %s", $queue, $stopException->getMessage()));
+                foreach ($messages as $message) {
+                    $messagesToRequeue[] = ['body' => $message->getBody(), 'tries' => $this->getTryCount($message)];
+                    $message->ack();
+                }
+                break;
+            } catch (Throwable $throwable) {
+                $failures = array_fill(0, count($messages), $throwable);
+            }
+
+            foreach ($messages as $index => $message) {
+                $failure = $failures[$index] ?? null;
+                if (null === $failure) {
+                    ++$processedMessages;
+                } elseif ($failure instanceof QueueMessageDeferredException) {
+                    $messagesToRequeue[] = ['body' => $message->getBody(), 'tries' => $this->getTryCount($message)];
+                } else {
+                    $tries = $this->getTryCount($message) + 1;
+                    if ($tries >= self::MAX_TRIES) {
+                        $this->logger->error(sprintf(
+                            "Dropping message of queue '%s' after %d failed tries: %s. Message body: %s",
+                            $queue,
+                            $tries,
+                            $failure->getMessage(),
+                            $message->getBody()
+                        ));
+                    } else {
+                        $this->logger->error(sprintf(
+                            "Failed to process message of queue '%s' (try %d of %d), requeueing it: %s. Message body: %s",
+                            $queue,
+                            $tries,
+                            self::MAX_TRIES,
+                            $failure->getMessage(),
+                            $message->getBody()
+                        ));
+                        $messagesToRequeue[] = ['body' => $message->getBody(), 'tries' => $tries];
+                    }
+                }
+                $message->ack();
+            }
+        }
+
+        foreach ($messagesToRequeue as $messageToRequeue) {
+            $properties = [
+                'application_headers' => new AMQPTable([self::TRY_COUNT_HEADER => $messageToRequeue['tries']]),
+                'timestamp' => time(),
+                'delivery_mode' => AMQPMessage::DELIVERY_MODE_PERSISTENT,
+            ];
+            $channel->basic_publish(new AMQPMessage($messageToRequeue['body'], $properties), '', $queue);
+        }
+
+        $channel->close();
+
+        return $processedMessages;
+    }
+
+    /**
+     * @return array<string, mixed> empty if the body is no JSON object
+     */
+    private function decodeEventData(string $body): array
+    {
+        /** @psalm-suppress MixedAssignment */
+        $eventData = \Safe\json_decode($body, true);
+        if (!is_array($eventData)) {
+            return [];
+        }
+        /** @var array<string, mixed> $eventData */
+
+        return $eventData;
     }
 
     /**

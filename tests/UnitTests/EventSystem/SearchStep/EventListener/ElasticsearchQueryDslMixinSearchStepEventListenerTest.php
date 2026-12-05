@@ -348,6 +348,7 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
                             '_score' => 2.1,
                             'highlight' => ['name' => ['Flame <em>Lily</em>']],
                             'sort' => ['Flame Lily'],
+                            'matched_queries' => ['embedding' => 0.93],
                         ],
                         [
                             '_id' => '02IiNr0G8viOVKjRENlzl7fDQix8mdM4oc3jJ',
@@ -368,7 +369,7 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
         $result = $method->invokeArgs($listener, [$response->reveal()]);
 
         $this->assertSame(
-            ['score' => 2.1, 'highlight' => ['name' => ['Flame <em>Lily</em>']], 'sort' => ['Flame Lily']],
+            ['score' => 2.1, 'highlight' => ['name' => ['Flame <em>Lily</em>']], 'sort' => ['Flame Lily'], 'matchedQueries' => ['embedding' => 0.93]],
             $result[0]['metadata']
         );
         $this->assertSame(['score' => 1.7], $result[1]['metadata']);
@@ -714,6 +715,8 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
                                     ],
                                 ],
                             ],
+                        ],
+                        'filter' => [
                             [
                                 'bool' => [
                                     'should' => [
@@ -799,6 +802,8 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
                                     ],
                                 ],
                             ],
+                        ],
+                        'filter' => [
                             [
                                 'bool' => [
                                     'should' => [
@@ -863,12 +868,12 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
         $without = $this->buildCombinedQueryFor(['match' => ['name' => 'lily']]);
         $with = $this->buildCombinedQueryFor(['match' => ['name' => 'lily']], ['User', 'Group']);
 
-        $this->assertCount(2, $without['query']['bool']['must'][1]['bool']['should']);
+        $this->assertCount(2, $without['query']['bool']['filter'][0]['bool']['should']);
         $this->assertSame(
             [['term' => ['_index' => 'node_user']], ['term' => ['_index' => 'node_group']]],
-            array_slice($with['query']['bool']['must'][1]['bool']['should'], 2)
+            array_slice($with['query']['bool']['filter'][0]['bool']['should'], 2)
         );
-        $this->assertSame(1, $with['query']['bool']['must'][1]['bool']['minimum_should_match']);
+        $this->assertSame(1, $with['query']['bool']['filter'][0]['bool']['minimum_should_match']);
     }
 
     public function testBuildCombinedQueryWithShorthandQueryHasNoHighlightAndNoSort(): void
@@ -900,8 +905,9 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
         $this->assertSame(['name'], array_keys($result['highlight']['fields']));
         $this->assertArrayNotHasKey('sort', $result);
         $this->assertArrayNotHasKey('track_scores', $result);
-        // access restrictions stay in place
-        $this->assertCount(2, $result['query']['bool']['must']);
+        // access restrictions stay in place, in filter context
+        $this->assertCount(1, $result['query']['bool']['must']);
+        $this->assertCount(1, $result['query']['bool']['filter']);
         $this->assertSame(['_id'], $result['_source']);
     }
 
@@ -1117,10 +1123,56 @@ class ElasticsearchQueryDslMixinSearchStepEventListenerTest extends TestCase
         // the request which was sent: all indices, the requested page and the access restriction around the user query
         $this->assertNotNull($sentRequest);
         $this->assertSame('/%2A/_search', $sentRequest->getUri()->getPath());
+        $this->assertStringContainsString('include_named_queries_score=true', $sentRequest->getUri()->getQuery());
         $body = json_decode((string) $sentRequest->getBody(), true);
         $this->assertSame(10, $body['from']);
         $this->assertSame(10, $body['size']);
         $this->assertSame(['_id'], $body['_source']);
         $this->assertStringContainsString('"field":"name"', (string) json_encode($body['query']));
+    }
+
+    public function testAccessFilterIsAddedToEveryKnnQueryAndUnnamedKnnQueriesAreNamedAfterTheirField(): void
+    {
+        $listener = $this->buildElasticsearchQueryDslMixinSearchStepEventListener();
+        $method = new ReflectionMethod($listener, 'prepareKnnQueries');
+        $accessFilter = ['bool' => ['should' => [['term' => ['_usersWithSearchAccess.keyword' => ['value' => 'u']]]], 'minimum_should_match' => 1]];
+
+        $query = [
+            'bool' => [
+                'should' => [
+                    ['knn' => ['field' => 'a', 'query_vector' => [1.0, 2.0], 'num_candidates' => 10]],
+                    ['knn' => ['field' => 'b', 'query_vector' => [1.0, 2.0], 'filter' => ['term' => ['x' => 1]]]],
+                    ['knn' => ['field' => 'c', 'query_vector' => [1.0, 2.0], 'filter' => [['term' => ['x' => 1]], ['term' => ['y' => 2]]]]],
+                    // a second kNN query of the same field, and one which is named already
+                    ['knn' => ['field' => 'a', 'query_vector' => [3.0, 4.0]]],
+                    ['knn' => ['field' => 'a', 'query_vector' => [5.0, 6.0], '_name' => 'mine']],
+                    // a field which is named knn is no kNN query
+                    ['term' => ['knn' => ['value' => 'x']]],
+                ],
+            ],
+        ];
+        // the name `b` is used by another query
+        $usedNames = ['b' => true];
+
+        $this->assertSame([
+            'bool' => [
+                'should' => [
+                    ['knn' => ['field' => 'a', 'query_vector' => [1.0, 2.0], 'num_candidates' => 10, 'filter' => [$accessFilter], '_name' => 'a']],
+                    ['knn' => ['field' => 'b', 'query_vector' => [1.0, 2.0], 'filter' => [['term' => ['x' => 1]], $accessFilter], '_name' => 'b#2']],
+                    ['knn' => ['field' => 'c', 'query_vector' => [1.0, 2.0], 'filter' => [['term' => ['x' => 1]], ['term' => ['y' => 2]], $accessFilter], '_name' => 'c']],
+                    ['knn' => ['field' => 'a', 'query_vector' => [3.0, 4.0], 'filter' => [$accessFilter], '_name' => 'a#2']],
+                    ['knn' => ['field' => 'a', 'query_vector' => [5.0, 6.0], '_name' => 'mine', 'filter' => [$accessFilter]]],
+                    ['term' => ['knn' => ['value' => 'x']]],
+                ],
+            ],
+        ], $method->invokeArgs($listener, [$query, $accessFilter, &$usedNames]));
+    }
+
+    public function testNamesOfQueriesAreCollected(): void
+    {
+        $listener = $this->buildElasticsearchQueryDslMixinSearchStepEventListener();
+        $method = new ReflectionMethod($listener, 'collectQueryNames');
+
+        $this->assertSame(['x' => true, 'y' => true], $method->invoke($listener, ['bool' => ['must' => [['match' => ['f' => ['query' => 'a', '_name' => 'x']]], ['knn' => ['_name' => 'y']]]]]));
     }
 }

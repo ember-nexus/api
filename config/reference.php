@@ -1045,10 +1045,23 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         defaultRoles?: list<scalar|Param|null>,
  *     },
  *     expression?: array{ // Configures settings related to the execution of expressions
- *         enabled?: bool|Param, // If true, expressions are executed. // Default: true
  *         warningLength?: int|Param, // Minimum length for executable expressions to trigger a warning in the logs. // Default: 512
  *         maxLength?: int|Param, // Maximum length for executable expressions. Exceeding the limit will throw an exception. // Default: 10240
  *         timeoutInMilliseconds?: scalar|Param|null, // Maximum runtime of the Go Expr Lang CLI call in milliseconds, at least 100. Can be set to null to disable the limit. // Default: 5000
+ *     },
+ *     embedding?: array{ // Configures the providers which turn texts into vectors (embeddings). Providers must offer the request and response format of OpenAI's POST /v1/embeddings, which is supported by most hosted and local inference servers. Vector properties of schemas and the search step text-embedding reference providers by their name.
+ *         providers?: array<string, array{ // Default: []
+ *             url?: scalar|Param|null, // URL of the endpoint, e.g. https://api.openai.com/v1/embeddings.
+ *             model?: scalar|Param|null, // Name of the model, sent as "model" with every request.
+ *             dimensions?: int|Param, // Number of dimensions of the vectors which the model returns. Vector properties which use the provider get this number of dimensions, vectors of other lengths are rejected.
+ *             apiKey?: scalar|Param|null, // Sent as bearer token in the Authorization header, if set. Use an environment variable or a Symfony secret, e.g. "%env(OPENAI_API_KEY)%", instead of writing the key into the file. // Default: null
+ *             sendDimensions?: bool|Param, // If true, the number of dimensions is sent as "dimensions" with every request. Only some models support it, e.g. OpenAI's text-embedding-3 models, which can shorten their vectors. // Default: false
+ *             batch?: bool|Param, // If true, the background job sends several texts in one request, which is faster and often cheaper. Disable it for providers which accept a single text only. // Default: true
+ *             batchSize?: int|Param, // Maximum number of texts in one request, if batch is true. // Default: 32
+ *             concurrency?: int|Param, // Maximum number of requests the background job sends to this provider at the same time. Requests to different providers always run at the same time. // Default: 4
+ *             timeoutInSeconds?: int|Param, // Maximum duration of one request in seconds, including the connection. // Default: 30
+ *             caFile?: scalar|Param|null, // Path of a file with the certificates of trusted certificate authorities (PEM). If not set, the certificate bundle of the system is used, /etc/ssl/certs/ca-certificates.crt in the Docker image. // Default: null
+ *         }>,
  *     },
  *     search?: array{ // Configures settings related to the search endpoint.
  *         explainFailures?: bool|Param, // If true, failed search steps and expressions are explained with the debug data and allowlisted diagnostics of the database. If false, only a short 400 error is returned, without debug data and failure details. // Default: true

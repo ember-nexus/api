@@ -410,6 +410,14 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # model cache of the service text-embeddings-inference, kept on a Blacksmith sticky disk between runs
+      - name: Mount model cache of text-embeddings-inference
+        uses: useblacksmith/stickydisk@v1
+        with:
+          key: ${{ github.repository }}-text-embeddings-inference-all-minilm-l6-v2
+          path: ${{ runner.temp }}/tei-data
+      - name: Use model cache of text-embeddings-inference
+        run: echo "TEI_DATA_DIR=${{ runner.temp }}/tei-data" >> "$GITHUB_ENV"
       - uses: ./.github/actions/compose-stack-up
         with:
           compose-file: ./tests/EndToEndTests/docker-compose-${{ matrix.dockerCompose }}.yml
@@ -423,6 +431,7 @@ jobs:
           docker exec -t --user "$(id -u):$(id -g)" api-prod php bin/console cron:delete-expired-uploads
           docker exec -t --user "$(id -u):$(id -g)" api-prod php bin/console cron:reindex-files
           docker exec -t --user "$(id -u):$(id -g)" api-prod php bin/console cron:update-ownership
+          docker exec -t --user "$(id -u):$(id -g)" api-prod php bin/console cron:calculate-embeddings
       - uses: ./.github/actions/collect-docker-logs
         if: always()
         with:
@@ -457,6 +466,14 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # model cache of the service text-embeddings-inference, kept on a Blacksmith sticky disk between runs
+      - name: Mount model cache of text-embeddings-inference
+        uses: useblacksmith/stickydisk@v1
+        with:
+          key: ${{ github.repository }}-text-embeddings-inference-all-minilm-l6-v2
+          path: ${{ runner.temp }}/tei-data
+      - name: Use model cache of text-embeddings-inference
+        run: echo "TEI_DATA_DIR=${{ runner.temp }}/tei-data" >> "$GITHUB_ENV"
       - uses: ./.github/actions/compose-stack-up
         with:
           compose-file: ./tests/ExampleGenerationControllerWithDefaultConfiguration/docker-compose.yml

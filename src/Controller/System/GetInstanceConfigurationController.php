@@ -44,7 +44,6 @@ class GetInstanceConfigurationController extends AbstractController
                 'uniqueIdentifierRegex' => $this->emberNexusConfiguration->getRegisterUniqueIdentifierRegex(),
             ],
             'expression' => [
-                'enabled' => $this->emberNexusConfiguration->isExpressionEnabled(),
                 'maxLength' => $this->emberNexusConfiguration->getExpressionMaxLength(),
             ],
             'file' => [

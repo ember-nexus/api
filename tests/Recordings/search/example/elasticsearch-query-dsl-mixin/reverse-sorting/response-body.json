@@ -27,12 +27,12 @@
         ],
         "hasFile": true,
         "name": "Tulip",
-        "scientificName": "Tulipa",
         "scenario": "general.botanicExample",
+        "scientificName": "Tulipa",
         "link": "https://en.wikipedia.org/wiki/Tulip",
         "description": "Tulips are spring-blooming perennial herbaceous bulbiferous geophytes in the Tulipa genus. Their flowers are usually large, showy, and brightly coloured, generally red, orange, pink, yellow, or white. They often have a different coloured blotch at the base of the tepals, internally. Because of a degree of variability within the populations and a long history of cultivation, classification has been complex and controversial. The tulip is a member of the lily family, Liliaceae, along with 14 other genera, where it is most closely related to Amana, Erythronium, and Gagea in the tribe Lilieae.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 105488,
@@ -43,7 +43,7 @@
         }
       },
       "metadata": {
-        "score": 1.9657542,
+        "score": 1.9555748,
         "sort": [
           "Tulip"
         ]
@@ -63,12 +63,12 @@
         ],
         "hasFile": true,
         "name": "Red Hot Poker",
-        "scientificName": "K. uvaria",
         "scenario": "general.botanicExample",
+        "scientificName": "K. uvaria",
         "link": "https://en.wikipedia.org/wiki/Kniphofia_uvaria",
         "description": "Kniphofia uvaria is a species of flowering plant in the family Asphodelaceae, commonly known as tritomea, torch lily, or red hot poker, due to the shape and color of its inflorescence. The leaves are reminiscent of a lily, and the flowerhead can reach up to 1.5 m (5 ft) in height. There are many varieties of torch lily, and they bloom at different times during the growing season. The flowers are red, orange, and yellow.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 123686,
@@ -79,7 +79,7 @@
         }
       },
       "metadata": {
-        "score": 3.2554708,
+        "score": 3.2452915,
         "sort": [
           "Red Hot Poker"
         ]
@@ -105,12 +105,12 @@
         ],
         "hasFile": true,
         "name": "Magnolia",
-        "scientificName": "M. denudata",
         "scenario": "general.botanicExample",
+        "scientificName": "M. denudata",
         "link": "https://en.wikipedia.org/wiki/Magnolia_denudata",
         "description": "Magnolia denudata, the lilytree or Yulan magnolia (simplified Chinese: \\u7389\\u5170\\u82b1; traditional Chinese: \\u7389\\u862d\\u82b1; pinyin: y\\u00f9l\\u00e1nhu\\u0101; lit. 'jade orchid/lily'), is native to central and eastern China. It has been cultivated in Chinese Buddhist temple gardens since 600 AD. Its flowers were regarded as a symbol of purity in the Tang dynasty and it was planted in the grounds of the emperor's palace. It is the official city flower of Shanghai.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 50389,
@@ -121,7 +121,7 @@
         }
       },
       "metadata": {
-        "score": 2.085987,
+        "score": 2.0758078,
         "sort": [
           "Magnolia"
         ]
@@ -155,7 +155,7 @@
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
-      "start": 1796299633.399381,
+      "start": 1796473117.854507,
       "indices": "node_plant",
       "combinedQuery": {
         "_source": [
@@ -170,7 +170,9 @@
                 "match": {
                   "description": "lily"
                 }
-              },
+              }
+            ],
+            "filter": [
               {
                 "bool": {
                   "should": [
@@ -202,8 +204,8 @@
         ],
         "track_scores": true
       },
-      "end": 1796299633.409043,
-      "duration": 0.009662
+      "end": 1796473117.862975,
+      "duration": 0.008468
     },
     {
       "input": {
@@ -217,7 +219,7 @@
                   "id": "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7",
                   "type": "Plant",
                   "metadata": {
-                    "score": 1.9657542,
+                    "score": 1.9555748,
                     "sort": [
                       "Tulip"
                     ]
@@ -227,7 +229,7 @@
                   "id": "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.2554708,
+                    "score": 3.2452915,
                     "sort": [
                       "Red Hot Poker"
                     ]
@@ -237,7 +239,7 @@
                   "id": "02IiNr0GOoKiPMM1RjHnrdKCZC9YSQcRh6HVB",
                   "type": "Plant",
                   "metadata": {
-                    "score": 2.085987,
+                    "score": 2.0758078,
                     "sort": [
                       "Magnolia"
                     ]
@@ -245,20 +247,20 @@
                 }
               ],
               "totalHits": 8,
-              "maxScore": 4.0113134
+              "maxScore": 4.001134
             }
           ]
         }
       },
       "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
-      "start": 1796299633.409419,
+      "start": 1796473117.863299,
       "accessibleElementIds": [
         "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7",
         "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
         "02IiNr0GOoKiPMM1RjHnrdKCZC9YSQcRh6HVB"
       ],
-      "end": 1796299633.431593,
-      "duration": 0.022174
+      "end": 1796473117.878668,
+      "duration": 0.015369
     }
   ]
 }

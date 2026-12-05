@@ -1,0 +1,21 @@
+# Configuration of the API instances which run the end-to-end and the controller example generation tests, mounted over
+# config/packages/ember_nexus.yaml. Everything which is not set here keeps its default.
+ember_nexus:
+  roles:
+    # the default role, which is replaced as soon as roles are defined
+    admin:
+      capabilities: ['*']
+    # used by the tests of the search step text-embedding, see the scenario endpoint.search.embedding of the reference
+    # dataset
+    search:
+      capabilities: ['embedding.create']
+  embedding:
+    providers:
+      # small and fast model served by the service text-embeddings-inference of the Docker Compose files; the quality of
+      # its vectors does not matter for the tests
+      test:
+        url: 'http://text-embeddings-inference/v1/embeddings'
+        model: 'sentence-transformers/all-MiniLM-L6-v2'
+        dimensions: 384
+        batchSize: 16
+        timeoutInSeconds: 20

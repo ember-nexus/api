@@ -368,4 +368,54 @@ class EmberNexusConfigurationTest extends TestCase
         $this->expectExceptionMessage("Configuration key 'register.defaultRoles' must be list of strings, got array.");
         EmberNexusConfiguration::createFromConfiguration($configuration);
     }
+
+    public function testThereAreNoEmbeddingProvidersByDefault(): void
+    {
+        $this->assertSame([], $this->createFromConfig([])->getEmbeddingProviders());
+        $this->assertNull($this->createFromConfig([])->getEmbeddingProvider('test'));
+    }
+
+    public function testEmbeddingProvidersAreCreated(): void
+    {
+        $configuration = $this->createFromConfig([EmberNexusConfiguration::EMBEDDING => [EmberNexusConfiguration::EMBEDDING_PROVIDERS => [
+            'local' => ['url' => 'http://tei/v1/embeddings', 'model' => 'small', 'dimensions' => 384],
+            'openai' => ['url' => 'https://api.openai.com/v1/embeddings', 'model' => 'text-embedding-3-small', 'dimensions' => 512, 'apiKey' => 'secret', 'sendDimensions' => true, 'batch' => false, 'batchSize' => 8, 'concurrency' => 2, 'timeoutInSeconds' => 3, 'caFile' => '/etc/ssl/ca.pem'],
+            'empty-key' => ['url' => 'http://a', 'model' => 'm', 'dimensions' => 1, 'apiKey' => '', 'caFile' => ''],
+        ]]]);
+
+        $this->assertSame(['local', 'openai', 'empty-key'], array_keys($configuration->getEmbeddingProviders()));
+        $local = $configuration->getEmbeddingProvider('local');
+        $this->assertNotNull($local);
+        $this->assertSame(384, $local->dimensions);
+        $this->assertNull($local->apiKey);
+        $this->assertTrue($local->batch);
+        $this->assertSame(32, $local->getEffectiveBatchSize());
+        $this->assertSame(30, $local->timeoutInSeconds);
+        $this->assertSame(4, $local->getEffectiveConcurrency());
+        $openai = $configuration->getEmbeddingProvider('openai');
+        $this->assertNotNull($openai);
+        $this->assertSame('secret', $openai->apiKey);
+        $this->assertTrue($openai->sendDimensions);
+        $this->assertSame(1, $openai->getEffectiveBatchSize());
+        $this->assertSame(3, $openai->timeoutInSeconds);
+        $this->assertSame(2, $openai->getEffectiveConcurrency());
+        $this->assertSame('/etc/ssl/ca.pem', $openai->caFile);
+        $this->assertNull($configuration->getEmbeddingProvider('empty-key')?->apiKey);
+        $this->assertNull($configuration->getEmbeddingProvider('empty-key')?->caFile);
+    }
+
+    public function testEmbeddingProvidersNeedAnHttpUrl(): void
+    {
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('must be an http:// or https:// URL');
+        $this->createFromConfig([EmberNexusConfiguration::EMBEDDING => [EmberNexusConfiguration::EMBEDDING_PROVIDERS => [
+            'local' => ['url' => 'file:///etc/passwd', 'model' => 'small', 'dimensions' => 384],
+        ]]]);
+    }
+
+    public function testEmbeddingCreateIsABuiltInCapability(): void
+    {
+        $configuration = $this->createFromConfig([EmberNexusConfiguration::ROLES => ['search' => [EmberNexusConfiguration::ROLES_CAPABILITIES => ['embedding.create']]]]);
+        $this->assertSame(['embedding.create'], $configuration->getRoleCapabilities('search'));
+    }
 }

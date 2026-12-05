@@ -44,11 +44,12 @@ class SchemaDefinitionParser
     private int $additionalPropertiesDepth = 0;
     public const string RULE_NAME_REGEX = '/^[A-Za-z][A-Za-z0-9_\-]{0,63}$/D';
     public const int MAX_RULE_DESCRIPTION_LENGTH = 512;
-    private const array PROPERTY_KEYS = ['type', 'required', 'properties', 'additionalProperties', 'items', 'dimensions', 'elementType', 'similarity', 'index', 'elasticsearch', 'neo4j', 'storage', 'search', 'visibility', 'maxLength', 'enum'];
+    private const array PROPERTY_KEYS = ['type', 'required', 'properties', 'additionalProperties', 'items', 'dimensions', 'elementType', 'similarity', 'embedding', 'index', 'elasticsearch', 'neo4j', 'storage', 'search', 'visibility', 'maxLength', 'enum'];
     /** the raw index types of Neo4j, with the number of properties they can cover */
     public const array NEO4J_RAW_INDEX_TYPES = ['range' => PHP_INT_MAX, 'text' => 1, 'point' => 1, 'fulltext' => PHP_INT_MAX];
     public const string RAW_INDEX_NAME_REGEX = '/^[A-Za-z][A-Za-z0-9_]{0,63}$/D';
-    private const array VECTOR_KEYS = ['dimensions', 'elementType', 'similarity'];
+    private const array VECTOR_KEYS = ['dimensions', 'elementType', 'similarity', 'embedding'];
+    private const array EMBEDDING_KEYS = ['provider', 'source'];
     public const array VECTOR_ELEMENT_TYPES = ['float', 'byte', 'bit'];
     public const array VECTOR_SIMILARITIES = ['cosine', 'dot_product', 'l2_norm', 'max_inner_product'];
     private const array INDEX_TARGETS = [Neo4jMigrationPlanner::TARGET, MongoMigrationPlanner::TARGET, ElasticsearchMigrationPlanner::TARGET];
@@ -338,9 +339,6 @@ class SchemaDefinitionParser
         if (!is_array($rawRules) || !array_is_list($rawRules) || count($rawRules) > $maxRules) {
             throw $this->client400BadContentExceptionFactory->createFromTemplate('rules', sprintf('list of at most %d rules, each with a name and an expression', $maxRules), $rawRules);
         }
-        if ([] !== $rawRules && !$this->emberNexusConfiguration->isExpressionEnabled()) {
-            throw $this->client400BadContentExceptionFactory->createFromDetail('Expressions are disabled on this instance, schemas can not define rules.');
-        }
         $rules = [];
         $names = [];
         /** @psalm-suppress MixedAssignment */
@@ -487,7 +485,7 @@ class SchemaDefinitionParser
             $definition['enum'] = $this->parseEnum($rawDefinition['enum'], $type, $definition, $path);
         }
         $definition = match ($type) {
-            SchemaPropertyType::VECTOR => [...$definition, ...$this->parseVector($rawDefinition, $path)],
+            SchemaPropertyType::VECTOR => [...$definition, ...$this->parseVector($rawDefinition, $path, $depth)],
             SchemaPropertyType::POINT, SchemaPropertyType::LINESTRING, SchemaPropertyType::POLYGON, SchemaPropertyType::MULTIPOINT, SchemaPropertyType::MULTILINESTRING, SchemaPropertyType::MULTIPOLYGON => [...$definition, ...$this->parseGeoSettings($rawDefinition, $path)],
             SchemaPropertyType::BOOLEAN, SchemaPropertyType::INTEGER, SchemaPropertyType::NUMBER, SchemaPropertyType::STRING, SchemaPropertyType::DATETIME, SchemaPropertyType::ELEMENT_ID, SchemaPropertyType::OBJECT, SchemaPropertyType::LIST => $this->assertNoVectorKeys($definition, $rawDefinition, $path),
         };
@@ -650,8 +648,16 @@ class SchemaDefinitionParser
      *
      * @return array<string, mixed>
      */
-    private function parseVector(array $rawDefinition, string $path): array
+    private function parseVector(array $rawDefinition, string $path, int $depth): array
     {
+        $embedding = array_key_exists('embedding', $rawDefinition) ? $this->parseEmbedding($rawDefinition['embedding'], $path.'.embedding', $depth) : null;
+        if (null !== $embedding) {
+            $this->assertVectorFitsEmbeddingProvider($rawDefinition, $embedding['provider'], $path);
+            if (!array_key_exists('dimensions', $rawDefinition)) {
+                $rawDefinition['dimensions'] = $this->emberNexusConfiguration->getEmbeddingProvider($embedding['provider'])?->dimensions;
+            }
+        }
+        /** @psalm-suppress MixedAssignment */
         $dimensions = $rawDefinition['dimensions'] ?? null;
         // the databases have their own limits, e.g. 4096 dimensions for the vector indices of Neo4j and Elasticsearch
         if (!is_int($dimensions) || $dimensions < 1) {
@@ -670,7 +676,70 @@ class SchemaDefinitionParser
             throw $this->client400BadContentExceptionFactory->createFromTemplate($path.'.similarity', sprintf('one of %s', implode(', ', $allowedSimilarities)), $similarity);
         }
 
-        return ['dimensions' => $dimensions, 'elementType' => $elementType, 'similarity' => $similarity];
+        $vector = ['dimensions' => $dimensions, 'elementType' => $elementType, 'similarity' => $similarity];
+        if (null !== $embedding) {
+            $vector['embedding'] = $embedding;
+        }
+
+        return $vector;
+    }
+
+    /**
+     * `embedding` lets the API calculate the vector from a text: `provider` names one of the configured embedding
+     * providers, `source` is an Expr expression which returns the text. The expression only sees the element itself
+     * (`elementType` and `document`), so the vector only has to be calculated again when the element changes.
+     *
+     * @return array{provider: string, source: string}
+     *
+     * @throws Client400BadContentException
+     */
+    private function parseEmbedding(mixed $raw, string $path, int $depth): array
+    {
+        if ($depth > 1) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("'%s': embeddings are only available for vectors at the top level of the schema.", $path));
+        }
+        if (!is_array($raw) || array_is_list($raw)) {
+            throw $this->client400BadContentExceptionFactory->createFromTemplate($path, 'object with the properties provider and source', $raw);
+        }
+        $this->assertOnlyKnownKeys($raw, self::EMBEDDING_KEYS, $path);
+        $provider = $raw['provider'] ?? null;
+        $providers = array_keys($this->emberNexusConfiguration->getEmbeddingProviders());
+        if (!is_string($provider) || !in_array($provider, $providers, true)) {
+            throw $this->client400BadContentExceptionFactory->createFromTemplate($path.'.provider', [] === $providers ? 'the name of an embedding provider, but this instance has none configured' : sprintf('the name of a configured embedding provider, one of %s', implode(', ', $providers)), $provider);
+        }
+        $source = $raw['source'] ?? null;
+        $maxLength = $this->emberNexusConfiguration->getExpressionMaxLength();
+        if (!is_string($source) || '' === trim($source) || strlen($source) > $maxLength) {
+            throw $this->client400BadContentExceptionFactory->createFromTemplate($path.'.source', sprintf('Expr expression of at most %d characters which returns the text of the vector', $maxLength), $source);
+        }
+        $compileErrors = $this->embeddedExpressionService->findEmbeddingSourceCompileErrors([$source]);
+        if ([] !== $compileErrors) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("'%s.source' does not compile: %s", $path, implode('; ', $compileErrors)));
+        }
+
+        return ['provider' => $provider, 'source' => $source];
+    }
+
+    /**
+     * The vectors of embedding providers are lists of floats of the number of dimensions of the provider; the index of
+     * the property has to match them.
+     *
+     * @param array<array-key, mixed> $rawDefinition
+     *
+     * @throws Client400BadContentException
+     */
+    private function assertVectorFitsEmbeddingProvider(array $rawDefinition, string $providerName, string $path): void
+    {
+        $provider = $this->emberNexusConfiguration->getEmbeddingProvider($providerName);
+        if (null === $provider) {
+            return;
+        }
+        if (array_key_exists('dimensions', $rawDefinition) && $rawDefinition['dimensions'] !== $provider->dimensions) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("'%s.dimensions' must be %d, the number of dimensions of the embedding provider '%s'; it can be left out.", $path, $provider->dimensions, $providerName));
+        }
+        if (array_key_exists('elementType', $rawDefinition) && 'float' !== $rawDefinition['elementType']) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("'%s.elementType' must be float, embedding providers return floats; it can be left out.", $path));
+        }
     }
 
     /**

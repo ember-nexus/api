@@ -19,10 +19,9 @@ class EmbeddedExpressionServiceTest extends TestCase
     /**
      * @return array{EmbeddedExpressionService, stdClass} the service, and an object whose `request` property holds the last request
      */
-    private function createService(string $response, bool $enabled = true, bool $available = true, int $maxLength = 1000, ?int $timeout = 100): array
+    private function createService(string $response, bool $available = true, int $maxLength = 1000, ?int $timeout = 100): array
     {
         $configuration = new EmberNexusConfiguration();
-        $configuration->setExpressionEnabled($enabled);
         $configuration->setExpressionMaxLength($maxLength);
         $configuration->setExpressionTimeoutInMilliseconds($timeout);
         $spy = new stdClass();
@@ -89,15 +88,6 @@ class EmbeddedExpressionServiceTest extends TestCase
         $this->assertSame('runtime', $results[3]->getKind());
     }
 
-    public function testDisabledExpressionsThrow(): void
-    {
-        [$service] = $this->createService('{"results":[]}', enabled: false);
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Expressions are disabled.');
-        $service->evaluate(['true'], []);
-    }
-
     public function testUnavailableExtensionThrows(): void
     {
         [$service] = $this->createService('{"results":[]}', available: false);
@@ -147,7 +137,6 @@ class EmbeddedExpressionServiceTest extends TestCase
     {
         $responses = ['{"results":[{"error":"mismatched types","kind":"compile"}]}', '{"results":[{"value":true}]}'];
         $configuration = new EmberNexusConfiguration();
-        $configuration->setExpressionEnabled(true);
         $configuration->setExpressionMaxLength(1000);
         $service = new class($configuration, $responses) extends EmbeddedExpressionService {
             /** @param list<string> $responses */
@@ -172,8 +161,6 @@ class EmbeddedExpressionServiceTest extends TestCase
 
     public function testCompileErrorsAreNotSearchedWithoutExpressionsOrExtension(): void
     {
-        [$service] = $this->createService('{"results":[{"error":"x","kind":"compile"}]}', enabled: false);
-        $this->assertSame([], $service->findCompileErrors(['true +']));
         [$service] = $this->createService('{"results":[{"error":"x","kind":"compile"}]}', available: false);
         $this->assertSame([], $service->findCompileErrors(['true +']));
         [$service] = $this->createService('{"results":[{"error":"x","kind":"compile"}]}');

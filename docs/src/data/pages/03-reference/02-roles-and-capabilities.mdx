@@ -19,6 +19,7 @@ A capability is a named permission which endpoints check. The following capabili
 | `group.manage` | Read and search all groups, see [reading users and groups](#reading-users-and-groups). |
 | `index.manage` | Reserved, no endpoint checks it yet. Indices of schemas are managed with `schema.manage`. |
 | `schema.manage` | Create, change and reset schemas (`PUT`/`PATCH`/`DELETE /schema/<type>`), plan and run migrations, which create the indices of schemas, read the internal data of schema nodes and revisions, and grant access to them. |
+| `embedding.create` | Run the search step [`text-embedding`](/reference/search/text-embedding), which sends the text of the search to an embedding provider. Vectors of embeddings which the API calculates for elements do not need it. |
 | `*`            | Wildcard, stands for every capability.               |
 
 Custom capabilities and partial wildcards like `index.*` are not supported.

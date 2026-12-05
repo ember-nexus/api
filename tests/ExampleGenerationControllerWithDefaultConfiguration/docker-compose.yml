@@ -36,6 +36,7 @@ services:
     volumes:
       - ../../:/var/www/html
       - ./well-known-security.txt:/well-known-security.txt
+      - ../EndToEndTests/configuration.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
 
   api:
     container_name: api
@@ -53,6 +54,7 @@ services:
     volumes:
       # the repository is deliberately not mounted: the production image is tested as it is shipped
       - ./well-known-security.txt:/well-known-security.txt
+      - ../EndToEndTests/configuration.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
 
   # second API instance, only differs in its configuration file; targeted via API_DOMAIN=http://api-different-configuration-1
   api-different-configuration-1:
@@ -91,6 +93,22 @@ services:
       - ../ExampleGenerationControllerWithDifferentConfiguration2/configuration.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
       - ./well-known-security.txt:/well-known-security.txt
 
+  # serves the embedding provider `test` of tests/EndToEndTests/configuration.yml; downloads the model (about 90 MB) into
+  # its volume on the first start
+  text-embeddings-inference:
+    container_name: text-embeddings-inference
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
+    command: --model-id sentence-transformers/all-MiniLM-L6-v2 --auto-truncate
+    expose:
+      - "80"
+    volumes:
+      - ${TEI_DATA_DIR:-./tei-data}:/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 150
+
   neo4j:
     container_name: neo4j
     image: neo4j:5.11
@@ -112,7 +130,7 @@ services:
 
   elasticsearch:
     container_name: elasticsearch
-    image: elasticsearch:8.8.1
+    image: elasticsearch:8.12.2
     expose:
       - "9200"
     environment:

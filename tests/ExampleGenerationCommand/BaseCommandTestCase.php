@@ -14,7 +14,7 @@ use Symfony\Component\Dotenv\Dotenv;
 
 abstract class BaseCommandTestCase extends TestCase
 {
-    private const string FALLBACK_REFERENCE_DATASET_VERSION = '0.2.0';
+    private const string FALLBACK_REFERENCE_DATASET_VERSION = '0.2.1';
 
     /**
      * A relation of the reference dataset which has a file. `database:drop` empties the storage bucket as well, so

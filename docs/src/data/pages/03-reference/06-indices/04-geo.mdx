@@ -17,4 +17,6 @@ The intent `geo` is for the [geo types](/reference/formats-and-languages/geojson
 ```
 
 The index is created by the database which stores the value. Geometries inside objects and lists are indexed by
-their path, e.g. `address.location`. Querying geo data with the search is not supported yet.
+their path, e.g. `address.location`. Geo data is searched with the geo queries of the
+[Elasticsearch step](/reference/search/elasticsearch-query-dsl-mixin), e.g. `geo_distance`, `geo_bounding_box` or
+`geo_shape`.

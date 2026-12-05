@@ -11,7 +11,6 @@
     "uniqueIdentifierRegex": "/^[^\\s@]+@[^\\s@]+$/"
   },
   "expression": {
-    "enabled": true,
     "maxLength": 10240
   },
   "file": {

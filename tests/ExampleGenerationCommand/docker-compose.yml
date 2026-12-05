@@ -41,7 +41,7 @@ services:
 
   elasticsearch:
     container_name: elasticsearch
-    image: elasticsearch:8.8.1
+    image: elasticsearch:8.12.2
     expose:
       - "9200"
     environment:

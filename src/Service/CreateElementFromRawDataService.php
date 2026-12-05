@@ -88,7 +88,7 @@ class CreateElementFromRawDataService
             throw $this->client400BadContentExceptionFactory->createFromTemplate('type', ElementKind::NODE === $kind ? 'a new node label in UpperCamelCase, e.g. SavedSearch' : 'a new relation type in SCREAMING_SNAKE_CASE, e.g. HAS_FILE', $type);
         }
 
-        $elementPropertyChangeEvent = new ElementPropertyChangeEvent($type, null, $normalizedData);
+        $elementPropertyChangeEvent = new ElementPropertyChangeEvent($type, null, $normalizedData, elementId: $elementId);
         $this->eventDispatcher->dispatch($elementPropertyChangeEvent);
         $verifiedData = $elementPropertyChangeEvent->getChangedProperties();
 

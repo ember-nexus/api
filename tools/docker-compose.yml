@@ -11,6 +11,8 @@ services:
     volumes:
       - ..:/var/www/html
       - ./volumes/well-known-security.txt:/well-known-security.txt
+      # the configuration of the test instances: the role search and the embedding provider test
+      - ../tests/EndToEndTests/configuration.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
     ports:
       - "80:80"
 
@@ -33,6 +35,19 @@ services:
       VERSION: ${VERSION:-dev}
     ports:
       - "4321:4321"
+
+  # serves the embedding provider `test` of tests/EndToEndTests/configuration.yml
+  text-embeddings-inference:
+    container_name: text-embeddings-inference
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
+    command: --model-id sentence-transformers/all-MiniLM-L6-v2 --auto-truncate
+    volumes:
+      - ./volumes/text-embeddings-inference:/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 150
 
   neo4j:
     container_name: neo4j

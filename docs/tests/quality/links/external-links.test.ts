@@ -21,8 +21,9 @@ const DOMAIN_WHITELIST: string[] = [
     'hub.docker.com',
     'discord.gg',
 
-    // docker-compose service name used in local example URLs (not a real external host)
+    // docker-compose service names used in local example URLs (not real external hosts)
     'minio',
+    'text-embeddings-inference',
     
     // technologies
     'neo4j.com',
@@ -41,6 +42,7 @@ const DOMAIN_WHITELIST: string[] = [
     'insomnia.rest',
     'www.postman.com',
     'swagger.io',
+    'api.openai.com',
     
     // external reference pages
     'http.dev',

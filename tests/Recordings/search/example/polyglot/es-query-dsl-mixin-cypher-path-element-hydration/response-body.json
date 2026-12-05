@@ -8,8 +8,8 @@
       "end": "02IiNr0GOoKiPMMYRIBtxoQ2Nx3g0G3igcbuW",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -19,8 +19,8 @@
       "end": "02IiNr0GOoKiPMLfxWEfMiKf3cT5sVUFMG0j4",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -32,8 +32,8 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Magnoliaceae",
         "description": "The Magnoliaceae (/mæɡˌnoʊliˈeɪsii/) are a flowering plant family, the magnolia family, in the order Magnoliales. It consists of two genera: Magnolia and Liriodendron (tulip trees).\n\nUnlike most angiosperms, whose flower parts are in whorls (rings), the Magnoliaceae have their stamens and pistils in spirals on a conical receptacle. This arrangement is found in some fossil plants and is believed to be a basal or early condition for angiosperms. The flowers also have parts not distinctly differentiated into sepals and petals, while angiosperms that evolved later tend to have distinctly differentiated sepals and petals. The poorly differentiated perianth parts that occupy both positions are known as tepals.\n\nThe family has about 219 species and ranges across subtropical eastern North America, Mexico and Central America, the West Indies, tropical South America, southern and eastern India, Sri Lanka, Indochina, Malesia, China, Japan, and Korea.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:02+00:00",
+        "updatedAt": "2026-12-05T12:16:02+00:00"
       }
     },
     {
@@ -43,8 +43,8 @@
         "name": "Magnolia sect. Yulania",
         "path": "/Plantae/Tracheophytes/Angiosperms/Magnoliids/Magnoliales/Magnoliaceae/Magnolia/Magnolia subg. Yulania/Magnolia sect. Yulania",
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -56,11 +56,11 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_(plant)",
         "description": "Gloriosa is a genus of 12 species in the plant family Colchicaceae, and includes the formerly recognised genus Littonia. They are native in tropical and southern Africa to Asia, and naturalised in Australia and the Pacific as well as being widely cultivated. The most common English names are flame lily, fire lily, gloriosa lily, glory lily, superb lily, climbing lily, and creeping lily.\nThe leaf tips are modified to form tendrils\n\nThey are tender, tuberous rooted deciduous perennials, adapted to monsoon rainfall with a dormant dry season. All parts of the plant contain colchicine and related alkaloids and are therefore dangerously toxic if ingested, and contact with the stems and leaves can cause skin irritation. Various preparations of the plant are used in traditional medicines for a variety of complaints in both Africa and India. Plants have leaf tip tendrils.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "metadata": {
-        "score": 4.5739636
+        "score": 4.5698752
       }
     },
     {
@@ -72,11 +72,11 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Liliales",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 1.4407414
+        "score": 1.4366531
       }
     },
     {
@@ -88,8 +88,8 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Gentianales",
         "description": "Gentianales is an order of flowering plant, included within the asterid clade of eudicots. It comprises more than 20,000 species in about 1,200 genera in 5 families. More than 80% of the species in this order belong to the family Rubiaceae.\n\nMany of these flowering plants are used in traditional medicine. They have been used to treat pain, anxiety, cancers and neurological conditions.\n\nAccording to molecular clock calculations, the lineage that led to Gentianales split from other plants about 108 million years ago or 81 million years ago.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       }
     },
     {
@@ -101,11 +101,11 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilieae",
         "description": "The Lilieae are a monophyletic tribe of monocotyledon perennial, herbaceous mainly bulbous flowering plants in the lily family (Liliaceae).",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 3.7564187
+        "score": 3.7523305
       }
     },
     {
@@ -115,8 +115,8 @@
       "end": "02IiNr0GOoKiPMLTy9J6IN60QjGw5kIrhPtv6",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -128,8 +128,8 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Eudicots",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Eudicots",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:02+00:00",
+        "updatedAt": "2026-12-05T12:16:02+00:00"
       }
     },
     {
@@ -152,12 +152,12 @@
         ],
         "hasFile": true,
         "name": "Lily",
-        "scientificName": "L. candidum",
         "scenario": "general.botanicExample",
+        "scientificName": "L. candidum",
         "link": "https://en.wikipedia.org/wiki/Lilium_candidum",
         "description": "Lilium candidum, the Madonna lily or white lily, is a plant in the true lily family. It is native to the Balkans and Middle East, and naturalized in other parts of Europe, including France, Italy, and Ukraine, and in North Africa, the Canary Islands, Mexico, and other regions. It has been cultivated since antiquity, for at least 3,000 years, and has great symbolic value since then for many cultures. It is susceptible to several virus diseases common to lilies, and especially to Botrytis fungus. One technique to avoid problems with viruses is to grow plants from seed instead of bulblets.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 115168,
@@ -168,7 +168,7 @@
         }
       },
       "metadata": {
-        "score": 3.060035
+        "score": 3.0498557
       }
     },
     {
@@ -191,12 +191,12 @@
         ],
         "hasFile": true,
         "name": "Flame Lily",
-        "scientificName": "G. superba",
         "scenario": "general.botanicExample",
+        "scientificName": "G. superba",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_superba",
         "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 90681,
@@ -207,7 +207,7 @@
         }
       },
       "metadata": {
-        "score": 4.0113134
+        "score": 4.001134
       }
     },
     {
@@ -217,8 +217,8 @@
       "end": "02IiNr0GOoKiPMLGfWbPZlJSUFPoFOFL84CLr",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -230,8 +230,8 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Amaryllidoideae",
         "description": "Amaryllidoideae (Amaryllidaceae s.s., amaryllids) is a subfamily of monocot flowering plants in the family Amaryllidaceae, order Asparagales. The most recent APG classification, APG III, takes a broad view of the Amaryllidaceae, which then has three subfamilies, one of which is Amaryllidoideae (the old family Amaryllidaceae), and the others are Allioideae (the old family Alliaceae) and Agapanthoideae (the old family Agapanthaceae). The subfamily consists of about seventy genera, with over eight hundred species, and a worldwide distribution.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:02+00:00",
+        "updatedAt": "2026-12-05T12:16:02+00:00"
       }
     },
     {
@@ -254,12 +254,12 @@
         ],
         "hasFile": true,
         "name": "Lotus",
-        "scientificName": "N. nucifera",
         "scenario": "general.botanicExample",
+        "scientificName": "N. nucifera",
         "link": "https://en.wikipedia.org/wiki/Nelumbo_nucifera",
         "description": "Nelumbo nucifera, also known as Padma (Sanskrit: \\u092a\\u0926\\u094d\\u092e, romanized: Padm\\u0101, lit.\\u2009'Lotus') or Kamala (Sanskrit: \\u0915\\u092e\\u0932, lit. 'Lotus'), sacred lotus, pink lotus, Indian lotus, or simply lotus, is one of two extant species of aquatic plant in the family Nelumbonaceae. It is sometimes colloquially called a water lily, though this more often refers to members of the family Nymphaeaceae. The lotus belongs in the order Proteales.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 63295,
@@ -270,7 +270,7 @@
         }
       },
       "metadata": {
-        "score": 2.1294188
+        "score": 2.1192396
       }
     },
     {
@@ -280,8 +280,8 @@
       "end": "02IiNr0GOoKiPMMODCgeW50Vu6zzXGvirnud1",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -291,8 +291,8 @@
       "end": "02IiNr0GOoKiPMMT3IvNSIm4PFiQLLAhnaJ9w",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -304,11 +304,11 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Liliaceae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Liliaceae",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 2.6083744
+        "score": 2.6042862
       }
     },
     {
@@ -318,8 +318,8 @@
       "end": "02IiNr0GOoKiPMLzFst4AKxINWti5ZdB5T4Mq",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -331,11 +331,11 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Asparagales",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Asparagales",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 2.17333
+        "score": 2.169242
       }
     },
     {
@@ -347,8 +347,8 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Eudicots/Asterids",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Asterids",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -358,8 +358,8 @@
       "end": "02IiNr0GOoKiPMMSazjXTFSOcSNz9bgj11ipk",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -369,8 +369,8 @@
       "end": "02IiNr0GOoKiPMLInXm7QkEoxFbe837GDR9EV",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -380,8 +380,8 @@
       "end": "02IiNr0GOoKiPMN78NRteGtkb5rFajAF8qdNq",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -391,8 +391,8 @@
       "end": "02IiNr0GOoKiPMN0UzqiWItly9DhBOniuyxYy",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -402,8 +402,8 @@
       "end": "02IiNr0GOoKiPMMODCgeW50Vu6zzXGvirnud1",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -413,8 +413,8 @@
       "end": "02IiNr0GOoKiPMMnGB0ey6wVcPFhjYGS6Wo6T",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -424,8 +424,8 @@
       "end": "02IiNr0GOoKiPMMODCgeW50Vu6zzXGvirnud1",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -435,8 +435,8 @@
       "end": "02IiNr0GOoKiPMMXNCXOH5JgrxUMkABIqrgnU",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -448,8 +448,8 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Magnoliids/Magnoliales/Magnoliaceae/Magnolia",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Magnolia",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:02+00:00",
+        "updatedAt": "2026-12-05T12:16:02+00:00"
       }
     },
     {
@@ -461,11 +461,11 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Kniphofia",
         "description": "Kniphofia (/nɪpˈhoʊfiə/, /nɪˈfoʊfiə/) is a genus of perennial flowering plants in the family Asphodelaceae, first described as a genus in 1794. All species of Kniphofia are native to Africa. Common names include tritoma, red hot poker, torch lily and poker plant.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 3.431453
+        "score": 3.4273648
       }
     },
     {
@@ -475,8 +475,8 @@
       "end": "02IiNr0GOoKiPMMJndBxxrKy5e2ZyGKITjh9A",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -488,8 +488,8 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Magnoliids",
         "description": "Magnoliids, Magnoliidae or Magnolianae are a clade of flowering plants. With more than 10,000 species, including magnolias, nutmeg, bay laurel, cinnamon, avocado, black pepper, tulip tree and many others, it is the third-largest group of angiosperms after the eudicots and monocots. The group is characterized by trimerous flowers, pollen with one pore, and usually branching-veined leaves.\n\nSome members of the subclass are among the earliest angiosperms and share anatomical similarities with gymnosperms like stamens that resemble the male cone scales of conifers and carpels found on the long flowering axis. According to molecular clock calculations, the lineage that led to magnoliids split from other plants about 135 million years ago or 160-165 million years ago.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -512,12 +512,12 @@
         ],
         "hasFile": true,
         "name": "Magnolia",
-        "scientificName": "M. denudata",
         "scenario": "general.botanicExample",
+        "scientificName": "M. denudata",
         "link": "https://en.wikipedia.org/wiki/Magnolia_denudata",
         "description": "Magnolia denudata, the lilytree or Yulan magnolia (simplified Chinese: \\u7389\\u5170\\u82b1; traditional Chinese: \\u7389\\u862d\\u82b1; pinyin: y\\u00f9l\\u00e1nhu\\u0101; lit. 'jade orchid/lily'), is native to central and eastern China. It has been cultivated in Chinese Buddhist temple gardens since 600 AD. Its flowers were regarded as a symbol of purity in the Tang dynasty and it was planted in the grounds of the emperor's palace. It is the official city flower of Shanghai.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 50389,
@@ -528,7 +528,7 @@
         }
       },
       "metadata": {
-        "score": 2.085987
+        "score": 2.0758078
       }
     },
     {
@@ -540,8 +540,8 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Asparagales/Amaryllidaceae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Amaryllidaceae",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -551,8 +551,8 @@
       "end": "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -564,8 +564,8 @@
         "path": "/Plantae/Tracheophytes",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Vascular_plant",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:02+00:00",
+        "updatedAt": "2026-12-05T12:16:02+00:00"
       }
     },
     {
@@ -577,11 +577,11 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilium",
         "description": "Lilium (/ˈlɪliəm/ LIL-ee-əm) is a genus of herbaceous flowering plants growing from bulbs, all with large and often prominent flowers. Lilies are a group of flowering plants which are important in culture and literature in much of the world. Most species are native to the Northern Hemisphere and their range is temperate climates and extends into the subtropics. Many other plants have \"lily\" in their common names, but do not belong to the same genus and are therefore not true lilies. True lilies are known to be highly toxic to cats.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 2.86511
+        "score": 2.8610218
       }
     },
     {
@@ -591,8 +591,8 @@
       "end": "02IiNr0GOoKiPMM8VYQwSjn1SLUX4EI5n8arM",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -604,11 +604,11 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilioideae",
         "description": "The Lilioideae are a subfamily of monocotyledonous perennial, herbaceous mainly bulbous flowering plants in the lily family, Liliaceae. They are found predominantly in the temperate and colder regions of the Northern Hemisphere, particularly East Asia and North America. The subfamily includes two tribes. They are of economic importance, particularly the lilies and tulips.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 3.269838
+        "score": 3.26575
       }
     },
     {
@@ -618,8 +618,8 @@
       "end": "02IiNr0GOoKiPMLO7l4pznDkrlQGbo5yu3KXa",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -648,12 +648,12 @@
         ],
         "hasFile": true,
         "name": "Tulip",
-        "scientificName": "Tulipa",
         "scenario": "general.botanicExample",
+        "scientificName": "Tulipa",
         "link": "https://en.wikipedia.org/wiki/Tulip",
         "description": "Tulips are spring-blooming perennial herbaceous bulbiferous geophytes in the Tulipa genus. Their flowers are usually large, showy, and brightly coloured, generally red, orange, pink, yellow, or white. They often have a different coloured blotch at the base of the tepals, internally. Because of a degree of variability within the populations and a long history of cultivation, classification has been complex and controversial. The tulip is a member of the lily family, Liliaceae, along with 14 other genera, where it is most closely related to Amana, Erythronium, and Gagea in the tribe Lilieae.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 105488,
@@ -664,7 +664,7 @@
         }
       },
       "metadata": {
-        "score": 1.9657542
+        "score": 1.9555748
       }
     },
     {
@@ -676,8 +676,8 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Asparagales/Amaryllidaceae/Amaryllidoideae/Narcissus",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Narcissus_(plant)",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -687,8 +687,8 @@
       "end": "02IiNr0GOoKiPMM5hwAP8NuX6D4YTXdbsADTI",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -700,8 +700,8 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Monocotyledon",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -711,8 +711,8 @@
       "end": "02IiNr0GOoKiPMLInXm7QkEoxFbe837GDR9EV",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -722,8 +722,8 @@
       "end": "02IiNr0GOoKiPMMJndBxxrKy5e2ZyGKITjh9A",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -735,8 +735,8 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Eudicots/Asterids/Gentianales/Apocynaceae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Apocynaceae",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -746,8 +746,8 @@
       "end": "02IiNr0GOoKiPMMdUUO8aXQpg0YQR05XthoZg",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -759,8 +759,8 @@
         "path": "/Plantae/Tracheophytes/Angiosperms",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Flowering_plant",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -772,8 +772,8 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Magnoliales",
         "description": "The Magnoliales are an order of flowering plants. Well-known members of Magnoliales include: magnolias, tulip trees, custard apples, American pawpaw, cherimoyas, ylang-ylang, soursop fruit, and nutmeg.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -783,8 +783,8 @@
       "end": "02IiNr0GOoKiPMLtELLYiH76lpADi1VjrTnNk",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -794,8 +794,8 @@
       "end": "02IiNr0GOoKiPMLgEas8WNAPRSkTRqVXytyQH",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -807,8 +807,8 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Nelumbo",
         "description": "Nelumbo /nɪˈlʌmboʊ/ is a genus of aquatic plants with large, showy flowers. Members are commonly called lotus, though the name is also applied to various other plants and plant groups, including the unrelated genus Lotus. Members outwardly resemble those in the family Nymphaeaceae (\"water lilies\"), but Nelumbo is actually very distant from that family.\n\nNelumbo is an ancient genus, with dozens of species known from fossil remains since the Early Cretaceous. However, there are only two known living species of lotus. One is the better-known Nelumbo nucifera, which is native to East Asia, South Asia, Southeast Asia, and probably Australia and is commonly cultivated for consumption and use in traditional Chinese medicine. The other lotus is Nelumbo lutea, which is native to North America and the Caribbean. Horticultural hybrids have been produced between these two allopatric species.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -818,8 +818,8 @@
         "name": "Magnolia subsect. Yulania",
         "path": "/Plantae/Tracheophytes/Angiosperms/Magnoliids/Magnoliales/Magnoliaceae/Magnolia/Magnolia subg. Yulania/Magnolia sect. Yulania/Magnolia subsect. Yulania",
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:02+00:00",
+        "updatedAt": "2026-12-05T12:16:02+00:00"
       }
     },
     {
@@ -829,8 +829,8 @@
       "end": "02IiNr0GOoKiPMM2EpZI91JGTqk8R7m9kA6I4",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -840,8 +840,8 @@
       "end": "02IiNr0GOoKiPMMGGlE4eoZdZfZ4V85znvckD",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -853,8 +853,8 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Proteales",
         "description": "Proteales is an order of flowering plants consisting of three (or four) families. The Proteales have been recognized by almost all taxonomists.\n\nThe representatives of the Proteales can be very different from each other due to their very early divergence. They possess seeds with little or no endosperm. The ovules are often atropic.\n\nThe oldest fossils of Proteales are of the nelumbonaceous genus Notocyamus from the Barremian stage of the Early Cretaceous of Brazil, 126–121 Ma (million years ago). According to molecular clock calculations, the lineage that led to Proteales split from other plants about 128 Ma or 125 Ma.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:02+00:00",
+        "updatedAt": "2026-12-05T12:16:02+00:00"
       }
     },
     {
@@ -864,8 +864,8 @@
       "end": "02IiNr0GOoKiPMLdFaNMOFkRwUaBIeqDCV8MK",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -875,8 +875,8 @@
       "end": "02IiNr0GOoKiPMMNdNyo10saWpXkMAZoJIq77",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -888,8 +888,8 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Colchicaceae",
         "description": "Colchicaceae is a family of flowering plants that includes 15 genera with a total of about 285 known species according to Christenhusz and Byng in 2016.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -899,8 +899,8 @@
       "end": "02IiNr0GOoKiPMLEgoaUaFd7Pq6umCqWXkhiX",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -910,8 +910,8 @@
       "end": "02IiNr0GOoKiPMLHurXARbcQUHxEJVbY9UJPL",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -921,8 +921,8 @@
       "end": "02IiNr0GOoKiPMLtVJ5x7LAjzI5YxHlc22CsB",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -934,8 +934,8 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Asphodelaceae",
         "description": "Asphodelaceae is a family of flowering plants in the order Asparagales. Such a family has been recognized by most taxonomists, but the circumscription has varied widely. In its current circumscription in the APG IV system, it includes about 40 genera and 900 known species. The type genus is Asphodelus.\n\nThe family has a wide, but scattered, distribution throughout the tropics and temperate zones; for example, Xanthorrhoea is endemic to Australia, while the Aloes are unique to Africa and parts of the Arabian Peninsula. Many of the family's genera are cultivated as ornamentals, with some being highly collectible and sought-after, such as Haworthia and Gasteria, as well as their intergeneric hybrids with Aloe (x Gasteraloe, x Gastorthia, x Haworthaloe, etc.), while a few are grown commercially for cut flowers. Two species of Aloe, A. vera and A. maculata, are grown for their leaf sap, which contains digestive enzymes, and has medicinal and cosmetic applications.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -952,12 +952,12 @@
         ],
         "hasFile": true,
         "name": "Daffodil",
-        "scientificName": "N. pseudonarcissus",
         "scenario": "general.botanicExample",
+        "scientificName": "N. pseudonarcissus",
         "link": "https://en.wikipedia.org/wiki/Narcissus_pseudonarcissus",
         "description": "Narcissus pseudonarcissus, commonly named the wild daffodil or Lent lily (Welsh: Cennin Pedr), is a perennial flowering plant.\n\nThis species has pale yellow tepals, with a darker central trumpet. The long, narrow leaves are slightly greyish green in colour and rise from the base of the stem. The plant grows from a bulb. The flowers produce seeds which, when germinated, take five to seven years to produce a flowering plant. (Sexual seed reproduction mixes the traits of both parent flowers, so if garden hybrid cultivars are planted close to wild populations of Narcissus pseudonarcissus, there is a danger that the new seedlings, having hybrid vigour, could out-compete the wild plants.)",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 62307,
@@ -968,7 +968,7 @@
         }
       },
       "metadata": {
-        "score": 1.8255562
+        "score": 1.8153768
       }
     },
     {
@@ -980,8 +980,8 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Adenium",
         "description": "Adenium is a genus of flowering plants in the family Apocynaceae first described as a genus in 1819. It is native to Africa and the Arabian Peninsula.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:02+00:00",
+        "updatedAt": "2026-12-05T12:16:02+00:00"
       }
     },
     {
@@ -993,8 +993,8 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Asparagales/Asphodelaceae/Asphodeloideae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Asphodeloideae",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -1004,8 +1004,8 @@
       "end": "02IiNr0GOoKiPMMj1ssWFYxJLcMEC8LFHTAEE",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -1028,12 +1028,12 @@
         ],
         "hasFile": true,
         "name": "Desert Rose",
-        "scientificName": "A. obesum",
         "scenario": "general.botanicExample",
+        "scientificName": "A. obesum",
         "link": "https://en.wikipedia.org/wiki/Adenium_obesum",
         "description": "Adenium obesum, more commonly known as a desert rose, is a poisonous species of flowering plant belonging to the tribe Nerieae of the subfamily Apocynoideae of the dogbane family, Apocynaceae. It is native to the Sahel regions south of the Sahara (from Mauritania and Senegal to Sudan), tropical and subtropical eastern and southern Africa, as well as the Arabian Peninsula. Other names for the flower include Sabi star, kudu, mock azalea, and impala lily. Adenium obesum is a popular houseplant and bonsai in temperate regions.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 58116,
@@ -1044,7 +1044,7 @@
         }
       },
       "metadata": {
-        "score": 2.0042536
+        "score": 1.9940743
       }
     },
     {
@@ -1054,8 +1054,8 @@
       "end": "02IiNr0GOoKiPMLO7l4pznDkrlQGbo5yu3KXa",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -1065,8 +1065,8 @@
         "name": "Magnolia subg. Yulania",
         "path": "/Plantae/Tracheophytes/Angiosperms/Magnoliids/Magnoliales/Magnoliaceae/Magnolia/Magnolia subg. Yulania",
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -1076,8 +1076,8 @@
       "end": "02IiNr0GOoKiPMM6DzjFe3koFBcuei8dqj4Vv",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -1087,8 +1087,8 @@
       "end": "02IiNr0GOoKiPMLLEVQK4qTr3w5uUcm0i7uLg",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -1098,8 +1098,8 @@
       "end": "02IiNr0GOoKiPMMtrfL9jbIgvOO2PqTXNXbjl",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -1109,8 +1109,8 @@
       "end": "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -1120,8 +1120,8 @@
       "end": "02IiNr0GOoKiPMMOF8WLumPXSaOlkX6Y1x8OX",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -1133,8 +1133,8 @@
         "path": "/Plantae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Plant",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     },
     {
@@ -1151,12 +1151,12 @@
         ],
         "hasFile": true,
         "name": "Red Hot Poker",
-        "scientificName": "K. uvaria",
         "scenario": "general.botanicExample",
+        "scientificName": "K. uvaria",
         "link": "https://en.wikipedia.org/wiki/Kniphofia_uvaria",
         "description": "Kniphofia uvaria is a species of flowering plant in the family Asphodelaceae, commonly known as tritomea, torch lily, or red hot poker, due to the shape and color of its inflorescence. The leaves are reminiscent of a lily, and the flowerhead can reach up to 1.5 m (5 ft) in height. There are many varieties of torch lily, and they bloom at different times during the growing season. The flowers are red, orange, and yellow.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 123686,
@@ -1167,7 +1167,7 @@
         }
       },
       "metadata": {
-        "score": 3.2554708
+        "score": 3.2452915
       }
     },
     {
@@ -1177,8 +1177,8 @@
       "end": "02IiNr0GOoKiPMLfxWEfMiKf3cT5sVUFMG0j4",
       "data": {
         "scenario": "general.botanicExample",
-        "createdAt": "2026-12-03T12:05:47+00:00",
-        "updatedAt": "2026-12-03T12:05:47+00:00"
+        "createdAt": "2026-12-05T12:16:39+00:00",
+        "updatedAt": "2026-12-05T12:16:39+00:00"
       }
     },
     {
@@ -1190,8 +1190,8 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Eudicots/Proteales/Nelumbonaceae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Nelumbonaceae",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       }
     }
   ],
@@ -1211,7 +1211,7 @@
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
-      "start": 1796299636.017875,
+      "start": 1796473120.208552,
       "indices": "*",
       "combinedQuery": {
         "_source": [
@@ -1228,7 +1228,9 @@
                     "query": "lily"
                   }
                 }
-              },
+              }
+            ],
+            "filter": [
               {
                 "bool": {
                   "should": [
@@ -1252,8 +1254,8 @@
           }
         }
       },
-      "end": 1796299636.028036,
-      "duration": 0.010161
+      "end": 1796473120.219115,
+      "duration": 0.010563
     },
     {
       "input": {
@@ -1267,153 +1269,153 @@
                   "id": "02IiNr0GOoKiPMLHurXARbcQUHxEJVbY9UJPL",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 4.5739636
+                    "score": 4.5698752
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
                   "type": "Plant",
                   "metadata": {
-                    "score": 4.0113134
+                    "score": 4.001134
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.7564187
+                    "score": 3.7523305
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLtVJ5x7LAjzI5YxHlc22CsB",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.431453
+                    "score": 3.4273648
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMM8VYQwSjn1SLUX4EI5n8arM",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.269838
+                    "score": 3.26575
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.2554708
+                    "score": 3.2452915
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMKHq1FVE9PGfXYUHKPwwRDT",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.2443726
+                    "score": 3.2402844
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.060035
+                    "score": 3.0498557
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMM6DzjFe3koFBcuei8dqj4Vv",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.86511
+                    "score": 2.8610218
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLSO0SFGjR5wLzVI2bOAUZ7C",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.71575
+                    "score": 2.7116618
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLdFaNMOFkRwUaBIeqDCV8MK",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.6083744
+                    "score": 2.6042862
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLJtUkRKrlDCgQECzuOvovxu",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.2473185
+                    "score": 2.2432303
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLfxWEfMiKf3cT5sVUFMG0j4",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.17333
+                    "score": 2.169242
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLVYC87gam9dbmx8E6khf0g8",
                   "type": "Plant",
                   "metadata": {
-                    "score": 2.1294188
+                    "score": 2.1192396
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMM1RjHnrdKCZC9YSQcRh6HVB",
                   "type": "Plant",
                   "metadata": {
-                    "score": 2.085987
+                    "score": 2.0758078
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMr41NLkpxWBZFZ6Xwo147EV",
                   "type": "Plant",
                   "metadata": {
-                    "score": 2.0042536
+                    "score": 1.9940743
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7",
                   "type": "Plant",
                   "metadata": {
-                    "score": 1.9657542
+                    "score": 1.9555748
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMjdclVhiRxyZdTUn17bXYMW",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 1.9168881
+                    "score": 1.9127998
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMeFdFREieZfdDYxEGHG3xKj",
                   "type": "Plant",
                   "metadata": {
-                    "score": 1.8255562
+                    "score": 1.8153768
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLInXm7QkEoxFbe837GDR9EV",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 1.4407414
+                    "score": 1.4366531
                   }
                 }
               ],
               "totalHits": 20,
-              "maxScore": 4.5739636
+              "maxScore": 4.5698752
             }
           ]
         }
       },
       "step-handler": "cypher-path-subset (App\\EventSystem\\SearchStep\\EventListener\\CypherPathSearchStepEventListener)",
-      "start": 1796299636.028406,
-      "end": 1796299636.636486,
-      "duration": 0.6080801486968994
+      "start": 1796473120.219411,
+      "end": 1796473120.703999,
+      "duration": 0.4845881462097168
     },
     {
       "input": {
@@ -1427,145 +1429,145 @@
                   "id": "02IiNr0GOoKiPMLHurXARbcQUHxEJVbY9UJPL",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 4.5739636
+                    "score": 4.5698752
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
                   "type": "Plant",
                   "metadata": {
-                    "score": 4.0113134
+                    "score": 4.001134
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.7564187
+                    "score": 3.7523305
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLtVJ5x7LAjzI5YxHlc22CsB",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.431453
+                    "score": 3.4273648
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMM8VYQwSjn1SLUX4EI5n8arM",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.269838
+                    "score": 3.26575
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.2554708
+                    "score": 3.2452915
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMKHq1FVE9PGfXYUHKPwwRDT",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.2443726
+                    "score": 3.2402844
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.060035
+                    "score": 3.0498557
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMM6DzjFe3koFBcuei8dqj4Vv",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.86511
+                    "score": 2.8610218
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLSO0SFGjR5wLzVI2bOAUZ7C",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.71575
+                    "score": 2.7116618
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLdFaNMOFkRwUaBIeqDCV8MK",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.6083744
+                    "score": 2.6042862
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLJtUkRKrlDCgQECzuOvovxu",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.2473185
+                    "score": 2.2432303
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLfxWEfMiKf3cT5sVUFMG0j4",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.17333
+                    "score": 2.169242
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLVYC87gam9dbmx8E6khf0g8",
                   "type": "Plant",
                   "metadata": {
-                    "score": 2.1294188
+                    "score": 2.1192396
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMM1RjHnrdKCZC9YSQcRh6HVB",
                   "type": "Plant",
                   "metadata": {
-                    "score": 2.085987
+                    "score": 2.0758078
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMr41NLkpxWBZFZ6Xwo147EV",
                   "type": "Plant",
                   "metadata": {
-                    "score": 2.0042536
+                    "score": 1.9940743
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7",
                   "type": "Plant",
                   "metadata": {
-                    "score": 1.9657542
+                    "score": 1.9555748
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMjdclVhiRxyZdTUn17bXYMW",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 1.9168881
+                    "score": 1.9127998
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMeFdFREieZfdDYxEGHG3xKj",
                   "type": "Plant",
                   "metadata": {
-                    "score": 1.8255562
+                    "score": 1.8153768
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLInXm7QkEoxFbe837GDR9EV",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 1.4407414
+                    "score": 1.4366531
                   }
                 }
               ],
               "totalHits": 20,
-              "maxScore": 4.5739636
+              "maxScore": 4.5698752
             },
             {
               "paths": [
@@ -2630,7 +2632,7 @@
         }
       },
       "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
-      "start": 1796299636.63678,
+      "start": 1796473120.704265,
       "element-hydration:redundantElementIds": {
         "message": "Removed 584 redundant elementIds.",
         "removedElementIds": [
@@ -2800,8 +2802,8 @@
         "02IiNr0GOoKiPMN76YYha8glxrXwnaEzyVl6C",
         "02IiNr0GOoKiPMN78NRteGtkb5rFajAF8qdNq"
       ],
-      "end": 1796299636.83161,
-      "duration": 0.19483
+      "end": 1796473120.850257,
+      "duration": 0.145992
     }
   ]
 }

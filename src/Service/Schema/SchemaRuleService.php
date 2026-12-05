@@ -38,7 +38,7 @@ use Throwable;
  * files depending on the properties of the element, and properties depending on the file.
  *
  * A rule is satisfied if, and only if, it returns `true`. Everything else rejects the write: `false`, a string (which is
- * used as the error message), any other value, no value, a crash, a timeout and disabled expressions. The write is only
+ * used as the error message), any other value, no value, a crash and a timeout. The write is only
  * done if all rules are satisfied.
  *
  * The rules are evaluated by the embedded Expr engine (the `EmberNexus\Expr` extension of the FrankenPHP binary, one
@@ -209,11 +209,13 @@ class SchemaRuleService
     }
 
     /**
+     * Turns properties into the values which expressions see, also used for the sources of embeddings.
+     *
      * @param array<array-key, mixed> $properties
      *
      * @return array<array-key, mixed> only JSON compatible values
      */
-    private function normalize(SchemaDefinition $schema, array $properties, bool $withoutNull = false): array
+    public function normalize(SchemaDefinition $schema, array $properties, bool $withoutNull = false): array
     {
         /** @psalm-suppress MixedAssignment */
         foreach ($properties as $key => $value) {

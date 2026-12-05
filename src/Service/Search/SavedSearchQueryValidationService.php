@@ -113,6 +113,11 @@ class SavedSearchQueryValidationService
                 }
                 $this->elasticsearchQueryDefinitionService->parse($query);
                 break;
+            case SearchStepType::TEXT_EMBEDDING:
+                if (!is_string($query) || '' === trim($query)) {
+                    throw $this->client400BadContentExceptionFactory->createFromTemplate($path, 'non-empty string, the text or an expression which returns it', $query);
+                }
+                break;
             case SearchStepType::ELEMENT_HYDRATION:
                 if (null === $query) {
                     if (0 === $index) {

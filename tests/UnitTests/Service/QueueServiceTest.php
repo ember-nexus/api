@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\UnitTests\Service;
 
 use App\Exception\QueueConsumerStopException;
+use App\Exception\QueueMessageDeferredException;
 use App\Service\QueueService;
 use App\Type\RabbitMQQueueType;
 use PhpAmqpLib\Channel\AMQPChannel;
@@ -23,6 +24,9 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 use stdClass;
 
+/**
+ * @SuppressWarnings("PHPMD.UnusedFormalParameter")
+ */
 #[Small]
 #[CoversClass(QueueService::class)]
 class QueueServiceTest extends TestCase
@@ -732,5 +736,183 @@ class QueueServiceTest extends TestCase
 
         $queueService = new QueueService($connection->reveal(), $this->prophesize(LoggerInterface::class)->reveal());
         $this->assertSame(0, $queueService->consumeQueueUntilDeadline(RabbitMQQueueType::UPLOAD_FINALIZATION_QUEUE, function (): void {}, time() + 60));
+    }
+
+    /**
+     * @param list<AMQPMessage> $messages
+     *
+     * @return array{0: ObjectProphecy<AMQPChannel>, 1: AMQPStreamConnection}
+     */
+    private function createBatchChannel(array $messages): array
+    {
+        $channel = $this->prophesize(AMQPChannel::class);
+        $channel->queue_declare('EMBEDDING', false, true, false, false, false, Argument::type(AMQPTable::class))->shouldBeCalledOnce();
+        $channel->basic_get('EMBEDDING')->willReturn(...[...$messages, null]);
+        $channel->close()->shouldBeCalledOnce();
+        foreach ($messages as $message) {
+            $message->setChannel($channel->reveal());
+        }
+        $connection = $this->prophesize(AMQPStreamConnection::class);
+        $connection->channel()->willReturn($channel->reveal());
+
+        return [$channel, $connection->reveal()];
+    }
+
+    public function testConsumeQueueInBatchesHandsMessagesInBatchesAndAcknowledgesEach(): void
+    {
+        $messages = [new AMQPMessage('{"elementId":"1"}'), new AMQPMessage('{"elementId":"2"}'), new AMQPMessage('{"elementId":"3"}')];
+        [$channel, $connection] = $this->createBatchChannel($messages);
+        $channel->basic_ack(Argument::any(), Argument::any())->shouldBeCalledTimes(3);
+        $channel->basic_publish(Argument::cetera())->shouldNotBeCalled();
+
+        $batches = [];
+        $queueService = new QueueService($connection, $this->prophesize(LoggerInterface::class)->reveal());
+        $processed = $queueService->consumeQueueInBatches(RabbitMQQueueType::EMBEDDING_QUEUE, 2, function (array $batch) use (&$batches): array {
+            $batches[] = array_column($batch, 'elementId');
+
+            return [];
+        });
+
+        $this->assertSame(3, $processed);
+        $this->assertSame([['1', '2'], ['3']], $batches);
+    }
+
+    public function testConsumeQueueInBatchesRequeuesOnlyTheFailedMessagesOfABatch(): void
+    {
+        $messages = [new AMQPMessage('{"elementId":"good"}'), new AMQPMessage('{"elementId":"bad"}')];
+        [$channel, $connection] = $this->createBatchChannel($messages);
+        $channel->basic_ack(Argument::any(), Argument::any())->shouldBeCalledTimes(2);
+        $channel->basic_publish(
+            Argument::that(fn (AMQPMessage $message) => '{"elementId":"bad"}' === $message->getBody()
+                && 1 === $message->get('application_headers')->getNativeData()['x-try-count']),
+            '',
+            'EMBEDDING'
+        )->shouldBeCalledOnce();
+        $logger = $this->prophesize(LoggerInterface::class);
+        $logger->error(Argument::containingString('try 1 of 3'))->shouldBeCalledOnce();
+
+        $queueService = new QueueService($connection, $logger->reveal());
+        $processed = $queueService->consumeQueueInBatches(RabbitMQQueueType::EMBEDDING_QUEUE, 10, fn (array $batch): array => [1 => new RuntimeException('boom')]);
+
+        $this->assertSame(1, $processed);
+    }
+
+    public function testConsumeQueueInBatchesPutsDeferredMessagesBackUnchangedAndContinues(): void
+    {
+        $messages = [new AMQPMessage('{"elementId":"later"}', ['application_headers' => new AMQPTable(['x-try-count' => 1])]), new AMQPMessage('{"elementId":"good"}'), new AMQPMessage('{"elementId":"next"}')];
+        [$channel, $connection] = $this->createBatchChannel($messages);
+        $channel->basic_ack(Argument::any(), Argument::any())->shouldBeCalledTimes(3);
+        // the try count stays 1
+        $channel->basic_publish(
+            Argument::that(fn (AMQPMessage $message) => '{"elementId":"later"}' === $message->getBody()
+                && 1 === $message->get('application_headers')->getNativeData()['x-try-count']),
+            '',
+            'EMBEDDING'
+        )->shouldBeCalledOnce();
+        $logger = $this->prophesize(LoggerInterface::class);
+        $logger->error(Argument::cetera())->shouldNotBeCalled();
+
+        $batches = [];
+        $queueService = new QueueService($connection, $logger->reveal());
+        $processed = $queueService->consumeQueueInBatches(RabbitMQQueueType::EMBEDDING_QUEUE, 2, function (array $batch) use (&$batches): array {
+            $batches[] = array_column($batch, 'elementId');
+
+            return 'later' === $batch[0]['elementId'] ? [0 => new QueueMessageDeferredException('rate limited')] : [];
+        });
+
+        $this->assertSame(2, $processed);
+        $this->assertSame([['later', 'good'], ['next']], $batches, 'the deferred message is put back at the end of the run, not consumed again');
+    }
+
+    public function testConsumeQueueInBatchesFailsTheWholeBatchIfTheHandlerThrows(): void
+    {
+        $messages = [new AMQPMessage('{"elementId":"1"}', ['application_headers' => new AMQPTable(['x-try-count' => 2])]), new AMQPMessage('{"elementId":"2"}')];
+        [$channel, $connection] = $this->createBatchChannel($messages);
+        $channel->basic_ack(Argument::any(), Argument::any())->shouldBeCalledTimes(2);
+        // the first message is dropped after its third try, the second one is requeued
+        $channel->basic_publish(Argument::that(fn (AMQPMessage $message) => '{"elementId":"2"}' === $message->getBody()), '', 'EMBEDDING')->shouldBeCalledOnce();
+        $logger = $this->prophesize(LoggerInterface::class);
+        $logger->error(Argument::containingString('Dropping message'))->shouldBeCalledOnce();
+        $logger->error(Argument::containingString('try 1 of 3'))->shouldBeCalledOnce();
+
+        $queueService = new QueueService($connection, $logger->reveal());
+        $processed = $queueService->consumeQueueInBatches(RabbitMQQueueType::EMBEDDING_QUEUE, 10, function (): array {
+            throw new RuntimeException('boom');
+        });
+
+        $this->assertSame(0, $processed);
+    }
+
+    public function testConsumeQueueInBatchesPutsTheBatchBackUnchangedAndStopsWhenTheHandlerAsksTo(): void
+    {
+        $messages = [new AMQPMessage('{"elementId":"1"}', ['application_headers' => new AMQPTable(['x-try-count' => 1])])];
+        $channel = $this->prophesize(AMQPChannel::class);
+        $channel->queue_declare(Argument::cetera())->shouldBeCalledOnce();
+        // the second message is never fetched
+        $channel->basic_get('EMBEDDING')->shouldBeCalledTimes(1)->willReturn($messages[0]);
+        $channel->close()->shouldBeCalledOnce();
+        $messages[0]->setChannel($channel->reveal());
+        $channel->basic_ack(Argument::any(), Argument::any())->shouldBeCalledOnce();
+        $channel->basic_publish(
+            Argument::that(fn (AMQPMessage $message) => '{"elementId":"1"}' === $message->getBody()
+                && 1 === $message->get('application_headers')->getNativeData()['x-try-count']),
+            '',
+            'EMBEDDING'
+        )->shouldBeCalledOnce();
+        $connection = $this->prophesize(AMQPStreamConnection::class);
+        $connection->channel()->willReturn($channel->reveal());
+        $logger = $this->prophesize(LoggerInterface::class);
+        $logger->warning(Argument::containingString('rate limited'))->shouldBeCalledOnce();
+
+        $queueService = new QueueService($connection->reveal(), $logger->reveal());
+        $processed = $queueService->consumeQueueInBatches(RabbitMQQueueType::EMBEDDING_QUEUE, 1, function (): array {
+            throw new QueueConsumerStopException('rate limited');
+        });
+
+        $this->assertSame(0, $processed);
+    }
+
+    public function testConsumeQueueInBatchesPassesUndecodableMessagesAsEmptyArrays(): void
+    {
+        $messages = [new AMQPMessage('not json'), new AMQPMessage('[1, 2]')];
+        [$channel, $connection] = $this->createBatchChannel($messages);
+        $channel->basic_ack(Argument::any(), Argument::any())->shouldBeCalledTimes(2);
+
+        $received = null;
+        $queueService = new QueueService($connection, $this->prophesize(LoggerInterface::class)->reveal());
+        $queueService->consumeQueueInBatches(RabbitMQQueueType::EMBEDDING_QUEUE, 10, function (array $batch) use (&$received): array {
+            $received = $batch;
+
+            return [];
+        });
+
+        $this->assertSame([[], [1, 2]], $received);
+    }
+
+    public function testConsumeQueueInBatchesStopsAtMessagesWhichWerePublishedAfterTheRunStarted(): void
+    {
+        $old = new AMQPMessage('{"elementId":"old"}');
+        $new = new AMQPMessage('{"elementId":"new"}', ['timestamp' => time() + 3600]);
+        $channel = $this->prophesize(AMQPChannel::class);
+        $channel->queue_declare(Argument::cetera())->shouldBeCalledOnce();
+        $channel->basic_get('EMBEDDING')->shouldBeCalledTimes(2)->willReturn($old, $new);
+        $channel->close()->shouldBeCalledOnce();
+        $old->setChannel($channel->reveal());
+        $new->setChannel($channel->reveal());
+        $channel->basic_ack(Argument::any(), Argument::any())->shouldBeCalledOnce();
+        $channel->basic_nack(Argument::any(), Argument::any(), true)->shouldBeCalledOnce();
+        $connection = $this->prophesize(AMQPStreamConnection::class);
+        $connection->channel()->willReturn($channel->reveal());
+
+        $batches = [];
+        $queueService = new QueueService($connection->reveal(), $this->prophesize(LoggerInterface::class)->reveal());
+        $processed = $queueService->consumeQueueInBatches(RabbitMQQueueType::EMBEDDING_QUEUE, 10, function (array $batch) use (&$batches): array {
+            $batches[] = array_column($batch, 'elementId');
+
+            return [];
+        });
+
+        $this->assertSame(1, $processed);
+        $this->assertSame([['old']], $batches);
     }
 }

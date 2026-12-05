@@ -8,6 +8,8 @@ every element for the [search](/reference/search), one index per type (`node_<lo
 `relation_<lowercase type>`). It never holds the only copy of a value, see
 [why Elasticsearch is secondary](/reference/databases#why-elasticsearch-is-secondary).
 
+Elasticsearch 8.12 or newer is required, e.g. for kNN queries inside of search queries. Versions up to 9.5 are tested.
+
 ## What it stores
 
 Every property is copied and indexed, unless the property or its type sets `"search": false`, see

@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Added
+- AI search with vector embeddings ([#110](https://github.com/ember-nexus/api/issues/110)): embedding providers
+  (`embedding.providers`, any API with the format of OpenAI's `POST /v1/embeddings`, hosted or local, with optional
+  batching, timeout, API key from environment variables or Symfony secrets and custom CA file) can be referenced by
+  vector properties with `embedding: {provider, source}`. The vector is calculated from the text which the Expr
+  expression `source` returns from the element itself; it gets the dimensions of the provider and can not be written by
+  requests. Changed texts are queued and calculated by the new background job `cron:calculate-embeddings`, every 5
+  minutes; the vector changes `updatedAt`, but not `updatedBy`. Requests to different providers run at the same time
+  (`concurrency` requests per provider), a provider which rate limits only pauses its own elements until the next run.
+- Search step `text-embedding`, which turns a text into a vector with an embedding provider, e.g. for kNN queries of
+  the Elasticsearch step. It requires the new capability `embedding.create`.
+- The Elasticsearch step returns the scores of named queries (`_name`) in `metadata.matchedQueries` of each element.
+  kNN queries without a name are named after their field, so their similarity is always visible next to the score of
+  the whole query.
 - `GET /schema/<type>/plan` returns a `_MigrationPlan` with the names of a migration (`schemaName`, `kind`,
   `schemaVersion`, `steps`); every step has its `statement` and `blocking`. The statements of MongoDB and Elasticsearch
   steps are JSON objects instead of encoded strings. Backups contain no migration statements, `backup:load` plans
@@ -69,6 +82,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   working. Origins which are not listed get no `Access-Control-Allow-Origin` header.
 
 ### Changed
+- **Breaking:** expressions can not be disabled anymore, Expr Lang is always available for search queries, rules and the
+  sources of embeddings. The configuration key `expression.enabled` is removed, configurations which still set it are
+  rejected; `GET /instance-configuration` no longer returns `expression.enabled`.
+- kNN queries of the Elasticsearch step get the access filter as their own `filter`, so the nearest accessible elements
+  are found instead of filtering the nearest elements afterwards.
+- **Breaking:** the access conditions of the Elasticsearch step are applied in filter context instead of being part of
+  the scored query. `metadata.score` and `maxScore` are the scores of the query alone: they are lower than before, the
+  same for every user, and equal the similarity for a single kNN query. Adjust `minScore` values which were tuned to
+  the previous scores.
 - **Breaking:** the type of role assignments is `_RoleAssignment` instead of `RoleAssignment`, in the request body of
   `POST /user/<uuid>/roles`, like the other types which are not elements. `POST /user/<uuid>/roles` answers with
   `201 Created` and `Location` (the roles of the user) without body, like the other writes.
@@ -105,8 +127,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not be appended to or deleted (`409`) and is not removed by the cleanup of expired uploads. Failed merges are retried
   up to three times, then the upload is marked as failed. Breaking for clients which expect the file to exist, or the
   upload to be gone, after the completing `PATCH`.
+- The Elasticsearch step rejects `query_vector_builder` of kNN queries (vectors come from the step `text-embedding`),
+  inference models of Elasticsearch (`inference_id`, `text_expansion`, `weighted_tokens`) and query rules (`ruleset_ids`
+  of `rule` queries), as they are configured in Elasticsearch instead of the API.
+- **Breaking:** Elasticsearch 8.12 or newer is required (previously 8.8), as kNN queries inside of search queries need
+  it. The end-to-end tests run with 8.12.2 and with 9.5.7.
+- Update the reference dataset from 0.2.0 to 0.2.1, which adds the scenario `endpoint.search.embedding` (type
+  `KnowledgeArticle` with precomputed vectors, a user with the role `search` and tokens with and without the capability
+  `embedding.create`).
 
 ### Fixed
+- `backup:fetch` extracts the `schema` folder of backups, which was left out, so fetched backups lost their schemas.
 - Status requests (`HEAD /upload/<uuid>`) no longer delete a zero-byte upload while it is finalized: an empty chunk with
   the offset 0 was taken for an inconsistent upload, which made such uploads fail at random.
 - OpenAPI spec: `POST /{uuid}` declares its path parameter, `PartialCollection` uses `$ref` and an enum list, the

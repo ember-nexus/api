@@ -7,11 +7,11 @@
       "data": {
         "name": "Quarterly report beta",
         "scenario": "endpoint.search.postSavedSearch",
-        "createdAt": "2026-12-03T12:05:16+00:00",
-        "updatedAt": "2026-12-03T12:05:16+00:00"
+        "createdAt": "2026-12-05T12:15:19+00:00",
+        "updatedAt": "2026-12-05T12:15:19+00:00"
       },
       "metadata": {
-        "score": 10.319504
+        "score": 5.290415
       }
     }
   ],
@@ -33,7 +33,7 @@
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
-      "start": 1796299636.889694,
+      "start": 1796473120.904066,
       "indices": "node_data",
       "combinedQuery": {
         "_source": [
@@ -48,7 +48,9 @@
                 "match": {
                   "name": "beta"
                 }
-              },
+              }
+            ],
+            "filter": [
               {
                 "bool": {
                   "should": [
@@ -72,8 +74,8 @@
           }
         }
       },
-      "end": 1796299637.012695,
-      "duration": 0.123001
+      "end": 1796473120.994841,
+      "duration": 0.090775
     },
     {
       "input": {
@@ -88,23 +90,23 @@
                   "id": "02IiNr0GPCxzIN7fcgG5BuqZJi30Pcu4LtxB5",
                   "type": "Data",
                   "metadata": {
-                    "score": 10.319504
+                    "score": 5.290415
                   }
                 }
               ],
               "totalHits": 1,
-              "maxScore": 10.319504
+              "maxScore": 5.290415
             }
           ]
         }
       },
       "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
-      "start": 1796299637.01306,
+      "start": 1796473120.995141,
       "accessibleElementIds": [
         "02IiNr0GPCxzIN7fcgG5BuqZJi30Pcu4LtxB5"
       ],
-      "end": 1796299637.018488,
-      "duration": 0.005428
+      "end": 1796473121.001303,
+      "duration": 0.006162
     }
   ]
 }

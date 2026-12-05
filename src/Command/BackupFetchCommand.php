@@ -100,6 +100,7 @@ class BackupFetchCommand extends Command
         $this->io->writeln('Required folders exist.');
         $this->io->stopSection('Download complete.');
 
+        $this->extractSchemas($filesystem, $backupLocation, $backupName);
         $this->extractNodes($filesystem, $backupLocation, $backupName);
         $this->extractRelations($filesystem, $backupLocation, $backupName);
         $this->extractFiles($filesystem, $backupLocation, $backupName);
@@ -124,6 +125,24 @@ class BackupFetchCommand extends Command
         $exp = (int) floor(log($bytes, 1024)) | 0;
 
         return sprintf('%.2f %s', round($bytes / pow(1024, $exp), $precision), $unit[$exp]);
+    }
+
+    /**
+     * The folder `schema` is optional, older backups have none.
+     */
+    public function extractSchemas(Filesystem $filesystem, string $backupLocation, string $backupName): void
+    {
+        if (!$filesystem->directoryExists($backupLocation.'/schema')) {
+            return;
+        }
+        $this->io->startSection('Extracting schemas');
+        $this->copyFolder(
+            $filesystem,
+            $backupLocation.'/schema',
+            $this->backupStorage,
+            sprintf('%s/schema', $backupName)
+        );
+        $this->io->stopSection('All schemas extracted.');
     }
 
     public function extractNodes(Filesystem $filesystem, string $backupLocation, string $backupName): void

@@ -119,11 +119,11 @@ class ElasticsearchQueryDslMixinSearchStepEventListener
     }
 
     /**
-     * @return array{hits: array{total: array{value: int}, max_score: float|null, hits: list<array{_id: string, _index: string, _score: float|null, highlight?: array<string, list<string>>, sort?: list<mixed>}>}}
+     * @return array{hits: array{total: array{value: int}, max_score: float|null, hits: list<array{_id: string, _index: string, _score: float|null, highlight?: array<string, list<string>>, sort?: list<mixed>, matched_queries?: array<string, float>}>}}
      */
     private function getResponseData(Elasticsearch $response): array
     {
-        /** @var array{hits: array{total: array{value: int}, max_score: float|null, hits: list<array{_id: string, _index: string, _score: float|null, highlight?: array<string, list<string>>, sort?: list<mixed>}>}} $data */
+        /** @var array{hits: array{total: array{value: int}, max_score: float|null, hits: list<array{_id: string, _index: string, _score: float|null, highlight?: array<string, list<string>>, sort?: list<mixed>, matched_queries?: array<string, float>}>}} $data */
         $data = $response->asArray();
 
         return $data;
@@ -144,6 +144,9 @@ class ElasticsearchQueryDslMixinSearchStepEventListener
             }
             if (array_key_exists('sort', $element)) {
                 $metadata['sort'] = $element['sort'];
+            }
+            if (array_key_exists('matched_queries', $element)) {
+                $metadata['matchedQueries'] = $element['matched_queries'];
             }
             $elements[] = [
                 'id' => Uuid::fromString($element['_id']),
@@ -280,6 +283,17 @@ class ElasticsearchQueryDslMixinSearchStepEventListener
             ];
         }
 
+        $accessFilter = [
+            'bool' => [
+                'should' => $accessClauses,
+                'minimum_should_match' => 1,
+            ],
+        ];
+        // Elasticsearch applies filters outside of a kNN query only to the k nearest documents it found, which could all
+        // be inaccessible; filters inside are applied while searching, so k accessible documents are found
+        $usedNames = $this->collectQueryNames($query);
+        $query = $this->prepareKnnQueries($query, $accessFilter, $usedNames);
+
         $combinedQuery = [
             '_source' => [
                 '_id',
@@ -291,12 +305,10 @@ class ElasticsearchQueryDslMixinSearchStepEventListener
                 'bool' => [
                     'must' => [
                         $query,
-                        [
-                            'bool' => [
-                                'should' => $accessClauses,
-                                'minimum_should_match' => 1,
-                            ],
-                        ],
+                    ],
+                    // filter context: the access conditions restrict the results without changing their scores
+                    'filter' => [
+                        $accessFilter,
                     ],
                 ],
             ],
@@ -314,6 +326,75 @@ class ElasticsearchQueryDslMixinSearchStepEventListener
         }
 
         return $combinedQuery;
+    }
+
+    /**
+     * @param array<array-key, mixed> $query
+     *
+     * @return array<string, true> the names (`_name`) of the queries
+     *
+     * @psalm-suppress MixedAssignment
+     */
+    private function collectQueryNames(array $query): array
+    {
+        $names = [];
+        foreach ($query as $key => $value) {
+            if ('_name' === $key && is_string($value)) {
+                $names[$value] = true;
+            } elseif (is_array($value)) {
+                $names = [...$names, ...$this->collectQueryNames($value)];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * Prepares every kNN query, i.e. every `knn` object with the properties `field` and `query_vector`, wherever it is
+     * nested:
+     *
+     * - The access filter is added to its `filter`.
+     * - Unnamed kNN queries are named after their field (`_name`), with a number for further kNN queries of the same
+     *   field, so that their similarity scores are returned in `matchedQueries` of the metadata of each element.
+     *
+     * @param array<array-key, mixed> $query
+     * @param array<string, mixed>    $accessFilter
+     * @param array<string, true>     $usedNames    names of queries, extended by the generated names
+     *
+     * @return array<array-key, mixed>
+     *
+     * @psalm-suppress MixedAssignment
+     */
+    private function prepareKnnQueries(array $query, array $accessFilter, array &$usedNames): array
+    {
+        foreach ($query as $key => $value) {
+            if (!is_array($value)) {
+                continue;
+            }
+            if ('knn' === $key && !array_is_list($value) && array_key_exists('field', $value) && array_key_exists('query_vector', $value)) {
+                $existingFilter = $value['filter'] ?? null;
+                $filters = match (true) {
+                    null === $existingFilter => [],
+                    is_array($existingFilter) && array_is_list($existingFilter) => $existingFilter,
+                    default => [$existingFilter],
+                };
+                $filters[] = $accessFilter;
+                $value['filter'] = $filters;
+                if (!array_key_exists('_name', $value) && is_string($value['field'])) {
+                    $name = $value['field'];
+                    for ($number = 2; array_key_exists($name, $usedNames); ++$number) {
+                        $name = sprintf('%s#%d', $value['field'], $number);
+                    }
+                    $usedNames[$name] = true;
+                    $value['_name'] = $name;
+                }
+                $query[$key] = $value;
+                continue;
+            }
+            $query[$key] = $this->prepareKnnQueries($value, $accessFilter, $usedNames);
+        }
+
+        return $query;
     }
 
     #[AsEventListener]
@@ -351,6 +432,8 @@ class ElasticsearchQueryDslMixinSearchStepEventListener
          */
         $response = ElasticsearchClientHelper::requireClient($this->elasticEntityManager->getClient())->search([
             'index' => $indices,
+            // scores of named queries, e.g. of kNN queries, see prepareKnnQueries()
+            'include_named_queries_score' => true,
             'body' => $combinedQuery,
         ]);
 

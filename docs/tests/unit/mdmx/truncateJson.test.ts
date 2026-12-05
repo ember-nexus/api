@@ -151,9 +151,37 @@ describe('truncateJson', () => {
     });
 
     it('never truncates a blacklisted key\'s array value', () => {
-        const value = { query: Array.from({ length: 50 }, (_, i) => i) };
-        const result = truncateJson(value, { sizeBudget: 10, maxArrayItems: 2 }) as { query: number[] };
+        const value = { query: Array.from({ length: 50 }, (_, i) => `term ${i}`) };
+        const result = truncateJson(value, { sizeBudget: 10, maxArrayItems: 2 }) as { query: string[] };
         expect(result.query).toEqual(value.query);
+    });
+
+    it('shortens vectors to their first three numbers and a "..." marker', () => {
+        const value = { vector: Array.from({ length: 384 }, (_, i) => i / 1000), dimensions: 384 };
+        const result = truncateJson(value, { sizeBudget: 10 }) as { vector: unknown[] };
+        expect(result.vector).toEqual([0, 0.001, 0.002, '...']);
+    });
+
+    it('shortens vectors inside blacklisted keys, and leaves the rest of them untouched', () => {
+        const queryVector = Array.from({ length: 384 }, (_, i) => -i);
+        const value = {
+            query: { bool: { must: [{ knn: { field: 'descriptionEmbedding', query_vector: queryVector, num_candidates: 10 } }] } },
+        };
+        const result = truncateJson(value, { sizeBudget: 10 }) as any;
+        expect(result.query).toEqual({
+            bool: { must: [{ knn: { field: 'descriptionEmbedding', query_vector: [-0, -1, -2, '...'], num_candidates: 10 } }] },
+        });
+    });
+
+    it('keeps vectors with at most three numbers, and arrays which are not only numbers', () => {
+        const value = {
+            short: [1.5, 2.5, 3.5],
+            mixed: [1, 'two', 3, 4, 5],
+            padding: 'x'.repeat(50),
+        };
+        const result = truncateJson(value, { sizeBudget: 10, maxArrayItems: 10 }) as any;
+        expect(result.short).toEqual([1.5, 2.5, 3.5]);
+        expect(result.mixed).toEqual([1, 'two', 3, 4, 5]);
     });
 
     it('only exempts the exact blacklisted key, not keys nested inside sibling values', () => {
