@@ -18413,12 +18413,12 @@
                     "value": {
                       "type": "_PartialCollection",
                       "id": "/schema?pageSize=5",
-                      "totalNodes": 49,
+                      "totalNodes": 51,
                       "links": {
                         "first": "/schema?pageSize=5",
                         "previous": null,
                         "next": "/schema?page=2&pageSize=5",
-                        "last": "/schema?page=10&pageSize=5"
+                        "last": "/schema?page=11&pageSize=5"
                       },
                       "nodes": [
                         {

@@ -30,6 +30,8 @@ services:
       # Mounted one level above /docs so relative paths from docs/scripts/ (../../tests/Recordings)
       # resolve the same way here as they do from a plain repo checkout on the host.
       - ../tests/Recordings:/tests/Recordings:ro
+      # sources of the playground's WebAssembly module (docs/scripts/build-expr-wasm.mjs), same reasoning
+      - ../lib/Expr:/lib/Expr:ro
     working_dir: /docs
     environment:
       VERSION: ${VERSION:-dev}

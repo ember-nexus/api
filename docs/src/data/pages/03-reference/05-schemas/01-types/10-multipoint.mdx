@@ -8,9 +8,20 @@ branches of a shop. Values can be written as GeoJSON or as [WKT](/reference/form
 stored in one internal format. Responses contain GeoJSON, or WKT if the request asks for it with `Prefer: geometry=wkt`,
 see [GeoJSON](/reference/formats-and-languages/geojson#response-format).
 
+<en-geo-map>
+    <script type="application/geo+json">{`
+    {"type": "MultiPoint", "coordinates": [[13.4, 52.5], [11.6, 48.1]]}
+    `}</script>
+</en-geo-map>
+
 **Note**: geo values are only recognized for properties which the schema defines as `multipoint`. Without a definition,
 a GeoJSON object is stored as a plain object and a WKT string as a plain string, without validation, conversion or geo
 index.
+
+## Expressions
+
+[Schema rules](/reference/schemas/rules) and search expressions see values of this type as GeoJSON, also if they were
+written as WKT. The [geo functions](/reference/formats-and-languages/expr-lang/geo-functions) work on them: `geoBbox(document.stops)` returns the bounding box, `geoWithin` checks whether all points lie inside of an area.
 
 ## Settings
 

@@ -1,0 +1,35 @@
+{
+  "debug": true,
+  "steps": [
+    {
+      "type": "elasticsearch-query-dsl-mixin",
+      "query": {
+        "query": {
+          "geo_distance": {
+            "distance": "3km",
+            "location": "{{ [geoLon(position), geoLat(position)] }}"
+          }
+        },
+        "sort": [
+          {
+            "_geo_distance": {
+              "location": "{{ [geoLon(position), geoLat(position)] }}",
+              "order": "asc",
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "parameters": {
+        "nodeTypes": ["Venue"],
+        "position": {
+          "type": "Point",
+          "coordinates": [13.3777, 52.5163]
+        }
+      }
+    },
+    {
+      "type": "element-hydration"
+    }
+  ]
+}

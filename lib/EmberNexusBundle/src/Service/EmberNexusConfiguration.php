@@ -55,6 +55,7 @@ class EmberNexusConfiguration
     public const string EXPRESSION_MAX_LENGTH = 'maxLength';
     public const string EXPRESSION_TIMEOUT_IN_MILLISECONDS = 'timeoutInMilliseconds';
     public const int EXPRESSION_MIN_TIMEOUT_IN_MILLISECONDS = 100;
+    public const string EXPRESSION_MAX_GEO_POSITIONS = 'maxGeoPositions';
 
     public const string EMBEDDING = 'embedding';
     public const string EMBEDDING_PROVIDERS = 'providers';
@@ -132,6 +133,7 @@ class EmberNexusConfiguration
     private int $expressionWarningLength;
     private int $expressionMaxLength;
     private ?int $expressionTimeoutInMilliseconds = null;
+    private int $expressionMaxGeoPositions = 1000;
     private bool $searchExplainFailures = true;
     /**
      * @var array<string, EmbeddingProviderConfiguration>
@@ -359,6 +361,13 @@ class EmberNexusConfiguration
             [
                 self::EXPRESSION,
                 self::EXPRESSION_TIMEOUT_IN_MILLISECONDS,
+            ]
+        ));
+        $emberNexusConfiguration->setExpressionMaxGeoPositions(self::getIntValueFromConfig(
+            $configuration,
+            [
+                self::EXPRESSION,
+                self::EXPRESSION_MAX_GEO_POSITIONS,
             ]
         ));
 
@@ -761,6 +770,18 @@ class EmberNexusConfiguration
             throw new Exception(sprintf('Expression timeout must be null or at least %d milliseconds.', self::EXPRESSION_MIN_TIMEOUT_IN_MILLISECONDS));
         }
         $this->expressionTimeoutInMilliseconds = $expressionTimeoutInMilliseconds;
+
+        return $this;
+    }
+
+    public function getExpressionMaxGeoPositions(): int
+    {
+        return $this->expressionMaxGeoPositions;
+    }
+
+    public function setExpressionMaxGeoPositions(int $expressionMaxGeoPositions): static
+    {
+        $this->expressionMaxGeoPositions = $expressionMaxGeoPositions;
 
         return $this;
     }

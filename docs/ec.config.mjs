@@ -11,9 +11,11 @@ export default defineEcConfig({
     },
     plugins: [pluginCollapsibleSections(), schemaLinks(), translateNo()],
     styleOverrides: {
+        // per theme: a single value applied the light colors to the dark theme as well (light bar, dark text)
         collapsibleSections: {
-            closedBackgroundColor: '#e4e4e7',
-            openBackgroundColorCollapsible: '#f4f4f5'
+            closedBackgroundColor: ({ theme }) => (theme.type === 'dark' ? '#27272a' : '#e4e4e7'),
+            closedTextColor: ({ theme }) => (theme.type === 'dark' ? '#d4d4d8' : '#3f3f46'),
+            openBackgroundColorCollapsible: ({ theme }) => (theme.type === 'dark' ? '#18181b' : '#f4f4f5'),
         },
     },
 })

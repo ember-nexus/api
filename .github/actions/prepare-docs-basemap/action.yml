@@ -1,0 +1,50 @@
+name: 'Prepare the basemap of the docs maps'
+description: >
+  Puts the basemap of the docs maps (docs/public/basemap: zoom levels 0-5 (Germany 0-8) of the VersaTiles OSM tileset as PMTiles,
+  plus glyphs and sprites, built by docs/scripts/build-basemap.mjs) in place before the docs are built. The files
+  are a long-lived asset in the Actions cache (on Blacksmith runners the Blacksmith cache, which serves the same
+  cache actions): the key carries the month, and restore-keys restore the newest entry. Regular builds only use what
+  the cache has and build the files only when it has nothing at all; release builds rebuild the PMTiles file when it
+  is older than 30 days. The cache key also carries a hash of the build script, so changing a pinned version starts
+  from scratch. Fails if the files are missing or broken afterwards.
+inputs:
+  release:
+    description: "'true' in the release pipeline: rebuild the PMTiles file if it is older than 30 days"
+    required: false
+    default: 'false'
+runs:
+  using: 'composite'
+  steps:
+    - id: key
+      shell: bash
+      run: |
+        prefix="docs-basemap-v1-${{ hashFiles('docs/scripts/build-basemap.mjs') }}-"
+        echo "prefix=${prefix}" >> "$GITHUB_OUTPUT"
+        echo "key=${prefix}$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+    - id: restore
+      uses: actions/cache/restore@v6
+      with:
+        path: docs/public/basemap
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ steps.key.outputs.prefix }}
+
+    - id: build
+      shell: bash
+      run: |
+        if [ "${{ inputs.release }}" = "true" ]; then
+          node docs/scripts/build-basemap.mjs --max-age-days 30
+        else
+          node docs/scripts/build-basemap.mjs
+        fi
+
+    # Cache entries can not be overwritten; a rebuild is saved under this month's key unless that key was the one
+    # restored.
+    - if: steps.build.outputs.rebuilt == 'true' && steps.restore.outputs.cache-matched-key != steps.key.outputs.key
+      uses: actions/cache/save@v6
+      with:
+        path: docs/public/basemap
+        key: ${{ steps.key.outputs.key }}
+
+    - shell: bash
+      run: node docs/scripts/build-basemap.mjs --verify

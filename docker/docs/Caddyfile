@@ -14,7 +14,12 @@
 	}
 
 	root * /srv
-	file_server
+	# The WebAssembly module of the Expr playground (/expr-playground/expr.wasm, 15 MB) is built with precompressed
+	# siblings (.br, .zst, .gz, see docs/scripts/build-expr-wasm.mjs), which are served instead of compressing it on
+	# every request; files without siblings are compressed by `encode` below.
+	file_server {
+		precompressed br zstd gzip
+	}
 
 	# Canonical URLs are slash-free; try_files resolves `/foo` to
 	# `foo/index.html` directly, so collapse `/foo/` into it. Mirrors
@@ -35,6 +40,17 @@
 		gzip 6
 		minimum_length 256
 	}
+
+	# Basemap of the maps (docs/scripts/build-basemap.mjs). The PMTiles file is read with range requests, which
+	# file_server answers with 206; its tiles are compressed already, and `encode` leaves its Content-Type alone, so
+	# ranges stay byte ranges of the file. Names of the PMTiles file and the glyph/sprite folders carry their version.
+	@basemap_pmtiles path /basemap/*.pmtiles
+	header @basemap_pmtiles {
+		Content-Type "application/vnd.pmtiles"
+		Cache-Control "public, max-age=31536000, immutable"
+	}
+	header /basemap/glyphs-* Cache-Control "public, max-age=31536000, immutable"
+	header /basemap/sprites-* Cache-Control "public, max-age=31536000, immutable"
 
 	header /_astro/* Cache-Control "public, max-age=31536000, immutable"
 	header /fonts/* Cache-Control "public, max-age=31536000, immutable"

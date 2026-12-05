@@ -187,6 +187,7 @@ class ConfigurationTest extends TestCase
             EmberNexusConfiguration::EXPRESSION_WARNING_LENGTH => 512,
             EmberNexusConfiguration::EXPRESSION_MAX_LENGTH => 10 * 1024,
             EmberNexusConfiguration::EXPRESSION_TIMEOUT_IN_MILLISECONDS => 5000,
+            EmberNexusConfiguration::EXPRESSION_MAX_GEO_POSITIONS => 1000,
         ], $config[EmberNexusConfiguration::EXPRESSION]);
     }
 

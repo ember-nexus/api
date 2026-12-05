@@ -52,7 +52,7 @@ runs:
           VERSION_ARGS+=(-e "VERSION=${{ inputs.version }}")
         fi
 
-        docker run -v "$(pwd)/docs":/docs -v "$(pwd)/tests/Recordings":/tests/Recordings:ro -w /docs \
+        docker run -v "$(pwd)/docs":/docs -v "$(pwd)/tests/Recordings":/tests/Recordings:ro -v "$(pwd)/lib/Expr":/lib/Expr:ro -w /docs \
           --user "$(id -u):$(id -g)" \
           -e HOME=/tmp \
           -e ASTRO_TELEMETRY_DISABLED=1 \

@@ -39,6 +39,10 @@ touches (`--filter`, a single test file) while iterating, the full set once at t
   (cspell) also covers new pages.
 - **A new Go extension can pass alone and still fail the image link**: two extensions both exported `info` and the
   full FrankenPHP build failed on the duplicate C symbol. Use unique export names.
+- **Expr functions are documented and inventoried.** After adding or changing a function in `lib/Expr/options.go`, run
+  `task expr:inventory:generate` and document it with `<ExprSignature>`, an **Errors** paragraph and `<ExprExample>`
+  on the Expr pages; `task test:unit:go:expr` runs every documented example. The docs build compiles `lib/Expr` to
+  WebAssembly for the playground, so the docs container needs Go and the `/lib/Expr` mount (rebuild it after pulling).
 - Groups `anonymous-readonly-*` and the different-configuration suites need extra API containers that exist only in CI.
 
 ## Database state

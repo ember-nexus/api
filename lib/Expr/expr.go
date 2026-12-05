@@ -11,8 +11,8 @@ import (
 )
 
 // Compile compiles an expression for parameters of the given shape, the same way everywhere Ember Nexus evaluates
-// Expr: the rule engine, the expr-cli sandbox and later tools like a playground. Further options, e.g. functions,
-// can be added by the caller.
+// Expr: the rule engine, the expr-cli sandbox and the playground of the documentation. The functions are added by the
+// caller, with Options (or SearchOptions), so that every caller offers the same set.
 func Compile(expression string, parameters map[string]any, options ...expr.Option) (*vm.Program, error) {
 	return expr.Compile(expression, append([]expr.Option{expr.Env(typeEnvironment(parameters))}, options...)...)
 }

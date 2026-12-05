@@ -8,9 +8,20 @@ positions, e.g. a route. Values can be written as GeoJSON or as [WKT](/reference
 are stored in one internal format. Responses contain GeoJSON, or WKT if the request asks for it with
 `Prefer: geometry=wkt`, see [GeoJSON](/reference/formats-and-languages/geojson#response-format).
 
+<en-geo-map>
+    <script type="application/geo+json">{`
+    {"type": "LineString", "coordinates": [[13.37, 52.51], [13.4, 52.52], [13.45, 52.5]]}
+    `}</script>
+</en-geo-map>
+
 **Note**: geo values are only recognized for properties which the schema defines as `linestring`. Without a definition,
 a GeoJSON object is stored as a plain object and a WKT string as a plain string, without validation, conversion or geo
 index.
+
+## Expressions
+
+[Schema rules](/reference/schemas/rules) and search expressions see values of this type as GeoJSON, also if they were
+written as WKT. The [geo functions](/reference/formats-and-languages/expr-lang/geo-functions) work on them: `geoLength(document.route)` measures the length in meters, `geoIntersects` checks whether it crosses another geometry.
 
 ## Settings
 

@@ -9,9 +9,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"time"
-
-	"github.com/expr-lang/expr"
 
 	emberexpr "github.com/ember-nexus/api/lib/Expr"
 )
@@ -20,6 +17,8 @@ import (
 type Input struct {
 	Expression string         `json:"expression"`
 	Parameters map[string]any `json:"parameters"`
+	// MaxGeoPositions limits the positions per call of a geo function, 0 means the default.
+	MaxGeoPositions int `json:"maxGeoPositions"`
 }
 
 func main() {
@@ -72,7 +71,7 @@ func evaluate(inputJSON []byte) ([]byte, error) {
 	}
 	parameters := emberexpr.NormalizeParameters(input.Parameters)
 
-	program, err := emberexpr.Compile(input.Expression, parameters, sleepFunction)
+	program, err := emberexpr.Compile(input.Expression, parameters, emberexpr.SearchOptions(emberexpr.Settings{MaxGeoPositions: input.MaxGeoPositions})...)
 	if err != nil {
 		return nil, fmt.Errorf("compile error: %v", err)
 	}
@@ -86,22 +85,6 @@ func evaluate(inputJSON []byte) ([]byte, error) {
 	}
 	return encoded, nil
 }
-
-// sleepFunction exists solely to let tests reliably exercise the timeout of the process (App\Service\ExpressionService)
-// without depending on how fast the host CPU can churn through a busy loop.
-var sleepFunction = expr.Function(
-	"sleep",
-	func(params ...any) (any, error) {
-		milliseconds, ok := params[0].(int)
-		if !ok {
-			return nil, fmt.Errorf("sleep: expected an int argument")
-		}
-		time.Sleep(time.Duration(milliseconds) * time.Millisecond)
-
-		return nil, nil
-	},
-	new(func(int) any),
-)
 
 func exitWithError(msg string) {
 	errMsg, _ := json.Marshal(map[string]string{"error": msg})

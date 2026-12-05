@@ -29,6 +29,11 @@ class ElasticsearchQueryDefinitionService
     private const array SORT_OPTIONS = ['order', 'missing', 'mode', 'unmapped_type', 'numeric_type', 'format'];
     private const array SORT_MODES = ['min', 'max', 'sum', 'avg', 'median'];
     private const string SORT_BY_SCORE = '_score';
+    private const string SORT_BY_GEO_DISTANCE = '_geo_distance';
+    private const array GEO_DISTANCE_SORT_OPTIONS = ['order', 'unit', 'mode', 'distance_type', 'ignore_unmapped'];
+    private const array GEO_DISTANCE_SORT_MODES = ['min', 'max', 'median', 'avg'];
+    private const array GEO_DISTANCE_UNITS = ['mi', 'miles', 'yd', 'yards', 'ft', 'feet', 'in', 'inch', 'km', 'kilometers', 'm', 'meters', 'cm', 'centimeters', 'mm', 'millimeters', 'NM', 'nmi', 'nauticalmiles'];
+    private const array GEO_DISTANCE_TYPES = ['arc', 'plane'];
 
     public function __construct(
         private ElasticsearchForbiddenFeatureCheckService $forbiddenFeatureCheckService,
@@ -186,6 +191,10 @@ class ElasticsearchQueryDefinitionService
                 throw $this->client400BadContentExceptionFactory->createFromTemplate($path, 'string | object with exactly one field', $item);
             }
             $fieldName = (string) array_key_first($item);
+            if (self::SORT_BY_GEO_DISTANCE === $fieldName) {
+                $normalizedSort[] = [$fieldName => $this->parseGeoDistanceSortOptions($item[$fieldName], sprintf('%s.%s', $path, $fieldName))];
+                continue;
+            }
             $this->assertSortFieldIsAllowed($fieldName, $path);
             $normalizedSort[] = [$fieldName => $this->parseSortOptions($item[$fieldName], sprintf('%s.%s', $path, $fieldName))];
         }
@@ -229,6 +238,50 @@ class ElasticsearchQueryDefinitionService
 
         /** @var array<string, mixed> $options */
         return $options;
+    }
+
+    /**
+     * Sorting by the distance to a point (`_geo_distance`): exactly one geo field, whose value is the point (or points)
+     * to measure from, plus the options of the sort. The field must not be internal, like the fields of other sorts.
+     *
+     * @return array<string, mixed>
+     */
+    private function parseGeoDistanceSortOptions(mixed $options, string $path): array
+    {
+        if (!is_array($options) || array_is_list($options)) {
+            throw $this->client400BadContentExceptionFactory->createFromTemplate($path, 'object with one geo field and sort options', $options);
+        }
+        $fields = [];
+        /** @psalm-suppress MixedAssignment */
+        foreach ($options as $optionName => $optionValue) {
+            $optionName = (string) $optionName;
+            $optionPath = sprintf('%s.%s', $path, $optionName);
+            match ($optionName) {
+                'order' => $this->assertSortOrderIsAllowed($optionValue, $optionPath),
+                'unit' => $this->assertValueIsOneOf($optionValue, self::GEO_DISTANCE_UNITS, $optionPath),
+                'mode' => $this->assertValueIsOneOf($optionValue, self::GEO_DISTANCE_SORT_MODES, $optionPath),
+                'distance_type' => $this->assertValueIsOneOf($optionValue, self::GEO_DISTANCE_TYPES, $optionPath),
+                'ignore_unmapped' => is_bool($optionValue) ? null : throw $this->client400BadContentExceptionFactory->createFromTemplate($optionPath, 'boolean', $optionValue),
+                default => $fields[] = $optionName,
+            };
+        }
+        if (1 !== count($fields)) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("The sort at '%s' needs exactly one geo field with the point to measure from, besides the options %s.", $path, implode(', ', self::GEO_DISTANCE_SORT_OPTIONS)));
+        }
+        $this->assertFieldNameIsAllowed($fields[0], sprintf('%s.%s', $path, $fields[0]));
+
+        /** @var array<string, mixed> $options */
+        return $options;
+    }
+
+    /**
+     * @param list<string> $allowed
+     */
+    private function assertValueIsOneOf(mixed $value, array $allowed, string $path): void
+    {
+        if (!is_string($value) || !in_array($value, $allowed, true)) {
+            throw $this->client400BadContentExceptionFactory->createFromTemplate($path, implode(' | ', $allowed), $value);
+        }
     }
 
     private function assertSortOrderIsAllowed(mixed $order, string $path): void

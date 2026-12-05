@@ -1048,6 +1048,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         warningLength?: int|Param, // Minimum length for executable expressions to trigger a warning in the logs. // Default: 512
  *         maxLength?: int|Param, // Maximum length for executable expressions. Exceeding the limit will throw an exception. // Default: 10240
  *         timeoutInMilliseconds?: scalar|Param|null, // Maximum runtime of the Go Expr Lang CLI call in milliseconds, at least 100. Can be set to null to disable the limit. // Default: 5000
+ *         maxGeoPositions?: int|Param, // Maximum number of positions which one call of a geo function (e.g. geoContains) reads, summed over its geometry arguments. Larger inputs fail the expression. // Default: 1000
  *     },
  *     embedding?: array{ // Configures the providers which turn texts into vectors (embeddings). Providers must offer the request and response format of OpenAI's POST /v1/embeddings, which is supported by most hosted and local inference servers. Vector properties of schemas and the search step text-embedding reference providers by their name.
  *         providers?: array<string, array{ // Default: []

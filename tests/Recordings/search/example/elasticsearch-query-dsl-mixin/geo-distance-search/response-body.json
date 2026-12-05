@@ -1,0 +1,310 @@
+{
+  "type": "_SearchResultResponse",
+  "results": [
+    {
+      "type": "Venue",
+      "id": "02IiNr0GPV85vvz5Itxulpsz4gQx2GKsumc08",
+      "data": {
+        "location": {
+          "type": "Point",
+          "coordinates": [
+            13.377704,
+            52.516275
+          ]
+        },
+        "name": "Brandenburg Gate",
+        "scenario": "endpoint.search.geo",
+        "category": "monument",
+        "createdAt": "2026-12-05T15:20:14+00:00",
+        "createdBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3",
+        "updatedAt": "2026-12-05T15:20:14+00:00",
+        "updatedBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3"
+      },
+      "metadata": {
+        "score": 1,
+        "sort": [
+          2.7939852302121655
+        ]
+      }
+    },
+    {
+      "type": "Venue",
+      "id": "02IiNr0GPV85vxWomCYAwStXP74FCMiAJLhni",
+      "data": {
+        "location": {
+          "type": "Point",
+          "coordinates": [
+            13.376198,
+            52.518623
+          ]
+        },
+        "name": "Reichstag Building",
+        "scenario": "endpoint.search.geo",
+        "category": "building",
+        "createdAt": "2026-12-05T15:20:14+00:00",
+        "createdBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3",
+        "updatedAt": "2026-12-05T15:20:14+00:00",
+        "updatedBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3"
+      },
+      "metadata": {
+        "score": 1,
+        "sort": [
+          277.5780032414164
+        ]
+      }
+    },
+    {
+      "type": "Venue",
+      "id": "02IiNr0GPV85vyZma9JPm7eSCqHNhtOob5LPe",
+      "data": {
+        "location": {
+          "type": "Point",
+          "coordinates": [
+            13.390372,
+            52.507541
+          ]
+        },
+        "name": "Checkpoint Charlie",
+        "scenario": "endpoint.search.geo",
+        "category": "monument",
+        "createdAt": "2026-12-05T15:20:14+00:00",
+        "createdBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3",
+        "updatedAt": "2026-12-05T15:20:14+00:00",
+        "updatedBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3"
+      },
+      "metadata": {
+        "score": 1,
+        "sort": [
+          1297.6864988703953
+        ]
+      }
+    },
+    {
+      "type": "Venue",
+      "id": "02IiNr0GPV85w08IbHfRYBjY3DESi3k8kDv4C",
+      "data": {
+        "location": {
+          "type": "Point",
+          "coordinates": [
+            13.401078,
+            52.520008
+          ]
+        },
+        "name": "Museum Island",
+        "scenario": "endpoint.search.geo",
+        "category": "museum",
+        "createdAt": "2026-12-05T15:20:14+00:00",
+        "createdBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3",
+        "updatedAt": "2026-12-05T15:20:14+00:00",
+        "updatedBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3"
+      },
+      "metadata": {
+        "score": 1,
+        "sort": [
+          1634.6843847831155
+        ]
+      }
+    },
+    {
+      "type": "Venue",
+      "id": "02IiNr0GPV85w1BRsYG4x87g2M8HNCNo0YTL6",
+      "data": {
+        "location": {
+          "type": "Point",
+          "coordinates": [
+            13.409419,
+            52.520803
+          ]
+        },
+        "name": "Berlin TV Tower",
+        "scenario": "endpoint.search.geo",
+        "category": "building",
+        "createdAt": "2026-12-05T15:20:14+00:00",
+        "createdBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3",
+        "updatedAt": "2026-12-05T15:20:14+00:00",
+        "updatedBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3"
+      },
+      "metadata": {
+        "score": 1,
+        "sort": [
+          2203.8264985420196
+        ]
+      }
+    }
+  ],
+  "debug": [
+    {
+      "input": {
+        "type": "elasticsearch-query-dsl-mixin",
+        "query": {
+          "query": {
+            "geo_distance": {
+              "distance": "3km",
+              "location": "{{ [geoLon(position), geoLat(position)] }}"
+            }
+          },
+          "sort": [
+            {
+              "_geo_distance": {
+                "location": "{{ [geoLon(position), geoLat(position)] }}",
+                "order": "asc",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "parameters": {
+          "nodeTypes": [
+            "Venue"
+          ],
+          "position": {
+            "type": "Point",
+            "coordinates": [
+              13.3777,
+              52.5163
+            ]
+          },
+          "stepResults": []
+        }
+      },
+      "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
+      "start": 1796484201.852913,
+      "indices": "node_venue",
+      "combinedQuery": {
+        "_source": [
+          "_id"
+        ],
+        "from": 0,
+        "size": 25,
+        "query": {
+          "bool": {
+            "must": [
+              {
+                "geo_distance": {
+                  "distance": "3km",
+                  "location": [
+                    13.3777,
+                    52.5163
+                  ]
+                }
+              }
+            ],
+            "filter": [
+              {
+                "bool": {
+                  "should": [
+                    {
+                      "terms": {
+                        "_groupsWithSearchAccess.keyword": []
+                      }
+                    },
+                    {
+                      "term": {
+                        "_usersWithSearchAccess.keyword": {
+                          "value": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3"
+                        }
+                      }
+                    }
+                  ],
+                  "minimum_should_match": 1
+                }
+              }
+            ]
+          }
+        },
+        "sort": [
+          {
+            "_geo_distance": {
+              "location": [
+                13.3777,
+                52.5163
+              ],
+              "order": "asc",
+              "unit": "m"
+            }
+          }
+        ],
+        "track_scores": true
+      },
+      "end": 1796484202.227694,
+      "duration": 0.374781
+    },
+    {
+      "input": {
+        "type": "element-hydration",
+        "query": null,
+        "parameters": {
+          "stepResults": [
+            {
+              "elements": [
+                {
+                  "id": "02IiNr0GPV85vvz5Itxulpsz4gQx2GKsumc08",
+                  "type": "Venue",
+                  "metadata": {
+                    "score": 1,
+                    "sort": [
+                      2.7939852302121655
+                    ]
+                  }
+                },
+                {
+                  "id": "02IiNr0GPV85vxWomCYAwStXP74FCMiAJLhni",
+                  "type": "Venue",
+                  "metadata": {
+                    "score": 1,
+                    "sort": [
+                      277.5780032414164
+                    ]
+                  }
+                },
+                {
+                  "id": "02IiNr0GPV85vyZma9JPm7eSCqHNhtOob5LPe",
+                  "type": "Venue",
+                  "metadata": {
+                    "score": 1,
+                    "sort": [
+                      1297.6864988703953
+                    ]
+                  }
+                },
+                {
+                  "id": "02IiNr0GPV85w08IbHfRYBjY3DESi3k8kDv4C",
+                  "type": "Venue",
+                  "metadata": {
+                    "score": 1,
+                    "sort": [
+                      1634.6843847831155
+                    ]
+                  }
+                },
+                {
+                  "id": "02IiNr0GPV85w1BRsYG4x87g2M8HNCNo0YTL6",
+                  "type": "Venue",
+                  "metadata": {
+                    "score": 1,
+                    "sort": [
+                      2203.8264985420196
+                    ]
+                  }
+                }
+              ],
+              "totalHits": 5,
+              "maxScore": 1
+            }
+          ]
+        }
+      },
+      "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
+      "start": 1796484202.228072,
+      "accessibleElementIds": [
+        "02IiNr0GPV85vvz5Itxulpsz4gQx2GKsumc08",
+        "02IiNr0GPV85vxWomCYAwStXP74FCMiAJLhni",
+        "02IiNr0GPV85vyZma9JPm7eSCqHNhtOob5LPe",
+        "02IiNr0GPV85w08IbHfRYBjY3DESi3k8kDv4C",
+        "02IiNr0GPV85w1BRsYG4x87g2M8HNCNo0YTL6"
+      ],
+      "end": 1796484202.246522,
+      "duration": 0.01845
+    }
+  ]
+}

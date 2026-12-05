@@ -91,3 +91,12 @@ multilinestring
 MULTIPOINT
 MULTIPOLYGON
 MULTILINESTRING
+Tempelhof
+Sanssouci
+equirectangular
+antimeridian
+GEOMETRYCOLLECTION
+basemap
+Basemap
+versatiles
+Reichstag

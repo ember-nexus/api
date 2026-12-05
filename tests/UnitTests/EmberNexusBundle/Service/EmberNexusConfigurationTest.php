@@ -43,6 +43,14 @@ class EmberNexusConfigurationTest extends TestCase
         ])->getFileFinishedUploadRetentionInSeconds());
     }
 
+    public function testExpressionMaxGeoPositionsDefaultsTo1000AndCanBeOverwritten(): void
+    {
+        $this->assertSame(1000, $this->createFromConfig([])->getExpressionMaxGeoPositions());
+        $this->assertSame(500, $this->createFromConfig([
+            EmberNexusConfiguration::EXPRESSION => [EmberNexusConfiguration::EXPRESSION_MAX_GEO_POSITIONS => 500],
+        ])->getExpressionMaxGeoPositions());
+    }
+
     public function testExpressionTimeoutDefaultsTo5000Milliseconds(): void
     {
         $emberNexusConfiguration = $this->createFromConfig([]);

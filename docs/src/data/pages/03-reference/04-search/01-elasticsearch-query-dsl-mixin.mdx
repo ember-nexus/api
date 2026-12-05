@@ -26,7 +26,11 @@ database. As Elasticsearch is a document-based database, **only a list of indivi
   coordinates, lines, polygons, distances to other points, inside/outside polygon checks and more.
   - Properties of the [geo types](/reference/formats-and-languages/geojson#supported-geometries) are mapped as
     `geo_point` (`point`) or `geo_shape` (all other geo types), see [geo indices](/reference/indices/geo). Queries like
-    `geo_distance`, `geo_bounding_box` and `geo_shape` work on them.
+    `geo_distance`, `geo_bounding_box` and `geo_shape` work on them, see the
+    [geospatial search examples](/reference/search/elasticsearch-query-dsl-mixin/geospatial-search).
+  - Expressions can calculate the geometries of a query with the
+    [geo functions](/reference/formats-and-languages/expr-lang/geo-functions), e.g. from a GeoJSON point of the
+    parameters.
 
 **Note**: The Elasticsearch mappings of properties follow their [schemas](/reference/schemas) and
 [index intents](/reference/indices); [raw indices](/reference/indices/raw-indices) configure a mapping directly.
@@ -100,7 +104,12 @@ If the property `sort` is set, results are ordered by it instead of by score. It
 - Text properties can not be sorted directly, use their keyword variant instead, e.g. `name.keyword`. Elasticsearch's
   error is explained in the response, see [understanding search errors](/guide/search/understanding-search-errors).
 - `_score` can be used to sort by relevance, optionally combined with other fields.
-- Internal fields (starting with `_`) are rejected, as well as `_geo_distance`, `_script` and nested sorting.
+- `_geo_distance` sorts by the distance of a geo field to a point, e.g.
+  `{"_geo_distance": {"location": [13.4, 52.5], "order": "asc", "unit": "m"}}`. It takes exactly one field, whose value
+  is the point (or a list of points) to measure from, and the options `order`, `unit`, `mode`, `distance_type` and
+  `ignore_unmapped`. The distances are returned in `metadata.sort`, see
+  [points near a position](/reference/search/elasticsearch-query-dsl-mixin/geospatial-search#points-near-a-position).
+- Internal fields (starting with `_`) are rejected, as well as `_script` and nested sorting.
 - The score of every element is still calculated and returned in `metadata.score` and `maxScore`, also if the sort does
   not use it. The sort values of every element are returned in `metadata.sort`.
 - The order is kept by the [element hydration](/reference/search/element-hydration) step.
@@ -165,6 +174,7 @@ See the [parameterized search example](/reference/search/elasticsearch-query-dsl
 - [Full text search](/reference/search/elasticsearch-query-dsl-mixin/full-text-search)
 - [Exact keyword matching](/reference/search/elasticsearch-query-dsl-mixin/exact-keyword-matching)
 - [Vector search](/reference/search/elasticsearch-query-dsl-mixin/vector-search)
+- [Geospatial search](/reference/search/elasticsearch-query-dsl-mixin/geospatial-search)
 - [Combining queries with bool](/reference/search/elasticsearch-query-dsl-mixin/combining-queries-with-bool)
 - [Range queries on numeric fields](/reference/search/elasticsearch-query-dsl-mixin/range-queries-on-numeric-fields)
 - [Restricting results with minScore](/reference/search/elasticsearch-query-dsl-mixin/restricting-results-with-min-score)

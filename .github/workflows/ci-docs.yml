@@ -27,10 +27,13 @@ jobs:
           target: development
           arch: amd
           upload-artifact: 'false'
+      - uses: ./.github/actions/prepare-docs-basemap
       - uses: ./.github/actions/run-docs-pnpm-command
         with:
           load-image: 'false'
           command: build
+      - name: Check how the docs image serves the basemap
+        run: ./docker/docs/check-basemap-serving.sh docs/dist
       - name: Archive dist
         run: tar -czf docs-dist.tar.gz -C docs dist
       - uses: actions/upload-artifact@v6

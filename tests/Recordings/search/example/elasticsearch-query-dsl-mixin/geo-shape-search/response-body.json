@@ -1,0 +1,232 @@
+{
+  "type": "_SearchResultResponse",
+  "results": [
+    {
+      "type": "DeliveryZone",
+      "id": "02IiNr0GPV85w6tZgvD3tAfKcwiR2fkYTGxIk",
+      "data": {
+        "area": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                13.38,
+                52.485
+              ],
+              [
+                13.45,
+                52.485
+              ],
+              [
+                13.45,
+                52.51
+              ],
+              [
+                13.38,
+                52.51
+              ],
+              [
+                13.38,
+                52.485
+              ]
+            ]
+          ]
+        },
+        "name": "Kreuzberg",
+        "scenario": "endpoint.search.geo",
+        "createdAt": "2026-12-05T15:20:14+00:00",
+        "createdBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3",
+        "updatedAt": "2026-12-05T15:20:14+00:00",
+        "updatedBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3"
+      },
+      "metadata": {
+        "score": 0,
+        "sort": [
+          "Kreuzberg"
+        ]
+      }
+    },
+    {
+      "type": "DeliveryZone",
+      "id": "02IiNr0GPV85w5qxpaRKWDsrNu6143uUrkiHU",
+      "data": {
+        "area": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                13.36,
+                52.5
+              ],
+              [
+                13.42,
+                52.5
+              ],
+              [
+                13.42,
+                52.53
+              ],
+              [
+                13.36,
+                52.53
+              ],
+              [
+                13.36,
+                52.5
+              ]
+            ]
+          ]
+        },
+        "name": "Mitte",
+        "scenario": "endpoint.search.geo",
+        "createdAt": "2026-12-05T15:20:14+00:00",
+        "createdBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3",
+        "updatedAt": "2026-12-05T15:20:14+00:00",
+        "updatedBy": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3"
+      },
+      "metadata": {
+        "score": 0,
+        "sort": [
+          "Mitte"
+        ]
+      }
+    }
+  ],
+  "debug": [
+    {
+      "input": {
+        "type": "elasticsearch-query-dsl-mixin",
+        "query": {
+          "query": {
+            "geo_shape": {
+              "area": {
+                "shape": {
+                  "type": "Point",
+                  "coordinates": [
+                    13.390372,
+                    52.507541
+                  ]
+                },
+                "relation": "contains"
+              }
+            }
+          },
+          "sort": [
+            {
+              "name.keyword": "asc"
+            }
+          ]
+        },
+        "parameters": {
+          "nodeTypes": [
+            "DeliveryZone"
+          ],
+          "stepResults": []
+        }
+      },
+      "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
+      "start": 1796484202.288211,
+      "indices": "node_deliveryzone",
+      "combinedQuery": {
+        "_source": [
+          "_id"
+        ],
+        "from": 0,
+        "size": 25,
+        "query": {
+          "bool": {
+            "must": [
+              {
+                "geo_shape": {
+                  "area": {
+                    "shape": {
+                      "type": "Point",
+                      "coordinates": [
+                        13.390372,
+                        52.507541
+                      ]
+                    },
+                    "relation": "contains"
+                  }
+                }
+              }
+            ],
+            "filter": [
+              {
+                "bool": {
+                  "should": [
+                    {
+                      "terms": {
+                        "_groupsWithSearchAccess.keyword": []
+                      }
+                    },
+                    {
+                      "term": {
+                        "_usersWithSearchAccess.keyword": {
+                          "value": "02IiNr0GPV85vqHhM49BeOGnFv13ra0t5Xvd3"
+                        }
+                      }
+                    }
+                  ],
+                  "minimum_should_match": 1
+                }
+              }
+            ]
+          }
+        },
+        "sort": [
+          {
+            "name.keyword": "asc"
+          }
+        ],
+        "track_scores": true
+      },
+      "end": 1796484202.29779,
+      "duration": 0.009579
+    },
+    {
+      "input": {
+        "type": "element-hydration",
+        "query": null,
+        "parameters": {
+          "stepResults": [
+            {
+              "elements": [
+                {
+                  "id": "02IiNr0GPV85w6tZgvD3tAfKcwiR2fkYTGxIk",
+                  "type": "DeliveryZone",
+                  "metadata": {
+                    "score": 0,
+                    "sort": [
+                      "Kreuzberg"
+                    ]
+                  }
+                },
+                {
+                  "id": "02IiNr0GPV85w5qxpaRKWDsrNu6143uUrkiHU",
+                  "type": "DeliveryZone",
+                  "metadata": {
+                    "score": 0,
+                    "sort": [
+                      "Mitte"
+                    ]
+                  }
+                }
+              ],
+              "totalHits": 2,
+              "maxScore": 0
+            }
+          ]
+        }
+      },
+      "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
+      "start": 1796484202.298187,
+      "accessibleElementIds": [
+        "02IiNr0GPV85w6tZgvD3tAfKcwiR2fkYTGxIk",
+        "02IiNr0GPV85w5qxpaRKWDsrNu6143uUrkiHU"
+      ],
+      "end": 1796484202.308191,
+      "duration": 0.010004
+    }
+  ]
+}

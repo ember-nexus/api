@@ -1,0 +1,32 @@
+{
+  "debug": true,
+  "steps": [
+    {
+      "type": "elasticsearch-query-dsl-mixin",
+      "query": {
+        "query": {
+          "geo_shape": {
+            "area": {
+              "shape": {
+                "type": "Point",
+                "coordinates": [13.390372, 52.507541]
+              },
+              "relation": "contains"
+            }
+          }
+        },
+        "sort": [
+          {
+            "name.keyword": "asc"
+          }
+        ]
+      },
+      "parameters": {
+        "nodeTypes": ["DeliveryZone"]
+      }
+    },
+    {
+      "type": "element-hydration"
+    }
+  ]
+}

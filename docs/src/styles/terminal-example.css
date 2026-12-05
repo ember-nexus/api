@@ -16,6 +16,7 @@
     /* ANSI foreground palette — theme-aware via colors.css vars */
     --ansi-dim:    var(--c-ansi-dim);
     --ansi-red:    var(--c-ansi-red);
+    --ansi-bright-red: var(--c-ansi-bright-red);
     --ansi-green:  var(--c-ansi-green);
     --ansi-yellow: var(--c-ansi-yellow);
     --ansi-blue:   var(--c-ansi-blue);
@@ -100,4 +101,7 @@
     .blink       { text-decoration: blink; }
     .crossed-out { text-decoration: line-through; }
     .highlighted { filter: contrast(70%) brightness(190%); }
+    /* bright red: the brightness filter above turns red into light pink, so it has a color of its own */
+    .highlighted.red    { filter: none; color: var(--ansi-bright-red); }
+    .highlighted.bg-red { filter: none; background-color: var(--ansi-bright-red); }
 }

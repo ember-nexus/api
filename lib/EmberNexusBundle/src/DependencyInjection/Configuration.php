@@ -22,6 +22,7 @@ class Configuration implements ConfigurationInterface
     public const int EXPRESSION_WARNING_LENGTH = 512;
     public const int EXPRESSION_MAX_LENGTH = 10 * 1024;
     public const int EXPRESSION_TIMEOUT_IN_MILLISECONDS = 5000;
+    public const int EXPRESSION_MAX_GEO_POSITIONS = 1000;
     public const int SIZE_OF_10GIB_IN_BYTES = 10 * 1024 * 1024 * 1024;
     public const int SIZE_OF_101MIB_IN_BYTES = 101 * 1024 * 1024;
     public const int SIZE_OF_5MIB_IN_BYTES = 5 * 1024 * 1024;
@@ -123,6 +124,11 @@ class Configuration implements ConfigurationInterface
                     ->scalarNode(EmberNexusConfiguration::EXPRESSION_TIMEOUT_IN_MILLISECONDS)
                         ->info(sprintf('Maximum runtime of the Go Expr Lang CLI call in milliseconds, at least %d. Can be set to null to disable the limit.', EmberNexusConfiguration::EXPRESSION_MIN_TIMEOUT_IN_MILLISECONDS))
                         ->defaultValue(self::EXPRESSION_TIMEOUT_IN_MILLISECONDS)
+                    ->end()
+                    ->integerNode(EmberNexusConfiguration::EXPRESSION_MAX_GEO_POSITIONS)
+                        ->info('Maximum number of positions which one call of a geo function (e.g. geoContains) reads, summed over its geometry arguments. Larger inputs fail the expression.')
+                        ->min(1)
+                        ->defaultValue(self::EXPRESSION_MAX_GEO_POSITIONS)
                     ->end()
                 ->end()
             ->end()

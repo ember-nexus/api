@@ -1,0 +1,669 @@
+{
+  "exprVersion": "v1.17.8",
+  "builtins": [
+    {
+      "name": "abs",
+      "predicate": false
+    },
+    {
+      "name": "all",
+      "predicate": true
+    },
+    {
+      "name": "any",
+      "predicate": true
+    },
+    {
+      "name": "bitand",
+      "predicate": false
+    },
+    {
+      "name": "bitnand",
+      "predicate": false
+    },
+    {
+      "name": "bitnot",
+      "predicate": false
+    },
+    {
+      "name": "bitor",
+      "predicate": false
+    },
+    {
+      "name": "bitshl",
+      "predicate": false
+    },
+    {
+      "name": "bitshr",
+      "predicate": false
+    },
+    {
+      "name": "bitushr",
+      "predicate": false
+    },
+    {
+      "name": "bitxor",
+      "predicate": false
+    },
+    {
+      "name": "ceil",
+      "predicate": false
+    },
+    {
+      "name": "concat",
+      "predicate": false
+    },
+    {
+      "name": "count",
+      "predicate": true
+    },
+    {
+      "name": "date",
+      "predicate": false
+    },
+    {
+      "name": "duration",
+      "predicate": false
+    },
+    {
+      "name": "filter",
+      "predicate": true
+    },
+    {
+      "name": "find",
+      "predicate": true
+    },
+    {
+      "name": "findIndex",
+      "predicate": true
+    },
+    {
+      "name": "findLast",
+      "predicate": true
+    },
+    {
+      "name": "findLastIndex",
+      "predicate": true
+    },
+    {
+      "name": "first",
+      "predicate": false
+    },
+    {
+      "name": "flatten",
+      "predicate": false
+    },
+    {
+      "name": "float",
+      "predicate": false
+    },
+    {
+      "name": "floor",
+      "predicate": false
+    },
+    {
+      "name": "fromBase64",
+      "predicate": false
+    },
+    {
+      "name": "fromJSON",
+      "predicate": false
+    },
+    {
+      "name": "fromPairs",
+      "predicate": false
+    },
+    {
+      "name": "get",
+      "predicate": false
+    },
+    {
+      "name": "groupBy",
+      "predicate": true
+    },
+    {
+      "name": "hasPrefix",
+      "predicate": false
+    },
+    {
+      "name": "hasSuffix",
+      "predicate": false
+    },
+    {
+      "name": "indexOf",
+      "predicate": false
+    },
+    {
+      "name": "int",
+      "predicate": false
+    },
+    {
+      "name": "join",
+      "predicate": false
+    },
+    {
+      "name": "keys",
+      "predicate": false
+    },
+    {
+      "name": "last",
+      "predicate": false
+    },
+    {
+      "name": "lastIndexOf",
+      "predicate": false
+    },
+    {
+      "name": "len",
+      "predicate": false
+    },
+    {
+      "name": "lower",
+      "predicate": false
+    },
+    {
+      "name": "map",
+      "predicate": true
+    },
+    {
+      "name": "max",
+      "predicate": false
+    },
+    {
+      "name": "mean",
+      "predicate": false
+    },
+    {
+      "name": "median",
+      "predicate": false
+    },
+    {
+      "name": "min",
+      "predicate": false
+    },
+    {
+      "name": "none",
+      "predicate": true
+    },
+    {
+      "name": "now",
+      "predicate": false
+    },
+    {
+      "name": "one",
+      "predicate": true
+    },
+    {
+      "name": "reduce",
+      "predicate": true
+    },
+    {
+      "name": "repeat",
+      "predicate": false
+    },
+    {
+      "name": "replace",
+      "predicate": false
+    },
+    {
+      "name": "reverse",
+      "predicate": false
+    },
+    {
+      "name": "round",
+      "predicate": false
+    },
+    {
+      "name": "sort",
+      "predicate": false
+    },
+    {
+      "name": "sortBy",
+      "predicate": true
+    },
+    {
+      "name": "split",
+      "predicate": false
+    },
+    {
+      "name": "splitAfter",
+      "predicate": false
+    },
+    {
+      "name": "string",
+      "predicate": false
+    },
+    {
+      "name": "sum",
+      "predicate": true
+    },
+    {
+      "name": "take",
+      "predicate": false
+    },
+    {
+      "name": "timezone",
+      "predicate": false
+    },
+    {
+      "name": "toBase64",
+      "predicate": false
+    },
+    {
+      "name": "toJSON",
+      "predicate": false
+    },
+    {
+      "name": "toPairs",
+      "predicate": false
+    },
+    {
+      "name": "trim",
+      "predicate": false
+    },
+    {
+      "name": "trimPrefix",
+      "predicate": false
+    },
+    {
+      "name": "trimSuffix",
+      "predicate": false
+    },
+    {
+      "name": "type",
+      "predicate": false
+    },
+    {
+      "name": "uniq",
+      "predicate": false
+    },
+    {
+      "name": "upper",
+      "predicate": false
+    },
+    {
+      "name": "values",
+      "predicate": false
+    }
+  ],
+  "functions": [
+    {
+      "name": "geoAlt",
+      "signatures": [
+        "(map) float"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoArea",
+      "signatures": [
+        "(map) float"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoBbox",
+      "signatures": [
+        "(map) []float"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoCentroid",
+      "signatures": [
+        "(map) map"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoContains",
+      "signatures": [
+        "(map, map) bool"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoDisjoint",
+      "signatures": [
+        "(map, map) bool"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoDistance",
+      "signatures": [
+        "(map, map) float"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoFromWkt",
+      "signatures": [
+        "(string) map"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoIntersects",
+      "signatures": [
+        "(map, map) bool"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoIsValid",
+      "signatures": [
+        "(any) bool"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoLat",
+      "signatures": [
+        "(map) float"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoLength",
+      "signatures": [
+        "(map) float"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoLon",
+      "signatures": [
+        "(map) float"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoPoint",
+      "signatures": [
+        "(float, float) map",
+        "(float, float, float) map"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoToWkt",
+      "signatures": [
+        "(map) string"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoType",
+      "signatures": [
+        "(map) string"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoWithin",
+      "signatures": [
+        "(map, map) bool"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "geoWithinDistance",
+      "signatures": [
+        "(map, map, float) bool"
+      ],
+      "predicate": false,
+      "contexts": [
+        "playground",
+        "rules",
+        "search"
+      ]
+    },
+    {
+      "name": "sleep",
+      "signatures": [
+        "(int) any"
+      ],
+      "predicate": false,
+      "contexts": [
+        "search"
+      ]
+    }
+  ],
+  "operators": {
+    "unary": [
+      {
+        "operator": "!",
+        "precedence": 50,
+        "associativity": "left"
+      },
+      {
+        "operator": "not",
+        "precedence": 50,
+        "associativity": "left"
+      },
+      {
+        "operator": "+",
+        "precedence": 90,
+        "associativity": "left"
+      },
+      {
+        "operator": "-",
+        "precedence": 90,
+        "associativity": "left"
+      }
+    ],
+    "binary": [
+      {
+        "operator": "|",
+        "precedence": 0,
+        "associativity": "left"
+      },
+      {
+        "operator": "or",
+        "precedence": 10,
+        "associativity": "left"
+      },
+      {
+        "operator": "||",
+        "precedence": 10,
+        "associativity": "left"
+      },
+      {
+        "operator": "\u0026\u0026",
+        "precedence": 15,
+        "associativity": "left"
+      },
+      {
+        "operator": "and",
+        "precedence": 15,
+        "associativity": "left"
+      },
+      {
+        "operator": "!=",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "\u003c",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "\u003c=",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "==",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "\u003e",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "\u003e=",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "contains",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "endsWith",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "in",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "matches",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "startsWith",
+        "precedence": 20,
+        "associativity": "left"
+      },
+      {
+        "operator": "..",
+        "precedence": 25,
+        "associativity": "left"
+      },
+      {
+        "operator": "+",
+        "precedence": 30,
+        "associativity": "left"
+      },
+      {
+        "operator": "-",
+        "precedence": 30,
+        "associativity": "left"
+      },
+      {
+        "operator": "%",
+        "precedence": 60,
+        "associativity": "left"
+      },
+      {
+        "operator": "*",
+        "precedence": 60,
+        "associativity": "left"
+      },
+      {
+        "operator": "/",
+        "precedence": 60,
+        "associativity": "left"
+      },
+      {
+        "operator": "**",
+        "precedence": 100,
+        "associativity": "right"
+      },
+      {
+        "operator": "^",
+        "precedence": 100,
+        "associativity": "right"
+      },
+      {
+        "operator": "??",
+        "precedence": 500,
+        "associativity": "left"
+      }
+    ]
+  }
+}

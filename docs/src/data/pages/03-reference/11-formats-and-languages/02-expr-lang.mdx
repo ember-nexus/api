@@ -20,9 +20,10 @@ This page is the shared reference for the language itself, independent of which 
 
 ## Trying it out
 
-Use the official [Expr Lang playground](https://expr-lang.org/playground) to experiment with expressions without
-having to send real requests. Paste in some example `Env` data and iterate on the expression until it produces the
-value you want, then copy it into your query.
+The [playground](/reference/formats-and-languages/expr-lang/playground) runs expressions in the browser, with the same
+version of Expr Lang and the same functions as the API. Paste an element or any JSON object and iterate on the
+expression until it produces the value you want, then copy it into your rule or query. Every example on these pages
+has a link which opens it in the playground.
 
 ## Core features
 
@@ -44,8 +45,8 @@ rules.
 ## Builtin functions
 
 Expr Lang ships a large standard library of builtin functions, grouped roughly as follows - see the
-[builtin function reference](https://expr-lang.org/docs/language-definition#builtin-functions) for the complete,
-authoritative list:
+[builtin function reference](https://expr-lang.org/docs/language-definition#builtin-functions) for their
+descriptions:
 
 - **String**: `trim`, `split`, `replace`, `upper`, `lower`, `indexOf`, `hasPrefix`, ...
 - **Array**: `filter`, `map`, `sort`, `sortBy`, `all`, `any`, `none`, `find`, `reduce`, `flatten`, `join`, ...
@@ -56,42 +57,49 @@ authoritative list:
 - **Bitwise**: `bitand`, `bitor`, `bitxor`, `bitnot`, `bitshl`, `bitshr`, ...
 - **Utility**: `len`, `get`, `type`, `count`, `uniq`, `reverse`, ...
 
+## Operators
+
+The operators, from the lowest to the highest precedence, generated from the code:
+
+<ExprOperatorList />
+
+## Functions of Ember Nexus
+
+Ember Nexus adds functions of its own. Their names have a prefix, so that they do not clash with builtins, operators
+and the functions of future versions of Expr Lang.
+
+- [Geo functions](/reference/formats-and-languages/expr-lang/geo-functions): `geoPoint`, `geoDistance`,
+  `geoContains` and more, to read, measure and compare [GeoJSON](/reference/formats-and-languages/geojson)
+  geometries.
+
+### sleep
+
+<ExprSignature name="sleep" signature="sleep(ms int) any" />
+
+Waits for the given number of milliseconds and returns `nil`. It exists only in search expressions, to test the
+timeout of expressions (`expression.timeoutInMilliseconds`, see [configuration](/reference/configuration)): search
+expressions run in their own process, which is stopped when it takes too long. Schema rules and the playground do not
+have it.
+
+**Errors**: none.
+
+<ExprExample example={{"expression": "sleep(1)", "result": null}} />
+
 ## Examples
 
-Given an `Env` of:
-
-```json
-{
-  "elements": [
-    { "id": "a", "score": 0.9 },
-    { "id": "b", "score": 1.4 },
-    { "id": "c", "score": 1.1 },
-    { "id": "d", "score": 2.0 }
-  ]
-}
-```
-
-Keep only elements scoring above `1.0`, sort by score descending, and extract just their ids:
-
-```
-map(sortBy(filter(elements, {.score > 1.0}), {.score}, "desc"), {.id})
-```
-
-This evaluates to `["d", "b", "c"]`. See
+Keep only elements scoring above `1.0`, sort by score descending, and extract just their ids. See
 [parameterized element ids](/reference/search/element-hydration/parameterized-element-ids) for this exact expression
-used inside a real request.
+used inside a real request:
+
+<ExprExample example={{"expression": "map(sortBy(filter(elements, {.score > 1.0}), {.score}, \"desc\"), {.id})", "parameters": {"elements": [{"id": "a", "score": 0.9}, {"id": "b", "score": 1.4}, {"id": "c", "score": 1.1}, {"id": "d", "score": 2.0}]}, "result": ["d", "b", "c"]}} />
 
 Fall back to a default page size, then clamp it to a maximum of 100:
 
-```
-min(pageSize ?? 25, 100)
-```
+<ExprExample example={{"expression": "min(pageSize ?? 25, 100)", "parameters": {"pageSize": 250}, "result": 100}} />
 
 Build a string by combining several parameters:
 
-```
-"user:" + userId + ":" + (tag ?? "untagged")
-```
+<ExprExample example={{"expression": "\"user:\" + userId + \":\" + (tag ?? \"untagged\")", "parameters": {"userId": "02IiNr0GOnGDqcho5adnseWkNNcoz7fA7tFnO", "tag": null}, "result": "user:02IiNr0GOnGDqcho5adnseWkNNcoz7fA7tFnO:untagged"}} />
 
 ## See also
 
@@ -99,5 +107,6 @@ Build a string by combining several parameters:
   `parameters` object before any expression sees it.
 - [Understanding search errors](/guide/search/understanding-search-errors#errors-of-expressions) - how broken
   expressions are reported.
+- [Playground](/reference/formats-and-languages/expr-lang/playground) - try expressions in the browser.
 - [Expr Lang GitHub repository](https://github.com/expr-lang/expr) - source code, issue tracker and releases.
 - [Expr Lang documentation](https://expr-lang.org/docs/language-definition) - the full language reference.

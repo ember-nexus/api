@@ -12,6 +12,7 @@ databases, e.g. the maximum size of a MongoDB document; they are listed on the p
 | Rules per schema                        | 16         | `schema.maxRules`                                                |
 | Length of expressions                   | 10240 characters | `expression.maxLength`                                     |
 | Runtime of expressions                  | 5000 ms    | `expression.timeoutInMilliseconds`                               |
+| Positions per call of a geo function    | 1000       | `expression.maxGeoPositions`                                     |
 | Size of a file                          | 10 GiB     | `file.maxFileSizeInBytes`                                        |
 | Size of a request body (chunk)          | 101 MiB    | `file.uploadMaxChunkSizeInBytes`                                 |
 | Page size of collections                | 5 to 100, 25 by default | `pageSize.min`, `pageSize.max`, `pageSize.default`  |

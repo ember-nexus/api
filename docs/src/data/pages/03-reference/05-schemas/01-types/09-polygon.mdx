@@ -8,9 +8,20 @@ optionally holes. Values can be written as GeoJSON or as [WKT](/reference/format
 stored in one internal format. Responses contain GeoJSON, or WKT if the request asks for it with `Prefer: geometry=wkt`,
 see [GeoJSON](/reference/formats-and-languages/geojson#response-format).
 
+<en-geo-map>
+    <script type="application/geo+json">{`
+    {"type": "Polygon", "coordinates": [[[13.0, 52.3], [13.8, 52.3], [13.8, 52.7], [13.0, 52.7], [13.0, 52.3]]]}
+    `}</script>
+</en-geo-map>
+
 **Note**: geo values are only recognized for properties which the schema defines as `polygon`. Without a definition, a
 GeoJSON object is stored as a plain object and a WKT string as a plain string, without validation, conversion or geo
 index.
+
+## Expressions
+
+[Schema rules](/reference/schemas/rules) and search expressions see values of this type as GeoJSON, also if they were
+written as WKT. The [geo functions](/reference/formats-and-languages/expr-lang/geo-functions) work on them: `geoArea(document.area)` measures the area in square meters, `geoContains(document.area, document.location)` checks whether a point lies inside.
 
 ## Settings
 

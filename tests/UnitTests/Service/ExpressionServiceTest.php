@@ -101,6 +101,10 @@ class ExpressionServiceTest extends TestCase
             ['elementIds', ['elementIds' => ['a', 'b', 'c']], ['a', 'b', 'c']],
             ['map(elementIds, # | upper() + "-test")', ['elementIds' => ['a', 'b', 'c']], ['A-test', 'B-test', 'C-test']],
 
+            // geo functions
+            ['geoToWkt(geoPoint(13.4, 52.5))', null, 'POINT (13.4 52.5)'],
+            ['geoContains(area, geoPoint(1, 1))', ['area' => ['type' => 'Polygon', 'coordinates' => [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]]]], true],
+
             // check that env is empty by default -> not leaking actual environment variables
             ['$env', null, []],
             ['$env', ['a' => 123], ['a' => 123]],
@@ -240,6 +244,26 @@ class ExpressionServiceTest extends TestCase
         }
         $this->assertInstanceOf(Client400BadContentException::class, $exception);
         $this->assertSame("Expression execution failed.\n\ncompile error: unknown name a (1:5)\n | 1 + a\n | ....^", $exception->getDetail());
+    }
+
+    public function testMaxGeoPositionsIsPassedToTheSandbox(): void
+    {
+        $emberNexusConfiguration = new EmberNexusConfiguration();
+        $emberNexusConfiguration->setExpressionMaxLength(250);
+        $emberNexusConfiguration->setExpressionWarningLength(100);
+        $emberNexusConfiguration->setExpressionMaxGeoPositions(4);
+        $expressionService = $this->getExpressionService(emberNexusConfiguration: $emberNexusConfiguration);
+        $area = ['type' => 'Polygon', 'coordinates' => [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]]];
+
+        $this->assertTrue($expressionService->runExpression('geoIsValid(geoPoint(1, 1))'));
+        $exception = null;
+        try {
+            $expressionService->runExpression('geoArea(area)', ['area' => $area]);
+        } catch (Throwable $t) {
+            $exception = $t;
+        }
+        $this->assertInstanceOf(Client400BadContentException::class, $exception);
+        $this->assertStringContainsString('more than 4 positions', (string) $exception->getDetail());
     }
 
     public function testBrokenExpressionExposesExpressionError(): void

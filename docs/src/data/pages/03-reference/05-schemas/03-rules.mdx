@@ -68,6 +68,23 @@ integers work, e.g. `document.year % 4 == 0`, and values of `number` properties 
 written as `2`. Numbers of properties which the schema does not define keep the kind in which they were written. Expr's
 builtin `type()` tells them apart: `type(document.year) == "int"`.
 
+## Geo values
+
+The [geo functions](/reference/formats-and-languages/expr-lang/geo-functions) read, measure and compare geo values,
+e.g. to keep a location inside of an area, to limit the size of an area or the length of a route:
+
+```json
+{
+  "name": "location-in-area",
+  "expression": "document.location == nil || document.area == nil || geoContains(document.area, document.location) ? true : \"The location has to be inside of the area.\""
+}
+```
+
+Rules are stricter than the validation of geo values: a geometry which the functions consider invalid, e.g. a polygon
+whose ring intersects itself, fails the rule. Try rules with the
+[playground](/reference/formats-and-languages/expr-lang/playground), whose input type "Element" provides the variables
+of rules.
+
 ## Files
 
 Rules also run when a file is uploaded, with `operation` `file`: `file` describes the new file, `document` and

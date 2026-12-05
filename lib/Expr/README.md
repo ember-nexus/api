@@ -5,7 +5,22 @@ the same handling of expressions wherever they are evaluated.
 
 * `expr.go` - the shared code: `Compile` (type check against the parameters, `nil` parameters are checked as objects),
   `Run`, `DecodeJSON` and `NormalizeNumbers` (integers stay integers on their way through JSON, so `%` works and PHP
-  floats like `1.0` stay floats). Every evaluator uses it, a later Expr playground (WASM) is meant to import it as well.
+  floats like `1.0` stay floats). Every evaluator uses it, also the playground (`cmd/expr-wasm`).
+* `options.go` - `Options(settings)`, the one place where the functions of Ember Nexus are registered, so that rules,
+  search expressions and the playground get the same set (`SearchOptions` adds the test function `sleep` of
+  `expr-cli`). `Settings.MaxGeoPositions` limits the positions per call of a geo function (PHP:
+  `expression.maxGeoPositions`, passed with every request).
+* `geo.go`, `geodesic.go` - the geo functions (`geoPoint`, `geoDistance`, `geoContains`, ...): GeoJSON in and out,
+  validation and planar predicates with [simplefeatures](https://github.com/peterstace/simplefeatures) (pure Go, its
+  cgo package `geos` is not used), geodesic measurements on a sphere. Documented on the reference page "Geo
+  functions".
+* `inventory.go`, `cmd/expr-inventory` - the inventory of builtins, functions (with their signatures) and operators,
+  committed as `docs/src/data/expr/inventory.json`, which the documentation reads. `inventory_test.go` fails when it is
+  outdated (`task expr:inventory:generate` rewrites it), `docs_test.go` fails when a function is not documented, a
+  documented function does not exist or a documented example (`<ExprExample>` in `docs/src/data/pages`) does not return
+  its documented result.
+* `cmd/expr-wasm` - the engine of the playground of the documentation, compiled to WebAssembly by
+  `docs/scripts/build-expr-wasm.mjs` during the docs build (not committed).
 * `engine.go` - the rule engine for schemas: evaluates a list of expressions with shared parameters, caches compiled
   programs (LRU, keyed by expression and the kinds of the top level parameters, since Expr type checks against them),
   supports a timeout and stopping after the first expression which does not return `true`.
@@ -28,7 +43,8 @@ The `//export_php:` directives of the extension are not gofmt formatted on purpo
 ## Development
 
 ```sh
-task test:unit:go:expr                                                  # pure Go (shared code, engine, expr-cli), seconds
+task test:unit:go:expr                                                  # pure Go (shared code, engine, expr-cli, docs checks), seconds
+task expr:inventory:generate                                            # after adding or changing a function
 docker build -f docker/api/Dockerfile --target frankenphp_extensions .  # extension generator accepts the sources
 docker build -f docker/api/Dockerfile --target frankenphp_extensions_check .  # + cgo compile and vet of the extensions
 ```
