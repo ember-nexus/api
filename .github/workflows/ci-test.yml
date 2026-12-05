@@ -282,7 +282,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && composer phpstan -- --no-progress"
 
   test-unit:
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Unit Test'
     timeout-minutes: 5
     needs:
