@@ -153,7 +153,7 @@ services:
 
   elasticsearch:
     container_name: elasticsearch
-    image: elasticsearch:8.17.2
+    image: elasticsearch:9.5.7
     expose:
       - "9200"
     environment:

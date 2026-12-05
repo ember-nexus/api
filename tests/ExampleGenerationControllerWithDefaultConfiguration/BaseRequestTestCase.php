@@ -415,6 +415,10 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
         }
     }
 
+    /**
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     * @SuppressWarnings("PHPMD.NPathComplexity")
+     */
     public function assertSearchResultInDocumentationIsIdenticalToSearchResultFromRequest(
         string $pathToProjectRoot,
         string $pathToDocumentationFile,

@@ -30,4 +30,10 @@ class JsonResponseTest extends TestCase
         $this->assertSame('application/json; charset=utf-8', $response->headers->get('Content-Type'));
         $this->assertSame('UTF-8', $response->getCharset());
     }
+
+    public function testWholeFloatsStayFloats(): void
+    {
+        $response = new JsonResponse(['score' => 1.0, 'count' => 1, 'ratio' => 0.5]);
+        $this->assertSame('{"score":1.0,"count":1,"ratio":0.5}', $response->getContent());
+    }
 }

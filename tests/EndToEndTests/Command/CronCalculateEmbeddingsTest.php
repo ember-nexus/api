@@ -51,7 +51,9 @@ class CronCalculateEmbeddingsTest extends BaseCronTestCase
      */
     private function getVector(string $id, string $type = 'KnowledgeArticle', string $property = 'descriptionEmbedding'): ?array
     {
-        $document = $this->getElasticsearchClient()->get(['index' => 'node_'.strtolower($type), 'id' => $id])->asArray();
+        // Elasticsearch 9 leaves vectors out of the _source by default (index.mapping.exclude_source_vectors), unless they
+        // are asked for explicitly
+        $document = $this->getElasticsearchClient()->get(['index' => 'node_'.strtolower($type), 'id' => $id, '_source_includes' => $property])->asArray();
 
         return $document['_source'][$property] ?? null;
     }

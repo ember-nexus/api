@@ -127,6 +127,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not be appended to or deleted (`409`) and is not removed by the cleanup of expired uploads. Failed merges are retried
   up to three times, then the upload is marked as failed. Breaking for clients which expect the file to exist, or the
   upload to be gone, after the completing `PATCH`.
+- The Elasticsearch step rejects `query_vector_builder` of kNN queries (vectors come from the step `text-embedding`),
+  inference models of Elasticsearch (`inference_id`, `text_expansion`, `weighted_tokens`) and query rules (`ruleset_ids`
+  of `rule` queries), as they are configured in Elasticsearch instead of the API.
+- **Breaking:** Elasticsearch 8.12 or newer is required (previously 8.8), as kNN queries inside of search queries need
+  it. The end-to-end tests run with 8.12.2 and with 9.5.7.
 - Update the reference dataset from 0.2.0 to 0.2.1, which adds the scenario `endpoint.search.embedding` (type
   `KnowledgeArticle` with precomputed vectors, a user with the role `search` and tokens with and without the capability
   `embedding.create`).

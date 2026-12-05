@@ -107,7 +107,7 @@ class SearchSortTest extends BaseSearchTestCase
 
         $this->assertNotEmpty($elements);
         foreach ($elements as $element) {
-            $this->assertIsNumeric($element['metadata']['score']);
+            $this->assertIsFloat($element['metadata']['score']);
             $this->assertGreaterThan(0, $element['metadata']['score']);
         }
     }
@@ -121,7 +121,7 @@ class SearchSortTest extends BaseSearchTestCase
 
         $this->assertIsSearchResultResponse($response);
         $results = $this->getBody($response)['results'];
-        $this->assertIsNumeric($results['maxScore']);
+        $this->assertIsFloat($results['maxScore']);
         $this->assertSame(
             max(array_map(static fn (array $element): float => $element['metadata']['score'], $results['elements'])),
             $results['maxScore']
@@ -174,7 +174,7 @@ class SearchSortTest extends BaseSearchTestCase
         $this->assertIsSortedAscending(array_reverse($names));
         foreach ($elements as $element) {
             $this->assertCount(1, $element['metadata']['sort']);
-            $this->assertIsNumeric($element['metadata']['score']);
+            $this->assertIsFloat($element['metadata']['score']);
         }
     }
 

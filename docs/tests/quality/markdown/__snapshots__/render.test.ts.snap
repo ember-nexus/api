@@ -24,8 +24,9 @@ database. As Elasticsearch is a document-based database, **only a list of indivi
     query of this step then uses, see the [vector search example](/reference/search/elasticsearch-query-dsl-mixin/vector-search.md).
 - [Geospatial search](https://www.elastic.co/docs/reference/query-languages/query-dsl/geo-queries), i.e. searching for
   coordinates, lines, polygons, distances to other points, inside/outside polygon checks and more.
-  - As with vector search, this requires elements to be indexed with a dedicated \`geo_point\` or \`geo_shape\` field
-    mapping, which Ember Nexus does not yet set up automatically.
+  - Properties of the [geo types](/reference/formats-and-languages/geojson.md#supported-geometries) are mapped as
+    \`geo_point\` (\`point\`) or \`geo_shape\` (all other geo types), see [geo indices](/reference/indices/geo.md). Queries like
+    \`geo_distance\`, \`geo_bounding_box\` and \`geo_shape\` work on them.
 
 **Note**: The Elasticsearch mappings of properties follow their [schemas](/reference/schemas.md) and
 [index intents](/reference/indices.md); [raw indices](/reference/indices/raw-indices.md) configure a mapping directly.
@@ -190,6 +191,9 @@ running a custom query against this step, including how to use Kibana's console 
 - \`wrapper\` queries are rejected, as they would hide such features.
 - \`query_vector_builder\` of kNN queries is rejected. Vectors of texts are calculated with the search step
   \`text-embedding\` and passed as \`query_vector\`.
+- Inference models and query rules which are configured in Elasticsearch are rejected: \`inference_id\` (e.g. of
+  \`sparse_vector\` and \`semantic\` queries), \`text_expansion\`, \`weighted_tokens\` and the rule sets of \`rule\` queries
+  (\`ruleset_ids\`).
 
 ## Security aspects
 

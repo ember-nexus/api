@@ -36,6 +36,9 @@ class SearchForbiddenFeatureTest extends BaseSearchTestCase
             'has parent' => [['has_parent' => ['parent_type' => 'x', 'query' => $matchAll]], 'joining queries are not supported'],
             'parent id' => [['parent_id' => ['type' => 'x', 'id' => 'y']], 'joining queries are not supported'],
             'nested' => [['nested' => ['path' => 'images', 'query' => $matchAll]], 'joining queries are not supported'],
+            'sparse vector with inference id' => [['sparse_vector' => ['field' => 'description', 'inference_id' => '.elser-2-elasticsearch', 'query' => 'lily']], 'inference models of Elasticsearch are not supported'],
+            'text expansion' => [['text_expansion' => ['description' => ['model_id' => '.elser_model_2', 'model_text' => 'lily']]], 'inference models of Elasticsearch are not supported'],
+            'rule query' => [['rule' => ['organic' => $matchAll, 'ruleset_ids' => ['rules'], 'match_criteria' => ['query' => 'lily']]], 'query rules of Elasticsearch are not supported'],
             'knn with query vector builder' => [['knn' => ['field' => 'descriptionEmbedding', 'query_vector_builder' => ['text_embedding' => ['model_id' => 'x', 'model_text' => 'a hot drink']], 'num_candidates' => 10]], 'query_vector_builder'],
         ];
     }

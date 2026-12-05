@@ -18,6 +18,10 @@ use App\Factory\Exception\Client400BadContentExceptionFactory;
  * - `wrapper` queries, which would hide any of the above from this check.
  * - `query_vector_builder` of kNN queries: the API adds the access filter only to kNN queries with a `query_vector`,
  *   vectors of texts are calculated with the search step `text-embedding` instead.
+ * - Inference models and query rules of Elasticsearch, which are configured in Elasticsearch instead of the API:
+ *   `inference_id` (e.g. of `sparse_vector` and `semantic` queries), `text_expansion` and `weighted_tokens`, and the
+ *   query rules of `rule` queries (`ruleset_ids`, formerly `ruleset_id`). Their parameters `model_id` and `model_text`
+ *   are not forbidden themselves, as they are common property names.
  *
  * Highlight queries are queries like any other: they are checked as well, but not rejected as a whole.
  *
@@ -36,6 +40,11 @@ class ElasticsearchForbiddenFeatureCheckService
         'parent_id' => 'joining queries are not supported',
         'nested' => 'joining queries are not supported',
         'query_vector_builder' => 'vectors are calculated with the search step text-embedding and passed as query_vector',
+        'inference_id' => 'inference models of Elasticsearch are not supported',
+        'text_expansion' => 'inference models of Elasticsearch are not supported',
+        'weighted_tokens' => 'inference models of Elasticsearch are not supported',
+        'ruleset_ids' => 'query rules of Elasticsearch are not supported',
+        'ruleset_id' => 'query rules of Elasticsearch are not supported',
     ];
 
     private const array SCRIPT_WORDS = ['script', 'scripts', 'scripted'];

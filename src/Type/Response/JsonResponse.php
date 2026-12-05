@@ -14,7 +14,9 @@ class JsonResponse extends SymfonyJsonResponse
     public function __construct(mixed $data = null, int $status = 200, array $headers = [], bool $json = false)
     {
         $this->charset = 'UTF-8';
-        $this->encodingOptions = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
+        // floats stay floats, also when they are whole numbers (e.g. a score of 1.0), so that the type of a value does
+        // not depend on its value
+        $this->encodingOptions = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION;
         parent::__construct(
             $data,
             $status,
