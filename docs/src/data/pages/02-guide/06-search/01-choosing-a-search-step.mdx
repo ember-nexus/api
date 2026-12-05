@@ -13,6 +13,13 @@ free text with fuzziness, exact keyword matches, numeric or date ranges, and sim
 ever returns a flat list of elements - it has no notion of relations between them.  
 See [writing an Elasticsearch query](/guide/search/writing-an-elasticsearch-query).
 
+## Search by meaning → Text embedding and Elasticsearch query
+
+To find elements whose text is similar in meaning, not in words, turn the text of the search into a vector with the
+[Text embedding](/reference/search/text-embedding) step, and pass it to a kNN query of the Elasticsearch query step.
+The elements need a vector property whose [embedding](/reference/schemas/types/vector#embeddings) is calculated by the
+same provider. See the [vector search example](/reference/search/elasticsearch-query-dsl-mixin/vector-search).
+
 ## Structural, relation-aware search → Cypher path query
 
 Use the [Cypher path query](/reference/search/cypher-path-subset) step when the question is about how elements relate

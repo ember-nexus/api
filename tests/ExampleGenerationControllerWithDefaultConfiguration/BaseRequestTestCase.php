@@ -386,10 +386,32 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
         foreach (self::ELASTICSEARCH_SCORE_KEYS as $scoreKey) {
             unset($data[$scoreKey]);
         }
+        // scores of named queries: only their names are compared
+        if (is_array($data['matchedQueries'] ?? null) && !array_is_list($data['matchedQueries'])) {
+            $data['matchedQueries'] = array_keys($data['matchedQueries']);
+        }
         foreach ($data as &$value) {
             if (is_array($value)) {
                 $this->removeElasticsearchScores($value);
             }
+        }
+    }
+
+    /**
+     * Vectors of embedding providers can differ in their last digits between machines, and tests must not depend on
+     * their values: lists of more than 16 numbers are replaced by their number of dimensions before comparing.
+     */
+    public function replaceVectorsByTheirDimensions(array &$data): void
+    {
+        foreach ($data as &$value) {
+            if (!is_array($value)) {
+                continue;
+            }
+            if (count($value) > 16 && array_is_list($value) && [] === array_filter($value, static fn (mixed $number): bool => !is_int($number) && !is_float($number))) {
+                $value = sprintf('vector with %d dimensions', count($value));
+                continue;
+            }
+            $this->replaceVectorsByTheirDimensions($value);
         }
     }
 
@@ -405,6 +427,10 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
             unset($result['data']['createdAt']);
             unset($result['data']['updatedAt']);
             unset($result['metadata']['score']);
+            // scores of named queries are as unstable as the score itself, only their names are compared
+            if (is_array($result['metadata']['matchedQueries'] ?? null)) {
+                $result['metadata']['matchedQueries'] = array_keys($result['metadata']['matchedQueries']);
+            }
         }
         unset($result);
         $this->sortResultsByIdUnlessSorted($responseData['results']);
@@ -416,6 +442,7 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
             unset($debug['end']);
             unset($debug['duration']);
             $this->removeElasticsearchScores($debug);
+            $this->replaceVectorsByTheirDimensions($debug);
             if (is_array($debug['accessibleElementIds'] ?? null)) {
                 sort($debug['accessibleElementIds']);
             }
@@ -435,6 +462,10 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
             unset($result['data']['createdAt']);
             unset($result['data']['updatedAt']);
             unset($result['metadata']['score']);
+            // scores of named queries are as unstable as the score itself, only their names are compared
+            if (is_array($result['metadata']['matchedQueries'] ?? null)) {
+                $result['metadata']['matchedQueries'] = array_keys($result['metadata']['matchedQueries']);
+            }
         }
         unset($result);
         $this->sortResultsByIdUnlessSorted($documentationData['results']);
@@ -446,6 +477,7 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
             unset($debug['end']);
             unset($debug['duration']);
             $this->removeElasticsearchScores($debug);
+            $this->replaceVectorsByTheirDimensions($debug);
             if (is_array($debug['accessibleElementIds'] ?? null)) {
                 sort($debug['accessibleElementIds']);
             }

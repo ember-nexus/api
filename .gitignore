@@ -16,3 +16,6 @@ supervisord.pid
 
 coverage.xml
 tmp
+
+# model cache of the service text-embeddings-inference of the test Docker Compose files
+tei-data/

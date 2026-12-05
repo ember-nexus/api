@@ -8,9 +8,13 @@ interface Props {
     graphLayout?: string;
     /** Name of a highlighted property; if set, a list of the elements with their highlighted text is shown first. */
     highlightField?: string;
+    /** Property of the elements which labels the nodes of the graph; ids are never shown. Default: `name`. */
+    graphLabel?: string;
+    /** Tab which is shown first, and therefore open, e.g. `table`; the other tabs keep their order. */
+    firstTab?: string;
 }
 
-const {responseBody, responseHeaders, graphLayout = "antv-dagre-LR", highlightField} = Astro.props;
+const {responseBody, responseHeaders, graphLayout = "antv-dagre-LR", highlightField, graphLabel = "name", firstTab: requestedFirstTab} = Astro.props;
 
 const body = responseBody as any;
 const results = body?.results;
@@ -27,7 +31,10 @@ const tabLabels: Record<string, string> = {
     'header': 'Headers',
 };
 
-const tabs = [...(highlightField ? ['highlights'] : []), ...(hasGraph ? ['graph'] : []), 'table', 'debug', 'body', 'header'];
+const defaultTabs = [...(highlightField ? ['highlights'] : []), ...(hasGraph ? ['graph'] : []), 'table', 'debug', 'body', 'header'];
+const tabs = requestedFirstTab && defaultTabs.includes(requestedFirstTab)
+    ? [requestedFirstTab, ...defaultTabs.filter(t => t !== requestedFirstTab)]
+    : defaultTabs;
 const firstTab = tabs[0];
 
 const prettyBody = JSON.stringify(responseBody, null, 2);
@@ -118,7 +125,7 @@ const tabEntries = tabs.map(t => ({key: t, label: tabLabels[t] ?? t}));
                     :class={`tab === 'graph' ? '' : 'invisible absolute inset-0 pointer-events-none overflow-hidden'`}
                     class="min-h-[250px]"
                 >
-                    <g6-graph layout={graphLayout}>
+                    <g6-graph layout={graphLayout} label-property={graphLabel}>
                         <script type="application/json" set:html={graphElements}/>
                     </g6-graph>
                 </div>

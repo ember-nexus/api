@@ -21,6 +21,7 @@ class EmberNexusConfiguration
     public const string CAPABILITY_GROUP_MANAGE = 'group.manage';
     public const string CAPABILITY_INDEX_MANAGE = 'index.manage';
     public const string CAPABILITY_SCHEMA_MANAGE = 'schema.manage';
+    public const string CAPABILITY_EMBEDDING_CREATE = 'embedding.create';
     /**
      * Capabilities which are defined by the API itself; roles may only reference these and the wildcard.
      */
@@ -30,6 +31,7 @@ class EmberNexusConfiguration
         self::CAPABILITY_GROUP_MANAGE,
         self::CAPABILITY_INDEX_MANAGE,
         self::CAPABILITY_SCHEMA_MANAGE,
+        self::CAPABILITY_EMBEDDING_CREATE,
     ];
     public const string ROLE_NAME_REGEX = '/^[A-Za-z0-9][A-Za-z0-9_-]*$/';
 
@@ -49,11 +51,24 @@ class EmberNexusConfiguration
     public const string REGISTER_DEFAULT_ROLES = 'defaultRoles';
 
     public const string EXPRESSION = 'expression';
-    public const string EXPRESSION_ENABLED = 'enabled';
     public const string EXPRESSION_WARNING_LENGTH = 'warningLength';
     public const string EXPRESSION_MAX_LENGTH = 'maxLength';
     public const string EXPRESSION_TIMEOUT_IN_MILLISECONDS = 'timeoutInMilliseconds';
     public const int EXPRESSION_MIN_TIMEOUT_IN_MILLISECONDS = 100;
+
+    public const string EMBEDDING = 'embedding';
+    public const string EMBEDDING_PROVIDERS = 'providers';
+    public const string EMBEDDING_PROVIDER_URL = 'url';
+    public const string EMBEDDING_PROVIDER_MODEL = 'model';
+    public const string EMBEDDING_PROVIDER_DIMENSIONS = 'dimensions';
+    public const string EMBEDDING_PROVIDER_API_KEY = 'apiKey';
+    public const string EMBEDDING_PROVIDER_SEND_DIMENSIONS = 'sendDimensions';
+    public const string EMBEDDING_PROVIDER_BATCH = 'batch';
+    public const string EMBEDDING_PROVIDER_BATCH_SIZE = 'batchSize';
+    public const string EMBEDDING_PROVIDER_CONCURRENCY = 'concurrency';
+    public const string EMBEDDING_PROVIDER_TIMEOUT_IN_SECONDS = 'timeoutInSeconds';
+    public const string EMBEDDING_PROVIDER_CA_FILE = 'caFile';
+    public const string EMBEDDING_PROVIDER_NAME_REGEX = '/^[A-Za-z0-9][A-Za-z0-9_-]*$/';
 
     public const string SEARCH = 'search';
     public const string SEARCH_EXPLAIN_FAILURES = 'explainFailures';
@@ -114,11 +129,14 @@ class EmberNexusConfiguration
      * @var list<string>
      */
     private array $registerDefaultRoles = [];
-    private bool $expressionEnabled;
     private int $expressionWarningLength;
     private int $expressionMaxLength;
     private ?int $expressionTimeoutInMilliseconds = null;
     private bool $searchExplainFailures = true;
+    /**
+     * @var array<string, EmbeddingProviderConfiguration>
+     */
+    private array $embeddingProviders = [];
     private int $elementAccessMaxPrincipals = 50;
     private int $schemaMaxRules = 16;
     private int $mphfIntervalInSeconds = 86400;
@@ -322,13 +340,6 @@ class EmberNexusConfiguration
             ]
         ));
 
-        $emberNexusConfiguration->setExpressionEnabled((bool) self::getValueFromConfig(
-            $configuration,
-            [
-                self::EXPRESSION,
-                self::EXPRESSION_ENABLED,
-            ]
-        ));
         $emberNexusConfiguration->setExpressionWarningLength(self::getIntValueFromConfig(
             $configuration,
             [
@@ -358,6 +369,8 @@ class EmberNexusConfiguration
                 self::SEARCH_EXPLAIN_FAILURES,
             ]
         ));
+
+        $emberNexusConfiguration->setEmbeddingProvidersFromConfiguration($configuration);
 
         $emberNexusConfiguration->setRolesFromConfiguration($configuration);
         // depends on the roles, which must be set before
@@ -713,18 +726,6 @@ class EmberNexusConfiguration
         ));
     }
 
-    public function isExpressionEnabled(): bool
-    {
-        return $this->expressionEnabled;
-    }
-
-    public function setExpressionEnabled(bool $expressionEnabled): static
-    {
-        $this->expressionEnabled = $expressionEnabled;
-
-        return $this;
-    }
-
     public function getExpressionWarningLength(): int
     {
         return $this->expressionWarningLength;
@@ -772,6 +773,88 @@ class EmberNexusConfiguration
     public function setSearchExplainFailures(bool $searchExplainFailures): static
     {
         $this->searchExplainFailures = $searchExplainFailures;
+
+        return $this;
+    }
+
+    /**
+     * The section `embedding` is optional, configurations which were processed before it existed lack it.
+     *
+     * @param array<array-key, mixed> $configuration
+     *
+     * @psalm-suppress MixedAssignment
+     *
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     * @SuppressWarnings("PHPMD.NPathComplexity")
+     */
+    private function setEmbeddingProvidersFromConfiguration(array $configuration): void
+    {
+        $rawEmbedding = $configuration[self::EMBEDDING] ?? [];
+        if (!is_array($rawEmbedding)) {
+            throw self::createInvalidTypeException([self::EMBEDDING], 'array', $rawEmbedding);
+        }
+        $rawProviders = $rawEmbedding[self::EMBEDDING_PROVIDERS] ?? [];
+        if (!is_array($rawProviders)) {
+            throw self::createInvalidTypeException([self::EMBEDDING, self::EMBEDDING_PROVIDERS], 'array', $rawProviders);
+        }
+        $providers = [];
+        foreach ($rawProviders as $name => $rawProvider) {
+            $name = (string) $name;
+            $keyParts = [self::EMBEDDING, self::EMBEDDING_PROVIDERS, $name];
+            if (!\Safe\preg_match(self::EMBEDDING_PROVIDER_NAME_REGEX, $name)) {
+                throw new Exception(sprintf("Embedding provider name '%s' is invalid, it must match %s.", $name, self::EMBEDDING_PROVIDER_NAME_REGEX));
+            }
+            if (!is_array($rawProvider)) {
+                throw self::createInvalidTypeException($keyParts, 'array', $rawProvider);
+            }
+            $url = self::getStringValueFromConfig($rawProvider, [self::EMBEDDING_PROVIDER_URL]);
+            if (!str_starts_with($url, 'http://') && !str_starts_with($url, 'https://')) {
+                throw new Exception(sprintf("Configuration key '%s' must be an http:// or https:// URL.", implode('.', [...$keyParts, self::EMBEDDING_PROVIDER_URL])));
+            }
+            $apiKey = $rawProvider[self::EMBEDDING_PROVIDER_API_KEY] ?? null;
+            if (null !== $apiKey && !is_string($apiKey)) {
+                throw self::createInvalidTypeException([...$keyParts, self::EMBEDDING_PROVIDER_API_KEY], 'string or null', $apiKey);
+            }
+            $caFile = $rawProvider[self::EMBEDDING_PROVIDER_CA_FILE] ?? null;
+            if (null !== $caFile && !is_string($caFile)) {
+                throw self::createInvalidTypeException([...$keyParts, self::EMBEDDING_PROVIDER_CA_FILE], 'string or null', $caFile);
+            }
+            $providers[$name] = new EmbeddingProviderConfiguration(
+                name: $name,
+                url: $url,
+                model: self::getStringValueFromConfig($rawProvider, [self::EMBEDDING_PROVIDER_MODEL]),
+                dimensions: self::getIntValueFromConfig($rawProvider, [self::EMBEDDING_PROVIDER_DIMENSIONS]),
+                apiKey: '' === $apiKey ? null : $apiKey,
+                sendDimensions: (bool) ($rawProvider[self::EMBEDDING_PROVIDER_SEND_DIMENSIONS] ?? false),
+                batch: (bool) ($rawProvider[self::EMBEDDING_PROVIDER_BATCH] ?? true),
+                batchSize: array_key_exists(self::EMBEDDING_PROVIDER_BATCH_SIZE, $rawProvider) ? self::getIntValueFromConfig($rawProvider, [self::EMBEDDING_PROVIDER_BATCH_SIZE]) : EmbeddingProviderConfiguration::DEFAULT_BATCH_SIZE,
+                concurrency: array_key_exists(self::EMBEDDING_PROVIDER_CONCURRENCY, $rawProvider) ? self::getIntValueFromConfig($rawProvider, [self::EMBEDDING_PROVIDER_CONCURRENCY]) : EmbeddingProviderConfiguration::DEFAULT_CONCURRENCY,
+                timeoutInSeconds: array_key_exists(self::EMBEDDING_PROVIDER_TIMEOUT_IN_SECONDS, $rawProvider) ? self::getIntValueFromConfig($rawProvider, [self::EMBEDDING_PROVIDER_TIMEOUT_IN_SECONDS]) : EmbeddingProviderConfiguration::DEFAULT_TIMEOUT_IN_SECONDS,
+                caFile: '' === $caFile ? null : $caFile,
+            );
+        }
+        $this->embeddingProviders = $providers;
+    }
+
+    /**
+     * @return array<string, EmbeddingProviderConfiguration>
+     */
+    public function getEmbeddingProviders(): array
+    {
+        return $this->embeddingProviders;
+    }
+
+    public function getEmbeddingProvider(string $name): ?EmbeddingProviderConfiguration
+    {
+        return $this->embeddingProviders[$name] ?? null;
+    }
+
+    /**
+     * @param array<string, EmbeddingProviderConfiguration> $embeddingProviders
+     */
+    public function setEmbeddingProviders(array $embeddingProviders): static
+    {
+        $this->embeddingProviders = $embeddingProviders;
 
         return $this;
     }

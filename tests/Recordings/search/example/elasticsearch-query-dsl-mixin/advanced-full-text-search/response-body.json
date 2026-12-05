@@ -10,11 +10,11 @@
         "color": "#4363d8",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Blue",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 28.014896
+        "score": 27.036726
       }
     },
     {
@@ -31,12 +31,12 @@
         ],
         "hasFile": true,
         "name": "Cape Forget-me-not",
-        "scientificName": "A. capensis",
         "scenario": "general.botanicExample",
+        "scientificName": "A. capensis",
         "link": "https://en.wikipedia.org/wiki/Anchusa_capensis",
         "description": "Anchusa capensis, is a species of flowering plant in the family Boraginaceae, native to Namibia, South Africa and Lesotho. The genus Anchusa is from the Greek word anchousa, which makes reference to its use as a dye base for cosmetic paint obtained from the roots of another plant in the genus Anchusa tinctoria. The species capensis translates to \\u2018from the Cape\\u2019 referring to South Africa\n\nA. capensis typically reaches about 60 cm (24 in) tall, and grows best in full sun. In summer, red buds open to reveal small, bright cobalt blue flowers with five petals and five white scales protecting the stigma and anthers.\n\nIn the US, it grows well in zones 8\\u201311. Cultivars include 'Dawn', with white, pink, mauve and blue flowers, 'Blue Angel', with dark blue flowers, and 'Blue Bird', taller and with indigo blue flowers.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 75801,
@@ -47,7 +47,7 @@
         }
       },
       "metadata": {
-        "score": 4.1834593
+        "score": 4.17328
       }
     },
     {
@@ -59,11 +59,11 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Eudicots/Asterids/Boraginales/Boraginaceae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Boraginaceae",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "metadata": {
-        "score": 3.3504083
+        "score": 3.3463202
       }
     },
     {
@@ -75,11 +75,11 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Dahlia",
         "description": "Dahlia (UK: /ˈdeɪliə/ DAY-lee-ə, US: /ˈdæljə, ˈdɑːljə, ˈdeɪljə/ DA(H)L-yə, DAYL-yə) is a genus of bushy, tuberous, herbaceous perennial plants native to Mexico and Central America. Dahlias are members of the Asteraceae (synonym name: Compositae) family of dicotyledonous plants, its relatives include the sunflower, daisy, chrysanthemum, and zinnia. There are 49 species of dahlia, with flowers in almost every hue (except blue), with hybrids commonly grown as garden plants.\n\nDahlias were known only to the Aztecs and other southern North American peoples until the Spanish conquest, after which the plants were brought to Europe. The tubers of some varieties are of medicinal and dietary value to humans because, in common with species of Inula and many other flowering plants, they use inulin, a polymer of the fruit sugar fructose, instead of starch as a storage polysaccharide.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 3.3171558
+        "score": 3.3130677
       }
     },
     {
@@ -102,12 +102,12 @@
         ],
         "hasFile": true,
         "name": "Bluebell",
-        "scientificName": "M. virginica",
         "scenario": "general.botanicExample",
+        "scientificName": "M. virginica",
         "link": "https://en.wikipedia.org/wiki/Mertensia_virginica",
         "description": "Mertensia virginica (common names Virginia bluebells, Virginia cowslip, lungwort oysterleaf, Roanoke bells) is a spring ephemeral plant in the Boraginaceae (borage) family with bell-shaped sky-blue flowers, native to eastern North America.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 82651,
@@ -118,7 +118,7 @@
         }
       },
       "metadata": {
-        "score": 3.2715626
+        "score": 3.2613833
       }
     },
     {
@@ -147,12 +147,12 @@
         ],
         "hasFile": true,
         "name": "Jacaranda",
-        "scientificName": "J. mimosifolia",
         "scenario": "general.botanicExample",
+        "scientificName": "J. mimosifolia",
         "link": "https://en.wikipedia.org/wiki/Jacaranda_mimosifolia",
         "description": "Jacaranda mimosifolia is a sub-tropical tree native to south-central South America that has been widely planted elsewhere because of its attractive and long-lasting violet-colored flowers. It is also known as the jacaranda, blue jacaranda, black poui, Nupur or fern tree. Older sources call it J. acutifolia, but modern authorities usually classify it as J. mimosifolia. In scientific usage, the name \"jacaranda\" refers to the genus Jacaranda, which has many other members, but in horticultural and everyday usage, it nearly always means the blue jacaranda.\n\nIn its native range in the wild, J. mimosifolia is listed as Vulnerable by the IUCN.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 174162,
@@ -163,7 +163,7 @@
         }
       },
       "metadata": {
-        "score": 3.1628277
+        "score": 3.1526484
       }
     },
     {
@@ -180,12 +180,12 @@
         ],
         "hasFile": true,
         "name": "Prairie Gentian",
-        "scientificName": "E. russellianum",
         "scenario": "general.botanicExample",
+        "scientificName": "E. russellianum",
         "link": "https://en.wikipedia.org/wiki/Eustoma_russellianum",
         "description": "Eustoma russellianum is a species of flowering plant in the gentian family. One of its previous binomial names was Eustoma grandiflorum. Common names include showy prairie gentian, prairie gentian, Texas bluebells, Texas bluebell, bluebell, and Lisianthus.\n\nThere is a cultivar, 'Bolero Deep Blue'.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 104134,
@@ -196,7 +196,7 @@
         }
       },
       "metadata": {
-        "score": 3.0894513
+        "score": 3.079272
       }
     },
     {
@@ -208,11 +208,11 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Eudicots/Asterids/Boraginales/Boraginaceae/Anchusa",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Anchusa",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 2.9056842
+        "score": 2.901596
       }
     },
     {
@@ -224,11 +224,11 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Eudicots/Asterids/Apiales/Apiaceae/Actinotus",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Actinotus",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 2.9056842
+        "score": 2.901596
       }
     },
     {
@@ -240,11 +240,11 @@
         "path": "/Plantae/Tracheophytes/Angiosperms/Eudicots/Asterids/Boraginales/Boraginaceae/Mertensia",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Mertensia",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 2.5851276
+        "score": 2.5810394
       }
     },
     {
@@ -261,12 +261,12 @@
         ],
         "hasFile": true,
         "name": "Acacia",
-        "scientificName": "A. dealbata",
         "scenario": "general.botanicExample",
+        "scientificName": "A. dealbata",
         "link": "https://en.wikipedia.org/wiki/Acacia_dealbata",
         "description": "Acacia dealbata, commonly known as silver wattle, blue wattle or mimosa, is a species of flowering plant in the legume family, Fabaceae and is endemic to south-eastern mainland Australia. It is a bushy shrub or spreading tree with smooth bark, bluish grey or silvery and glaucous bipinnate leaves, spherical heads of yellow to bright yellow flowers, and straight to slightly curved pods. The Wiradjuri people of New South Wales use the name giigandul for the species.",
-        "createdAt": "2026-12-03T12:05:26+00:00",
-        "updatedAt": "2026-12-03T12:05:26+00:00"
+        "createdAt": "2026-12-05T12:16:05+00:00",
+        "updatedAt": "2026-12-05T12:16:05+00:00"
       },
       "file": {
         "contentLength": 133952,
@@ -277,7 +277,7 @@
         }
       },
       "metadata": {
-        "score": 2.5530436
+        "score": 2.5428643
       }
     },
     {
@@ -289,11 +289,11 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Navy_blue",
         "description": "Navy blue is a dark shade of the color blue. The name navy blue originally referred to the color of uniforms worn by officers in the British navy. In the late 18th century, the British Royal Navy adopted the color for its sailors' uniforms, partly due to the practical reason that dark colors were less prone to showing dirt and wear during long sea voyages. The color became so associated with naval service that it came to be known simply as \"navy blue.\"",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 1.5405165
+        "score": 1.4720008
       }
     },
     {
@@ -305,11 +305,11 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Cyan",
         "description": "Cyan (/\\u02c8sa\\u026a.\\u0259n, -\\u00e6n/) is the color between blue and green on the visible spectrum of light. It is evoked by light with a predominant wavelength between 500 and 520 nm, between the wavelengths of green and blue.\n\nIn the subtractive color system, or CMYK color model, which can be overlaid to produce all colors in paint and color printing, cyan is one of the primary colors, along with magenta and yellow. In the additive color system, or RGB color model, used to create all the colors on a computer or television display, cyan is made by mixing equal amounts of green and blue light. Cyan is the complement of red; it can be made by the removal of red from white. Mixing red light and cyan light at the right intensity will make white light. It is commonly seen on a bright, sunny day in the sky.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 1.3625453
+        "score": 1.2945092
       }
     },
     {
@@ -321,11 +321,11 @@
         "color": "#9a6324",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Brown",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 1.175437
+        "score": 1.107905
       }
     },
     {
@@ -337,11 +337,11 @@
         "color": "#911eb4",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Purple",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 1.0310544
+        "score": 0.9639114
       }
     },
     {
@@ -353,11 +353,11 @@
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lavender_(color)",
         "description": "Lavender is a light shade of purple or violet. It applies particularly to the color of the flower of the same name. The web color called lavender is displayed adjacent\\u2014it matches the color of the palest part of the flower; however, the more saturated color shown as floral lavender more closely matches the average color of the lavender flower as shown in the picture and is the tone of lavender historically and traditionally considered lavender by average people as opposed to website designers. The color lavender might be described as a medium purple, a pale bluish purple, or a light pinkish-purple. The term lavender may be used in general to apply to a wide range of pale, light, or grayish-purples, but only on the blue side; lilac is pale purple on the pink side. In paints, the color lavender is made by mixing purple and white paint.",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 0.93035346
+        "score": 0.8634819
       }
     },
     {
@@ -369,11 +369,11 @@
         "color": "#f032e6",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Magenta",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 0.85377884
+        "score": 0.7871136
       }
     },
     {
@@ -385,11 +385,11 @@
         "color": "#ffffff",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/White",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 0.6796835
+        "score": 0.61348736
       }
     },
     {
@@ -401,11 +401,11 @@
         "color": "#ffe119",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Yellow",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 0.6796835
+        "score": 0.61348736
       }
     },
     {
@@ -417,11 +417,11 @@
         "color": "#3cb44b",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Green",
-        "createdAt": "2026-12-03T12:05:24+00:00",
-        "updatedAt": "2026-12-03T12:05:24+00:00"
+        "createdAt": "2026-12-05T12:16:01+00:00",
+        "updatedAt": "2026-12-05T12:16:01+00:00"
       },
       "metadata": {
-        "score": 0.61857706
+        "score": 0.55254555
       }
     }
   ],
@@ -459,7 +459,7 @@
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
-      "start": 1796299632.599441,
+      "start": 1796473117.334723,
       "indices": "*",
       "combinedQuery": {
         "_source": [
@@ -492,7 +492,9 @@
                   ],
                   "minimum_should_match": 1
                 }
-              },
+              }
+            ],
+            "filter": [
               {
                 "bool": {
                   "should": [
@@ -516,8 +518,8 @@
           }
         }
       },
-      "end": 1796299632.688264,
-      "duration": 0.088823
+      "end": 1796473117.372475,
+      "duration": 0.037752
     },
     {
       "input": {
@@ -531,151 +533,151 @@
                   "id": "02IiNr0GOoKiPMM4FOCWJ7N93GB5Ih1r74WAy",
                   "type": "Tag",
                   "metadata": {
-                    "score": 28.014896
+                    "score": 27.036726
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMnmHcecC7H3P3IOipWs3wbB",
                   "type": "Plant",
                   "metadata": {
-                    "score": 4.1834593
+                    "score": 4.17328
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMIWLRrq9HALNIuvmm0LisJk",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.3504083
+                    "score": 3.3463202
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLXgFqnMTXgXmR8NpLZT5nRm",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.3171558
+                    "score": 3.3130677
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMM95MrKH8ljX349BOQ3hyMlZ",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.2715626
+                    "score": 3.2613833
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMTRjVFHTxeRcXTS8U2uHHvD",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.1628277
+                    "score": 3.1526484
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLPrPtwh6XgBmXTsK5Q80bbt",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.0894513
+                    "score": 3.079272
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLUfRwl4BED7rPB9TnheFyYT",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.9056842
+                    "score": 2.901596
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMM171hIrXJZtbB6BkX1onfYK",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.9056842
+                    "score": 2.901596
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLZEVOjvbDFKoPfbSz11x545",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 2.5851276
+                    "score": 2.5810394
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLHFO09nosdHqHvitfjw7wc1",
                   "type": "Plant",
                   "metadata": {
-                    "score": 2.5530436
+                    "score": 2.5428643
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLbIst2OYzPffXShfM4uTxWz",
                   "type": "Tag",
                   "metadata": {
-                    "score": 1.5405165
+                    "score": 1.4720008
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLPN7Dz58CKiE6BpQRj6t0MP",
                   "type": "Tag",
                   "metadata": {
-                    "score": 1.3625453
+                    "score": 1.2945092
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMaO0nsZhp262uZerQmOEtOB",
                   "type": "Tag",
                   "metadata": {
-                    "score": 1.175437
+                    "score": 1.107905
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMYk7Cy59OlH8WneUTUDySEs",
                   "type": "Tag",
                   "metadata": {
-                    "score": 1.0310544
+                    "score": 0.9639114
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMY6RzeYaPpTMxaHXVGh8k0X",
                   "type": "Tag",
                   "metadata": {
-                    "score": 0.93035346
+                    "score": 0.8634819
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLG7ZkYUiPGhkyTBJ2oGnD3D",
                   "type": "Tag",
                   "metadata": {
-                    "score": 0.85377884
+                    "score": 0.7871136
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMFKBUT6x4JHwMWUGu7PMWfF",
                   "type": "Tag",
                   "metadata": {
-                    "score": 0.6796835
+                    "score": 0.61348736
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMMbVoGE1rWwHTZJ8SN6h7Shp",
                   "type": "Tag",
                   "metadata": {
-                    "score": 0.6796835
+                    "score": 0.61348736
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMN4UGBPDpkIxM344HIfEukla",
                   "type": "Tag",
                   "metadata": {
-                    "score": 0.61857706
+                    "score": 0.55254555
                   }
                 }
               ],
               "totalHits": 20,
-              "maxScore": 28.014896
+              "maxScore": 27.036726
             }
           ]
         }
       },
       "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
-      "start": 1796299632.68891,
+      "start": 1796473117.372822,
       "accessibleElementIds": [
         "02IiNr0GOoKiPMM4FOCWJ7N93GB5Ih1r74WAy",
         "02IiNr0GOoKiPMMnmHcecC7H3P3IOipWs3wbB",
@@ -698,8 +700,8 @@
         "02IiNr0GOoKiPMMbVoGE1rWwHTZJ8SN6h7Shp",
         "02IiNr0GOoKiPMN4UGBPDpkIxM344HIfEukla"
       ],
-      "end": 1796299632.844356,
-      "duration": 0.155446
+      "end": 1796473117.481291,
+      "duration": 0.108469
     }
   ]
 }

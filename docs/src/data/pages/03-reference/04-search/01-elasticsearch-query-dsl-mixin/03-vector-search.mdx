@@ -1,0 +1,55 @@
+---
+type: guide
+title: Vector search
+---
+import searchRequest from '../../../../../../../tests/Recordings/search/example/elasticsearch-query-dsl-mixin/vector-search/request-payload.json';
+import searchResultBody from '../../../../../../../tests/Recordings/search/example/elasticsearch-query-dsl-mixin/vector-search/response-body.json';
+import searchResultHeaders from '../../../../../../../tests/Recordings/search/example/elasticsearch-query-dsl-mixin/vector-search/response-header.txt?raw';
+
+This example finds articles by the meaning of a text instead of its words. The articles have the property
+`descriptionEmbedding`, a [vector](/reference/schemas/types/vector) whose
+[embedding](/reference/schemas/types/vector#embeddings) is calculated by the embedding provider `test` from the title
+and the description of each article:
+
+```json
+{
+  "type": "vector",
+  "embedding": {
+    "provider": "test",
+    "source": "document.title != nil && document.description != nil ? document.title + \": \" + document.description : nil"
+  },
+  "index": "vector"
+}
+```
+
+The search has three steps:
+
+1. The [`text-embedding`](/reference/search/text-embedding) step turns the text of the search into a vector, with the
+   same provider which calculated the vectors of the articles. Vectors of different models can not be compared.
+2. The Elasticsearch step runs a
+   [kNN query](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-knn-query) on
+   `descriptionEmbedding`. The vector of the first step is inserted with the expression
+   `{{ stepResults[0].vector }}`. `num_candidates` is the number of nearest articles which Elasticsearch considers.
+3. The [element hydration](/reference/search/element-hydration) step returns the articles.
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(searchRequest, null, 2)} mark="knn" />
+
+<SearchResponseCard
+    responseBody={searchResultBody}
+    responseHeaders={searchResultHeaders}
+    graphLayout="grid"
+    graphLabel="title"
+    firstTab="table"
+></SearchResponseCard>
+
+The articles are ordered by their similarity to the text: none of them contains the words "hot drink" or "roasted
+beans", but the espresso is closest to them. The similarity of each article is returned in
+`metadata.matchedQueries.descriptionEmbedding`: the kNN query is named after its field, as it has no `_name` of its
+own. `metadata.score` is the score of the whole query, which can combine several queries.
+
+Only articles which the user has access to are found. The API adds the access filter to the kNN query itself, so that
+Elasticsearch searches the nearest accessible articles, instead of filtering the nearest articles afterwards. An
+article of another user is not part of the result, even if it is the closest one.
+
+**Note**: The `text-embedding` step needs a token with the capability `embedding.create`, as every search sends a
+request to the embedding provider.

@@ -46,6 +46,8 @@ class ElasticsearchForbiddenFeatureCheckServiceTest extends TestCase
             'has parent' => [['has_parent' => []], 'q.has_parent', 'joining queries'],
             'parent id' => [['parent_id' => []], 'q.parent_id', 'joining queries'],
             'nested' => [['nested' => []], 'q.nested', 'joining queries'],
+            'query vector builder' => [['knn' => ['field' => 'v', 'query_vector_builder' => ['text_embedding' => ['model_id' => 'm', 'model_text' => 't']]]], 'q.knn.query_vector_builder', 'text-embedding'],
+            'query vector builder inside of a bool query' => [['bool' => ['should' => [['knn' => ['field' => 'v', 'query_vector_builder' => []]]]]], 'q.bool.should[0].knn.query_vector_builder', 'text-embedding'],
             'script inside of a highlight query' => [['fields' => ['f' => ['highlight_query' => ['script' => ['script' => 'x']]]]], 'q.fields.f.highlight_query.script', 'scripts are not supported'],
             'terms lookup inside of a highlight query' => [['highlight_query' => ['terms' => ['f' => ['index' => 'i']]], 'fields' => []], 'q.highlight_query.terms.f', 'other documents'],
             'terms lookup' => [['terms' => ['f' => ['index' => 'i', 'id' => '1', 'path' => 'p']]], 'q.terms.f', 'other documents'],

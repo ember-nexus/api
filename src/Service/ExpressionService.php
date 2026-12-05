@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Factory\Exception\Client400BadContentExceptionFactory;
-use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Factory\Exception\Client422UnprocessableContentExceptionFactory;
 use App\Security\AuthProvider;
 use App\Service\QueryExplanation\ExprLang\ExprLangQueryExplanationService;
@@ -23,7 +22,6 @@ class ExpressionService
         private LoggerInterface $logger,
         private ExprLangQueryExplanationService $exprLangQueryExplanationService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
-        private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
         private Client422UnprocessableContentExceptionFactory $client422UnprocessableContentExceptionFactory,
     ) {
     }
@@ -67,9 +65,6 @@ class ExpressionService
      */
     public function runExpression(string $expression, ?array $parameters = null): mixed
     {
-        if (!$this->emberNexusConfiguration->isExpressionEnabled()) {
-            throw $this->client403ForbiddenExceptionFactory->createFromTemplate('Expressions are disabled.');
-        }
         $this->validateExpression($expression);
 
         if (null === $parameters) {

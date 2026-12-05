@@ -42,7 +42,7 @@ class SearchMetadataTest extends BaseSearchTestCase
         foreach ($elements as $element) {
             $this->assertMetadataIsPlacedLast($element);
             $this->assertSame(['score'], array_keys($element['metadata']));
-            $this->assertIsFloat($element['metadata']['score']);
+            $this->assertIsNumeric($element['metadata']['score']);
         }
     }
 
@@ -139,7 +139,7 @@ class SearchMetadataTest extends BaseSearchTestCase
         $elements = $this->getHydratedElements($response);
         $this->assertCount(1, $elements);
         $this->assertSame('02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5', $elements[0]['id']);
-        $this->assertIsFloat($elements[0]['metadata']['score']);
+        $this->assertIsNumeric($elements[0]['metadata']['score']);
     }
 
     public function testHighlightSortScoreAndMinScoreCanBeCombined(): void

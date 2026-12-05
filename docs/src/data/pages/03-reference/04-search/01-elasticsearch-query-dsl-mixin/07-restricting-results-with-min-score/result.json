@@ -5,23 +5,22 @@
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMLHurXARbcQUHxEJVbY9UJPL",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "name": "Gloriosa",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Colchicaceae/Gloriosa",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_(plant)",
-        "description": "Gloriosa is a genus of 12 species in the plant family Colchicaceae, and includes the formerly recognised genus Littonia. They are native in tropical and southern Africa to Asia, and naturalised in Australia and the Pacific as well as being widely cultivated. The most common English names are flame lily, fire lily, gloriosa lily, glory lily, superb lily, climbing lily, and creeping lily.\nThe leaf tips are modified to form tendrils\n\nThey are tender, tuberous rooted deciduous perennials, adapted to monsoon rainfall with a dormant dry season. All parts of the plant contain colchicine and related alkaloids and are therefore dangerously toxic if ingested, and contact with the stems and leaves can cause skin irritation. Various preparations of the plant are used in traditional medicines for a variety of complaints in both Africa and India. Plants have leaf tip tendrils."
+        "description": "Gloriosa is a genus of 12 species in the plant family Colchicaceae, and includes the formerly recognised genus Littonia. They are native in tropical and southern Africa to Asia, and naturalised in Australia and the Pacific as well as being widely cultivated. The most common English names are flame lily, fire lily, gloriosa lily, glory lily, superb lily, climbing lily, and creeping lily.\nThe leaf tips are modified to form tendrils\n\nThey are tender, tuberous rooted deciduous perennials, adapted to monsoon rainfall with a dormant dry season. All parts of the plant contain colchicine and related alkaloids and are therefore dangerously toxic if ingested, and contact with the stems and leaves can cause skin irritation. Various preparations of the plant are used in traditional medicines for a variety of complaints in both Africa and India. Plants have leaf tip tendrils.",
+        "createdAt": "2026-12-05T12:21:40+00:00",
+        "updatedAt": "2026-12-05T12:21:40+00:00"
       },
       "metadata": {
-        "score": 4.5426874
+        "score": 4.5698752
       }
     },
     {
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "",
@@ -38,11 +37,12 @@
         ],
         "hasFile": true,
         "name": "Flame Lily",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "G. superba",
         "scenario": "general.botanicExample",
+        "scientificName": "G. superba",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_superba",
-        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily."
+        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily.",
+        "createdAt": "2026-12-05T12:21:40+00:00",
+        "updatedAt": "2026-12-05T12:21:40+00:00"
       },
       "file": {
         "contentLength": 90681,
@@ -53,78 +53,61 @@
         }
       },
       "metadata": {
-        "score": 3.9679806
+        "score": 4.001134
       }
     },
     {
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
       "data": {
-        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "Lilieae",
-        "updatedAt": "2026-11-21T09:46:31+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Liliaceae/Lilioideae/Lilieae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilieae",
-        "description": "The Lilieae are a monophyletic tribe of monocotyledon perennial, herbaceous mainly bulbous flowering plants in the lily family (Liliaceae)."
+        "description": "The Lilieae are a monophyletic tribe of monocotyledon perennial, herbaceous mainly bulbous flowering plants in the lily family (Liliaceae).",
+        "createdAt": "2026-12-05T12:21:37+00:00",
+        "updatedAt": "2026-12-05T12:21:37+00:00"
       },
       "metadata": {
-        "score": 3.7307374
+        "score": 3.7523305
       }
     },
     {
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMLtVJ5x7LAjzI5YxHlc22CsB",
       "data": {
-        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "Kniphofia",
-        "updatedAt": "2026-11-21T09:46:31+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Asparagales/Asphodelaceae/Asphodeloideae/Kniphofia",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Kniphofia",
-        "description": "Kniphofia (/nɪpˈhoʊfiə/, /nɪˈfoʊfiə/) is a genus of perennial flowering plants in the family Asphodelaceae, first described as a genus in 1794. All species of Kniphofia are native to Africa. Common names include tritoma, red hot poker, torch lily and poker plant."
+        "description": "Kniphofia (/nɪpˈhoʊfiə/, /nɪˈfoʊfiə/) is a genus of perennial flowering plants in the family Asphodelaceae, first described as a genus in 1794. All species of Kniphofia are native to Africa. Common names include tritoma, red hot poker, torch lily and poker plant.",
+        "createdAt": "2026-12-05T12:21:37+00:00",
+        "updatedAt": "2026-12-05T12:21:37+00:00"
       },
       "metadata": {
-        "score": 3.407996
+        "score": 3.4273648
       }
     },
     {
       "type": "Taxon",
       "id": "02IiNr0GOoKiPMM8VYQwSjn1SLUX4EI5n8arM",
       "data": {
-        "createdAt": "2026-11-21T09:46:31+00:00",
         "name": "Lilioideae",
-        "updatedAt": "2026-11-21T09:46:31+00:00",
         "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Liliaceae/Lilioideae",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Lilioideae",
-        "description": "The Lilioideae are a subfamily of monocotyledonous perennial, herbaceous mainly bulbous flowering plants in the lily family, Liliaceae. They are found predominantly in the temperate and colder regions of the Northern Hemisphere, particularly East Asia and North America. The subfamily includes two tribes. They are of economic importance, particularly the lilies and tulips."
+        "description": "The Lilioideae are a subfamily of monocotyledonous perennial, herbaceous mainly bulbous flowering plants in the lily family, Liliaceae. They are found predominantly in the temperate and colder regions of the Northern Hemisphere, particularly East Asia and North America. The subfamily includes two tribes. They are of economic importance, particularly the lilies and tulips.",
+        "createdAt": "2026-12-05T12:21:37+00:00",
+        "updatedAt": "2026-12-05T12:21:37+00:00"
       },
       "metadata": {
-        "score": 3.2474873
-      }
-    },
-    {
-      "type": "Taxon",
-      "id": "02IiNr0GOoKiPMMKHq1FVE9PGfXYUHKPwwRDT",
-      "data": {
-        "createdAt": "2026-11-21T09:46:31+00:00",
-        "name": "Trillium",
-        "updatedAt": "2026-11-21T09:46:31+00:00",
-        "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Melanthiaceae/Trillium",
-        "scenario": "general.botanicExample",
-        "link": "https://en.wikipedia.org/wiki/Trillium",
-        "description": "Trillium (trillium, wakerobin, toadshade, tri flower, birthroot, birthwort, and sometimes \"wood lily\") is a genus of about fifty flowering plant species in the family Melanthiaceae. Trillium species are native to temperate regions of North America and Asia, with the greatest diversity of species found in the southern Appalachian Mountains in the southeastern United States."
-      },
-      "metadata": {
-        "score": 3.2221959
+        "score": 3.26575
       }
     },
     {
       "type": "Plant",
       "id": "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Red-hot poker plants (Kniphofia uvaria) on the shore of Lake Jindabyne, New South Wales, Australia.",
@@ -135,11 +118,12 @@
         ],
         "hasFile": true,
         "name": "Red Hot Poker",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "K. uvaria",
         "scenario": "general.botanicExample",
+        "scientificName": "K. uvaria",
         "link": "https://en.wikipedia.org/wiki/Kniphofia_uvaria",
-        "description": "Kniphofia uvaria is a species of flowering plant in the family Asphodelaceae, commonly known as tritomea, torch lily, or red hot poker, due to the shape and color of its inflorescence. The leaves are reminiscent of a lily, and the flowerhead can reach up to 1.5 m (5 ft) in height. There are many varieties of torch lily, and they bloom at different times during the growing season. The flowers are red, orange, and yellow."
+        "description": "Kniphofia uvaria is a species of flowering plant in the family Asphodelaceae, commonly known as tritomea, torch lily, or red hot poker, due to the shape and color of its inflorescence. The leaves are reminiscent of a lily, and the flowerhead can reach up to 1.5 m (5 ft) in height. There are many varieties of torch lily, and they bloom at different times during the growing season. The flowers are red, orange, and yellow.",
+        "createdAt": "2026-12-05T12:21:40+00:00",
+        "updatedAt": "2026-12-05T12:21:40+00:00"
       },
       "file": {
         "contentLength": 123686,
@@ -150,14 +134,29 @@
         }
       },
       "metadata": {
-        "score": 3.220324
+        "score": 3.2452915
+      }
+    },
+    {
+      "type": "Taxon",
+      "id": "02IiNr0GOoKiPMMKHq1FVE9PGfXYUHKPwwRDT",
+      "data": {
+        "name": "Trillium",
+        "path": "/Plantae/Tracheophytes/Angiosperms/Monocots/Liliales/Melanthiaceae/Trillium",
+        "scenario": "general.botanicExample",
+        "link": "https://en.wikipedia.org/wiki/Trillium",
+        "description": "Trillium (trillium, wakerobin, toadshade, tri flower, birthroot, birthwort, and sometimes \"wood lily\") is a genus of about fifty flowering plant species in the family Melanthiaceae. Trillium species are native to temperate regions of North America and Asia, with the greatest diversity of species found in the southern Appalachian Mountains in the southeastern United States.",
+        "createdAt": "2026-12-05T12:21:37+00:00",
+        "updatedAt": "2026-12-05T12:21:37+00:00"
+      },
+      "metadata": {
+        "score": 3.2402844
       }
     },
     {
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Lilium candidum, Israel",
@@ -174,11 +173,12 @@
         ],
         "hasFile": true,
         "name": "Lily",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
-        "scientificName": "L. candidum",
         "scenario": "general.botanicExample",
+        "scientificName": "L. candidum",
         "link": "https://en.wikipedia.org/wiki/Lilium_candidum",
-        "description": "Lilium candidum, the Madonna lily or white lily, is a plant in the true lily family. It is native to the Balkans and Middle East, and naturalized in other parts of Europe, including France, Italy, and Ukraine, and in North Africa, the Canary Islands, Mexico, and other regions. It has been cultivated since antiquity, for at least 3,000 years, and has great symbolic value since then for many cultures. It is susceptible to several virus diseases common to lilies, and especially to Botrytis fungus. One technique to avoid problems with viruses is to grow plants from seed instead of bulblets."
+        "description": "Lilium candidum, the Madonna lily or white lily, is a plant in the true lily family. It is native to the Balkans and Middle East, and naturalized in other parts of Europe, including France, Italy, and Ukraine, and in North Africa, the Canary Islands, Mexico, and other regions. It has been cultivated since antiquity, for at least 3,000 years, and has great symbolic value since then for many cultures. It is susceptible to several virus diseases common to lilies, and especially to Botrytis fungus. One technique to avoid problems with viruses is to grow plants from seed instead of bulblets.",
+        "createdAt": "2026-12-05T12:21:40+00:00",
+        "updatedAt": "2026-12-05T12:21:40+00:00"
       },
       "file": {
         "contentLength": 115168,
@@ -189,7 +189,7 @@
         }
       },
       "metadata": {
-        "score": 3.027005
+        "score": 3.0498557
       }
     }
   ],
@@ -210,7 +210,7 @@
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
-      "start": 1795257793.115013,
+      "start": 1796473377.076012,
       "indices": "*",
       "combinedQuery": {
         "_source": [
@@ -228,7 +228,9 @@
                     "query": "lily"
                   }
                 }
-              },
+              }
+            ],
+            "filter": [
               {
                 "bool": {
                   "should": [
@@ -252,8 +254,8 @@
           }
         }
       },
-      "end": 1795257793.126566,
-      "duration": 0.011553
+      "end": 1796473377.086185,
+      "duration": 0.010173
     },
     {
       "input": {
@@ -267,79 +269,79 @@
                   "id": "02IiNr0GOoKiPMLHurXARbcQUHxEJVbY9UJPL",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 4.5426874
+                    "score": 4.5698752
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.9679806
+                    "score": 4.001134
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.7307374
+                    "score": 3.7523305
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLtVJ5x7LAjzI5YxHlc22CsB",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.407996
+                    "score": 3.4273648
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMM8VYQwSjn1SLUX4EI5n8arM",
                   "type": "Taxon",
                   "metadata": {
-                    "score": 3.2474873
-                  }
-                },
-                {
-                  "id": "02IiNr0GOoKiPMMKHq1FVE9PGfXYUHKPwwRDT",
-                  "type": "Taxon",
-                  "metadata": {
-                    "score": 3.2221959
+                    "score": 3.26575
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.220324
+                    "score": 3.2452915
+                  }
+                },
+                {
+                  "id": "02IiNr0GOoKiPMMKHq1FVE9PGfXYUHKPwwRDT",
+                  "type": "Taxon",
+                  "metadata": {
+                    "score": 3.2402844
                   }
                 },
                 {
                   "id": "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP",
                   "type": "Plant",
                   "metadata": {
-                    "score": 3.027005
+                    "score": 3.0498557
                   }
                 }
               ],
               "totalHits": 8,
-              "maxScore": 4.5426874
+              "maxScore": 4.5698752
             }
           ]
         }
       },
       "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
-      "start": 1795257793.126856,
+      "start": 1796473377.086492,
       "accessibleElementIds": [
         "02IiNr0GOoKiPMLHurXARbcQUHxEJVbY9UJPL",
         "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
         "02IiNr0GOoKiPMLMTxO45AnoTbb6AIdILXae9",
         "02IiNr0GOoKiPMLtVJ5x7LAjzI5YxHlc22CsB",
         "02IiNr0GOoKiPMM8VYQwSjn1SLUX4EI5n8arM",
-        "02IiNr0GOoKiPMMKHq1FVE9PGfXYUHKPwwRDT",
         "02IiNr0GOoKiPMN3kwX8zU4CDN8SlR7WlvzLO",
+        "02IiNr0GOoKiPMMKHq1FVE9PGfXYUHKPwwRDT",
         "02IiNr0GOoKiPMLO9dQSP9Mmvy5E3YmZXDsBP"
       ],
-      "end": 1795257793.165347,
-      "duration": 0.038491
+      "end": 1796473377.112533,
+      "duration": 0.026041
     }
   ]
 }

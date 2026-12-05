@@ -23,6 +23,10 @@
 //     `query` is blacklisted by default: it's the search query itself (e.g.
 //     an Elasticsearch DSL object or a Cypher string), which is exactly the
 //     kind of content readers need in full, not sampled.
+//   - Vectors, i.e. arrays of more than `maxVectorItems` numbers, keep their
+//     first `maxVectorItems` numbers followed by a "..." marker. This also
+//     applies inside blacklisted keys, as e.g. the `query_vector` of a kNN
+//     query has hundreds of numbers which tell the reader nothing.
 //
 // Not used on the HTML path: `SearchResponseCard.astro` keeps rendering the
 // full, untruncated response in its Graph/Table/Debug/Body tabs. This is a
@@ -45,6 +49,8 @@ export interface TruncateJsonOptions {
    * nested objects/arrays), no matter what type the value is.
    */
   keyBlacklist?: string[];
+  /** Arrays of more numbers than this are cut, with a trailing "..." marker; also inside blacklisted keys. */
+  maxVectorItems?: number;
 }
 
 const DEFAULTS: Required<TruncateJsonOptions> = {
@@ -52,7 +58,44 @@ const DEFAULTS: Required<TruncateJsonOptions> = {
   maxArrayItems: 4,
   maxStringLength: 100,
   keyBlacklist: ["query"],
+  maxVectorItems: 3,
 };
+
+function isVector(
+  value: unknown,
+  opts: Required<TruncateJsonOptions>,
+): value is number[] {
+  return (
+    Array.isArray(value) &&
+    value.length > opts.maxVectorItems &&
+    value.every((item) => typeof item === "number")
+  );
+}
+
+function truncateVector(
+  value: number[],
+  opts: Required<TruncateJsonOptions>,
+): unknown[] {
+  return [...value.slice(0, opts.maxVectorItems), "..."];
+}
+
+/** Shortens only the vectors of a value, everything else is copied verbatim. */
+function truncateVectors(
+  value: unknown,
+  opts: Required<TruncateJsonOptions>,
+): unknown {
+  if (isVector(value, opts)) return truncateVector(value, opts);
+  if (Array.isArray(value))
+    return value.map((item) => truncateVectors(item, opts));
+  if (value !== null && typeof value === "object") {
+    const result: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      result[key] = truncateVectors(val, opts);
+    }
+    return result;
+  }
+  return value;
+}
 
 /**
  * Groups array items by "shape" so truncation can keep one representative of
@@ -81,13 +124,14 @@ function truncateValue(
   // truncateValue/truncateArray are mutually recursive; one direction is
   // necessarily a forward reference. Safe: both are hoisted function
   // declarations, and neither is called until after the module has loaded.
+  if (isVector(value, opts)) return truncateVector(value, opts);
   // eslint-disable-next-line no-use-before-define
   if (Array.isArray(value)) return truncateArray(value, opts);
   if (value !== null && typeof value === "object") {
     const result: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
       result[key] = opts.keyBlacklist.includes(key)
-        ? val
+        ? truncateVectors(val, opts)
         : truncateValue(val, opts);
     }
     return result;

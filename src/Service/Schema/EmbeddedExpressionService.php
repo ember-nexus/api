@@ -37,11 +37,11 @@ class EmbeddedExpressionService
     }
 
     /**
-     * Whether expressions are enabled and the extension is there, i.e. whether {@see findCompileErrors()} can check.
+     * Whether the extension is there, i.e. whether {@see findCompileErrors()} can check.
      */
     public function canEvaluate(): bool
     {
-        return $this->emberNexusConfiguration->isExpressionEnabled() && $this->isAvailable();
+        return $this->isAvailable();
     }
 
     /**
@@ -53,7 +53,7 @@ class EmbeddedExpressionService
      * @param list<string> $expressions
      *
      * @return array<int, string> the error message of every expression which does not compile, by its index; empty if
-     *                            expressions are disabled or the extension is not available
+     *                            the extension is not available
      */
     public function findCompileErrors(array $expressions): array
     {
@@ -62,6 +62,30 @@ class EmbeddedExpressionService
         }
 
         return array_intersect_key($this->compileWithUser($expressions, null), $this->compileWithUser($expressions, '00000000000000000000000000000'));
+    }
+
+    /**
+     * Compiles the sources of embeddings, by evaluating them once with sample variables of the shape which they get
+     * (`elementType` and `document`). Like {@see findCompileErrors()}, only compile errors count.
+     *
+     * @param list<string> $expressions
+     *
+     * @return array<int, string> the error message of every expression which does not compile, by its index; empty if
+     *                            the extension is not available
+     */
+    public function findEmbeddingSourceCompileErrors(array $expressions): array
+    {
+        if ([] === $expressions || !$this->canEvaluate()) {
+            return [];
+        }
+        $errors = [];
+        foreach ($this->evaluate($expressions, ['elementType' => 'Sample', 'document' => new stdClass()]) as $index => $result) {
+            if ($result->isFailure() && 'compile' === $result->getKind()) {
+                $errors[$index] = (string) $result->getError();
+            }
+        }
+
+        return $errors;
     }
 
     /**
@@ -99,13 +123,10 @@ class EmbeddedExpressionService
      *
      * @return list<EmbeddedExpressionResult>
      *
-     * @throws RuntimeException if expressions are disabled, the extension is not available or its answer is invalid
+     * @throws RuntimeException if the extension is not available or its answer is invalid
      */
     public function evaluate(array $expressions, array $parameters, bool $stopOnNotTrue = false): array
     {
-        if (!$this->emberNexusConfiguration->isExpressionEnabled()) {
-            throw new RuntimeException('Expressions are disabled.');
-        }
         if (!$this->isAvailable()) {
             throw new RuntimeException('The EmberNexus\Expr extension is not available.');
         }

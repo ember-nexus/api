@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\UnitTests\Service;
 
 use App\Exception\Client400BadContentException;
-use App\Exception\Client403ForbiddenException;
 use App\Exception\Client422UnprocessableContentException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
-use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Factory\Exception\Client422UnprocessableContentExceptionFactory;
 use App\Security\AuthProvider;
 use App\Service\ExpressionService;
@@ -48,7 +46,6 @@ class ExpressionServiceTest extends TestCase
         $urlGenerator->generate(Argument::cetera())->willReturn('https://mock.dev/123');
         $urlGenerator = $urlGenerator->reveal();
         $client400BadContentExceptionFactory = new Client400BadContentExceptionFactory($urlGenerator);
-        $client403ForbiddenExceptionFactory = new Client403ForbiddenExceptionFactory($urlGenerator);
         $client422UnprocessableContentExceptionFactory = new Client422UnprocessableContentExceptionFactory($urlGenerator);
 
         if (null === $authProvider) {
@@ -59,14 +56,13 @@ class ExpressionServiceTest extends TestCase
 
         if (null === $emberNexusConfiguration) {
             $emberNexusConfiguration = new EmberNexusConfiguration();
-            $emberNexusConfiguration->setExpressionEnabled(true);
             $emberNexusConfiguration->setExpressionMaxLength(250);
             $emberNexusConfiguration->setExpressionWarningLength(100);
         }
 
         if ($simulateTimeout) {
             // overridden so the timeout branch can be verified without actually waiting on a real clock
-            return new class($authProvider, $emberNexusConfiguration, $logger ?? $this->prophesize(LoggerInterface::class)->reveal(), new ExprLangQueryExplanationService(new QueryExplanationPayloadService()), $client400BadContentExceptionFactory, $client403ForbiddenExceptionFactory, $client422UnprocessableContentExceptionFactory) extends ExpressionService {
+            return new class($authProvider, $emberNexusConfiguration, $logger ?? $this->prophesize(LoggerInterface::class)->reveal(), new ExprLangQueryExplanationService(new QueryExplanationPayloadService()), $client400BadContentExceptionFactory, $client422UnprocessableContentExceptionFactory) extends ExpressionService {
                 protected function runProcess(Process $process): void
                 {
                     throw new ProcessTimedOutException($process, ProcessTimedOutException::TYPE_GENERAL);
@@ -80,7 +76,6 @@ class ExpressionServiceTest extends TestCase
             $logger ?? $this->prophesize(LoggerInterface::class)->reveal(),
             new ExprLangQueryExplanationService(new QueryExplanationPayloadService()),
             $client400BadContentExceptionFactory,
-            $client403ForbiddenExceptionFactory,
             $client422UnprocessableContentExceptionFactory
         );
     }
@@ -233,24 +228,6 @@ class ExpressionServiceTest extends TestCase
         );
     }
 
-    public function testExpressionThrowsExceptionWhenDisabled(): void
-    {
-        $emberNexusConfiguration = new EmberNexusConfiguration();
-        $emberNexusConfiguration->setExpressionEnabled(false);
-        $expressionService = $this->getExpressionService(
-            emberNexusConfiguration: $emberNexusConfiguration
-        );
-
-        $exception = null;
-        try {
-            $expressionService->runExpression('1');
-        } catch (Throwable $t) {
-            $exception = $t;
-        }
-        $this->assertInstanceOf(Client403ForbiddenException::class, $exception);
-        $this->assertSame('Expressions are disabled.', $exception->getDetail());
-    }
-
     public function testBrokenExpressionThrowsException(): void
     {
         $expressionService = $this->getExpressionService();
@@ -294,7 +271,6 @@ class ExpressionServiceTest extends TestCase
     public function testBrokenExpressionIsNotExplainedIfExplainingFailuresIsDisabled(): void
     {
         $emberNexusConfiguration = new EmberNexusConfiguration();
-        $emberNexusConfiguration->setExpressionEnabled(true);
         $emberNexusConfiguration->setExpressionMaxLength(250);
         $emberNexusConfiguration->setExpressionWarningLength(100);
         $emberNexusConfiguration->setSearchExplainFailures(false);
@@ -312,14 +288,13 @@ class ExpressionServiceTest extends TestCase
     public function testNonJsonErrorOutputDoesNotCrash(): void
     {
         $emberNexusConfiguration = new EmberNexusConfiguration();
-        $emberNexusConfiguration->setExpressionEnabled(true);
         $emberNexusConfiguration->setExpressionMaxLength(250);
         $emberNexusConfiguration->setExpressionWarningLength(100);
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate(Argument::cetera())->willReturn('https://mock.dev/123');
         $authProvider = $this->prophesize(AuthProvider::class);
         $authProvider->getUserId()->willReturn(Uuid::fromString('02IiNr0G8viOVKjpyQows4JvpJwpUJ8FeiaJI'));
-        $expressionService = new class($authProvider->reveal(), $emberNexusConfiguration, $this->prophesize(LoggerInterface::class)->reveal(), new ExprLangQueryExplanationService(new QueryExplanationPayloadService()), new Client400BadContentExceptionFactory($urlGenerator->reveal()), new Client403ForbiddenExceptionFactory($urlGenerator->reveal()), new Client422UnprocessableContentExceptionFactory($urlGenerator->reveal())) extends ExpressionService {
+        $expressionService = new class($authProvider->reveal(), $emberNexusConfiguration, $this->prophesize(LoggerInterface::class)->reveal(), new ExprLangQueryExplanationService(new QueryExplanationPayloadService()), new Client400BadContentExceptionFactory($urlGenerator->reveal()), new Client422UnprocessableContentExceptionFactory($urlGenerator->reveal())) extends ExpressionService {
             protected function runProcess(Process $process): void
             {
                 // replace the expr cli with a command which fails with non-JSON output
@@ -341,7 +316,6 @@ class ExpressionServiceTest extends TestCase
     public function testShortQueryWithinTimeoutSucceeds(): void
     {
         $emberNexusConfiguration = new EmberNexusConfiguration();
-        $emberNexusConfiguration->setExpressionEnabled(true);
         $emberNexusConfiguration->setExpressionMaxLength(1000);
         $emberNexusConfiguration->setExpressionWarningLength(1000);
         $emberNexusConfiguration->setExpressionTimeoutInMilliseconds(2000);
@@ -358,7 +332,6 @@ class ExpressionServiceTest extends TestCase
     {
         $logger = TestLogger::create();
         $emberNexusConfiguration = new EmberNexusConfiguration();
-        $emberNexusConfiguration->setExpressionEnabled(true);
         $emberNexusConfiguration->setExpressionMaxLength(1000);
         $emberNexusConfiguration->setExpressionWarningLength(1000);
         $emberNexusConfiguration->setExpressionTimeoutInMilliseconds(500);

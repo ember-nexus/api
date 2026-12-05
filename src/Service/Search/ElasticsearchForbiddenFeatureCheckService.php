@@ -16,6 +16,8 @@ use App\Factory\Exception\Client400BadContentExceptionFactory;
  * - Joining queries (`nested`, `has_child`, `has_parent`, `parent_id`). They are not usable with the automatically
  *   managed indices as of now, but must stay unavailable once custom index definitions are possible.
  * - `wrapper` queries, which would hide any of the above from this check.
+ * - `query_vector_builder` of kNN queries: the API adds the access filter only to kNN queries with a `query_vector`,
+ *   vectors of texts are calculated with the search step `text-embedding` instead.
  *
  * Highlight queries are queries like any other: they are checked as well, but not rejected as a whole.
  *
@@ -33,6 +35,7 @@ class ElasticsearchForbiddenFeatureCheckService
         'has_parent' => 'joining queries are not supported',
         'parent_id' => 'joining queries are not supported',
         'nested' => 'joining queries are not supported',
+        'query_vector_builder' => 'vectors are calculated with the search step text-embedding and passed as query_vector',
     ];
 
     private const array SCRIPT_WORDS = ['script', 'scripts', 'scripted'];

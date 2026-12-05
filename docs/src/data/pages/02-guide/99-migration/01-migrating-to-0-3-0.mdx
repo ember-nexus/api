@@ -3,11 +3,6 @@ type: guide
 title: Migrating to version 0.3.0
 ---
 
-<Note>
-    Version 0.3.0 is not released yet. This page lists the changes which are part of it so far and grows until the
-    release.
-</Note>
-
 Version 0.3.0 introduces [schemas](/reference/schemas): every node label and relation type has a schema with typed
 properties, rules, file settings, placement and indices, managed by the new `/schema` and `/migration` endpoints.
 Element ids and the backup format stay as they are, so an instance of version 0.2.x is migrated with a backup and a
@@ -25,6 +20,8 @@ reset, without converting anything.
   `HAS_MIGRATION` are reserved, see [reserved data types](/reference/security#reserved-data-types).
 - **Locked types**: writes of elements answer with [`423 Locked`](/api/get-error-423-locked) while the databases of
   their type are prepared for its schema. Clients should repeat such a request later.
+- **Expressions**: Expr Lang can not be disabled anymore. Remove `expression.enabled` from the
+  [configuration](/reference/configuration), it is rejected. `GET /instance-configuration` no longer returns it.
 - **Role assignments**: the type of role assignments is `_RoleAssignment`.
   [`POST /user/<uuid>/roles`](/api/post-user-role)
   answers with `201 Created` and `Location`, without body. Tokens always return `capabilities`.

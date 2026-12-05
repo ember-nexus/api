@@ -52,6 +52,12 @@ See the [detail page](/reference/search/cypher-path-subset) for its parameters, 
 Note that properties are internally split across several databases — see [databases](/reference/databases)
 for how this affects queries targeting Neo4j directly.
 
+### Text embedding
+
+Turns a text into a vector with an embedding provider, for the kNN queries of a later Elasticsearch step. Requires the
+capability `embedding.create`. See the [detail page](/reference/search/text-embedding) for its parameters and the
+[vector search example](/reference/search/elasticsearch-query-dsl-mixin/vector-search).
+
 ### Element hydration
 
 Converts a list of element ids to a collection response, containing elements and all their properties.  

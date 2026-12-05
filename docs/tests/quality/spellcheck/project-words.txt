@@ -57,6 +57,7 @@ bitshr
 # technologies / grammar tooling
 FrankenPHP
 ANTLR
+Ollama
 
 # reference-dataset botanical terms
 Liliales

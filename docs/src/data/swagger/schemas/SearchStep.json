@@ -6,14 +6,16 @@
         "oneOf": [
           { "$ref": "#/components/schemas/CypherPathSubsetStep" },
           { "$ref": "#/components/schemas/ElasticsearchQueryDslMixinStep" },
-          { "$ref": "#/components/schemas/ElementHydrationStep" }
+          { "$ref": "#/components/schemas/ElementHydrationStep" },
+          { "$ref": "#/components/schemas/TextEmbeddingStep" }
         ],
         "discriminator": {
           "propertyName": "type",
           "mapping": {
             "cypher-path-subset":            "#/components/schemas/CypherPathSubsetStep",
             "elasticsearch-query-dsl-mixin": "#/components/schemas/ElasticsearchQueryDslMixinStep",
-            "element-hydration":             "#/components/schemas/ElementHydrationStep"
+            "element-hydration":             "#/components/schemas/ElementHydrationStep",
+            "text-embedding":                "#/components/schemas/TextEmbeddingStep"
           }
         }
       },
@@ -122,6 +124,40 @@
                 "enum": ["element-hydration"]
               },
               "query": { "not": {} }
+            }
+          }
+        ]
+      },
+
+      "TextEmbeddingStep": {
+        "allOf": [
+          { "$ref": "#/components/schemas/BaseStep" },
+          {
+            "type": "object",
+            "required": ["type", "query", "parameters"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["text-embedding"]
+              },
+              "query": {
+                "type": "string",
+                "maxLength": 8192,
+                "description": "The text which is turned into a vector, or an expression in `{{ }}` which returns it. Requires the capability `embedding.create`.",
+                "example": "a hot drink made from roasted beans"
+              },
+              "parameters": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": ["provider"],
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "description": "Name of the embedding provider of the configuration.",
+                    "example": "openai"
+                  }
+                }
+              }
             }
           }
         ]

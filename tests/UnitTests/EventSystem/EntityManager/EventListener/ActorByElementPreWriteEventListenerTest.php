@@ -10,6 +10,7 @@ use App\EventSystem\EntityManager\EventListener\CreatedByElementPreWriteEventLis
 use App\EventSystem\EntityManager\EventListener\UpdatedByElementPreWriteEventListener;
 use App\Security\AuthProvider;
 use App\Service\AppStateService;
+use App\Service\DerivedDataWriteService;
 use App\Type\AppStateType;
 use App\Type\NodeElement;
 use App\Type\Uuid;
@@ -52,7 +53,7 @@ class ActorByElementPreWriteEventListenerTest extends TestCase
     public function testCreatedByIsSetToActingUserOnCreate(): void
     {
         $node = $this->node();
-        (new CreatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT)))
+        (new CreatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT), new DerivedDataWriteService()))
             ->onElementPreCreateEvent(new ElementPreCreateEvent($node));
         $this->assertSame(self::ACTOR, $node->getProperty('createdBy'));
     }
@@ -60,7 +61,7 @@ class ActorByElementPreWriteEventListenerTest extends TestCase
     public function testCreatedByPresetValueIsKept(): void
     {
         $node = $this->node()->addProperty('createdBy', self::OTHER);
-        (new CreatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT)))
+        (new CreatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT), new DerivedDataWriteService()))
             ->onElementPreCreateEvent(new ElementPreCreateEvent($node));
         $this->assertSame(self::OTHER, $node->getProperty('createdBy'));
     }
@@ -82,7 +83,7 @@ class ActorByElementPreWriteEventListenerTest extends TestCase
     public function testUpdatedByIsSetOnCreate(): void
     {
         $node = $this->node();
-        (new UpdatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT)))
+        (new UpdatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT), new DerivedDataWriteService()))
             ->onElementPreCreateEvent(new ElementPreCreateEvent($node));
         $this->assertSame(self::ACTOR, $node->getProperty('updatedBy'));
     }
@@ -90,7 +91,7 @@ class ActorByElementPreWriteEventListenerTest extends TestCase
     public function testUpdatedByPresetValueIsKeptOnCreate(): void
     {
         $node = $this->node()->addProperty('updatedBy', self::OTHER);
-        (new UpdatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT)))
+        (new UpdatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT), new DerivedDataWriteService()))
             ->onElementPreCreateEvent(new ElementPreCreateEvent($node));
         $this->assertSame(self::OTHER, $node->getProperty('updatedBy'));
     }
@@ -98,7 +99,7 @@ class ActorByElementPreWriteEventListenerTest extends TestCase
     public function testUpdatedByIsOverwrittenOnMerge(): void
     {
         $node = $this->node()->addProperty('updatedBy', self::OTHER);
-        (new UpdatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT)))
+        (new UpdatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT), new DerivedDataWriteService()))
             ->onElementPreMergeEvent(new ElementPreMergeEvent($node));
         $this->assertSame(self::ACTOR, $node->getProperty('updatedBy'));
     }
@@ -106,8 +107,17 @@ class ActorByElementPreWriteEventListenerTest extends TestCase
     public function testUpdatedByIsKeptOnMergeWhileLoadingBackup(): void
     {
         $node = $this->node()->addProperty('updatedBy', self::OTHER);
-        (new UpdatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::LOADING_BACKUP)))
+        (new UpdatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::LOADING_BACKUP), new DerivedDataWriteService()))
             ->onElementPreMergeEvent(new ElementPreMergeEvent($node));
         $this->assertSame(self::OTHER, $node->getProperty('updatedBy'));
+    }
+
+    public function testUpdatedByIsKeptOnMergeOfDerivedData(): void
+    {
+        $node = $this->node()->addProperty('updatedBy', self::OTHER);
+        $listener = new UpdatedByElementPreWriteEventListener($this->authProvider(), $this->appState(AppStateType::DEFAULT), $derivedDataWriteService = new DerivedDataWriteService());
+        $derivedDataWriteService->run(static fn () => $listener->onElementPreMergeEvent(new ElementPreMergeEvent($node)));
+        $this->assertSame(self::OTHER, $node->getProperty('updatedBy'));
+        $this->assertFalse($derivedDataWriteService->isActive());
     }
 }

@@ -10,6 +10,7 @@ use App\Service\Schema\ElasticsearchPropertySettingsParser;
 use App\Service\Schema\EmbeddedExpressionService;
 use App\Service\Schema\SchemaDefinitionParser;
 use App\Type\Schema\SchemaMode;
+use EmberNexusBundle\Service\EmbeddingProviderConfiguration;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,6 +20,9 @@ use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+/**
+ * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
+ */
 #[Small]
 #[CoversClass(SchemaDefinitionParser::class)]
 class SchemaDefinitionParserTest extends TestCase
@@ -28,18 +32,22 @@ class SchemaDefinitionParserTest extends TestCase
     /**
      * @param array<int, string> $compileErrors
      */
-    private function createParser(bool $expressionsEnabled = true, int $maxRules = 16, array $compileErrors = []): SchemaDefinitionParser
+    private function createParser(int $maxRules = 16, array $compileErrors = [], array $sourceCompileErrors = []): SchemaDefinitionParser
     {
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate(Argument::cetera())->willReturn('http://example.com/error');
 
         $configuration = $this->prophesize(EmberNexusConfiguration::class);
-        $configuration->isExpressionEnabled()->willReturn($expressionsEnabled);
         $configuration->getExpressionMaxLength()->willReturn(100);
         $configuration->getSchemaMaxRules()->willReturn($maxRules);
+        $provider = new EmbeddingProviderConfiguration('test', 'http://tei', 'm', 4);
+        $configuration->getEmbeddingProviders()->willReturn(['test' => $provider]);
+        $configuration->getEmbeddingProvider('test')->willReturn($provider);
+        $configuration->getEmbeddingProvider(Argument::not('test'))->willReturn(null);
 
         $embeddedExpressionService = $this->prophesize(EmbeddedExpressionService::class);
         $embeddedExpressionService->findCompileErrors(Argument::any())->willReturn($compileErrors);
+        $embeddedExpressionService->findEmbeddingSourceCompileErrors(Argument::any())->willReturn($sourceCompileErrors);
 
         return new SchemaDefinitionParser(new ElasticsearchPropertySettingsParser(new Client400BadContentExceptionFactory($urlGenerator->reveal())), $configuration->reveal(), $embeddedExpressionService->reveal(), new Client400BadContentExceptionFactory($urlGenerator->reveal()));
     }
@@ -225,7 +233,7 @@ class SchemaDefinitionParserTest extends TestCase
 
     public function testTheNumberOfRulesIsConfigurable(): void
     {
-        $parser = $this->createParser(true, 1);
+        $parser = $this->createParser(1);
 
         $this->assertCount(1, $parser->parseDefinition(['mode' => 'partial', 'rules' => [['name' => 'a', 'expression' => 'true']]])['rules']);
         $this->expectException(Client400BadContentException::class);
@@ -501,18 +509,6 @@ class SchemaDefinitionParserTest extends TestCase
             'description no string' => [[['name' => 'a', 'expression' => 'true', 'description' => 3]]],
             'too many rules' => [array_map(static fn (int $i): array => ['name' => 'r'.$i, 'expression' => 'true'], range(1, 17))],
         ];
-    }
-
-    public function testRulesAreRejectedIfExpressionsAreDisabled(): void
-    {
-        $this->expectException(Client400BadContentException::class);
-
-        $this->createParser(false)->parseDefinition(['mode' => 'auto', 'rules' => [['name' => 'a', 'expression' => 'true']]]);
-    }
-
-    public function testNoRulesAreAllowedIfExpressionsAreDisabled(): void
-    {
-        $this->assertSame([], $this->createParser(false)->parseDefinition(['mode' => 'auto', 'rules' => []])['rules']);
     }
 
     public function testAdditionalPropertiesAreParsed(): void
@@ -911,5 +907,74 @@ class SchemaDefinitionParserTest extends TestCase
             'raw index in nested property' => [['properties' => ['meta' => ['type' => 'object', 'properties' => ['a' => ['type' => 'string', 'neo4j' => ['type' => 'text']]]]]]],
             'unknown key of property index' => [['properties' => ['title' => ['type' => 'string', 'neo4j' => ['type' => 'text', 'name' => 'x']]]]],
         ];
+    }
+
+    public function testEmbeddingsTakeTheDimensionsOfTheirProvider(): void
+    {
+        $parsed = $this->createParser()->parseDefinition(['mode' => 'partial', 'properties' => [
+            'summary' => ['type' => 'vector', 'embedding' => ['provider' => 'test', 'source' => 'document.title'], 'index' => 'vector'],
+        ]]);
+
+        $this->assertSame(
+            ['type' => 'vector', 'required' => false, 'dimensions' => 4, 'elementType' => 'float', 'similarity' => 'cosine', 'embedding' => ['provider' => 'test', 'source' => 'document.title'], 'visibility' => 'hidden', 'index' => 'vector'],
+            $parsed['properties']['summary']
+        );
+    }
+
+    public function testEmbeddingsCanRepeatMatchingSettings(): void
+    {
+        $parsed = $this->createParser()->parseDefinition(['mode' => 'partial', 'properties' => [
+            'summary' => ['type' => 'vector', 'dimensions' => 4, 'elementType' => 'float', 'similarity' => 'dot_product', 'embedding' => ['provider' => 'test', 'source' => 'document.title']],
+        ]]);
+
+        $this->assertSame(4, $parsed['properties']['summary']['dimensions']);
+        $this->assertSame('dot_product', $parsed['properties']['summary']['similarity']);
+    }
+
+    public static function invalidEmbeddingProvider(): array
+    {
+        return [
+            'unknown provider' => [['type' => 'vector', 'embedding' => ['provider' => 'other', 'source' => 'document.a']], 'one of test'],
+            'no provider' => [['type' => 'vector', 'embedding' => ['source' => 'document.a']], 'provider'],
+            'no source' => [['type' => 'vector', 'embedding' => ['provider' => 'test']], 'source'],
+            'empty source' => [['type' => 'vector', 'embedding' => ['provider' => 'test', 'source' => ' ']], 'source'],
+            'too long source' => [['type' => 'vector', 'embedding' => ['provider' => 'test', 'source' => str_repeat('a', 101)]], 'at most 100 characters'],
+            'unknown key' => [['type' => 'vector', 'embedding' => ['provider' => 'test', 'source' => 'a', 'model' => 'x']], 'unknown property'],
+            'list' => [['type' => 'vector', 'embedding' => ['test']], 'object with the properties provider and source'],
+            'other dimensions' => [['type' => 'vector', 'dimensions' => 3, 'embedding' => ['provider' => 'test', 'source' => 'a']], 'must be 4'],
+            'bytes' => [['type' => 'vector', 'elementType' => 'byte', 'embedding' => ['provider' => 'test', 'source' => 'a']], 'must be float'],
+            'no vector' => [['type' => 'string', 'embedding' => ['provider' => 'test', 'source' => 'a']], 'only allowed for the type vector'],
+        ];
+    }
+
+    #[DataProvider('invalidEmbeddingProvider')]
+    public function testInvalidEmbeddingsAreRejected(array $definition, string $message): void
+    {
+        try {
+            $this->createParser()->parseDefinition(['mode' => 'partial', 'properties' => ['summary' => $definition]]);
+            $this->fail('Exception expected.');
+        } catch (Client400BadContentException $exception) {
+            $this->assertStringContainsString($message, (string) $exception->getDetail());
+        }
+    }
+
+    public function testEmbeddingsAreOnlyAvailableAtTheTopLevel(): void
+    {
+        $this->expectException(Client400BadContentException::class);
+        $this->createParser()->parseDefinition(['mode' => 'partial', 'properties' => ['a' => ['type' => 'object', 'properties' => [
+            'v' => ['type' => 'vector', 'embedding' => ['provider' => 'test', 'source' => 'a']],
+        ]]]]);
+    }
+
+    public function testSourcesWhichDoNotCompileAreRejected(): void
+    {
+        try {
+            $this->createParser(sourceCompileErrors: [0 => 'unexpected token'])->parseDefinition(['mode' => 'partial', 'properties' => [
+                'v' => ['type' => 'vector', 'embedding' => ['provider' => 'test', 'source' => 'document.a +']],
+            ]]);
+            $this->fail('Exception expected.');
+        } catch (Client400BadContentException $exception) {
+            $this->assertStringContainsString('does not compile: unexpected token', (string) $exception->getDetail());
+        }
     }
 }

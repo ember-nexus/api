@@ -1,0 +1,27 @@
+---
+command: cron:calculate-embeddings
+name: cron:calculate-embeddings
+helpCommand: php bin/console cron:calculate-embeddings --help
+helpOutput: cron-calculate-embeddings-help.html
+exampleCommand: php bin/console cron:calculate-embeddings
+exampleOutput: cron-calculate-embeddings.html
+---
+
+Calculates the vectors of [embeddings](/reference/schemas/types/vector#embeddings) for elements whose text changed.
+
+Takes no arguments or options. Writes of elements which change the text of an embedding queue the element internally;
+this command drains that queue: it evaluates the texts of the queued elements, sends them to the
+[embedding providers](/reference/configuration#embedding-providers), several in one request where the provider
+supports it, and writes the vectors. Requests to different providers run at the same time, up to `concurrency`
+requests per provider. Elements which were changed again in the meantime keep their vector until their next turn,
+elements which were deleted are skipped.
+
+Failing sources are logged and change nothing. Failing providers are retried with the next runs, up to three times.
+If a provider limits the rate of requests (`429 Too Many Requests`), it gets no further requests in this run, and its
+elements wait for the next run; the other providers continue. Requests are not started after the working time of the
+run, their elements also wait for the next run.
+
+<Info>
+    Every API instance already schedules this every 5 minutes (see
+    [Background tasks](/reference/configuration#background-tasks)), so it does not need to be invoked manually.
+</Info>

@@ -2,7 +2,7 @@
   "type": "http://api/error/400/bad-content",
   "title": "Bad content",
   "status": 400,
-  "instance": "urn:uuid:02IiNr0G8viOVKkV7bTGkK5PjqcwQ52DTIdj5",
+  "instance": "urn:uuid:02IiNrBMbpJ8osXuEeWuUL03C3osraZKb83U9",
   "detail": "Search step 1 (type elasticsearch-query-dsl-mixin) was rejected by elasticsearch, see failedStep.diagnostics for the reason.",
   "debug": [],
   "failedStep": {
@@ -27,7 +27,7 @@
         }
       },
       "step-handler": "elasticsearch-query-dsl-mixin (App\\EventSystem\\SearchStep\\EventListener\\ElasticsearchQueryDslMixinSearchStepEventListener)",
-      "start": 1795253586.091667,
+      "start": 1796473119.201789,
       "indices": "*",
       "combinedQuery": {
         "_source": [
@@ -46,7 +46,9 @@
                     }
                   }
                 }
-              },
+              }
+            ],
+            "filter": [
               {
                 "bool": {
                   "should": [

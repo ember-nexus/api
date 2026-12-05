@@ -184,11 +184,69 @@ class ConfigurationTest extends TestCase
         $config = $this->process([]);
 
         $this->assertSame([
-            EmberNexusConfiguration::EXPRESSION_ENABLED => true,
             EmberNexusConfiguration::EXPRESSION_WARNING_LENGTH => 512,
             EmberNexusConfiguration::EXPRESSION_MAX_LENGTH => 10 * 1024,
             EmberNexusConfiguration::EXPRESSION_TIMEOUT_IN_MILLISECONDS => 5000,
         ], $config[EmberNexusConfiguration::EXPRESSION]);
+    }
+
+    public function testExpressionsCanNotBeDisabled(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process([EmberNexusConfiguration::EXPRESSION => ['enabled' => false]]);
+    }
+
+    public function testEmbeddingDefaults(): void
+    {
+        $config = $this->process([]);
+
+        $this->assertSame([EmberNexusConfiguration::EMBEDDING_PROVIDERS => []], $config[EmberNexusConfiguration::EMBEDDING]);
+    }
+
+    public function testEmbeddingProviderDefaultsAreAdded(): void
+    {
+        $config = $this->process([EmberNexusConfiguration::EMBEDDING => [EmberNexusConfiguration::EMBEDDING_PROVIDERS => [
+            'local-model_1' => ['url' => 'http://tei/v1/embeddings', 'model' => 'm', 'dimensions' => 384],
+        ]]]);
+
+        $this->assertSame([
+            'local-model_1' => [
+                'url' => 'http://tei/v1/embeddings',
+                'model' => 'm',
+                'dimensions' => 384,
+                'apiKey' => null,
+                'sendDimensions' => false,
+                'batch' => true,
+                'batchSize' => 32,
+                'concurrency' => 4,
+                'timeoutInSeconds' => 30,
+                'caFile' => null,
+            ],
+        ], $config[EmberNexusConfiguration::EMBEDDING][EmberNexusConfiguration::EMBEDDING_PROVIDERS]);
+    }
+
+    public static function invalidEmbeddingProviderProvider(): array
+    {
+        return [
+            'missing url' => [['x' => ['model' => 'm', 'dimensions' => 3]]],
+            'missing model' => [['x' => ['url' => 'http://a', 'dimensions' => 3]]],
+            'missing dimensions' => [['x' => ['url' => 'http://a', 'model' => 'm']]],
+            'zero dimensions' => [['x' => ['url' => 'http://a', 'model' => 'm', 'dimensions' => 0]]],
+            'zero batch size' => [['x' => ['url' => 'http://a', 'model' => 'm', 'dimensions' => 3, 'batchSize' => 0]]],
+            'zero concurrency' => [['x' => ['url' => 'http://a', 'model' => 'm', 'dimensions' => 3, 'concurrency' => 0]]],
+            'zero timeout' => [['x' => ['url' => 'http://a', 'model' => 'm', 'dimensions' => 3, 'timeoutInSeconds' => 0]]],
+            'invalid name' => [['-x' => ['url' => 'http://a', 'model' => 'm', 'dimensions' => 3]]],
+            'unknown key' => [['x' => ['url' => 'http://a', 'model' => 'm', 'dimensions' => 3, 'unknown' => 1]]],
+        ];
+    }
+
+    #[DataProvider('invalidEmbeddingProviderProvider')]
+    public function testInvalidEmbeddingProvidersAreRejected(array $providers): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process([EmberNexusConfiguration::EMBEDDING => [EmberNexusConfiguration::EMBEDDING_PROVIDERS => $providers]]);
     }
 
     public function testExpressionTimeoutCanBeOverwritten(): void

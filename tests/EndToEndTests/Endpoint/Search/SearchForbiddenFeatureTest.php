@@ -36,6 +36,7 @@ class SearchForbiddenFeatureTest extends BaseSearchTestCase
             'has parent' => [['has_parent' => ['parent_type' => 'x', 'query' => $matchAll]], 'joining queries are not supported'],
             'parent id' => [['parent_id' => ['type' => 'x', 'id' => 'y']], 'joining queries are not supported'],
             'nested' => [['nested' => ['path' => 'images', 'query' => $matchAll]], 'joining queries are not supported'],
+            'knn with query vector builder' => [['knn' => ['field' => 'descriptionEmbedding', 'query_vector_builder' => ['text_embedding' => ['model_id' => 'x', 'model_text' => 'a hot drink']], 'num_candidates' => 10]], 'query_vector_builder'],
         ];
     }
 

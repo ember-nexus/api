@@ -5,7 +5,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "",
@@ -22,11 +21,12 @@
         ],
         "hasFile": true,
         "name": "Flame Lily",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "G. superba",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Gloriosa_superba",
-        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily."
+        "description": "Gloriosa superba is a species of flowering plant in the family Colchicaceae. Common names include flame lily, climbing lily, creeping lily, glory lily, gloriosa lily, tiger claw, and fire lily.",
+        "createdAt": "2026-12-03T12:05:26+00:00",
+        "updatedAt": "2026-12-03T12:05:26+00:00"
       },
       "file": {
         "contentLength": 90681,
@@ -41,7 +41,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMLVYC87gam9dbmx8E6khf0g8",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "Flower of Nelumbo nucifera, bean of India.",
@@ -58,11 +57,12 @@
         ],
         "hasFile": true,
         "name": "Lotus",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "N. nucifera",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Nelumbo_nucifera",
-        "description": "Nelumbo nucifera, also known as Padma (Sanskrit: \\u092a\\u0926\\u094d\\u092e, romanized: Padm\\u0101, lit.\\u2009'Lotus') or Kamala (Sanskrit: \\u0915\\u092e\\u0932, lit. 'Lotus'), sacred lotus, pink lotus, Indian lotus, or simply lotus, is one of two extant species of aquatic plant in the family Nelumbonaceae. It is sometimes colloquially called a water lily, though this more often refers to members of the family Nymphaeaceae. The lotus belongs in the order Proteales."
+        "description": "Nelumbo nucifera, also known as Padma (Sanskrit: \\u092a\\u0926\\u094d\\u092e, romanized: Padm\\u0101, lit.\\u2009'Lotus') or Kamala (Sanskrit: \\u0915\\u092e\\u0932, lit. 'Lotus'), sacred lotus, pink lotus, Indian lotus, or simply lotus, is one of two extant species of aquatic plant in the family Nelumbonaceae. It is sometimes colloquially called a water lily, though this more often refers to members of the family Nymphaeaceae. The lotus belongs in the order Proteales.",
+        "createdAt": "2026-12-03T12:05:26+00:00",
+        "updatedAt": "2026-12-03T12:05:26+00:00"
       },
       "file": {
         "contentLength": 63295,
@@ -77,7 +77,6 @@
       "type": "Plant",
       "id": "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7",
       "data": {
-        "createdAt": "2026-11-21T09:46:33+00:00",
         "images": [
           {
             "description": "in Seoul Forest, South Korea",
@@ -100,11 +99,12 @@
         ],
         "hasFile": true,
         "name": "Tulip",
-        "updatedAt": "2026-11-21T09:46:33+00:00",
         "scientificName": "Tulipa",
         "scenario": "general.botanicExample",
         "link": "https://en.wikipedia.org/wiki/Tulip",
-        "description": "Tulips are spring-blooming perennial herbaceous bulbiferous geophytes in the Tulipa genus. Their flowers are usually large, showy, and brightly coloured, generally red, orange, pink, yellow, or white. They often have a different coloured blotch at the base of the tepals, internally. Because of a degree of variability within the populations and a long history of cultivation, classification has been complex and controversial. The tulip is a member of the lily family, Liliaceae, along with 14 other genera, where it is most closely related to Amana, Erythronium, and Gagea in the tribe Lilieae."
+        "description": "Tulips are spring-blooming perennial herbaceous bulbiferous geophytes in the Tulipa genus. Their flowers are usually large, showy, and brightly coloured, generally red, orange, pink, yellow, or white. They often have a different coloured blotch at the base of the tepals, internally. Because of a degree of variability within the populations and a long history of cultivation, classification has been complex and controversial. The tulip is a member of the lily family, Liliaceae, along with 14 other genera, where it is most closely related to Amana, Erythronium, and Gagea in the tribe Lilieae.",
+        "createdAt": "2026-12-03T12:05:26+00:00",
+        "updatedAt": "2026-12-03T12:05:26+00:00"
       },
       "file": {
         "contentLength": 105488,
@@ -132,14 +132,14 @@
         }
       },
       "step-handler": "element-hydration (App\\EventSystem\\SearchStep\\EventListener\\ElementHydrationSearchStepEventListener)",
-      "start": 1795257795.027107,
+      "start": 1796299633.878396,
       "accessibleElementIds": [
         "02IiNr0GOoKiPMLPDlPbKrlR4vnBQsvSBSkU5",
         "02IiNr0GOoKiPMLVYC87gam9dbmx8E6khf0g8",
         "02IiNr0GOoKiPMMBnI2aIF8Qd4GH33FIAozo7"
       ],
-      "end": 1795257795.047803,
-      "duration": 0.020696
+      "end": 1796299633.896722,
+      "duration": 0.018326
     }
   ]
 }

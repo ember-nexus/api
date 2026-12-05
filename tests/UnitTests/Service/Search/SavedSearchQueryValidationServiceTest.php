@@ -69,6 +69,12 @@ class SavedSearchQueryValidationServiceTest extends TestCase
         $this->assertCount(1, $pipeline['steps']);
     }
 
+    public function testTextEmbeddingWithAnExpression(): void
+    {
+        $pipeline = $this->buildService()->validate(['steps' => [['type' => 'text-embedding', 'query' => '{{ text }}', 'parameters' => ['provider' => 'test']]]]);
+        $this->assertSame(SearchStepType::TEXT_EMBEDDING, $pipeline['steps'][0]['type']);
+    }
+
     public function testHydrationWithElementIdsAsFirstStep(): void
     {
         $pipeline = $this->buildService()->validate(['steps' => [['type' => 'element-hydration', 'query' => ['elementIds' => '{{ids}}']]]]);
@@ -101,6 +107,8 @@ class SavedSearchQueryValidationServiceTest extends TestCase
         yield 'hydration with query without ids' => [['steps' => [['type' => 'element-hydration', 'query' => []]]], "'query.steps[0].query'"];
         yield 'cypher query is not a string' => [['steps' => [['type' => 'cypher-path-subset', 'query' => ['a']]]], "'query.steps[0].query'"];
         yield 'cypher query is empty' => [['steps' => [['type' => 'cypher-path-subset', 'query' => ' ']]], "'query.steps[0].query'"];
+        yield 'text embedding without text' => [['steps' => [['type' => 'text-embedding', 'query' => null]]], "'query.steps[0].query'"];
+        yield 'text embedding with an empty text' => [['steps' => [['type' => 'text-embedding', 'query' => '']]], "'query.steps[0].query'"];
         yield 'elasticsearch query is not an object' => [['steps' => [['type' => 'elasticsearch-query-dsl-mixin', 'query' => 'a']]], "'query.steps[0].query'"];
         yield 'elasticsearch query with script' => [['steps' => [['type' => 'elasticsearch-query-dsl-mixin', 'query' => ['script' => ['script' => 'x']]]]], 'script'];
     }
