@@ -3,3 +3,6 @@ self-hosted-runner:
     - ubuntu-26.04
     - gh-4vcpu-ubuntu-latest-amd
     - gh-4vcpu-ubuntu-latest-arm
+    - blacksmith-2vcpu-ubuntu-2604
+    - blacksmith-2vcpu-ubuntu-2604-arm
+    - blacksmith-4vcpu-ubuntu-2604

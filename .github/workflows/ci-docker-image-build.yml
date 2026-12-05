@@ -4,7 +4,7 @@ on:
     - cron: "10 2 * * 2"
 jobs:
   build-docker-image-amd:
-    runs-on: gh-4vcpu-ubuntu-latest-amd
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Build Docker Image - AMD'
     timeout-minutes: 20
     steps:
@@ -16,6 +16,7 @@ jobs:
           target: development
           arch: amd
           cache-from: 'false'
+          cache-to: 'false'
           artifact-name: docker-image-api-dev-amd
           artifact-retention-days: 21
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -26,13 +27,14 @@ jobs:
           arch: amd
           version: ${{ steps.version.outputs.version }}
           cache-from: 'false'
+          cache-to: 'false'
           artifact-name: docker-image-api-prod-amd
           artifact-retention-days: 21
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
 
   build-docker-image-arm:
-    runs-on: gh-4vcpu-ubuntu-latest-arm
+    runs-on: blacksmith-2vcpu-ubuntu-2604-arm
     name: 'Build Docker Image - ARM'
     timeout-minutes: 20
     steps:
@@ -44,6 +46,7 @@ jobs:
           target: development
           arch: arm
           cache-from: 'false'
+          cache-to: 'false'
           artifact-name: docker-image-api-dev-arm
           artifact-retention-days: 21
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -54,6 +57,7 @@ jobs:
           arch: arm
           version: ${{ steps.version.outputs.version }}
           cache-from: 'false'
+          cache-to: 'false'
           artifact-name: docker-image-api-prod-arm
           artifact-retention-days: 21
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}

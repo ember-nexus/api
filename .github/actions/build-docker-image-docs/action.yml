@@ -24,6 +24,15 @@ inputs:
     description: 'Whether to write to the GitHub Actions Buildx cache'
     required: false
     default: 'true'
+  blacksmith-cache-key:
+    description: >
+      If set, build on a Blacksmith builder (useblacksmith/setup-docker-builder) whose layer cache lives on a persistent
+      disk under this key, instead of on a plain Buildx builder with the GitHub Actions cache. The cache-from/cache-to
+      inputs are ignored then: Blacksmith recommends dropping exported caches, which re-serialize every layer on each
+      build, and Buildx's type=gha cache would still go to GitHub's backend rather than Blacksmith's. Only works on
+      Blacksmith runners. Use one key per Dockerfile and architecture; builds sharing a key evict each other's layers.
+    required: false
+    default: ''
   upload-artifact:
     description: >
       Whether to upload the saved tarball as an artifact. Set to 'false' when the image is only
@@ -44,12 +53,20 @@ runs:
   using: 'composite'
   steps:
     - name: Expose GitHub Runtime
+      if: inputs.blacksmith-cache-key == ''
       uses: crazy-max/ghaction-github-runtime@v4
 
     - name: Set up Docker Buildx
+      if: inputs.blacksmith-cache-key == ''
       uses: docker/setup-buildx-action@v4
       with:
         version: latest
+
+    - name: Set up Blacksmith builder
+      if: inputs.blacksmith-cache-key != ''
+      uses: useblacksmith/setup-docker-builder@v2
+      with:
+        cache-key: ${{ inputs.blacksmith-cache-key }}
 
     # The image build context is docs/ only (no .git), so the sitemap's <lastmod> dates are
     # generated here, on the host, from the full history (docs/scripts/generate-lastmod.mjs).
@@ -70,7 +87,9 @@ runs:
         TARBALL="docs-${{ inputs.target == 'development' && 'dev' || 'prod' }}-${{ inputs.arch }}.tar.gz"
 
         CACHE_ARGS=()
-        if [ "${{ inputs.cache-from }}" = "true" ]; then
+        if [ -n "${{ inputs.blacksmith-cache-key }}" ]; then
+          : # the Blacksmith builder keeps its own layer cache, no import/export and no --no-cache
+        elif [ "${{ inputs.cache-from }}" = "true" ]; then
           CACHE_ARGS+=(--cache-from "type=gha,scope=docs-${{ inputs.arch }}-${{ inputs.target }}")
         fi
         if [ "${{ inputs.cache-to }}" = "true" ]; then

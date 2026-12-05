@@ -21,6 +21,7 @@ class CacheClearEtagTest extends BaseCommandTestCase
 
     public function testCacheClearEtag(): void
     {
+        $this->ensureReferenceDatasetIsLoaded();
         $commandOutput = $this->runCommand(sprintf(
             'APP_ENV=prod VERSION=%s php bin/console cache:clear:etag --ansi | aha -s --black --css "./cli-style.css"',
             $this->getCurrentVersion()

@@ -71,7 +71,7 @@ jobs:
           echo "docs/src/data/swagger.json is up to date (sha256 $beforeHash)."
 
   build-docker-image:
-    runs-on: gh-4vcpu-ubuntu-latest-amd
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Build Docker Image'
     timeout-minutes: 60
     needs:
@@ -85,14 +85,13 @@ jobs:
       - uses: actions/checkout@v5
       - id: version
         run: echo "version=$(cat composer.json | jq -r .version)" >> "$GITHUB_OUTPUT"
-      # Set up once and shared by both builds below, like in the release pipeline: a second builder in between would
-      # hand the development build a fresh, cache-less builder instead of production's just-built layers.
-      - name: Expose GitHub Runtime
-        uses: crazy-max/ghaction-github-runtime@v4
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+      # Set up once and shared by both builds below: development reuses production's ancestor stages, so both targets
+      # deliberately share one key. The layer cache persists across runs on Blacksmith's side (evicted after 7 days
+      # without a build), which replaces the exported type=gha cache.
+      - name: Set up Blacksmith builder
+        uses: useblacksmith/setup-docker-builder@v2
         with:
-          version: latest
+          cache-key: api-amd
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
@@ -103,6 +102,7 @@ jobs:
       - uses: ./.github/actions/build-docker-image
         with:
           setup: 'false'
+          blacksmith-cache-key: api-amd
           target: production
           arch: amd
           version: ${{ steps.version.outputs.version }}
@@ -111,13 +111,14 @@ jobs:
       - uses: ./.github/actions/build-docker-image
         with:
           setup: 'false'
+          blacksmith-cache-key: api-amd
           target: development
           arch: amd
           artifact-name: docker-image-api-dev-amd
           artifact-retention-days: 7
 
   docs-build-docker-image:
-    runs-on: gh-4vcpu-ubuntu-latest-amd
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Docs: Build Docker Image'
     timeout-minutes: 20
     needs:
@@ -131,13 +132,14 @@ jobs:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/build-docker-image-docs
         with:
+          blacksmith-cache-key: docs-amd
           target: development
           arch: amd
           artifact-name: docker-image-docs-dev-amd
           artifact-retention-days: 7
 
   docs-cs-lint:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Docs: CS Lint'
     timeout-minutes: 5
     needs:
@@ -150,7 +152,7 @@ jobs:
           command: cs
 
   docs-spellcheck:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Docs: Spellcheck'
     timeout-minutes: 5
     needs:
@@ -163,7 +165,7 @@ jobs:
           command: spellcheck
 
   docs-quality:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Docs: Quality'
     timeout-minutes: 5
     needs:
@@ -180,7 +182,7 @@ jobs:
           command: test
 
   docs-e2e:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Docs: End To End Test'
     timeout-minutes: 15
     needs:
@@ -232,7 +234,7 @@ jobs:
         run: docker rm -f docs-preview || true
 
   cs-lint:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'CS Lint'
     timeout-minutes: 5
     needs:
@@ -248,7 +250,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && PHP_CS_FIXER_IGNORE_ENV=1 composer cs:list"
 
   psalm:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Psalm'
     timeout-minutes: 5
     needs:
@@ -264,7 +266,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && composer psalm -- --no-progress"
 
   phpstan:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Phpstan'
     timeout-minutes: 5
     needs:
@@ -280,7 +282,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && composer phpstan -- --no-progress"
 
   test-unit:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'Unit Test'
     timeout-minutes: 5
     needs:
@@ -342,7 +344,7 @@ jobs:
         run: go test -race ./...
 
   test-meta:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Meta Test'
     timeout-minutes: 5
     needs:
@@ -358,7 +360,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && composer test:meta"
 
   test-mess-detector:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Mess Detector'
     timeout-minutes: 5
     needs:
@@ -375,7 +377,7 @@ jobs:
           docker run -v $(pwd):/var/www/html --user "$(id -u):$(id -g)" api:dev sh -c "composer install --ignore-platform-req=php --quiet && composer mess"
 
   test-end-to-end:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     name: 'End To End Test'
     timeout-minutes: 30
     needs:
@@ -428,7 +430,7 @@ jobs:
           artifact-name: docker-logs-end-to-end-${{ matrix.dockerCompose }}
 
   test-example-generation-controller:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Controller Example Generation Test'
     timeout-minutes: 15
     needs:
@@ -470,9 +472,12 @@ jobs:
           artifact-name: docker-logs-example-generation-controller
 
 
-  test-example-generation-command:
-    runs-on: ubuntu-26.04
-    name: 'Command Example Generation Test'
+  # The command example generation is split in two halves of roughly equal duration, defined in
+  # tests/phpunit.example-generation-command.xml.dist. Most of the time goes into loading backups, which a single stack
+  # can only do one after another.
+  test-example-generation-command-part-1:
+    runs-on: blacksmith-2vcpu-ubuntu-2604
+    name: 'Command Example Generation Test - Part 1'
     timeout-minutes: 15
     needs:
       - test-unit
@@ -485,31 +490,35 @@ jobs:
       - test-mess-detector
     steps:
       - uses: actions/checkout@v5
-      - uses: ./.github/actions/load-docker-image
+      - uses: ./.github/actions/run-command-example-generation
         with:
-          artifact-name: docker-image-api-dev-amd
-          tar-filename: dev-amd.tar.gz
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4
+          part: 1
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  test-example-generation-command-part-2:
+    runs-on: blacksmith-2vcpu-ubuntu-2604
+    name: 'Command Example Generation Test - Part 2'
+    timeout-minutes: 15
+    needs:
+      - test-unit
+      - test-unit-go-uuid-to-type-mphf-lookup
+      - test-unit-go-expr
+      - test-meta
+      - phpstan
+      - psalm
+      - cs-lint
+      - test-mess-detector
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/run-command-example-generation
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: ./.github/actions/compose-stack-up
-        with:
-          compose-file: ./tests/ExampleGenerationCommand/docker-compose.yml
-          exec-container: api
-          prepare-script: ./bin/test-end-to-end-command-prepare
-      - name: Command Example Generation Test
-        run: |
-          docker exec --user "$(id -u):$(id -g)" api bash -c "BACKUP_FOLDER_CAN_BE_RESET=1 composer test:example-generation-command"
-      - uses: ./.github/actions/collect-docker-logs
-        if: always()
-        with:
-          compose-file: ./tests/ExampleGenerationCommand/docker-compose.yml
-          artifact-name: docker-logs-example-generation-command
+          part: 2
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
 
   test-server:
-    runs-on: ubuntu-26.04
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Server Test'
     timeout-minutes: 15
     needs:
