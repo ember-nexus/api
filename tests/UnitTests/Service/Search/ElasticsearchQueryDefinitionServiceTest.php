@@ -228,6 +228,27 @@ class ElasticsearchQueryDefinitionServiceTest extends TestCase
         $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['a' => ['foo' => 'bar']]]], "Unsupported sort option 'foo'");
         $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['a' => ['nested' => ['path' => 'x']]]]], "'nested'");
         $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_script' => ['script' => 'x']]]], 'scripts are not supported');
-        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['loc' => [0, 0]]]]], "The field name '_geo_distance'");
+    }
+
+    public function testSortByGeoDistanceIsAllowedWithValidatedOptions(): void
+    {
+        $sort = [['_geo_distance' => ['location' => [13.4, 52.5], 'order' => 'asc', 'unit' => 'm', 'mode' => 'min', 'distance_type' => 'arc', 'ignore_unmapped' => true]]];
+
+        $this->assertSame($sort, $this->buildService()->parse(['query' => self::QUERY, 'sort' => $sort])->sort);
+    }
+
+    public function testSortByGeoDistanceValidation(): void
+    {
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => 'asc']]], 'query.sort[0]._geo_distance');
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['order' => 'asc']]]], 'needs exactly one geo field');
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['a' => [0, 0], 'b' => [0, 0]]]]], 'needs exactly one geo field');
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['_id' => [0, 0]]]]], "The field name '_id'");
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['*' => [0, 0]]]]], "The field name '*'");
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['a' => [0, 0], 'unit' => 'parsec']]]], 'query.sort[0]._geo_distance.unit');
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['a' => [0, 0], 'order' => 'up']]]], 'query.sort[0]._geo_distance.order');
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['a' => [0, 0], 'mode' => 'sum']]]], 'query.sort[0]._geo_distance.mode');
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['a' => [0, 0], 'distance_type' => 'x']]]], 'query.sort[0]._geo_distance.distance_type');
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['a' => [0, 0], 'ignore_unmapped' => 'yes']]]], 'query.sort[0]._geo_distance.ignore_unmapped');
+        $this->assertIsRejected(['query' => self::QUERY, 'sort' => [['_geo_distance' => ['a' => ['script' => 'x']]]]], 'scripts are not supported');
     }
 }

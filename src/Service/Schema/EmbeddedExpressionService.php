@@ -142,6 +142,7 @@ class EmbeddedExpressionService
             'parameters' => [] === $parameters ? new stdClass() : $parameters,
             'timeoutMs' => $this->emberNexusConfiguration->getExpressionTimeoutInMilliseconds() ?? 0,
             'stopOnNotTrue' => $stopOnNotTrue,
+            'maxGeoPositions' => $this->emberNexusConfiguration->getExpressionMaxGeoPositions(),
             // whole floats are written as `2.0`, so the engine keeps them floats and only integers become integers
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
 

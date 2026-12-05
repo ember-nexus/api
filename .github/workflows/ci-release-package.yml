@@ -247,11 +247,17 @@ jobs:
           target: development
           arch: amd
           upload-artifact: 'false'
+      # releases rebuild the basemap when it is older than 30 days, so that released docs show current map data
+      - uses: ./.github/actions/prepare-docs-basemap
+        with:
+          release: 'true'
       - uses: ./.github/actions/run-docs-pnpm-command
         with:
           load-image: 'false'
           command: build
           version: ${{ env.NEW_VERSION }}
+      - name: Check how the docs image serves the basemap
+        run: ./docker/docs/check-basemap-serving.sh docs/dist
       - name: Archive dist
         run: tar -czf docs-dist.tar.gz -C docs dist
       - uses: actions/upload-artifact@v6

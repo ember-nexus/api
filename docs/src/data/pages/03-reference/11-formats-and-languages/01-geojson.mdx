@@ -76,3 +76,12 @@ The `ETag` of a response in another format than GeoJSON gets the name of the for
 `"abcdefg"` has the `ETag` `"abcdefg-wkt"` in WKT responses, on every endpoint above, whether the element has geo values
 or not. `If-None-Match` and `If-Match` accept both forms, see
 [caching and conditional requests](/guide/caching-and-conditional-requests).
+
+## Expressions
+
+[Schema rules](/reference/schemas/rules), search expressions and the
+[playground](/reference/formats-and-languages/expr-lang/playground) see geo values as GeoJSON, whatever format the
+request used. The [geo functions](/reference/formats-and-languages/expr-lang/geo-functions) of Expr create, convert,
+measure and compare them, e.g. `geoContains(document.area, document.location)` or `geoFromWkt('POINT (13.4 52.5)')`.
+They check geometries more strictly than writes do: self-intersecting rings, for example, are stored, but fail the geo
+functions.

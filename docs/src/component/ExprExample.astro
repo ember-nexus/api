@@ -1,0 +1,86 @@
+---
+// A documented Expr example: expression, optional parameters (the variables) and the result or error. Every example
+// is run by lib/Expr/docs_test.go, which compares its result. Links to the playground with the example loaded.
+// Markdown counterpart: `src/mdmx/registry/ExprExample.ts`.
+import { Icon } from 'astro-icon/components';
+
+import { EXPR_PLAYGROUND_PATH } from '../lib/exprInventory.ts';
+import { encodeState, formatJson } from '../lib/exprPlayground.ts';
+
+interface Props {
+    example: { expression: string; parameters?: Record<string, unknown>; result?: unknown; error?: string };
+}
+
+const { example } = Astro.props;
+const hasParameters = example.parameters !== undefined && Object.keys(example.parameters).length > 0;
+const playground = `${EXPR_PLAYGROUND_PATH}#${encodeState({
+    expression: example.expression,
+    input: hasParameters ? formatJson(example.parameters) : '',
+    mode: 'raw',
+})}`;
+---
+<div class="expr-example api-card not-prose my-4 flex flex-col divide-y divide-gray-200 text-sm dark:divide-zinc-800">
+    <div class="exe-row">
+        <div class="flex items-center justify-between gap-2">
+            <span class="exe-label">Expression</span>
+            <a href={playground} class="exe-link">
+                <Icon name="play" class="size-3.5" aria-hidden="true" />
+                Open in playground
+            </a>
+        </div>
+        <pre class="exe-code">{example.expression}</pre>
+    </div>
+    {hasParameters && (
+        <div class="exe-row">
+            <span class="exe-label">Variables</span>
+            <pre class="exe-code">{formatJson(example.parameters)}</pre>
+        </div>
+    )}
+    {example.error !== undefined ? (
+        <div class="exe-row">
+            <span class="exe-label">Error</span>
+            <pre class="exe-code exe-error">{example.error}</pre>
+        </div>
+    ) : (
+        <div class="exe-row">
+            <span class="exe-label">Result</span>
+            <pre class="exe-code">{formatJson(example.result)}</pre>
+        </div>
+    )}
+</div>
+
+<style>
+    .exe-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 0.5rem 0.75rem;
+    }
+    .exe-label {
+        font-size: 0.75rem;
+        color: var(--c-toc);
+    }
+    .exe-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.75rem;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+    .exe-link:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+    .exe-code {
+        margin: 0;
+        font-family: "Fira Code", monospace;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+    .exe-error {
+        color: var(--c-note-border);
+    }
+</style>

@@ -1,0 +1,116 @@
+---
+type: reference
+title: Geospatial search
+---
+import distanceRequest from '../../../../../../../tests/Recordings/search/example/elasticsearch-query-dsl-mixin/geo-distance-search/request-payload.json';
+import distanceResultBody from '../../../../../../../tests/Recordings/search/example/elasticsearch-query-dsl-mixin/geo-distance-search/response-body.json';
+import distanceResultHeaders from '../../../../../../../tests/Recordings/search/example/elasticsearch-query-dsl-mixin/geo-distance-search/response-header.txt?raw';
+import shapeRequest from '../../../../../../../tests/Recordings/search/example/elasticsearch-query-dsl-mixin/geo-shape-search/request-payload.json';
+import shapeResultBody from '../../../../../../../tests/Recordings/search/example/elasticsearch-query-dsl-mixin/geo-shape-search/response-body.json';
+import shapeResultHeaders from '../../../../../../../tests/Recordings/search/example/elasticsearch-query-dsl-mixin/geo-shape-search/response-header.txt?raw';
+
+Properties of the [geo types](/reference/formats-and-languages/geojson#supported-geometries) are copied to
+Elasticsearch as `geo_point` (the type `point`) or `geo_shape` (all other geo types), so the
+[geo queries](https://www.elastic.co/docs/reference/query-languages/query-dsl/geo-queries) of Elasticsearch work on
+them.
+
+## Setup
+
+The recorded searches on this page run against two schemas of the reference dataset. Venues have a `point` property
+`location`:
+
+```json
+{
+  "name": "Venue",
+  "kind": "node",
+  "properties": {
+    "name": { "type": "string", "required": false },
+    "category": { "type": "string", "required": false },
+    "location": { "type": "point", "required": false, "dimensions": 2, "index": ["geo"] }
+  }
+}
+```
+
+Delivery zones have a `polygon` property `area`:
+
+```json
+{
+  "name": "DeliveryZone",
+  "kind": "node",
+  "properties": {
+    "name": { "type": "string", "required": false },
+    "area": { "type": "polygon", "required": false, "dimensions": 2, "index": ["geo"] }
+  }
+}
+```
+
+The `geo` index copies both properties to Elasticsearch, see [geo indices](/reference/indices/geo).
+
+## Points near a position
+
+The search finds the venues within 3 kilometers of a position, the nearest first. The position is a GeoJSON point in
+the step parameters, e.g. sent by an app which knows where its user is. The query reads it with expressions:
+`{{ [geoLon(position), geoLat(position)] }}` turns it into the `[longitude, latitude]` array of Elasticsearch, with the
+[geo functions](/reference/formats-and-languages/expr-lang/geo-functions) `geoLon` and `geoLat`. The conversion is
+needed because `geo_distance` does not accept GeoJSON objects. Writing `[13.3777, 52.5163]` into the query directly
+works as well, but the position then appears twice, in the query and in the sort.
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(distanceRequest, null, 2)} mark={["geo_distance", "_geo_distance"]} />
+
+- `geo_distance` keeps the venues within the `distance`.
+- The `_geo_distance` sort orders them by their distance to the position. Elasticsearch returns the value each result
+  was sorted by, here the distance to the position in meters (`"unit": "m"`), as `metadata.sort` of the result; the
+  hydration step keeps it. The nearest venue, the Brandenburg Gate, is about 3 meters away:
+
+```json
+{
+  "type": "Venue",
+  "data": { "name": "Brandenburg Gate", "location": { "type": "Point", "coordinates": [13.377704, 52.516275] } },
+  "metadata": { "score": 1, "sort": [2.7939852302121655] }
+}
+```
+
+The map shows the position of the query in red; a click on a venue shows its distance.
+
+<SearchResponseCard
+    responseBody={distanceResultBody}
+    responseHeaders={distanceResultHeaders}
+    graphLayout="grid"
+    firstTab="map"
+    mapProperty="location"
+    mapSortLabel="distance in meters"
+    mapQuery={distanceRequest.steps[0].parameters.position}
+></SearchResponseCard>
+
+A memorial between the Brandenburg Gate and Checkpoint Charlie is not part of the result: it belongs to another user,
+and the API adds the access filter to every query. Tempelhof Field (about 5 kilometers away) and Sanssouci Palace in
+Potsdam are too far away.
+
+Distances in Elasticsearch are `arc` distances on a sphere by default, the same model as the
+[geo functions](/reference/formats-and-languages/expr-lang/geo-functions#semantics) of Expr, so rules and searches agree
+on how far apart two points are.
+
+## Areas which contain a point
+
+The search finds the delivery zones which contain a point, sorted by their name. The `geo_shape` query with the relation
+`contains` matches shapes which contain the query shape.
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(shapeRequest, null, 2)} mark="geo_shape" />
+
+<SearchResponseCard
+    responseBody={shapeResultBody}
+    responseHeaders={shapeResultHeaders}
+    graphLayout="grid"
+    firstTab="map"
+    mapProperty="area"
+    mapQuery={shapeRequest.steps[0].query.query.geo_shape.area.shape}
+></SearchResponseCard>
+
+Two of the six zones contain the point. One zone around it has a hole exactly where the point is, so the point is not
+part of that zone, another one belongs to another user. Other relations are `intersects` (the default), `within` (the
+zones inside of the query shape) and `disjoint`.
+
+In schema rules, the geo functions
+[`geoContains`](/reference/formats-and-languages/expr-lang/geo-functions#geocontains), `geoWithin` and `geoIntersects`
+check the same relations for single elements, e.g. that the location of a venue lies
+inside of its delivery zone.

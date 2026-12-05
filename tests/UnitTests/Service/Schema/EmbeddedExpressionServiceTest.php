@@ -56,7 +56,7 @@ class EmbeddedExpressionServiceTest extends TestCase
 
         $this->assertIsString($spy->request);
         $this->assertSame(
-            ['expressions' => ['document.a == 1'], 'parameters' => ['document' => ['a' => 1]], 'timeoutMs' => 100, 'stopOnNotTrue' => true],
+            ['expressions' => ['document.a == 1'], 'parameters' => ['document' => ['a' => 1]], 'timeoutMs' => 100, 'stopOnNotTrue' => true, 'maxGeoPositions' => 1000],
             json_decode($spy->request, true)
         );
     }

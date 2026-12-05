@@ -16,6 +16,10 @@ import CommandGroupList from "./CommandGroupList.astro";
 import ComparisonCard from "./ComparisonCard.astro";
 import ElementIdTool from "./ElementIdTool.astro";
 import EndpointGroupList from "./EndpointGroupList.astro";
+import ExprExample from "./ExprExample.astro";
+import ExprOperatorList from "./ExprOperatorList.astro";
+import ExprPlayground from "./ExprPlayground.astro";
+import ExprSignature from "./ExprSignature.astro";
 import GrantMatrix from "./GrantMatrix.astro";
 import Iframe from "./Iframe.astro";
 import Info from "./Info.astro";
@@ -32,6 +36,10 @@ export const htmlComponents = {
   CommandGroupList,
   ComparisonCard,
   ElementIdTool,
+  ExprExample,
+  ExprOperatorList,
+  ExprPlayground,
+  ExprSignature,
   EndpointGroupList,
   GrantMatrix,
   Iframe,

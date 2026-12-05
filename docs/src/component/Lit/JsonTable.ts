@@ -64,10 +64,13 @@ function columnPriority(key: string): number {
  *   3  end
  *   4  data.name / name
  *  10  everything else (alphabetical)
+ *  15  metadata.* (e.g. the score and the sort values of a search, such as a distance)
  *  20  createdAt, createdBy, updatedAt, updatedBy (always last, in this order)
  *
  * Nested objects (other than data.name) are rendered as clipped JSON.
  * The `data` bag is flattened one level: data.name → shown as "name", etc.
+ * The `metadata` of search results is flattened one level as well, with the prefix kept:
+ * metadata.sort → shown as "metadata.sort".
  *
  * The `start` / `end` columns are only emitted when at least one record
  * actually carries those properties (i.e. there are relationships present).
@@ -95,7 +98,8 @@ function deriveColumns(records: JsonRecord[], hasElements: boolean): ColDef[] {
 
   for (const rec of records) {
     for (const [k] of Object.entries(rec)) {
-      if (["id", "type", "start", "end", "data"].includes(k)) continue;
+      if (["id", "type", "start", "end", "data", "metadata"].includes(k))
+        continue;
       add(k, k, columnPriority(k));
     }
 
@@ -103,6 +107,12 @@ function deriveColumns(records: JsonRecord[], hasElements: boolean): ColDef[] {
     if (rec.data && typeof rec.data === "object") {
       for (const [k] of Object.entries(rec.data as JsonRecord)) {
         add(`data.${k}`, k, columnPriority(k));
+      }
+    }
+
+    if (rec.metadata && typeof rec.metadata === "object") {
+      for (const [k] of Object.entries(rec.metadata as JsonRecord)) {
+        add(`metadata.${k}`, `metadata.${k}`, 15);
       }
     }
   }
@@ -146,6 +156,22 @@ export class JsonTable extends LitElement {
     :host {
       display: block;
       font-family: "Fira Code", monospace;
+    }
+
+    /* Vaadin's base colors are light only here (its tokens are derived on <html>, whose color scheme is light), so
+       the dark variants are set on the grid itself. */
+    @media (prefers-color-scheme: dark) {
+      vaadin-grid {
+        --vaadin-text-color: #e4e4e7;
+        --vaadin-text-color-secondary: #a1a1aa;
+        --vaadin-text-color-disabled: #71717a;
+        --vaadin-background-color: #18181b; /* zinc-900, like the cards around it */
+        --vaadin-background-container: #202024;
+        --vaadin-background-container-strong: #27272a;
+        --vaadin-border-color-secondary: #3f3f46;
+        --vaadin-border-color: #52525b;
+        color: #e4e4e7;
+      }
     }
 
     vaadin-grid {

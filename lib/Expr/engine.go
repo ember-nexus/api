@@ -35,6 +35,8 @@ type Request struct {
 	// StopOnNotTrue ends the evaluation after the first expression which does not return exactly `true` (or fails),
 	// which is what rules need: the remaining ones are not evaluated and have no result.
 	StopOnNotTrue bool `json:"stopOnNotTrue"`
+	// MaxGeoPositions limits the positions per call of a geo function, 0 means DefaultMaxGeoPositions.
+	MaxGeoPositions int `json:"maxGeoPositions"`
 }
 
 // Result is the outcome of one expression. Value is the JSON encoded return value if Error is empty.
@@ -127,6 +129,7 @@ func (e *Engine) Evaluate(req Request) Response {
 	if req.Parameters == nil {
 		req.Parameters = map[string]any{}
 	}
+	settings := Settings{MaxGeoPositions: req.MaxGeoPositions}.normalized()
 	results := make([]Result, 0, len(req.Expressions))
 	var mu sync.Mutex // guards results against the goroutine which outlives a timeout
 	var abandoned bool
@@ -135,7 +138,7 @@ func (e *Engine) Evaluate(req Request) Response {
 	go func() {
 		defer close(done)
 		for _, expression := range req.Expressions {
-			result := e.evaluateOne(expression, req.Parameters)
+			result := e.evaluateOne(expression, req.Parameters, settings)
 			mu.Lock()
 			if abandoned {
 				mu.Unlock()
@@ -170,13 +173,13 @@ func (e *Engine) Evaluate(req Request) Response {
 
 func isTrue(r Result) bool { return r.Error == "" && string(r.Value) == "true" }
 
-func (e *Engine) evaluateOne(expression string, parameters map[string]any) (result Result) {
+func (e *Engine) evaluateOne(expression string, parameters map[string]any, settings Settings) (result Result) {
 	defer func() {
 		if r := recover(); r != nil {
 			result = Result{Error: fmt.Sprintf("panic: %v", r), Kind: KindPanic}
 		}
 	}()
-	program, err := e.program(expression, parameters)
+	program, err := e.program(expression, parameters, settings)
 	if err != nil {
 		return Result{Error: err.Error(), Kind: KindCompile}
 	}
@@ -192,9 +195,10 @@ func (e *Engine) evaluateOne(expression string, parameters map[string]any) (resu
 }
 
 // program returns the compiled program of the expression for parameters of this shape. Expr type checks against the
-// types of the values, so the cache key contains the kind of every top level parameter.
-func (e *Engine) program(expression string, parameters map[string]any) (*vm.Program, error) {
-	key := cacheKey(expression, parameters)
+// types of the values, so the cache key contains the kind of every top level parameter, and the functions are bound
+// to the settings, which are part of the key as well.
+func (e *Engine) program(expression string, parameters map[string]any, settings Settings) (*vm.Program, error) {
+	key := fmt.Sprintf("%d\x00", settings.MaxGeoPositions) + cacheKey(expression, parameters)
 
 	e.mu.Lock()
 	if el, ok := e.entries[key]; ok {
@@ -207,7 +211,7 @@ func (e *Engine) program(expression string, parameters map[string]any) (*vm.Prog
 	e.stats.Misses++
 	e.mu.Unlock()
 
-	program, err := Compile(expression, parameters)
+	program, err := Compile(expression, parameters, Options(settings)...)
 	if err != nil {
 		return nil, err
 	}

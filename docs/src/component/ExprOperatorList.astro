@@ -1,0 +1,25 @@
+---
+// The operators of Expr by precedence, from the generated inventory (docs/src/data/expr/inventory.json).
+// Markdown counterpart: `src/mdmx/registry/ExprOperatorList.ts`.
+import { exprInventory, exprOperatorGroups } from '../lib/exprInventory.ts';
+
+const rows = [
+    ...exprOperatorGroups(exprInventory.operators.binary).map((ops) => ({ kind: 'binary', ops })),
+    ...exprOperatorGroups(exprInventory.operators.unary).map((ops) => ({ kind: 'unary', ops })),
+];
+---
+<table>
+    <thead>
+        <tr><th>Kind</th><th>Precedence</th><th>Operators</th><th>Associativity</th></tr>
+    </thead>
+    <tbody>
+        {rows.map((row) => (
+            <tr>
+                <td>{row.kind}</td>
+                <td>{row.ops[0].precedence}</td>
+                <td>{row.ops.map((op, i) => <>{i > 0 && ' '}<code>{op.operator}</code></>)}</td>
+                <td>{row.ops[0].associativity}</td>
+            </tr>
+        ))}
+    </tbody>
+</table>

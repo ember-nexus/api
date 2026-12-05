@@ -1,0 +1,29 @@
+---
+// Signature of a function of Ember Nexus for Expr, on the Expr pages. The contexts in which the function exists come
+// from the generated inventory (docs/src/data/expr/inventory.json); lib/Expr/docs_test.go checks that the documented
+// signature matches the implementation. Markdown counterpart: `src/mdmx/registry/ExprSignature.ts`.
+import { exprFunctionContexts } from '../lib/exprInventory.ts';
+
+interface Props {
+    name: string;
+    signature: string;
+}
+
+const { name, signature } = Astro.props;
+const contexts = exprFunctionContexts(name);
+---
+<div class="expr-signature not-prose my-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+    <code class="exs-code">{signature}</code>
+    <span class="text-xs text-gray-500 dark:text-gray-400">{contexts}</span>
+</div>
+
+<style>
+    .exs-code {
+        font-family: "Fira Code", monospace;
+        font-size: 0.875rem;
+        padding: 0.25rem 0.625rem;
+        border-radius: var(--radius-lg);
+        background-color: var(--c-code-bg);
+        word-break: break-word;
+    }
+</style>

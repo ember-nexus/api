@@ -80,7 +80,7 @@
         --c-code-stack-border:  #27272a;  /* zinc-800 */
 
         /* Prose link color — one step brighter than light mode for legibility on near-black */
-        --c-link:               var(--color-blue-500);
+        --c-link:               oklch(68% 0.17 256);  /* between blue-400 and blue-500: lighter, less saturated */
     }
 }
 
@@ -113,8 +113,8 @@
 @media (prefers-color-scheme: dark) {
     :root {
         --c-note-bg:            #18181b;  /* zinc-900, keeps the note visibly lighter than the near-black surface */
-        --c-note-border:        #fca5a5;  /* red-300 */
-        --c-note-icon:          #fca5a5;  /* red-300 */
+        --c-note-border:        #ef4444;  /* red-500: red-300 was too pale to read as a warning */
+        --c-note-icon:          #f05252;
     }
 }
 
@@ -130,8 +130,8 @@
 @media (prefers-color-scheme: dark) {
     :root {
         --c-info-bg:            #18181b;  /* zinc-900, as the note */
-        --c-info-border:        #93c5fd;  /* blue-300 */
-        --c-info-icon:          #93c5fd;  /* blue-300 */
+        --c-info-border:        #3b82f6;  /* blue-500: blue-300 was too pale */
+        --c-info-icon:          #4f8ff7;
     }
 }
 
@@ -412,6 +412,7 @@
     --c-term-line:              #e5e7eb;  /* gray-200 */
     --c-ansi-dim:               #6b7280;  /* gray-500 */
     --c-ansi-red:               #d32f2f;
+    --c-ansi-bright-red:        #f02d2d;
     --c-ansi-green:             #77cc00;
     --c-ansi-yellow:            #f29718;
     --c-ansi-blue:              #6871ff;
@@ -427,7 +428,8 @@
         --c-term-fg:            #e6e6e6;
         --c-term-line:          #3a3a3a;
         --c-ansi-dim:           #8a8a8a;
-        --c-ansi-red:           #ff5555;
+        --c-ansi-red:           #e8322d;  /* a real red; #ff5555 looked light pink, worst as a background */
+        --c-ansi-bright-red:    #ff3b30;
         --c-ansi-green:         #55ff55;
         --c-ansi-yellow:        #ffff55;
         --c-ansi-blue:          #5555ff;
@@ -564,5 +566,29 @@
         --c-eid-variant:        #f472b6;  /* pink-400 */
         --c-eid-rand-b:         #facc15;  /* yellow-400 */
         --c-eid-rand-c:         #22d3ee;  /* cyan-400 */
+    }
+}
+
+
+/* ─── 13. Maps (<en-geo-map>, src/component/Lit/GeoMap) ──────────────────── */
+/* Hex values: MapLibre does not understand oklch(), so these must not reference the Tailwind palette. */
+
+:root {
+    --c-geo-fill:               #2563eb;  /* blue-600, drawn with 20 % opacity */
+    --c-geo-line:               #1d4ed8;  /* blue-700 */
+    --c-geo-point:              #2563eb;
+    --c-geo-point-stroke:       #ffffff;
+    --c-geo-highlight:          #ff073a;  /* --c-primary, e.g. the position a search started from */
+    --c-geo-map-bg:             #e9eaec;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --c-geo-fill:               #60a5fa;  /* blue-400 */
+        --c-geo-line:               #93c5fd;  /* blue-300 */
+        --c-geo-point:              #60a5fa;
+        --c-geo-point-stroke:       #111827;
+        --c-geo-highlight:          #ff4d6d;
+        --c-geo-map-bg:             #1b1d21;
     }
 }

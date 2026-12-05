@@ -76,6 +76,7 @@ class ExpressionService
         $runtimePayload = [
             'expression' => $expression,
             'parameters' => $parameters,
+            'maxGeoPositions' => $this->emberNexusConfiguration->getExpressionMaxGeoPositions(),
         ];
         $runtimePayload = \Safe\json_encode($runtimePayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 

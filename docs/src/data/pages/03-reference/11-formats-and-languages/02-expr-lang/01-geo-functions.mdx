@@ -1,0 +1,315 @@
+---
+type: reference
+title: Geo functions
+---
+
+Ember Nexus adds functions for geo values to [Expr Lang](/reference/formats-and-languages/expr-lang). They are
+available in [schema rules](/reference/schemas/rules), in the sources of
+[embeddings](/reference/schemas/types/vector#embeddings), in the expressions of
+[search steps](/guide/search/parameters-and-expressions) and in the
+[playground](/reference/formats-and-languages/expr-lang/playground).
+
+Geometries are [GeoJSON](/reference/formats-and-languages/geojson) objects of one of the six geometry types which
+schemas support: `Point`, `LineString`, `Polygon`, `MultiPoint`, `MultiLineString` and `MultiPolygon`. Rules see the
+values of geo properties in this form, also when the request sent WKT. Every function starts with `geo`, so the names do
+not clash with the builtins and operators of Expr Lang (`contains` is an operator, `len` a builtin).
+
+## Semantics
+
+- **Predicates are planar**: [`geoIntersects`](#geointersects), [`geoDisjoint`](#geodisjoint),
+  [`geoContains`](#geocontains) and [`geoWithin`](#geowithin) treat longitude and latitude as plane coordinates, like
+  the `geo_shape` queries of Elasticsearch, and so do [`geoBbox`](#geobbox) and [`geoCentroid`](#geocentroid). The
+  edges of a geometry are straight lines on a map in the equirectangular projection; a line from longitude 179 to -179
+  runs through the whole map, not across the antimeridian.
+- **Measurements are geodesic**: [`geoDistance`](#geodistance), [`geoWithinDistance`](#geowithindistance),
+  [`geoLength`](#geolength) and [`geoArea`](#geoarea) calculate on a sphere with the mean radius of the Earth
+  (6,371,008.8 meters), the model of the `arc` distances of Elasticsearch and of MongoDB's `2dsphere` queries. Results
+  are in meters and square meters. A segment is the shortest way between its positions, so a segment from longitude
+  179 to -179 crosses the antimeridian and is 2 degrees long. Line strings are measured this way everywhere, e.g. the
+  line from 179 to -179 touches the point `(180, 0)` and is 179 degrees away from `(0, 0)`, although the planar
+  `geoIntersects` sees it the other way round.
+- **Polygon edges must span less than 180 degrees of longitude in measurements**: the predicates read an edge from
+  -170 to 170 as 340 degrees wide, on the sphere it is the short way of 20 degrees across the antimeridian, and an edge
+  from -180 to 180 along a latitude (e.g. of a cap around a pole) has no length at all. Area, length and distance of
+  such a polygon would contradict [`geoContains`](#geocontains), so the measurements fail for it instead. Split a
+  polygon across the antimeridian at longitude 180 into a multi polygon, its parts then have the same meaning for
+  predicates and measurements.
+- **Altitudes are ignored** by predicates and measurements. Only [`geoAlt`](#geoalt), [`geoToWkt`](#geotowkt) and
+  [`geoIsValid`](#geoisvalid) look at them.
+- **Invalid geometries are errors**, which fail the expression, and with it the [rule](/reference/schemas/rules) and
+  the write. A geometry is valid if it has one of the six types, positions of 2 or 3 finite numbers (the same number in
+  the whole geometry), longitudes from -180 to 180 and latitudes from -90 to 90, at least 2 distinct positions per line
+  string, closed rings of at least 4 positions which do not intersect themselves, and follows the other rules of valid
+  polygons and multi polygons of the [OGC Simple Features](https://en.wikipedia.org/wiki/Simple_Features) standard (holes inside
+  the exterior ring, polygons of a multi polygon do not overlap). Line strings may cross themselves.
+  [`geoIsValid`](#geoisvalid) is the only function which accepts anything and never fails.
+- **Inputs are limited**: one call reads at most 1,000 positions, summed over its geometry arguments, configurable
+  with `expression.maxGeoPositions` (see [configuration](/reference/configuration)). Larger inputs fail the
+  expression. Values of geo properties are limited by the 16 MB of a MongoDB document anyway, the limit keeps rules
+  fast enough for writes. The runtime of [`geoDistance`](#geodistance) grows with the product of the numbers of
+  positions of both geometries.
+- **Types are checked when an expression is compiled**: arguments which are known to have the wrong type, e.g. a
+  string instead of a geometry, are reported when a schema with the rule is saved. Values of properties are only known
+  at runtime.
+
+Buffers, unions, intersections, differences, simplification and convex hulls are not supported.
+
+## Creating and converting geometries
+
+### geoPoint
+
+<ExprSignature name="geoPoint" signature="geoPoint(lon float, lat float[, alt float]) map" />
+
+Returns a GeoJSON `Point` with the longitude, the latitude and optionally the altitude. Integers are accepted as well.
+
+**Errors**: a longitude outside of -180 to 180 or a latitude outside of -90 to 90.
+
+<ExprExample example={{"expression": "geoPoint(13.405, 52.52)", "result": {"type": "Point", "coordinates": [13.405, 52.52]}}} />
+
+<ExprExample example={{"expression": "geoPoint(13.405, 52.52, 34)", "result": {"type": "Point", "coordinates": [13.405, 52.52, 34]}}} />
+
+<ExprExample example={{"expression": "geoPoint(200, 0)", "error": "the longitude 200 is outside of [-180, 180]"}} />
+
+### geoFromWkt
+
+<ExprSignature name="geoFromWkt" signature="geoFromWkt(wkt string) map" />
+
+Parses [WKT](/reference/formats-and-languages/geojson#wkt) into a GeoJSON geometry. It accepts what geo properties
+accept: keywords in any case, an optional `Z` marker, the prefix `SRID=4326;` and positions of a `MULTIPOINT` with and
+without parentheses.
+
+**Errors**: invalid WKT, an SRID other than 4326, `EMPTY` geometries, `GEOMETRYCOLLECTION`, `M` coordinates and invalid
+geometries.
+
+<ExprExample example={{"expression": "geoFromWkt('POINT (13.405 52.52)')", "result": {"type": "Point", "coordinates": [13.405, 52.52]}}} />
+
+<ExprExample example={{"expression": "geoFromWkt('SRID=4326;linestring z (0 0 10, 1 1 20)')", "result": {"type": "LineString", "coordinates": [[0, 0, 10], [1, 1, 20]]}}} />
+
+<ExprExample example={{"expression": "geoFromWkt('POINT EMPTY')", "error": "empty geometries are not supported"}} />
+
+### geoToWkt
+
+<ExprSignature name="geoToWkt" signature="geoToWkt(g map) string" />
+
+Returns the geometry as WKT, in the format of responses with `Prefer: geometry=wkt`: upper case keywords, ` Z` for
+positions with altitude and every position of a `MULTIPOINT` in parentheses.
+
+**Errors**: invalid geometries.
+
+<ExprExample example={{"expression": "geoToWkt(geoPoint(13.405, 52.52, 34))", "result": "POINT Z (13.405 52.52 34)"}} />
+
+<ExprExample example={{"expression": "geoToWkt(document.area)", "parameters": {"document": {"area": {"type": "Polygon", "coordinates": [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]]}}}, "result": "POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))"}} />
+
+## Reading geometries
+
+### geoType
+
+<ExprSignature name="geoType" signature="geoType(g map) string" />
+
+Returns the GeoJSON type of the geometry, e.g. `Polygon`.
+
+**Errors**: invalid geometries.
+
+<ExprExample example={{"expression": "geoType(document.route)", "parameters": {"document": {"route": {"type": "LineString", "coordinates": [[13.37, 52.51], [13.41, 52.52]]}}}, "result": "LineString"}} />
+
+### geoLon
+
+<ExprSignature name="geoLon" signature="geoLon(p map) float" />
+
+Returns the longitude of a `Point`.
+
+**Errors**: invalid geometries and other types than `Point`.
+
+<ExprExample example={{"expression": "geoLon(geoPoint(13.405, 52.52))", "result": 13.405}} />
+
+### geoLat
+
+<ExprSignature name="geoLat" signature="geoLat(p map) float" />
+
+Returns the latitude of a `Point`.
+
+**Errors**: invalid geometries and other types than `Point`.
+
+<ExprExample example={{"expression": "geoLat(geoPoint(13.405, 52.52))", "result": 52.52}} />
+
+### geoAlt
+
+<ExprSignature name="geoAlt" signature="geoAlt(p map) float" />
+
+Returns the altitude of a `Point` with three coordinates.
+
+**Errors**: invalid geometries, other types than `Point` and points without altitude.
+
+<ExprExample example={{"expression": "geoAlt(geoPoint(13.405, 52.52, 34))", "result": 34}} />
+
+<ExprExample example={{"expression": "geoAlt(geoPoint(13.405, 52.52))", "error": "the point has no altitude"}} />
+
+### geoBbox
+
+<ExprSignature name="geoBbox" signature="geoBbox(g map) []float" />
+
+Returns the bounding box `[minLon, minLat, maxLon, maxLat]`, in the order of the `bbox` member of GeoJSON. The box is
+planar, altitudes are ignored.
+
+**Errors**: invalid geometries.
+
+<ExprExample example={{"expression": "geoBbox(geoFromWkt('LINESTRING (13.37 52.51, 13.41 52.53, 13.39 52.5)'))", "result": [13.37, 52.5, 13.41, 52.53]}} />
+
+### geoCentroid
+
+<ExprSignature name="geoCentroid" signature="geoCentroid(g map) map" />
+
+Returns the planar centroid as a `Point`: the center of mass of the area of polygons, of the length of line strings,
+and the mean of the positions of points. The centroid of a non-convex polygon can lie outside of it.
+
+**Errors**: invalid geometries.
+
+<ExprExample example={{"expression": "geoCentroid(geoFromWkt('POLYGON ((0 0, 4 0, 4 2, 0 2, 0 0))'))", "result": {"type": "Point", "coordinates": [2, 1]}}} />
+
+### geoIsValid
+
+<ExprSignature name="geoIsValid" signature="geoIsValid(g any) bool" />
+
+Returns whether the value is a valid geometry, see [semantics](#semantics). It accepts every value, never fails and
+returns `false` for values which are no geometry at all, and for geometries with more positions than the
+[limit](#semantics).
+
+**Errors**: none.
+
+<ExprExample example={{"expression": "geoIsValid(geoPoint(13.405, 52.52))", "result": true}} />
+
+<ExprExample example={{"expression": "geoIsValid({type: 'Polygon', coordinates: [[[0, 0], [1, 1], [1, 0], [0, 1], [0, 0]]]})", "result": false}} />
+
+<ExprExample example={{"expression": "[geoIsValid('POINT (1 2)'), geoIsValid(nil), geoIsValid({type: 'Point', coordinates: [0, 91]})]", "result": [false, false, false]}} />
+
+## Measuring
+
+### geoDistance
+
+<ExprSignature name="geoDistance" signature="geoDistance(a map, b map) float" />
+
+Returns the geodesic distance in meters between the closest points of two geometries. Geometries which cross or touch
+each other have the distance 0, and so have geometries inside of a polygon, e.g. a point (planar, like
+[`geoContains`](#geocontains)).
+
+**Errors**: invalid geometries and polygons with an edge which spans 180 degrees of longitude or more (see
+[semantics](#semantics)).
+
+<ExprExample example={{"expression": "round(geoDistance(geoPoint(13.377704, 52.516275), geoPoint(13.409419, 52.520803)))", "result": 2204}} />
+
+<ExprExample example={{"expression": "round(geoDistance(geoPoint(179.5, 0), geoPoint(-179.5, 0)))", "result": 111195}} />
+
+<ExprExample example={{"expression": "geoDistance(geoFromWkt('POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))'), geoPoint(5, 5))", "result": 0}} />
+
+<ExprExample example={{"expression": "geoDistance(geoPoint(180, 0), geoFromWkt('LINESTRING (179 0, -179 0)'))", "result": 0}} />
+
+### geoWithinDistance
+
+<ExprSignature name="geoWithinDistance" signature="geoWithinDistance(a map, b map, meters float) bool" />
+
+Returns whether the [distance](#geodistance) between the geometries is at most `meters`. It stops as soon as it found
+two points which are close enough, which is faster than comparing the result of `geoDistance`.
+
+**Errors**: invalid geometries, polygons with an edge which spans 180 degrees of longitude or more (see
+[semantics](#semantics)) and a distance which is not a number.
+
+<ExprExample example={{"expression": "geoWithinDistance(document.location, geoPoint(13.405, 52.52), 5000)", "parameters": {"document": {"location": {"type": "Point", "coordinates": [13.377704, 52.516275]}}}, "result": true}} />
+
+### geoLength
+
+<ExprSignature name="geoLength" signature="geoLength(g map) float" />
+
+Returns the geodesic length in meters: the length of line strings, and the perimeter of polygons, including the rings
+of holes. Points have the length 0.
+
+**Errors**: invalid geometries and polygons with an edge which spans 180 degrees of longitude or more (see
+[semantics](#semantics)).
+
+<ExprExample example={{"expression": "round(geoLength(geoFromWkt('LINESTRING (13.377704 52.516275, 13.409419 52.520803)')))", "result": 2204}} />
+
+<ExprExample example={{"expression": "round(geoLength(geoFromWkt('LINESTRING (179 0, -179 0)')))", "result": 222390}} />
+
+### geoArea
+
+<ExprSignature name="geoArea" signature="geoArea(g map) float" />
+
+Returns the geodesic area in square meters of polygons and multi polygons, without their holes. Other geometries have
+the area 0.
+
+**Errors**: invalid geometries and polygons with an edge which spans 180 degrees of longitude or more (see
+[semantics](#semantics)).
+
+<ExprExample example={{"expression": "round(geoArea(geoFromWkt('POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))')) / 1000000)", "result": 12364}} />
+
+<ExprExample example={{"expression": "round(geoArea(geoFromWkt('MULTIPOLYGON (((179.5 0, 180 0, 180 1, 179.5 1, 179.5 0)), ((-180 0, -179.5 0, -179.5 1, -180 1, -180 0)))')) / 1000000)", "result": 12364}} />
+
+<ExprExample example={{"expression": "geoArea(document.area) <= 50000", "parameters": {"document": {"area": {"type": "Polygon", "coordinates": [[[13.4, 52.5], [13.402, 52.5], [13.402, 52.501], [13.4, 52.501], [13.4, 52.5]]]}}}, "result": true}} />
+
+## Comparing geometries
+
+The predicates follow the [DE-9IM](https://en.wikipedia.org/wiki/DE-9IM) definitions of the OGC Simple Features
+standard, the relations of Elasticsearch's `geo_shape` queries have the same names. They are [planar](#semantics). The
+boundary of a geometry is not part of its interior: a polygon does not contain a point on its edge, but intersects it.
+
+### geoIntersects
+
+<ExprSignature name="geoIntersects" signature="geoIntersects(a map, b map) bool" />
+
+Returns whether the geometries have at least one point in common, including their boundaries.
+
+**Errors**: invalid geometries.
+
+<ExprExample example={{"expression": "geoIntersects(geoFromWkt('POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))'), geoFromWkt('LINESTRING (-5 5, 15 5)'))", "result": true}} />
+
+<ExprExample example={{"expression": "geoIntersects(geoFromWkt('POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))'), geoPoint(0, 5))", "result": true}} />
+
+### geoDisjoint
+
+<ExprSignature name="geoDisjoint" signature="geoDisjoint(a map, b map) bool" />
+
+Returns whether the geometries have no point in common, the opposite of [`geoIntersects`](#geointersects). A point in
+the hole of a polygon is disjoint from it.
+
+**Errors**: invalid geometries.
+
+<ExprExample example={{"expression": "geoDisjoint(geoFromWkt('POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0), (4 4, 6 4, 6 6, 4 6, 4 4))'), geoPoint(5, 5))", "result": true}} />
+
+### geoContains
+
+<ExprSignature name="geoContains" signature="geoContains(a map, b map) bool" />
+
+Returns whether `b` lies inside of `a`: no point of `b` is outside of `a`, and the interiors have at least one point in
+common.
+
+**Errors**: invalid geometries.
+
+<ExprExample example={{"expression": "geoContains(document.area, document.location) ? true : 'the location must be inside of the area'", "parameters": {"document": {"area": {"type": "Polygon", "coordinates": [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]]}, "location": {"type": "Point", "coordinates": [15, 5]}}}, "result": "the location must be inside of the area"}} />
+
+<ExprExample example={{"expression": "geoContains(geoFromWkt('POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))'), geoPoint(0, 5))", "result": false}} />
+
+### geoWithin
+
+<ExprSignature name="geoWithin" signature="geoWithin(a map, b map) bool" />
+
+Returns whether `a` lies inside of `b`, the [contains](#geocontains) relation with swapped arguments.
+
+**Errors**: invalid geometries.
+
+<ExprExample example={{"expression": "geoWithin(geoPoint(2, 2), geoFromWkt('POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))'))", "result": true}} />
+
+## Using geo functions in rules
+
+A rule of a schema with the geo properties `area` (a `polygon`) and `location` (a `point`) which keeps the location
+inside of the area. Rules return `true` to accept a write; the string is the error message otherwise, see
+[geo values in rules](/reference/schemas/rules#geo-values):
+
+```json
+{
+  "expression": "document.location == nil || document.area == nil || geoContains(document.area, document.location) ? true : 'the location must be inside of the area'"
+}
+```
+
+In a search, expressions can calculate geometries for queries, e.g. a bounding box around a point of the parameters,
+see [parameters and expressions](/guide/search/parameters-and-expressions). The
+[geospatial search examples](/reference/search/elasticsearch-query-dsl-mixin/geospatial-search) show queries for
+points near a position and for areas which contain a point.

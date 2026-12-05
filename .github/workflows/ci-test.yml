@@ -172,10 +172,13 @@ jobs:
       - docs-build-docker-image
     steps:
       - uses: actions/checkout@v5
+      - uses: ./.github/actions/prepare-docs-basemap
       - uses: ./.github/actions/run-docs-pnpm-command
         with:
           artifact-name: docker-image-docs-dev-amd
           command: build
+      - name: Check how the docs image serves the basemap
+        run: ./docker/docs/check-basemap-serving.sh docs/dist
       - uses: ./.github/actions/run-docs-pnpm-command
         with:
           artifact-name: docker-image-docs-dev-amd
@@ -193,10 +196,11 @@ jobs:
         with:
           artifact-name: docker-image-docs-dev-amd
           tar-filename: docs-dev-amd.tar.gz
+      - uses: ./.github/actions/prepare-docs-basemap
       - name: Build and start preview server
         run: |
           docker run -d --name docs-preview --network host \
-            -v $(pwd)/docs:/docs -v $(pwd)/tests/Recordings:/tests/Recordings:ro -w /docs \
+            -v $(pwd)/docs:/docs -v $(pwd)/tests/Recordings:/tests/Recordings:ro -v $(pwd)/lib/Expr:/lib/Expr:ro -w /docs \
             --user "$(id -u):$(id -g)" \
             -e HOME=/tmp \
             -e ASTRO_TELEMETRY_DISABLED=1 \
@@ -332,13 +336,17 @@ jobs:
         with:
           go-version-file: lib/Expr/go.mod
           cache-dependency-path: lib/Expr/go.sum
-      # ./... covers the shared code, the rule engine and the expr-cli command; the FrankenPHP extension (./extension, own
-      # module, not part of ./...) needs cgo and FrankenPHP's toolchain, it is compiled by the Docker
-      # image build (`docker build --target frankenphp_extensions_check` is the fast way to try it) and covered by the
-      # PHP tests
+      # ./... covers the shared code, the geo functions, the rule engine and the expr-cli command, and checks the
+      # documentation: the inventory docs/src/data/expr/inventory.json is up to date, every function is documented,
+      # every documented function exists and every documented example returns its documented result. The FrankenPHP
+      # extension (./extension, own module, not part of ./...) needs cgo and FrankenPHP's toolchain, it is compiled by
+      # the Docker image build (`docker build --target frankenphp_extensions_check` is the fast way to try it) and
+      # covered by the PHP tests; the WebAssembly module of the playground (./cmd/expr-wasm) is built by the docs build.
       - name: Vet
         working-directory: lib/Expr
-        run: go vet ./...
+        run: |
+          go vet ./...
+          GOOS=js GOARCH=wasm go vet ./cmd/expr-wasm
       - name: Unit Test
         working-directory: lib/Expr
         run: go test -race ./...

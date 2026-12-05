@@ -8,6 +8,10 @@ import { CommandGroupList } from "./CommandGroupList.ts";
 import { ComparisonCard } from "./ComparisonCard.ts";
 import { ElementIdTool } from "./ElementIdTool.ts";
 import { EndpointGroupList } from "./EndpointGroupList.ts";
+import { ExprExample } from "./ExprExample.ts";
+import { ExprOperatorList } from "./ExprOperatorList.ts";
+import { ExprPlayground } from "./ExprPlayground.ts";
+import { ExprSignature } from "./ExprSignature.ts";
 import { GrantMatrix } from "./GrantMatrix.ts";
 import { Iframe } from "./Iframe.ts";
 import { Info } from "./Info.ts";
@@ -24,6 +28,10 @@ export const mdComponents = {
   CommandGroupList,
   ComparisonCard,
   ElementIdTool,
+  ExprExample,
+  ExprOperatorList,
+  ExprPlayground,
+  ExprSignature,
   EndpointGroupList,
   GrantMatrix,
   Iframe,

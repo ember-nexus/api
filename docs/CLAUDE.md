@@ -47,6 +47,30 @@ docker compose -f tools/docker-compose.yml exec docs sh -c "chown -R astro:astro
   (`docs-swagger-up-to-date` in `ci-test.yml`) regenerates and hashes the output to fail if
   someone edited a fragment, or a recording changed, without regenerating.
 
+## Maps and their basemap
+
+`<en-geo-map>` (`src/component/Lit/GeoMap/`, usage page `src/data/pages/geo-map.mdx`, hidden at `/geo-map`) shows
+GeoJSON on a VersaTiles "muted" basemap; `SearchResponseCard` uses it for its map tab (`mapProperty`). Tiles come from
+`tiles.versatiles.org`; when that is unreachable, the maps fall back to zoom levels 0-5 (in Germany 0-8) in
+`public/basemap/` (gitignored), together with the glyphs and sprites of the style.
+
+- `scripts/build-basemap.mjs` builds `public/basemap/`: it downloads the pinned `versatiles` CLI, cuts zoom levels 0-5
+  out of the newest `osm-vector` release on download.versatiles.org plus zoom levels 6-8 for Germany through a stacked VersaTiles pipeline (about 25 MB, gzip compressed, because the
+  pmtiles library of the browser can not decompress brotli), extracts the glyphs and sprites from pinned release
+  assets, and writes `basemap.json` (source, build date, versions, sha256). `pnpm run build` runs it and fails if the
+  files can not be built; `pnpm run dev` only warns. Nothing is rebuilt while the files are complete and match the
+  pinned versions.
+- Force a rebuild locally:
+  `docker compose -f tools/docker-compose.yml exec --user astro docs sh -c "cd /docs && pnpm run basemap:build --force"`.
+- CI (`.github/actions/prepare-docs-basemap`) keeps the folder in the Actions cache under
+  `docs-basemap-v1-<hash of the script>-<YYYY-MM>` and restores the newest entry. Regular builds never rebuild because
+  of age, only when the cache has nothing; release builds rebuild the PMTiles file when it is older than 30 days, so the
+  map data is refreshed about monthly. Changing a pinned version in the script changes the key.
+- `docker/docs/check-basemap-serving.sh` checks that Caddy answers range requests for the PMTiles file with 206 and
+  does not compress it (runs in CI after every docs build).
+- Playwright resolves no external host, so `tests/e2e/geo-map.spec.ts` mocks tiles.versatiles.org where a test needs
+  it "online".
+
 ## Content model
 
 Every page is authored once as `.mdx` under `docs/src/data/{pages,endpoints,commands}` and rendered

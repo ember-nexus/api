@@ -369,45 +369,63 @@ const intrinsics: Record<string, Handler> = {
   // extra word rides in `meta`, which mdast-util-to-markdown appends to the
   // same fence line — still a hint a reader (or an LLM) can pick up, without
   // breaking every syntax highlighter that doesn't recognize the tag.
+  // `<en-geo-map><script type="application/geo+json">{...}</script></en-geo-map>` is a map of GeoJSON; the
+  // markdown twin keeps the GeoJSON, pretty printed, as a ```json geo-map block (same idea as "graph-example").
   script: (props, children) =>
-    leafCode(
-      props.type === "application/json" ? "json" : null,
-      (v) => {
-        if (props.type !== "application/json") return v.trim();
-        try {
-          const parsed: unknown = JSON.parse(v);
-          const elements = Array.isArray(
-            (parsed as { elements?: unknown })?.elements,
-          )
-            ? (parsed as { elements: unknown[] }).elements
-            : parsed;
-          if (!Array.isArray(elements)) return JSON.stringify(parsed, null, 2);
-          if (elements.length === 0) return "[]";
-          // `data.hl` is a highlight-color index consumed by the interactive
-          // graph (see Graph.ts's HIGHLIGHTS) — display-only, and meaningless
-          // in a plain JSON example, so it's dropped here same as the rest of
-          // the display-only config above.
-          const stripHl = (el: unknown): unknown => {
-            if (
-              typeof el !== "object" ||
-              el === null ||
-              !("data" in el) ||
-              typeof (el as { data?: unknown }).data !== "object" ||
-              (el as { data: unknown }).data === null
-            )
-              return el;
-            const data = { ...(el as { data: Record<string, unknown> }).data };
-            delete data.hl;
-            return { ...el, data };
-          };
-          return `[\n${elements.map((el) => `  ${JSON.stringify(stripHl(el))}`).join(",\n")}\n]`;
-        } catch {
-          return v.trim();
-        }
-      },
-      props.type === "application/json" ? "graph-example" : undefined,
-    )(props, children),
+    props.type === "application/geo+json"
+      ? leafCode(
+          "json",
+          (v) => {
+            try {
+              return JSON.stringify(JSON.parse(v), null, 2);
+            } catch {
+              return v.trim();
+            }
+          },
+          "geo-map",
+        )(props, children)
+      : leafCode(
+          props.type === "application/json" ? "json" : null,
+          (v) => {
+            if (props.type !== "application/json") return v.trim();
+            try {
+              const parsed: unknown = JSON.parse(v);
+              const elements = Array.isArray(
+                (parsed as { elements?: unknown })?.elements,
+              )
+                ? (parsed as { elements: unknown[] }).elements
+                : parsed;
+              if (!Array.isArray(elements))
+                return JSON.stringify(parsed, null, 2);
+              if (elements.length === 0) return "[]";
+              // `data.hl` is a highlight-color index consumed by the interactive
+              // graph (see Graph.ts's HIGHLIGHTS) — display-only, and meaningless
+              // in a plain JSON example, so it's dropped here same as the rest of
+              // the display-only config above.
+              const stripHl = (el: unknown): unknown => {
+                if (
+                  typeof el !== "object" ||
+                  el === null ||
+                  !("data" in el) ||
+                  typeof (el as { data?: unknown }).data !== "object" ||
+                  (el as { data: unknown }).data === null
+                )
+                  return el;
+                const data = {
+                  ...(el as { data: Record<string, unknown> }).data,
+                };
+                delete data.hl;
+                return { ...el, data };
+              };
+              return `[\n${elements.map((el) => `  ${JSON.stringify(stripHl(el))}`).join(",\n")}\n]`;
+            } catch {
+              return v.trim();
+            }
+          },
+          props.type === "application/json" ? "graph-example" : undefined,
+        )(props, children),
   "g6-graph": unwrapCode,
+  "en-geo-map": unwrapCode,
 };
 
 // Between JSX elements written on separate source lines, the MDX compiler

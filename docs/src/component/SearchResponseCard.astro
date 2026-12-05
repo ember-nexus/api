@@ -12,9 +12,15 @@ interface Props {
     graphLabel?: string;
     /** Tab which is shown first, and therefore open, e.g. `table`; the other tabs keep their order. */
     firstTab?: string;
+    /** Property of the elements which holds a geometry; if set, a map tab shows the results on a map. */
+    mapProperty?: string;
+    /** Label of the first sort value of each result (e.g. a distance) in the popups of the map. */
+    mapSortLabel?: string;
+    /** A GeoJSON geometry which is part of the query, e.g. the position a search started from; highlighted on the map. */
+    mapQuery?: object;
 }
 
-const {responseBody, responseHeaders, graphLayout = "antv-dagre-LR", highlightField, graphLabel = "name", firstTab: requestedFirstTab} = Astro.props;
+const {responseBody, responseHeaders, graphLayout = "antv-dagre-LR", highlightField, graphLabel = "name", firstTab: requestedFirstTab, mapProperty, mapSortLabel, mapQuery} = Astro.props;
 
 const body = responseBody as any;
 const results = body?.results;
@@ -25,13 +31,14 @@ const hasGraph = lastDebugStep?.input?.type === "element-hydration";
 const tabLabels: Record<string, string> = {
     'highlights': 'Highlights',
     'graph': 'Graph',
+    'map': 'Map',
     'table': 'Table',
     'debug': 'Debug',
     'body': 'Body',
     'header': 'Headers',
 };
 
-const defaultTabs = [...(highlightField ? ['highlights'] : []), ...(hasGraph ? ['graph'] : []), 'table', 'debug', 'body', 'header'];
+const defaultTabs = [...(highlightField ? ['highlights'] : []), ...(mapProperty ? ['map'] : []), ...(hasGraph ? ['graph'] : []), 'table', 'debug', 'body', 'header'];
 const tabs = requestedFirstTab && defaultTabs.includes(requestedFirstTab)
     ? [requestedFirstTab, ...defaultTabs.filter(t => t !== requestedFirstTab)]
     : defaultTabs;
@@ -49,6 +56,20 @@ const highlightRows = highlightField && Array.isArray(results)
         fragments: (element?.metadata?.highlight?.[highlightField] ?? []) as string[],
     }))
     : [];
+
+// The results with a geometry in `mapProperty` as GeoJSON features, labelled with their name (and sort value).
+const mapFeatures = mapProperty && Array.isArray(results)
+    ? results
+        .filter((element: any) => element?.data?.[mapProperty]?.type)
+        .map((element: any) => {
+            const properties: Record<string, unknown> = {name: element?.data?.name ?? element?.id, type: element?.type};
+            const sortValue = element?.metadata?.sort?.[0];
+            if (mapSortLabel && typeof sortValue === 'number') properties[mapSortLabel] = Math.round(sortValue);
+            return {type: 'Feature', geometry: element.data[mapProperty], properties};
+        })
+    : [];
+if (mapQuery) mapFeatures.push({type: 'Feature', geometry: mapQuery, properties: {name: 'query', hl: 'query'}});
+const mapGeoJson = JSON.stringify({type: 'FeatureCollection', features: mapFeatures});
 
 const tabEntries = tabs.map(t => ({key: t, label: tabLabels[t] ?? t}));
 ---
@@ -117,6 +138,14 @@ const tabEntries = tabs.map(t => ({key: t, label: tabLabels[t] ?? t}));
                             </li>
                         ))}
                     </ul>
+                </div>
+            )}
+
+            {mapProperty && (
+                <div x-show="tab === 'map'" class="min-h-[250px]">
+                    <en-geo-map popups height="360px" style="margin: 0; border: 0; border-radius: 0;">
+                        <script type="application/geo+json" set:html={mapGeoJson}/>
+                    </en-geo-map>
                 </div>
             )}
 

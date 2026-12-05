@@ -248,6 +248,22 @@ const markdownUrl = new URL(markdownPath(canonicalPathname), Astro.url.origin).h
 </script>
 
 <script>
+    // <en-geo-map> is defined by its own small module, separate from the Lit/G6 bundle above, and only on pages
+    // which contain a map. The element itself loads MapLibre and the basemap when it scrolls into view (see
+    // src/component/Lit/GeoMap/GeoMap.ts), so unlike the graph bundle there is nothing to warm up in the background.
+    function loadGeoMaps() {
+        if (document.querySelector('en-geo-map')) void import('../component/Lit/GeoMap/index.ts');
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadGeoMaps);
+    } else {
+        loadGeoMaps();
+    }
+    document.addEventListener('astro:page-load', loadGeoMaps);
+</script>
+
+<script>
     // TOC scroll-aware positioning:
     // - At scrollY=0 the TOC starts below the title block (visually grouped with content).
     // - As the page scrolls, the TOC moves up with the content until it hits the

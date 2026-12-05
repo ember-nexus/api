@@ -1,0 +1,390 @@
+---
+// Interactive Expr playground, runs client side only: the WebAssembly build of lib/Expr runs in a web worker, which
+// is created when the component starts, so the module is only downloaded on pages which use this component.
+// Logic: `src/lib/exprPlayground.ts` (+ `exprPlayground.worker.ts`), module: `scripts/build-expr-wasm.mjs`.
+// Markdown counterpart: `src/mdmx/registry/ExprPlayground.ts` (a short note, the playground needs JS).
+import { Icon } from 'astro-icon/components';
+---
+<div class="expr-playground api-card not-prose my-6 flex flex-col divide-y divide-gray-200 dark:divide-zinc-800" data-expr-playground>
+    <div class="flex flex-col gap-3 p-4">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <label class="flex flex-1 flex-col gap-1 text-sm font-medium">
+                Input type
+                <select class="exp-field" data-mode>
+                    <option value="element">Element (variables of schema rules)</option>
+                    <option value="raw">Raw JSON (used as variables)</option>
+                </select>
+            </label>
+            <label class="flex flex-1 flex-col gap-1 text-sm font-medium">
+                Example
+                <select class="exp-field" data-preset>
+                    <option value="">Choose an example…</option>
+                    <option value="geo-rule">Element: location inside of an area</option>
+                    <option value="filter">Raw JSON: filter, sort and map</option>
+                    <option value="distance">Raw JSON: distance between two points</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+                <label class="text-sm font-medium" for="expr-playground-input" data-input-label>Element (JSON)</label>
+                <div class="flex gap-2">
+                    <button type="button" class="exp-btn" data-format>Format</button>
+                    <label class="exp-btn">
+                        <Icon name="upload" class="size-4" aria-hidden="true" />
+                        Load file
+                        <input type="file" accept=".json,application/json" class="sr-only" data-file />
+                    </label>
+                </div>
+            </div>
+            <textarea
+                id="expr-playground-input"
+                class="exp-field exp-code min-h-48"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                data-input></textarea>
+            <p class="text-xs text-gray-500 dark:text-gray-400" data-input-help></p>
+            <p class="text-xs text-gray-500 dark:text-gray-400" data-input-differences>
+                Unlike the API, the playground uses the input as written: geo values written as WKT stay strings, while
+                rules in the API always get GeoJSON, and whole numbers are integers, also when written as <code>52.0</code>.
+                A rule can therefore behave differently here, see
+                <a href="/reference/formats-and-languages/expr-lang/playground#differences-to-the-api">differences to the API</a>.
+            </p>
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium" for="expr-playground-expression">Expression</label>
+            <textarea
+                id="expr-playground-expression"
+                class="exp-field exp-code min-h-20"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                data-expression></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="exp-btn exp-primary" data-run>
+                <Icon name="play" class="size-4" aria-hidden="true" />
+                Run
+            </button>
+            <button type="button" class="exp-btn" data-share>
+                <Icon name="link" class="size-4" aria-hidden="true" />
+                Copy link
+            </button>
+            <span class="text-xs text-gray-500 dark:text-gray-400">Runs on every change, Ctrl+Enter runs as well.</span>
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-2 p-4">
+        <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-medium" id="expr-playground-output-label">Output</span>
+            <span class="text-xs text-gray-500 dark:text-gray-400" role="status" aria-live="polite" data-status>Loading the engine…</span>
+        </div>
+        <pre class="exp-output" aria-labelledby="expr-playground-output-label" data-output></pre>
+        <details class="text-sm" data-variables-details>
+            <summary class="cursor-pointer text-gray-500 dark:text-gray-400">Variables of the expression</summary>
+            <pre class="exp-output mt-2" data-variables></pre>
+        </details>
+    </div>
+</div>
+
+<style>
+    .expr-playground {
+        font-variant-ligatures: none;
+    }
+    .exp-field {
+        width: 100%;
+        min-width: 0;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-lg);
+        background: transparent;
+        padding: 0.375rem 0.75rem;
+        font-size: 0.875rem;
+    }
+    .exp-field:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+    .exp-code {
+        font-family: "Fira Code", monospace;
+        line-height: 1.5;
+        resize: vertical;
+        tab-size: 2;
+    }
+    .exp-code[data-dragover] {
+        outline: 2px dashed var(--color-focus);
+    }
+    .exp-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.375rem 0.75rem;
+        border: 1px solid var(--color-hairline);
+        border-radius: var(--radius-lg);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+    .exp-btn:hover {
+        background-color: var(--c-list-link-hover-bg);
+    }
+    .exp-btn:focus-visible,
+    .exp-btn:focus-within {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+    .exp-output {
+        margin: 0;
+        min-height: 2.5rem;
+        max-height: 32rem;
+        overflow: auto;
+        padding: 0.75rem 1rem;
+        border-radius: var(--radius-lg);
+        background-color: var(--c-code-block-bg);
+        font-family: "Fira Code", monospace;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+    .exp-output[data-error] {
+        color: var(--c-note-border);
+    }
+</style>
+
+<script>
+    import {
+        buildParameters,
+        decodeState,
+        encodeState,
+        ExprEngine,
+        formatJson,
+        type InputMode,
+        type PlaygroundState,
+    } from '../lib/exprPlayground.ts';
+
+    const PRESETS: Record<string, PlaygroundState> = {
+        'geo-rule': {
+            mode: 'element',
+            input: formatJson(
+                {
+                    type: 'Place',
+                    id: '02IiNr0GOnGDqcho5adnseWkNNcoz7fA7tFnO',
+                    data: {
+                        name: 'Brandenburg Gate',
+                        location: { type: 'Point', coordinates: [13.377704, 52.516275] },
+                        area: {
+                            type: 'Polygon',
+                            coordinates: [[[13.37, 52.51], [13.39, 52.51], [13.39, 52.52], [13.37, 52.52], [13.37, 52.51]]],
+                        },
+                    },
+                }),
+            expression:
+                "geoContains(document.area, document.location) ? true : 'the location must be inside of the area'",
+        },
+        filter: {
+            mode: 'raw',
+            input: formatJson(
+                {
+                    elements: [
+                        { id: 'a', score: 0.9 },
+                        { id: 'b', score: 1.4 },
+                        { id: 'c', score: 1.1 },
+                        { id: 'd', score: 2.0 },
+                    ],
+                }),
+            expression: 'map(sortBy(filter(elements, {.score > 1.0}), {.score}, "desc"), {.id})',
+        },
+        distance: {
+            mode: 'raw',
+            input: formatJson(
+                {
+                    from: { type: 'Point', coordinates: [13.377704, 52.516275] },
+                    to: { type: 'Point', coordinates: [13.409419, 52.520803] },
+                }),
+            expression: 'round(geoDistance(from, to))',
+        },
+    };
+
+    const HELP: Record<InputMode, { label: string; help: string }> = {
+        element: {
+            label: 'Element (JSON)',
+            help: 'An element as the API returns it. The expression gets the variables of schema rules for its creation: operation, elementType, document (the data without internal properties), previous, changes, user and file.',
+        },
+        raw: {
+            label: 'Variables (JSON object)',
+            help: 'A JSON object, each member is a variable of the expression, like the parameters of search expressions.',
+        },
+    };
+
+    function initPlayground(root: HTMLElement): void {
+        if (root.dataset.initialized) return;
+        root.dataset.initialized = 'true';
+
+        const q = <T extends HTMLElement>(sel: string): T => root.querySelector<T>(sel)!;
+        const mode = q<HTMLSelectElement>('[data-mode]');
+        const preset = q<HTMLSelectElement>('[data-preset]');
+        const input = q<HTMLTextAreaElement>('[data-input]');
+        const expression = q<HTMLTextAreaElement>('[data-expression]');
+        const output = q<HTMLPreElement>('[data-output]');
+        const variables = q<HTMLPreElement>('[data-variables]');
+        const status = q<HTMLElement>('[data-status]');
+        const engine = new ExprEngine();
+        let version = '';
+        let run = 0;
+        let debounce: number | undefined;
+
+        const state = (): PlaygroundState => ({
+            mode: mode.value as InputMode,
+            input: input.value,
+            expression: expression.value,
+        });
+
+        const apply = (next: Partial<PlaygroundState>): void => {
+            if (next.mode) mode.value = next.mode;
+            if (next.input !== undefined) input.value = next.input;
+            if (next.expression !== undefined) expression.value = next.expression;
+            updateHelp();
+        };
+
+        const updateHelp = (): void => {
+            const help = HELP[mode.value as InputMode];
+            q('[data-input-label]').textContent = help.label;
+            q('[data-input-help]').textContent = help.help;
+        };
+
+        const show = (text: string, isError: boolean): void => {
+            output.textContent = text;
+            output.toggleAttribute('data-error', isError);
+        };
+
+        const evaluate = async (): Promise<void> => {
+            window.clearTimeout(debounce);
+            const current = ++run;
+            let parameters: Record<string, unknown>;
+            try {
+                const parsed: unknown = input.value.trim() === '' ? {} : JSON.parse(input.value);
+                parameters = buildParameters(parsed, mode.value as InputMode);
+            } catch (error) {
+                show(`Invalid input: ${(error as Error).message}`, true);
+                variables.textContent = '';
+                return;
+            }
+            variables.textContent = formatJson(parameters);
+            if (expression.value.trim() === '') {
+                show('', false);
+                return;
+            }
+            const started = performance.now();
+            status.textContent = version ? 'Running…' : 'Loading the engine…';
+            const response = await engine.evaluate(expression.value, parameters);
+            if (current !== run) return; // a newer evaluation started meanwhile
+            const duration = Math.round(performance.now() - started);
+            if (response.error !== undefined) {
+                const kind = response.kind ? `${response.kind} error` : 'error';
+                show(`${kind[0].toUpperCase()}${kind.slice(1)}:\n${response.error}`, true);
+            } else {
+                show(formatJson(response.value), false);
+            }
+            status.textContent = version ? `Expr ${version}, ${duration} ms` : '';
+        };
+
+        const schedule = (): void => {
+            window.clearTimeout(debounce);
+            debounce = window.setTimeout(() => void evaluate(), 300);
+        };
+
+        engine.load().then(
+            (v) => {
+                version = v;
+                status.textContent = `Expr ${v}`;
+            },
+            (error: Error) => {
+                status.textContent = 'The engine could not be loaded.';
+                show(`The engine could not be loaded: ${error.message}`, true);
+            },
+        );
+
+        mode.addEventListener('change', () => {
+            updateHelp();
+            void evaluate();
+        });
+        preset.addEventListener('change', () => {
+            const chosen = PRESETS[preset.value];
+            if (chosen) apply(chosen);
+            preset.value = '';
+            void evaluate();
+        });
+        input.addEventListener('input', schedule);
+        expression.addEventListener('input', schedule);
+        for (const field of [input, expression]) {
+            field.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                    event.preventDefault();
+                    void evaluate();
+                }
+            });
+        }
+        q('[data-run]').addEventListener('click', () => void evaluate());
+        q('[data-format]').addEventListener('click', () => {
+            try {
+                input.value = formatJson(JSON.parse(input.value));
+            } catch (error) {
+                show(`Invalid input: ${(error as Error).message}`, true);
+            }
+        });
+
+        const loadFile = async (file: File | undefined): Promise<void> => {
+            if (!file) return;
+            input.value = await file.text();
+            void evaluate();
+        };
+        q<HTMLInputElement>('[data-file]').addEventListener('change', (event) => {
+            const target = event.target as HTMLInputElement;
+            void loadFile(target.files?.[0]);
+            target.value = '';
+        });
+        input.addEventListener('dragover', (event) => {
+            event.preventDefault();
+            input.dataset.dragover = '';
+        });
+        input.addEventListener('dragleave', () => delete input.dataset.dragover);
+        input.addEventListener('drop', (event) => {
+            event.preventDefault();
+            delete input.dataset.dragover;
+            void loadFile(event.dataTransfer?.files[0]);
+        });
+
+        q('[data-share]').addEventListener('click', async () => {
+            const url = `${location.origin}${location.pathname}#${encodeState(state())}`;
+            history.replaceState(null, '', url);
+            try {
+                await navigator.clipboard.writeText(url);
+                status.textContent = 'Link copied to the clipboard.';
+            } catch {
+                status.textContent = 'The link is in the address bar.';
+            }
+        });
+
+        // A link with an expression (e.g. "Open in playground" of an example) brings its own input, or none: the input
+        // of the default preset would not belong to it.
+        const fromLink = decodeState(location.hash);
+        apply(fromLink.expression !== undefined ? { ...PRESETS['geo-rule'], input: '', ...fromLink } : PRESETS['geo-rule']);
+        void evaluate();
+    }
+
+    function initAll(): void {
+        document.querySelectorAll<HTMLElement>('[data-expr-playground]').forEach(initPlayground);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAll);
+    } else {
+        initAll();
+    }
+    document.addEventListener('astro:page-load', initAll);
+</script>

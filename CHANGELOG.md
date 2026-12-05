@@ -6,6 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Added
+- Geo functions for Expr ([#577](https://github.com/ember-nexus/api/issues/577)), in schema rules, sources of
+  embeddings and search expressions: `geoPoint`, `geoFromWkt`, `geoToWkt`, `geoType`, `geoLon`, `geoLat`, `geoAlt`,
+  `geoBbox`, `geoCentroid`, `geoIsValid`, `geoDistance`, `geoWithinDistance`, `geoLength`, `geoArea`,
+  `geoIntersects`, `geoDisjoint`, `geoContains` and `geoWithin`. Geometries are GeoJSON; predicates are planar,
+  measurements geodesic in meters. Invalid geometries fail the expression, one call reads at most
+  `expression.maxGeoPositions` positions (default 1,000). Types of arguments are checked when a rule is saved.
+  Measurements fail for polygons with an edge of 180 degrees of longitude or more, which the planar predicates and the
+  sphere would read differently.
+- Expr Lang playground in the documentation: Expr compiled to WebAssembly from `lib/Expr`, with the same version and
+  functions as the API, running in a web worker which is stopped after 3 seconds. Elements and JSON files can be pasted
+  or loaded; every documented example opens in it.
+- The documentation lists every builtin, function and operator of Expr from a generated inventory
+  (`docs/src/data/expr/inventory.json`); tests fail when it is outdated, when a function is not documented, and when a
+  documented example does not return its documented result.
+- Maps in the documentation: GeoJSON on a VersaTiles basemap which follows the light or dark mode, with tiles from
+  tiles.versatiles.org and, when that can not be reached, zoom levels 0-5 (in Germany 0-8) bundled with the docs. The recorded geo
+  searches show their results on a map, the search position highlighted and distances in the popups. Search result
+  tables show the metadata of each result (e.g. `metadata.sort`) in columns of their own.
+- The Elasticsearch step accepts the sort `_geo_distance` (one geo field and the options `order`, `unit`, `mode`,
+  `distance_type`, `ignore_unmapped`), e.g. to return the nearest points first.
 - AI search with vector embeddings ([#110](https://github.com/ember-nexus/api/issues/110)): embedding providers
   (`embedding.providers`, any API with the format of OpenAI's `POST /v1/embeddings`, hosted or local, with optional
   batching, timeout, API key from environment variables or Symfony secrets and custom CA file) can be referenced by

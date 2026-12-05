@@ -3,6 +3,7 @@
     "Collection",
     "Comment",
     "Data",
+    "DeliveryZone",
     "Group",
     "KnowledgeArticle",
     "Library",
@@ -22,7 +23,8 @@
     "Taxon",
     "Token",
     "Upload",
-    "User"
+    "User",
+    "Venue"
   ],
   "relationTypes": [
     "HAS_CREATE_ACCESS",

@@ -62,7 +62,8 @@ const DOMAIN_WHITELIST: string[] = [
     'opengql.github.io',
     'en.wikipedia.org',
     'upload.wikimedia.org',
-    'www.php.net'
+    'www.php.net',
+    'versatiles.org'
 ]
 
 // ── helpers ──

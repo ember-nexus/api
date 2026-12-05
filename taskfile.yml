@@ -34,7 +34,7 @@ tasks:
   dev:docs:serve:
     desc: Run the Astro dev server interactively inside the `docs` container started by dev:up (installs dependencies first).
     cmds:
-      - docker compose -f ./tools/docker-compose.yml exec docs sh -c "cd /docs && pnpm install && pnpm exec astro dev --ignore-lock --host"
+      - docker compose -f ./tools/docker-compose.yml exec docs sh -c "cd /docs && pnpm install && pnpm run dev --host"
 
   dev:neo4j:reset:
     desc: Recreate the Neo4j container with a fresh data volume, a database which is empty down to the last label. `database:drop` deletes all nodes, but runs which left schemas of old test types behind were only fixed by this; `database:drop` warns if Neo4j still reports types (the warning names no task, `task` does not exist in production images).
@@ -63,10 +63,15 @@ tasks:
       - docker run --rm -v "$(pwd):/src" -w /src -e GOTOOLCHAIN=auto golang:alpine sh -c "go vet ./mphf/... ./cmd/... && go test ./mphf/... ./cmd/..."
 
   test:unit:go:expr:
-    desc: Run vet and the unit tests of the Go module lib/Expr (the shared Expr code, the rule engine and the expr-cli command; without its cgo extension module) in a throwaway Go container; the extension is compiled by the Docker build, `docker build --target frankenphp_extensions_check` does that without building FrankenPHP.
-    dir: ./lib/Expr
+    desc: Run vet and the unit tests of the Go module lib/Expr (the shared Expr code, geo functions, rule engine, expr-cli command and the checks of the Expr documentation; without its cgo extension module) in a throwaway Go container; the extension is compiled by the Docker build, `docker build --target frankenphp_extensions_check` does that without building FrankenPHP.
     cmds:
-      - docker run --rm -v "$(pwd):/src" -w /src -e GOTOOLCHAIN=auto golang:alpine sh -c "go vet ./... && go test ./..."
+      # the whole repository is mounted: the tests compare the inventory and the examples with the documentation in docs/
+      - docker run --rm -v "$(pwd):/src" -w /src/lib/Expr -e GOTOOLCHAIN=auto golang:alpine sh -c "go vet ./... && GOOS=js GOARCH=wasm go vet ./cmd/expr-wasm && go test ./..."
+
+  expr:inventory:generate:
+    desc: Regenerate docs/src/data/expr/inventory.json, the list of builtins, functions and operators of Expr which the documentation reads; the Go unit tests fail while it is outdated.
+    cmds:
+      - docker run --rm -v "$(pwd):/src" -w /src/lib/Expr --user "$(id -u):$(id -g)" -e HOME=/tmp -e GOTOOLCHAIN=auto golang:alpine sh -c "UPDATE_EXPR_INVENTORY=1 go test -run '^TestInventoryIsUpToDate$' ."
 
   prod:build:
     vars:
