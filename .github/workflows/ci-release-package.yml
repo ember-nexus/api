@@ -373,6 +373,9 @@ jobs:
     runs-on: gh-4vcpu-ubuntu-latest-arm
     name: End To End Test - ARM
     timeout-minutes: 30
+    env:
+      # the default tag of text-embeddings-inference in the compose file exists only for amd64
+      TEI_IMAGE_TAG: cpu-arm64-1.10.1
     needs:
       - build-docker-image-arm
     steps:

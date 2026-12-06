@@ -120,7 +120,8 @@ services:
   # its volume on the first start
   text-embeddings-inference:
     container_name: text-embeddings-inference
-    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1
+    # the tag cpu-1.10.1 exists only for amd64, arm64 runners set TEI_IMAGE_TAG=cpu-arm64-1.10.1
+    image: ghcr.io/huggingface/text-embeddings-inference:${TEI_IMAGE_TAG:-cpu-1.10.1}
     command: --model-id sentence-transformers/all-MiniLM-L6-v2 --auto-truncate
     expose:
       - "80"
