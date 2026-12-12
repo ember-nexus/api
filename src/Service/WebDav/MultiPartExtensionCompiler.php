@@ -29,6 +29,9 @@ final class MultiPartExtensionCompiler
     public static function dump(): void
     {
         $root = dirname(__DIR__, 3);
+        // composer runs this before the autoload `files` (which define the `Safe\` functions) are loaded if there was no
+        // vendor/autoload.php yet, e.g. on the first `composer install` in a docker build; loading it is idempotent
+        require_once $root.'/vendor/autoload.php';
         $table = self::compileFile($root.'/'.self::SOURCE_FILE);
         $target = $root.'/'.self::COMPILED_FILE;
         $temporary = $target.'.'.getmypid().'.tmp';
