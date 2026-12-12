@@ -89,6 +89,30 @@ class SchemaDefinitionParserTest extends TestCase
         $this->assertSame(['type' => 'integer', 'required' => true], $parsed['properties']['year']);
     }
 
+    public function testTextOfTheDefinitionIsNormalizedToNfc(): void
+    {
+        $parsed = $this->createParser()->parseDefinition([
+            'mode' => 'strict',
+            'properties' => [
+                'color' => ['type' => 'string', 'enum' => ["cafe\u{0301}", 'plain']],
+            ],
+        ]);
+
+        $this->assertSame(["caf\u{00E9}", 'plain'], $parsed['properties']['color']['enum']);
+    }
+
+    public function testKeysWhichCollideAfterNormalizationAreABadRequest(): void
+    {
+        $this->expectException(Client400BadContentException::class);
+        $this->createParser()->parseDefinition([
+            'mode' => 'strict',
+            'properties' => [
+                "caf\u{00E9}" => ['type' => 'string'],
+                "cafe\u{0301}" => ['type' => 'integer'],
+            ],
+        ]);
+    }
+
     public function testNestedObjectsAndLists(): void
     {
         $parsed = $this->createParser()->parseDefinition([

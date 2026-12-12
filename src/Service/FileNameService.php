@@ -18,7 +18,7 @@ class FileNameService
     /**
      * @var list<string>
      */
-    private const array RESERVED_FILE_NAME_CHARACTERS = ['"', '*', '/', ':', '<', '>', '?', '\\', '|'];
+    public const array RESERVED_FILE_NAME_CHARACTERS = ['"', '*', '/', ':', '<', '>', '?', '\\', '|'];
 
     public function __construct(
         private StringService $stringService,

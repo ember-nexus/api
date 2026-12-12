@@ -100,3 +100,7 @@ basemap
 Basemap
 versatiles
 Reichstag
+
+# Unicode normalization forms
+nfc
+nfd

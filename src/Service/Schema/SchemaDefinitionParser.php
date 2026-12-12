@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Service\Schema;
 
 use App\Exception\Client400BadContentException;
+use App\Exception\NfcKeyCollisionException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
+use App\Helper\NfcHelper;
 use App\Helper\SchemaIndexHelper;
 use App\Type\Schema\PropertyRole;
 use App\Type\Schema\PropertyVisibility;
@@ -72,6 +74,12 @@ class SchemaDefinitionParser
      */
     public function parseDefinition(array $body): array
     {
+        // like the values of elements, all text of a definition (enum values, defaults, ...) is stored as NFC
+        try {
+            $body = NfcHelper::normalizeArray($body);
+        } catch (NfcKeyCollisionException $exception) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail($exception->getMessage(), $exception);
+        }
         $this->assertOnlyKnownKeys($body, self::DEFINITION_KEYS, '');
         if (!array_key_exists('mode', $body)) {
             throw $this->client400BadContentExceptionFactory->createFromDetail("The schema requires the property 'mode', one of auto, partial and strict.");
