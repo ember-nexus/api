@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Changed
+- Strings which are written to elements and the text of schema definitions (e.g. enum values) are converted from
+  decomposed Unicode (NFD) to composed Unicode (NFC) by default.
 
 ## 0.3.0 - 2026-12-06
 ### Added

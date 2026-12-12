@@ -7,15 +7,15 @@ This page lists the limits which the API enforces itself. Most limits which you 
 databases, e.g. the maximum size of a MongoDB document; they are listed on the pages of the
 [databases](/reference/databases).
 
-| Limit                                   | Default    | Configuration                                                    |
-| --------------------------------------- | ---------- | ---------------------------------------------------------------- |
-| Rules per schema                        | 16         | `schema.maxRules`                                                |
-| Length of expressions                   | 10240 characters | `expression.maxLength`                                     |
-| Runtime of expressions                  | 5000 ms    | `expression.timeoutInMilliseconds`                               |
-| Positions per call of a geo function    | 1000       | `expression.maxGeoPositions`                                     |
-| Size of a file                          | 10 GiB     | `file.maxFileSizeInBytes`                                        |
-| Size of a request body (chunk)          | 101 MiB    | `file.uploadMaxChunkSizeInBytes`                                 |
-| Page size of collections                | 5 to 100, 25 by default | `pageSize.min`, `pageSize.max`, `pageSize.default`  |
+| Limit                                | Default                 | Configuration                                      |
+| ------------------------------------ | ----------------------- | -------------------------------------------------- |
+| Rules per schema                     | 16                      | `schema.maxRules`                                  |
+| Length of expressions                | 10240 characters        | `expression.maxLength`                             |
+| Runtime of expressions               | 5000 ms                 | `expression.timeoutInMilliseconds`                 |
+| Positions per call of a geo function | 1000                    | `expression.maxGeoPositions`                       |
+| Size of a file                       | 10 GiB                  | `file.maxFileSizeInBytes`                          |
+| Size of a request body (chunk)       | 101 MiB                 | `file.uploadMaxChunkSizeInBytes`                   |
+| Page size of collections             | 5 to 100, 25 by default | `pageSize.min`, `pageSize.max`, `pageSize.default` |
 
 See the [configuration](/reference/configuration) for all settings.
 
@@ -27,3 +27,25 @@ These limits are fixed:
 - Names of properties: 1 to 128 characters, starting with a letter, followed by letters, digits, `_` or `-`.
 - The nesting of objects, the number of properties and the dimensions of vectors are not limited by the API, only by
   the databases.
+
+## Text normalization
+
+All strings which are written to elements, and all text of schema definitions (e.g. enum values), are converted to
+NFC (Unicode normalization form C, composed) before they are validated and stored. Text which a client sends in NFD
+(Unicode normalization form D, decomposed), e.g. `e` followed by a combining acute accent, which macOS uses for file
+names, is therefore stored and returned as the composed form (a single `é`). This applies to values, nested values and
+the names of properties. Strings which are not valid UTF-8 are not changed. Whitespace is never removed or changed.
+
+If two property names of the same object are equal after the normalization, e.g. `é` once composed and once decomposed,
+the request is rejected with a 400 response instead of silently dropping one of the values.
+
+Equal looking text is stored equally, so it can be compared, searched and indexed reliably.
+
+## Returned JSON
+
+The JSON which the API returns is not guaranteed to be the JSON which was sent:
+
+- Strings are normalized as described above.
+- Properties which the API generates or manages, such as `createdAt`, `createdBy`, `updatedAt` and `updatedBy`, are set
+  or replaced by the API, whatever the request contained.
+- The order of keys within an object is arbitrary and must not be relied on.

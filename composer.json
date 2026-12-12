@@ -95,6 +95,9 @@
     "symfony/polyfill-php81": "*"
   },
   "scripts": {
+    "post-autoload-dump": [
+      "App\\Service\\WebDav\\MultiPartExtensionCompiler::dump"
+    ],
     "auto-scripts": {
       "cache:clear": "symfony-cmd",
       "assets:install %PUBLIC_DIR%": "symfony-cmd"
