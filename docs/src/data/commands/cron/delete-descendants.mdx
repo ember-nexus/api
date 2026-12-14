@@ -1,0 +1,21 @@
+---
+command: cron:delete-descendants
+name: cron:delete-descendants
+helpCommand: php bin/console cron:delete-descendants --help
+helpOutput: cron-delete-descendants-help.html
+exampleCommand: php bin/console cron:delete-descendants --drain
+exampleOutput: cron-delete-descendants.html
+---
+
+Deletes elements which lost their owner through a deletion: [`DELETE /<uuid>`](/api/delete-element#children) and
+[`DELETE` over WebDAV](/reference/webdav#deleting-folders) remove the addressed element themselves, everything which no
+user or group owns anymore afterwards is removed by this command.
+
+Like [`cron:finalize-uploads`](/command/cron-finalize-uploads), it stays attached to its queue until its time budget
+(`MAX_WORK_TIME_IN_S`, 2 minutes and 45 seconds when scheduled) is used up; use `--drain` to terminate as soon as the
+queue is empty instead. Running it again for the same deletion is safe.
+
+<Info>
+    Every API instance already schedules this on its own interval (see
+    [Background tasks](/reference/configuration#background-tasks)), so it does not need to be invoked manually.
+</Info>

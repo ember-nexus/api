@@ -19,6 +19,7 @@ import type { OpenAPIObject } from "openapi3-ts/oas31";
 import {
   commandParam,
   endpointParam,
+  groupName,
   humanize,
   pageSlug,
 } from "../../lib/index.ts";
@@ -52,7 +53,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
       props: {
         title: `${entry.data.name} endpoint`,
         slug: `api/${endpointParam(entry.data.endpoint)}`,
-        section: humanize(entry.data.group),
+        section: groupName(entry.data.group),
       },
     });
   }

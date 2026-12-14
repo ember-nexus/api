@@ -153,10 +153,9 @@ And the old owner can no longer access the element - unless he has access to it 
   place and b) have write permissions to delete it.
 - If you want to transfer ownership from you to someone else, you have to remove your claim _after_ you transferred it.
   Otherwise, you do not have enough permissions to complete the transfer.
-- Removing the last owner from an element can result in dangling sub-graphs, which are no longer accessible by any user.
-  These elements can only be rescued by interacting with the underlying database directly, i.e. adding new `OWNS`-
-  relations with all the required data (id). Only administrators can do this, but even then this approach is not
-  recommended.
+- **Removing the last owner deletes the element**, together with everything which no user or group owns anymore
+  afterwards, see [deleting elements](/api/delete-element#children). This also applies if others can read it through
+  relations like `HAS_READ_ACCESS`. Therefore always add the new owner before removing the old one.
 - Removal of an `OWNS`-relation does not necessarily mean that one user can no longer access the element, as there might
   be alternative paths to access the element:
   - Access through different groups, parallel `OWNS`-relations etc.

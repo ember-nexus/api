@@ -1,0 +1,18 @@
+---
+endpoint: head-webdav
+group: webdav
+method: head
+name: Head WebDAV file
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Returns the headers of [`GET /webdav/<path>`](/api/get-webdav) without the file, e.g. `Content-Type`, `Content-Length`,
+`ETag` and `Last-Modified`.
+
+<Info>
+    WebDAV exists for file managers and other WebDAV clients. The regular endpoints are more powerful:
+    [`GET /<uuid>`](/api/get-element) returns the whole metadata of a file, its size, mime type and hashes included.
+</Info>
+
+Like `GET`, it is answered with `405 Method Not Allowed` for folders.

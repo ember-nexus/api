@@ -13,6 +13,7 @@ MPHF
 blub
 
 # WebDAV / HTTP methods and specs
+webdav
 PROPFIND
 PROPPATCH
 MKCOL

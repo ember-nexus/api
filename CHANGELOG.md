@@ -5,7 +5,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Added
+- WebDAV `GET`, `HEAD`, `PUT` and `DELETE` on `/webdav/…` paths
+  ([#594](https://github.com/ember-nexus/api/issues/594)). Explicit and implicit files can be downloaded, created,
+  replaced and deleted.
+- Command `cron:delete-descendants`, which every API instance schedules, to delete the content of deleted elements.
+- Preference `Prefer: orphans=reject` for `DELETE /<uuid>`, which rejects a deletion with `409 Conflict` if it would
+  leave other elements without an owner.
+- Setting `webdav.implicitElements` (`binaryOnly`, the default, or `readOnly`), which decides what WebDAV clients may
+  do with implicit elements.
+- End-to-end tests with the WebDAV clients curl, rclone, gio and kioclient, and Hurl suites for recorded requests, run
+  in CI as `WebDAV Client Test`.
+
 ### Changed
+- Update the reference dataset from 0.2.2 to 0.2.3, which adds the WebDAV scenarios.
+- Files are answered with `Content-Disposition: inline` instead of `attachment`, so browsers show them instead of
+  downloading them. Files are sent with `Content-Security-Policy: sandbox`, so that uploaded files can't run scripts
+  on the origin of the API.
+- File downloads carry a `Last-Modified` header.
+- `DELETE /<uuid>` also deletes everything which no user or group owns anymore afterwards, asynchronously, instead of
+  leaving it behind without an owner. This includes deleting the last `OWNS` relation to a node. Elements which have
+  children need delete access without any condition. **This affects groups too:** deleting a group deletes what only
+  the group owned.
+- The download name of a file does not get the extension a second time if the `name` of the element already ends with
+  it.
 - Strings which are written to elements and the text of schema definitions (e.g. enum values) are converted from
   decomposed Unicode (NFD) to composed Unicode (NFC) by default.
 

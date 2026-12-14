@@ -90,6 +90,11 @@ class EmberNexusConfiguration
 
     public const string CORS = 'cors';
     public const string CORS_ALLOWED_ORIGINS = 'allowedOrigins';
+    public const string WEBDAV = 'webdav';
+    public const string WEBDAV_IMPLICIT_ELEMENTS = 'implicitElements';
+    public const string WEBDAV_IMPLICIT_ELEMENTS_BINARY_ONLY = 'binaryOnly';
+    public const string WEBDAV_IMPLICIT_ELEMENTS_READ_ONLY = 'readOnly';
+
     public const string TOKEN = 'token';
     public const string TOKEN_MIN_LIFETIME_IN_SECONDS = 'minLifetimeInSeconds';
     public const string TOKEN_DEFAULT_LIFETIME_IN_SECONDS = 'defaultLifetimeInSeconds';
@@ -157,6 +162,8 @@ class EmberNexusConfiguration
      * @var list<string>|null null = parrot mode
      */
     private ?array $corsAllowedOrigins;
+
+    private string $webDavImplicitElements = self::WEBDAV_IMPLICIT_ELEMENTS_BINARY_ONLY;
 
     private int $fileMaxFileSizeInBytes;
     private int $fileUploadExpiresAfterFirstRequestInSeconds;
@@ -412,6 +419,12 @@ class EmberNexusConfiguration
             throw self::createInvalidTypeException([self::CORS, self::CORS_ALLOWED_ORIGINS], 'list of strings or null', $corsAllowedOrigins);
         }
         $emberNexusConfiguration->setCorsAllowedOrigins(null === $corsAllowedOrigins ? null : array_values(array_filter($corsAllowedOrigins, is_string(...))));
+
+        $webDavImplicitElements = self::getValueFromConfig($configuration, [self::WEBDAV, self::WEBDAV_IMPLICIT_ELEMENTS]);
+        if (!is_string($webDavImplicitElements)) {
+            throw self::createInvalidTypeException([self::WEBDAV, self::WEBDAV_IMPLICIT_ELEMENTS], 'string', $webDavImplicitElements);
+        }
+        $emberNexusConfiguration->setWebDavImplicitElements($webDavImplicitElements);
 
         $emberNexusConfiguration->setTokenMinLifetimeInSeconds(self::getIntValueFromConfig(
             $configuration,
@@ -1061,6 +1074,26 @@ class EmberNexusConfiguration
         $this->corsAllowedOrigins = $corsAllowedOrigins;
 
         return $this;
+    }
+
+    public function getWebDavImplicitElements(): string
+    {
+        return $this->webDavImplicitElements;
+    }
+
+    public function setWebDavImplicitElements(string $webDavImplicitElements): static
+    {
+        $this->webDavImplicitElements = $webDavImplicitElements;
+
+        return $this;
+    }
+
+    /**
+     * Whether WebDAV must not change implicit files and folders at all.
+     */
+    public function areWebDavImplicitElementsReadOnly(): bool
+    {
+        return self::WEBDAV_IMPLICIT_ELEMENTS_READ_ONLY === $this->webDavImplicitElements;
     }
 
     public function getTokenMinLifetimeInSeconds(): int

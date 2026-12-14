@@ -12,7 +12,15 @@ the original filename.
 
 The filename is built from the element's `name` property, if it has one and it is a string, falling back to the
 element's id otherwise. The extension is taken from the file that was actually uploaded (see
-[`POST /<uuid>/file`](/api/post-element-file)), or `bin` if none could be determined.
+[`POST /<uuid>/file`](/api/post-element-file)), or `bin` if none could be determined. A `name` which already ends with
+the extension, like `report.pdf`, does not get it a second time.
+
+`Content-Disposition` is `inline`: browsers show files which they can display instead of downloading them. So that an
+uploaded HTML or SVG file can't run scripts on the origin of the API, every file is sent with
+`Content-Security-Policy: sandbox`.
+
+`Last-Modified` is the time the element was last changed. For conditional requests use the `ETag`, with
+`If-Match` and `If-None-Match`; `If-Modified-Since` is not evaluated.
 
 <Info>
     Returns `404` both when the element does not exist (or is not accessible to the current user) and when the

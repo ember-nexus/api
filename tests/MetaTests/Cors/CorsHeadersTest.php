@@ -47,7 +47,7 @@ class CorsHeadersTest extends TestCase
      *
      * @var list<string>
      */
-    private const array IRRELEVANT_RESPONSE_HEADERS = ['date', 'vary', 'allow', 'transfer-encoding', 'connection', 'content-encoding', 'x-powered-by', 'x-content-type-options'];
+    private const array IRRELEVANT_RESPONSE_HEADERS = ['date', 'vary', 'allow', 'transfer-encoding', 'connection', 'content-encoding', 'x-powered-by', 'x-content-type-options', 'content-security-policy'];
 
     /**
      * Request headers which browsers set on their own and which scripts can not set, so they never need to be allowed.

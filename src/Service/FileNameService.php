@@ -57,6 +57,7 @@ class FileNameService
 
     /**
      * An empty extension means that the file has no extension at all: the name is returned as it is, without a trailing dot.
+     * A name which already ends with the extension (`report.pdf`) does not get it a second time.
      */
     public function buildFileNameFromParts(string $name, string $extension): string
     {
@@ -65,7 +66,14 @@ class FileNameService
         if ('' === $extension) {
             return trim(substr(trim($name), 0, self::MAX_FILENAME_LENGTH));
         }
-        $name = trim(substr(trim($name), 0, self::MAX_FILENAME_LENGTH - strlen($extension) - 1));
+        $name = trim($name);
+        $suffixLength = strlen($extension) + 1;
+        if (strlen($name) >= $suffixLength && 0 === strcasecmp(substr($name, -$suffixLength), '.'.$extension)) {
+            // the casing of the name wins
+            $extension = substr($name, -strlen($extension));
+            $name = substr($name, 0, -$suffixLength);
+        }
+        $name = trim(substr($name, 0, self::MAX_FILENAME_LENGTH - strlen($extension) - 1));
 
         return (string) new DottedName($name, $extension);
     }

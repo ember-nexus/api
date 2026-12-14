@@ -5,12 +5,14 @@ Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: ETag, Accept-Ranges, Content-Disposition, Content-Range, Repr-Digest
 Allow: DELETE, GET, HEAD, OPTIONS, POST, PUT
 Cache-Control: no-cache, private
-Content-Disposition: attachment; filename=Rose.jpg
+Content-Disposition: inline; filename=Rose.jpg
 Content-Length: 100
 Content-Range: bytes 0-99/138937
+Content-Security-Policy: sandbox
 Content-Type: image/jpeg
-Date: Sat, 21 Nov 2026 09:32:35 GMT
-Etag: "4UTci9QAkZH"
+Date: Mon, 14 Dec 2026 20:14:46 GMT
+Etag: "GFYE2derU5N"
+Last-Modified: Mon, 14 Dec 2026 20:12:10 GMT
 Repr-Digest: sha-256=:cSS7oKhtzBDhtceO+Wi5Lh/mgcFtDy7J81sOhEjBpMA=:
 X-Content-Type-Options: nosniff
 X-Powered-By: Ember Nexus API

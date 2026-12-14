@@ -1,0 +1,76 @@
+# Stack of the WebDAV client tests: the backing services of the end-to-end tests, the development image to load the
+# reference dataset and the production image under test. See README.md.
+services:
+
+  api-dev:
+    extends:
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      service: api-dev
+
+  api:
+    container_name: api
+    image: api:prod
+    depends_on:
+      - neo4j
+      - mongodb
+      - elasticsearch
+      - redis
+      - rabbitmq
+      - versitygw
+    expose:
+      - "80"
+    environment:
+      APP_SECRET: test-secret-which-is-not-used-in-production
+      ANONYMOUS_USER_UUID: 02IiNr0GOoKiPMLSxpKrArvUWmaEqZ5h7Uybr
+      # gio and kioclient can't send a bearer token
+      ANONYMOUS_USER_READONLY: 'false'
+      CYPHER_AUTH: bolt://neo4j:password@neo4j
+      MONGO_AUTH: mongodb://mongodb:password@mongodb:27017
+      ELASTIC_AUTH: elasticsearch:9200
+      REDIS_AUTH: tcp://redis?password=redis-password
+      RABBITMQ_AUTH: amqp://user:password@rabbitmq:5672
+      S3_ENDPOINT: http://versitygw:9000
+      S3_ACCESS_KEY_ID: accessKey
+      S3_SECRET_ACCESS_KEY: secretKey
+      # the scheduler stays enabled, it deletes the content of deleted folders
+    volumes:
+      - ../EndToEndTests/well-known-security.txt:/well-known-security.txt
+
+  neo4j:
+    extends:
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      service: neo4j
+
+  mongodb:
+    extends:
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      service: mongodb
+
+  elasticsearch:
+    extends:
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      service: elasticsearch
+
+  redis:
+    extends:
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      service: redis
+
+  rabbitmq:
+    extends:
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      service: rabbitmq
+
+  versitygw:
+    extends:
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      service: versitygw
+
+  versitygw-init:
+    extends:
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      service: versitygw-init
+
+volumes:
+  versitygw-data:
+  container-log:

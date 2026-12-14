@@ -126,7 +126,8 @@ curl -X DELETE -v \
 ### Limitations and side effects
 
 Every request body - a single-request upload as well as each chunk - is limited to `file.uploadMaxChunkSizeInBytes`
-(default 101 MiB); files larger than that must use a resumable upload. Non-final chunks must be at least
+(default 101 MiB); files larger than that must use a resumable upload. Uploads over
+[WebDAV](/reference/webdav#upload-limit) are capped at 100 MB. Non-final chunks must be at least
 `file.uploadMinChunkSizeInBytes`. `Upload-Complete` is required on every `PATCH`. Parallel `PATCH`/`DELETE` requests on
 the same upload get `409 Conflict`.
 

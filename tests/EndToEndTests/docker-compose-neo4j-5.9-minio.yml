@@ -79,6 +79,8 @@ services:
       ANONYMOUS_USER_READONLY: 'TRUE'
     volumes:
       - ./well-known-security.txt:/well-known-security.txt
+      # not related to anonymous users: the group anonymous-readonly-true also covers webdav.implicitElements: readOnly
+      - ./configuration-anonymous-readonly-true.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
 
   # dedicated instance for the explicit ANONYMOUS_USER_READONLY=false end-to-end test scenario, i.e. anonymous
   # write access restored; also exercises the "false" casing of the boolean parsing

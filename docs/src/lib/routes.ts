@@ -26,6 +26,13 @@ export const humanize = (segment: string): string => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
+// names which are not just the capitalized folder or group id
+const groupNames: Record<string, string> = { webdav: "WebDAV" };
+
+/** "webdav" -> "WebDAV", "element" -> "Element" (used for endpoint groups). */
+export const groupName = (group: string): string =>
+  groupNames[group] ?? humanize(group);
+
 // --- pages: routed by [...slug], slug === the (cleaned) collection id ----------
 
 /** "guides/01-auth" -> "guides/auth" */

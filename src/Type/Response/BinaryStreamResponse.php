@@ -57,13 +57,17 @@ class BinaryStreamResponse extends StreamedResponse implements EtagCapableRespon
 
     private function setContentTypeHeader(?string $contentType): void
     {
-        $this->headers->set('Content-Type', $contentType ?? 'application/octet-stream');
+        $contentType ??= 'application/octet-stream';
+        $this->headers->set('Content-Type', $contentType);
+        // files are shown in the browser, but uploaded HTML or SVG must not run scripts on the origin of the API. The
+        // PDF viewers of browsers also work in a sandbox
+        $this->headers->set('Content-Security-Policy', 'sandbox');
     }
 
     private function setDispositionHeader(string $fileName, string $fileNameFallback): void
     {
         $disposition = $this->headers->makeDisposition(
-            ResponseHeaderBag::DISPOSITION_ATTACHMENT,
+            ResponseHeaderBag::DISPOSITION_INLINE,
             $fileName,
             $fileNameFallback
         );

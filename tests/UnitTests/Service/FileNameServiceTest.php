@@ -117,6 +117,13 @@ class FileNameServiceTest extends TestCase
             ['Makefile', '', 'Makefile'],
             ['  Makefile ', '', 'Makefile'],
             [str_repeat('n', 300), '', str_repeat('n', 255)],
+            ['report.pdf', 'pdf', 'report.pdf'],
+            ['Photo.JPG', 'jpg', 'Photo.JPG'],
+            ['archive.tar.gz', 'gz', 'archive.tar.gz'],
+            ['.gitignore', 'gitignore', '.gitignore'],
+            ['report.pdf', 'txt', 'report.pdf.txt'],
+            ['reportpdf', 'pdf', 'reportpdf.pdf'],
+            [str_repeat('n', 300).'.txt', 'txt', str_repeat('n', 251).'.txt'],
         ];
     }
 

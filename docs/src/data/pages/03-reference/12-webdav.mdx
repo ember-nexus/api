@@ -1,0 +1,64 @@
+---
+type: reference
+title: WebDAV
+---
+
+The element tree can be used as a file system over WebDAV, below the path `/webdav/<id>/…`: `<id>` is the element which
+is used as root, the following segments are names of its descendants, separated by `/` and URL encoded. Names are
+compared after the Unicode normalization to NFC, see [text normalization](/reference/limits#text-normalization).
+Requests are authenticated like all other requests, with a [token](/reference/elements); the
+[access model](/reference/access-model) applies, elements which a user can't read don't exist for them.
+
+<Info>
+    WebDAV exists for file managers and other WebDAV clients. The regular [file endpoints](/reference/endpoints#file-and-upload)
+    are more powerful: they support [resumable uploads](/reference/elements/upload), address every element by its id and
+    work together with the [element endpoints](/reference/endpoints#element). Prefer them if you write your own client.
+</Info>
+
+Only the basic file operations are implemented. `PROPFIND`, `MKCOL` and `MOVE` are not, so WebDAV clients which mount
+a folder or list its content can't be used yet.
+
+## Operations
+
+The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](/api/put-webdav) and
+[`DELETE /webdav/<path>`](/api/delete-webdav).
+
+- **`GET`** and **`HEAD`** return the file of an element. `HEAD` returns the same headers as `GET` (`Content-Type`,
+  `Content-Length`, `ETag`, `Last-Modified`) without a body, and range and conditional requests are supported. Folders
+  have no content, both are rejected with a 405 response.
+- **`PUT`** replaces the file of an existing element and answers 204. If the path does not exist yet, an element of the
+  type `File` is created in the parent folder, with the last segment as its name, and the response is 201. A missing
+  parent is answered with 409. The extension of the file is taken from the name.
+- **`DELETE`** removes a file or a folder and answers 204. The root of a path, i.e. `/webdav/<id>`, can't be deleted.
+
+## Upload limit
+
+Uploads are capped at 100 MB.
+
+## Implicit elements
+
+Elements of the types `File` and `Folder` are explicit. Every other element which has a file, or children with files,
+is shown as a file or folder too: it is implicit. What can be written to implicit elements is configured with
+[`webdav.implicitElements`](/reference/configuration#webdav). With the default `binaryOnly`, `DELETE` removes only the
+file of an implicit element; the element, its properties and its relations stay. Creating new files inside an implicit
+folder is allowed with both values, as it does not change the folder element.
+
+An implicit folder only exists because of its content. It **disappears** from WebDAV once its last file-like child is
+removed, without its element being deleted.
+
+## Deleting folders
+
+The folder itself is deleted before the request is answered, everything below it is deleted shortly after by
+[`cron:delete-descendants`](/command/cron-delete-descendants).
+
+- Deleting a folder which is not empty needs unconditional delete access to it, i.e. one which covers its whole
+  content; otherwise the request is rejected with 403.
+- **Everything which loses its owner is deleted**, recursively: elements of every type, whether they are visible over
+  WebDAV or not. An element stays if a user or group still owns it, directly or through other elements. Access relations
+  like `HAS_READ_ACCESS` are no ownership. Users, groups, tokens and other elements which the API manages itself are
+  never deleted.
+- With `readOnly`, a folder which contains implicit files or folders can't be deleted.
+- Deleting an implicit folder with `binaryOnly` keeps the folder element: the `File` and `Folder` elements in it are
+  deleted, implicit elements in it lose their file.
+
+The cleanup works like the one of [`DELETE /<uuid>`](/api/delete-element#children).

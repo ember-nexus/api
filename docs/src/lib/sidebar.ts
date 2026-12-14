@@ -5,6 +5,7 @@ import type { OpenAPIObject } from "openapi3-ts/oas31";
 import {
   commandPath,
   endpointPath,
+  groupName,
   humanize,
   pagePath,
   schemaPath,
@@ -279,7 +280,7 @@ async function apiSection(): Promise<SidebarItem[]> {
   const nestedGroups: SidebarGroup[] = [...groups].map(
     ([group, items]): SidebarGroup => ({
       type: "group",
-      name: humanize(group),
+      name: groupName(group),
       variant: "nested",
       items,
       // the error responses are the same for every endpoint, nobody needs to scan them on every visit

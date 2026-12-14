@@ -41,6 +41,11 @@ tasks:
     cmds:
       - docker compose -f ./tools/docker-compose.yml up -d --force-recreate -V neo4j
 
+  test:webdav-clients:
+    desc: Run the WebDAV client tests (tests/WebDavClientTests) of one client, `task test:webdav-clients -- curl`, against the running stack of their docker-compose.yml.
+    cmds:
+      - ./tests/WebDavClientTests/run.sh {{.CLI_ARGS}}
+
   test:meta:
     desc: Run the meta tests (tests/MetaTests) inside the `api` container started by dev:up; they check the repository itself and need no other service.
     cmds:

@@ -3,7 +3,7 @@
     "/{uuid}": {
       "delete": {
         "summary": "Delete element",
-        "description": "Deletes an given element.",
+        "description": "Deletes an given element. Everything which no user or group owns anymore afterwards is deleted too, asynchronously.",
         "operationId": "delete-element",
         "tags": [
           "Element"
@@ -19,12 +19,31 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) is accepted as well.",
+            "description": "Id of the element to be deleted.",
             "schema": {
               "type": "string",
               "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "orphans=reject"
             },
-            "description": "Id of the element to be deleted."
+            "description": "Preference of RFC 7240. `orphans=reject` answers `409 Conflict` and deletes nothing if the deletion would leave any other element without an owner. Without it such elements are deleted.",
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Prefer",
+                "name": "MDN"
+              },
+              {
+                "url": "/api/delete-element#children",
+                "name": "Children"
+              }
+            ]
           }
         ],
         "x-ember-nexus-har-example": [

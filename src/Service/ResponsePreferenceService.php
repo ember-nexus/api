@@ -10,7 +10,7 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * The preferences of the client for the current response, sent with the header `Prefer` (RFC 7240). Only the
- * preference `geometry` is known: `geometry=wkt` returns all geometries of the response as WKT, `geometry=geojson`
+ * preference `geometry` changes responses (`orphans` is read by the delete endpoint itself): `geometry=wkt` returns all geometries of the response as WKT, `geometry=geojson`
  * (the default) as GeoJSON. The preference applies to the whole response and only to endpoints with
  * {@see \App\Attribute\EndpointSupportsGeometryPreference}; unknown preferences and values are ignored, as RFC 7240
  * demands.

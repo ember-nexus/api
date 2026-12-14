@@ -446,6 +446,62 @@ jobs:
           compose-file: ./tests/EndToEndTests/docker-compose-${{ matrix.dockerCompose }}.yml
           artifact-name: docker-logs-end-to-end-${{ matrix.dockerCompose }}
 
+  # real WebDAV clients against the production image, one job per client, parallel to the end to end tests
+  test-webdav-clients:
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    name: 'WebDAV Client Test'
+    timeout-minutes: 30
+    needs:
+      - test-unit
+      - test-unit-go-uuid-to-type-mphf-lookup
+      - test-unit-go-expr
+      - test-meta
+      - phpstan
+      - psalm
+      - cs-lint
+      - test-mess-detector
+    strategy:
+      fail-fast: false
+      matrix:
+        client:
+          - "curl"
+          - "rclone"
+          - "gio"
+          - "kioclient"
+          - "hurl"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/load-docker-image
+        with:
+          artifact-name: docker-image-api-dev-amd
+          tar-filename: dev-amd.tar.gz
+      - uses: ./.github/actions/load-docker-image
+        with:
+          artifact-name: docker-image-api-prod-amd
+          tar-filename: prod-amd.tar.gz
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: ./.github/actions/compose-stack-up
+        with:
+          compose-file: ./tests/WebDavClientTests/docker-compose.yml
+          compose-project: webdav-client-tests
+          exec-container: api-dev
+          prepare-script: ./bin/test-end-to-end-prepare
+      - name: Load the reference dataset
+        run: |
+          docker exec --user "$(id -u):$(id -g)" api-dev bash -c "./bin/test-end-to-end-prepare"
+      - name: WebDAV Client Test
+        run: ./tests/WebDavClientTests/run.sh ${{ matrix.client }}
+      - uses: ./.github/actions/collect-docker-logs
+        if: always()
+        with:
+          compose-file: ./tests/WebDavClientTests/docker-compose.yml
+          compose-project: webdav-client-tests
+          artifact-name: docker-logs-webdav-client-${{ matrix.client }}
+
   test-example-generation-controller:
     runs-on: blacksmith-2vcpu-ubuntu-2604
     name: 'Controller Example Generation Test'

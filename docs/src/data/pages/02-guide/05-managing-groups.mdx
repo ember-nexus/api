@@ -92,6 +92,11 @@ curl -X DELETE \
 The same works for every other grant relation which starts at the user, e.g. `HAS_READ_ACCESS`; this does not need
 `HAS_GOVERN_ACCESS`.
 
+<Info title="Deleting a group">
+    Deleting a group also deletes everything which only the group owned, see
+    [deleting elements](/api/delete-element#children). Transfer what should stay to another owner first.
+</Info>
+
 ## Who may hand out access
 
 Relations like `OWNS`, `IS_IN_GROUP` and `HAS_<ACCESS>_ACCESS` are **grant relations**: they confer rights over their

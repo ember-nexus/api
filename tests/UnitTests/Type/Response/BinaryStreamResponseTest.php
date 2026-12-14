@@ -109,8 +109,17 @@ class BinaryStreamResponseTest extends TestCase
 
         $disposition = $response->headers->get('Content-Disposition');
         $this->assertNotNull($disposition);
-        $this->assertStringContainsString('attachment', $disposition);
+        $this->assertStringStartsWith('inline;', $disposition);
         $this->assertStringContainsString('special-file.txt', $disposition);
+    }
+
+    public function testFilesAreSandboxed(): void
+    {
+        foreach (['text/html', 'image/svg+xml', 'application/xhtml+xml', 'application/pdf', null] as $contentType) {
+            $response = new BinaryStreamResponse($this->buildObject('data'), 'file', 'file', contentType: $contentType);
+
+            $this->assertSame('sandbox', $response->headers->get('Content-Security-Policy'), (string) $contentType);
+        }
     }
 
     public function testSetEtagFromEtagInstanceSetsEtagHeader(): void

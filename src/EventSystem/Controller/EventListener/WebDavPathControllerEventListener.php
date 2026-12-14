@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\EventSystem\Controller\EventListener;
+
+use App\Attribute\WebDavEndpoint;
+use App\Exception\Client404NotFoundException;
+use App\Factory\Exception\Client409ConflictExceptionFactory;
+use App\Security\AuthProvider;
+use App\Service\EtagService;
+use App\Service\WebDav\WebDavPathService;
+use App\Type\AccessType;
+use App\Type\WebDav\WebDavNodeKind;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Event\ControllerEvent;
+
+/**
+ * Resolves the path of WebDAV requests before the ETag listeners run, so that conditional requests on files work like
+ * on `/<id>/file`: an existing file becomes the request attribute `id`; collections and not yet existing files have no
+ * representation.
+ */
+class WebDavPathControllerEventListener
+{
+    public const string ATTRIBUTE_PATH = '_webDavPath';
+
+    public function __construct(
+        private WebDavPathService $webDavPathService,
+        private AuthProvider $authProvider,
+        private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
+    ) {
+    }
+
+    // after the listeners which answer 403 for the whole endpoint, before ElementRequestLock and the ETag listeners
+    #[AsEventListener(priority: 352)]
+    public function onKernelController(ControllerEvent $event): void
+    {
+        if (!$event->isMainRequest() || 0 === count($event->getAttributes(WebDavEndpoint::class))) {
+            return;
+        }
+        $request = $event->getRequest();
+        $isPut = $request->isMethod(Request::METHOD_PUT);
+        try {
+            $path = $this->webDavPathService->resolve($request, $this->authProvider->getUserId(), $isPut);
+        } catch (Client404NotFoundException $exception) {
+            if (!$isPut) {
+                throw $exception;
+            }
+            // the last segment may be missing for PUT, so it is the parent which does not exist (or can't be read)
+            throw $this->client409ConflictExceptionFactory->createFromDetail('The parent collection of the file does not exist.');
+        }
+        $request->attributes->set(self::ATTRIBUTE_PATH, $path);
+
+        $element = $path->getLastElement();
+        if ($path->isNew() || $path->isCollection() || null === $element) {
+            $request->attributes->set(EtagService::ATTRIBUTE_WITHOUT_REPRESENTATION, true);
+
+            return;
+        }
+        $request->attributes->set('id', $element->id->toString());
+        if ($request->isMethod(Request::METHOD_DELETE) && WebDavNodeKind::FILE === $element->kind) {
+            // deleting a file deletes the element, unlike `DELETE /<id>/file`, which only needs to update it
+            $request->attributes->set(EtagService::ATTRIBUTE_ACCESS_TYPE, AccessType::DELETE);
+        }
+    }
+}

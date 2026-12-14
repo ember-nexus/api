@@ -102,4 +102,26 @@ class DeleteElementTest extends BaseRequestTestCase
             $response
         );
     }
+
+    public function testDeleteElementError409(): void
+    {
+        $parent = $this->getUuidFromLocation($this->runPostRequest('/', self::TOKEN, ['type' => 'Data']));
+        $child = $this->getUuidFromLocation($this->runPostRequest(sprintf('/%s', $parent), self::TOKEN, ['type' => 'Data']));
+
+        $response = $this->runDeleteRequest(sprintf('/%s', $parent), self::TOKEN, ['Prefer' => 'orphans=reject']);
+        $this->assertIsProblemResponse($response, 409);
+        $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(
+            self::PATH_TO_ROOT,
+            'tests/Recordings/api-endpoints/element/delete-element/409-response-header.txt',
+            $response
+        );
+        $this->assertBodyInDocumentationIsIdenticalToBodyFromRequest(
+            self::PATH_TO_ROOT,
+            'tests/Recordings/api-endpoints/element/delete-element/409-response-body.json',
+            $response
+        );
+
+        $this->runDeleteRequest(sprintf('/%s', $child), self::TOKEN);
+        $this->runDeleteRequest(sprintf('/%s', $parent), self::TOKEN);
+    }
 }

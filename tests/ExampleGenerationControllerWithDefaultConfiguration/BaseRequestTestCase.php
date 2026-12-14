@@ -15,7 +15,7 @@ abstract class BaseRequestTestCase extends \App\Tests\EndToEndTests\BaseRequestT
     /**
      * @var string[] IGNORED_HEADERS
      */
-    private const array IGNORED_HEADERS = ['Date', 'Etag', 'Location', 'Expires'];
+    private const array IGNORED_HEADERS = ['Date', 'Etag', 'Last-Modified', 'Location', 'Expires'];
 
     /**
      * @var string[] ELASTICSEARCH_SCORE_KEYS

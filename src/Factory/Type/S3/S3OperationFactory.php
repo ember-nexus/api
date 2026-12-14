@@ -71,8 +71,20 @@ class S3OperationFactory
         }
 
         $elementId = $resumableUploadRequest->getElementId();
-        $element = $this->elementManager->getElementOrFail($elementId);
 
+        return $this->buildUploadFileOperation($elementId, $this->elementManager->getElementOrFail($elementId), $resumableUploadRequest);
+    }
+
+    /**
+     * Like createUploadFileOperationFromResumableUploadRequest(), but for an element which may not be persisted yet.
+     */
+    public function createUploadFileOperation(NodeElementInterface|RelationElementInterface $element, ResumableUploadRequestInterface $resumableUploadRequest): UploadFileOperationInterface
+    {
+        return $this->buildUploadFileOperation($resumableUploadRequest->getElementId(), $element, $resumableUploadRequest);
+    }
+
+    private function buildUploadFileOperation(Uuid $elementId, NodeElementInterface|RelationElementInterface $element, ResumableUploadRequestInterface $resumableUploadRequest): UploadFileOperationInterface
+    {
         $resource = $resumableUploadRequest->getContent();
 
         return new UploadFileOperation(

@@ -32,12 +32,44 @@ itself is sufficient; its relations are removed with it, regardless of the user'
     no way to recover it - resume the upload against a new element instead.
 </Note>
 
-<Note>
-    Since access to a node is granted through its `OWNS`-relations, deleting a parent before its children leaves those
-    children without an owner. They are not deleted themselves, but become unreachable through the API, as there is no
-    longer any element the current user has access to that owns them. To avoid this, delete children first, or attach
-    them to another parent before deleting the current one.
-</Note>
+## Children
+
+Access to a node is granted through its `OWNS` relations, so **everything which loses its owner through the deletion is
+deleted too**, recursively. An element stays if a user or group still owns it, directly or through other elements; access
+relations like `HAS_READ_ACCESS` are no ownership. Users, groups, tokens and other elements which the API manages itself
+are never deleted. To keep a child, give it another owner before deleting its parent, see
+[transfer of ownership](/reference/access-model/transfer-of-ownership).
+
+The same applies to `OWNS` relations: deleting the last ownership of a node deletes that node and its content. To
+transfer ownership, create the new `OWNS` relation **before** deleting the old one.
+
+The addressed element is deleted before the request is answered, everything else shortly after by
+[`cron:delete-descendants`](/command/cron-delete-descendants).
+
+### Rejecting orphans
+
+To delete only if nothing else would be deleted with it, send the preference `Prefer: orphans=reject`
+([RFC 7240](https://www.rfc-editor.org/rfc/rfc7240)). If any other element would lose its owner, the request is answered
+with `409 Conflict` and nothing is deleted. Otherwise the element is deleted, and the response carries
+`Preference-Applied: orphans=reject`.
+
+```bash
+curl -X DELETE \
+  -H 'Authorization: Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc' \
+  -H 'Prefer: orphans=reject' \
+  https://api.example.com/02IiNr0GOoKiPMM569f95VLLfjRVJ1JriLYcy
+```
+
+<Info>
+    This is no dry run: if nothing would be orphaned, the element is deleted. `DELETE` over [WebDAV](/reference/webdav)
+    does not support the preference.
+</Info>
+
+<Info>
+    Deleting an element which has children needs delete access to it without any condition, one which covers its whole
+    content; otherwise the request is rejected with `403 Forbidden`. The same is needed for the end node of the last
+    `OWNS` relation to it. Deleting any other relation deletes nothing else.
+</Info>
 
 While the databases of the type are prepared for its schema, i.e. while its schema is saved or one of its migrations
 runs, the request is answered with [`423 Locked`](/api/get-error-423-locked); repeat it later.

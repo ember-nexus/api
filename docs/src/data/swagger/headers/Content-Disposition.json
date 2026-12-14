@@ -5,7 +5,7 @@
         "description": "Provides the original filename, as well as additional file attributes. Non-ASCII filenames can be encoded using UTF-8, but require special escape sequences - see spec/docs for details.",
         "schema": {
           "type": "string",
-          "example": "attachment; filename=image.jpg"
+          "example": "inline; filename=image.jpg"
         },
         "x-ember-nexus-links": [
           {

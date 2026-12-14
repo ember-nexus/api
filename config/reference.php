@@ -1085,6 +1085,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     cors?: array{ // Configures Cross-Origin Resource Sharing (CORS).
  *         allowedOrigins?: mixed, // Origins which may use the API from a browser, either a single origin, a list of origins (e.g. "https://app.example.com") or "*" for all origins. If not set, the origin of each request is sent back (parrot mode), i.e. every origin is allowed. Responses to requests from unlisted origins carry no Access-Control-Allow-Origin header. // Default: null
  *     },
+ *     webdav?: array{ // Configures the WebDAV endpoints.
+ *         implicitElements?: "binaryOnly"|"readOnly"|Param, // How WebDAV writes to implicit files and folders, i.e. elements which are not of the type File or Folder, but appear as such because they have a file or own one. "binaryOnly": deleting removes only the binary, the element stays. "readOnly": all WebDAV write operations on implicit elements are answered with 403. Recursive deletes follow the same setting. // Default: "binaryOnly"
+ *     },
  *     token?: array{ // Configures token settings.
  *         minLifetimeInSeconds?: int|Param, // Minimum lifetime of created tokens. // Default: 1800
  *         defaultLifetimeInSeconds?: int|Param, // Default lifetime of created tokens. // Default: 10800

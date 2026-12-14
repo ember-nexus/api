@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNr04Gzru0W52FQfMjNfHlL5DhtEecJqMC",
+  "detail": "The root of a WebDAV path can't be deleted."
+}
