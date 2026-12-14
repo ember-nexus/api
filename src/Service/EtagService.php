@@ -37,6 +37,16 @@ class EtagService
      */
     public const int MAX_ETAGS_PER_HEADER = 5;
 
+    /**
+     * Request attribute: the request target has no representation, so there is no ETag to calculate.
+     */
+    public const string ATTRIBUTE_WITHOUT_REPRESENTATION = '_etagWithoutRepresentation';
+
+    /**
+     * Request attribute: the access which the endpoint needs, if it differs from the one of its method and ETag type.
+     */
+    public const string ATTRIBUTE_ACCESS_TYPE = '_etagAccessType';
+
     private ?Etag $currentRequestEtag = null;
     private ?Request $currentRequest = null;
     private ?EtagType $currentEtagType = null;
@@ -65,6 +75,11 @@ class EtagService
         $this->viewDependsOnToken = false;
         $schemaType = $request->attributes->has('type') ? $request->attributes->getString('type') : null;
         $label = null;
+        if ($request->attributes->getBoolean(self::ATTRIBUTE_WITHOUT_REPRESENTATION)) {
+            $this->currentRequestEtag = null;
+
+            return $this;
+        }
         if (EtagType::INDEX_COLLECTION === $etagType) {
             $event = new IndexCollectionEtagEvent($this->authProvider->getUserId());
         } elseif (EtagType::SCHEMA_COLLECTION === $etagType) {
@@ -180,6 +195,12 @@ class EtagService
     {
         if (in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
             return AccessType::READ;
+        }
+
+        /** @psalm-suppress MixedAssignment */
+        $accessType = $request->attributes->get(self::ATTRIBUTE_ACCESS_TYPE);
+        if ($accessType instanceof AccessType) {
+            return $accessType;
         }
 
         return match ($etagType) {

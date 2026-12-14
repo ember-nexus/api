@@ -1,0 +1,73 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "put": {
+        "summary": "Put WebDAV file",
+        "description": "Replaces the file a WebDAV path leads to, or creates a `File` element with it. The body is the whole file, uploads are capped at 100 MB. The file endpoints are more powerful, e.g. they support resumable uploads for bigger files.",
+        "operationId": "put-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0FNRCkxSjnvFl7jAKs44BjVKXVi0PHh/hello.txt"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          },
+          {
+            "$ref": "#/components/parameters/If-Match"
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "PUT",
+              "url": "https://api.example.com/webdav/02IiNr0FNRCkxkNSYxzMW7zlnMdXPPu9dKT6g/notes.txt",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "text/plain",
+                "text": "Hello WebDAV."
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

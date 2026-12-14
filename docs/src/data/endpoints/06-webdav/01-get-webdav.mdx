@@ -1,0 +1,22 @@
+---
+endpoint: get-webdav
+group: webdav
+method: get
+name: Get WebDAV file
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Returns the file of the element which the [WebDAV](/reference/webdav) path leads to. `<path>` starts with the id of the
+element used as root, followed by the names of its descendants, separated by `/` and URL encoded.
+
+<Info>
+    WebDAV exists for file managers and other WebDAV clients. The regular file endpoints are more powerful: prefer
+    [`GET /<uuid>/file`](/api/get-element-file) if you write your own client. It addresses every element by its id,
+    including relations and elements which are not visible as files.
+</Info>
+
+The response is the same as the one of `GET /<uuid>/file`, including `Range` and conditional
+requests, with two differences: the file is named like in the WebDAV tree, and `Last-Modified` is set.
+
+Folders have no content, they are answered with `405 Method Not Allowed`.

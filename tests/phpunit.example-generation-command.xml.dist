@@ -21,6 +21,7 @@
       <!-- the cache and cron examples are recorded on the freshly loaded reference dataset -->
       <file>ExampleGenerationCommand/Cache/CacheClearEtagTest.php</file>
       <file>ExampleGenerationCommand/Cron/CalculateEmbeddingsTest.php</file>
+      <file>ExampleGenerationCommand/Cron/DeleteDescendantsTest.php</file>
       <file>ExampleGenerationCommand/Cron/DeleteExpiredUploadsTest.php</file>
       <file>ExampleGenerationCommand/Cron/ExpireTokensTest.php</file>
       <file>ExampleGenerationCommand/Cron/FinalizeUploadsTest.php</file>

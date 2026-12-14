@@ -1,0 +1,57 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "head": {
+        "summary": "Head WebDAV file",
+        "description": "Returns the headers of `GET /webdav/{path}` without the file.",
+        "operationId": "head-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0FNRCkxSjnvFl7jAKs44BjVKXVi0PHh/hello.txt"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          },
+          {
+            "$ref": "#/components/parameters/If-Match"
+          },
+          {
+            "$ref": "#/components/parameters/If-None-Match"
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "HEAD",
+              "url": "https://api.example.com/webdav/02IiNr0FNRCkxSjnvFl7jAKs44BjVKXVi0PHh/hello.txt",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "delete": {
+        "summary": "Delete WebDAV file or folder",
+        "description": "Deletes the file or folder a WebDAV path leads to. The element endpoints are more precise.",
+        "operationId": "delete-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0FNRCkxSjnvFl7jAKs44BjVKXVi0PHh/hello.txt"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          },
+          {
+            "$ref": "#/components/parameters/If-Match"
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "DELETE",
+              "url": "https://api.example.com/webdav/02IiNr0FNRCkxvIMwZHCmqF9S5MeOQPQYVTdT/file.txt",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

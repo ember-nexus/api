@@ -1,0 +1,19 @@
+{
+  "components": {
+    "headers": {
+      "Content-Security-Policy": {
+        "description": "`sandbox` keeps uploaded files from running scripts on the origin of the API when a browser shows them.",
+        "schema": {
+          "type": "string",
+          "example": "sandbox"
+        },
+        "x-ember-nexus-links": [
+          {
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/sandbox",
+            "name": "MDN"
+          }
+        ]
+      }
+    }
+  }
+}

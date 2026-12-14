@@ -1,0 +1,28 @@
+---
+endpoint: put-webdav
+group: webdav
+method: put
+name: Put WebDAV file
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Uploads a file to a [WebDAV](/reference/webdav) path. The body is the whole file, uploads are
+[capped at 100 MB](/reference/webdav#upload-limit).
+
+- If the path exists, the file of the element is replaced and the response is `204 No Content`.
+- Otherwise an element of the type `File` is created in the parent folder, with the last segment as its `name`, and the
+  response is `201 Created`. A missing parent is answered with `409 Conflict`.
+
+The extension of the file is taken from the name. A name without extension keeps the extension of a replaced file.
+
+<Info>
+    WebDAV exists for file managers and other WebDAV clients. The regular file endpoints are more powerful: prefer
+    [`PUT /<uuid>/file`](/api/put-element-file) if you write your own client. They support
+    [resumable uploads](/reference/elements/upload) for big files and unreliable connections, and let you choose the
+    type and properties of new elements. `PUT /webdav/<path>` has neither: an interrupted upload starts again from the
+    beginning.
+</Info>
+
+`Content-Range` is not supported and answered with `400 Bad Request`. `Repr-Digest` and `Content-Digest` are checked
+like on the file endpoints, and `If-Match` can be used to not overwrite a file which was changed in the meantime.

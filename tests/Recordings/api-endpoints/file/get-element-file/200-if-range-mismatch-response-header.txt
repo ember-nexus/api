@@ -5,11 +5,13 @@ Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: ETag, Accept-Ranges, Content-Disposition, Content-Range, Repr-Digest
 Allow: DELETE, GET, HEAD, OPTIONS, POST, PUT
 Cache-Control: no-cache, private
-Content-Disposition: attachment; filename=get-element-file-if-range-mismatch.txt
+Content-Disposition: inline; filename=get-element-file-if-range-mismatch.txt
 Content-Length: 19
+Content-Security-Policy: sandbox
 Content-Type: text/plain; charset=UTF-8
-Date: Sat, 21 Nov 2026 09:32:37 GMT
-Etag: "OPVUIoPp0qp"
+Date: Mon, 14 Dec 2026 20:14:46 GMT
+Etag: "9S5mSgpUTRd"
+Last-Modified: Mon, 14 Dec 2026 20:14:46 GMT
 Repr-Digest: sha-256=:n6JhFCAJB2SKrVzEZIBGHLJy7OJDYDEeTHh0rdG1hD4=:
 X-Content-Type-Options: nosniff
 X-Powered-By: Ember Nexus API

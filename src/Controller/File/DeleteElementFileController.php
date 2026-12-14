@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Controller\File;
 
 use App\Attribute\EndpointSupportsEtag;
-use App\EventSystem\ElementFileDelete\Event\ElementFileDeleteEvent;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
-use App\Factory\Type\S3\S3OperationFactory;
 use App\Helper\Regex;
 use App\Security\AuthProvider;
 use App\Service\ElementAccessGuardService;
-use App\Service\ElementFileDeletionService;
+use App\Service\ElementFileRemovalService;
 use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Type\AccessType;
@@ -20,18 +18,15 @@ use App\Type\Response\NoContentResponse;
 use App\Type\Uuid;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class DeleteElementFileController extends AbstractController
 {
     public function __construct(
         private ElementAccessGuardService $elementAccessGuardService,
         private AuthProvider $authProvider,
-        private ElementFileDeletionService $elementFileDeletionService,
+        private ElementFileRemovalService $elementFileRemovalService,
         private ElementManager $elementManager,
         private ElementService $elementService,
-        private EventDispatcherInterface $eventDispatcher,
-        private S3OperationFactory $s3OperationFactory,
         private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
     ) {
     }
@@ -57,17 +52,7 @@ class DeleteElementFileController extends AbstractController
             throw $this->client404NotFoundExceptionFactory->createFromTemplate();
         }
 
-        $deleteFileOperation = $this->s3OperationFactory->createFileOperationFromElement($element);
-
-        // graph first: a failed flush leaves the file untouched, a failed S3 delete only leaves an orphaned object
-        $element->addProperty('file', null);
-        $element->addProperty('hasFile', false);
-        $this->elementManager->merge($element);
-        $this->elementManager->flush();
-
-        $this->elementFileDeletionService->deleteFile($deleteFileOperation, $elementId);
-
-        $this->eventDispatcher->dispatch(new ElementFileDeleteEvent($elementId));
+        $this->elementFileRemovalService->removeFile($element);
 
         return new NoContentResponse();
     }

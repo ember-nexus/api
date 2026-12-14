@@ -302,6 +302,18 @@ class Configuration implements ConfigurationInterface
                 ->end()
             ->end()
 
+            ->arrayNode(EmberNexusConfiguration::WEBDAV)
+                ->info('Configures the WebDAV endpoints.')
+                ->addDefaultsIfNotSet()
+                ->children()
+                    ->enumNode(EmberNexusConfiguration::WEBDAV_IMPLICIT_ELEMENTS)
+                        ->info('How WebDAV writes to implicit files and folders, i.e. elements which are not of the type File or Folder, but appear as such because they have a file or own one. "binaryOnly": deleting removes only the binary, the element stays. "readOnly": all WebDAV write operations on implicit elements are answered with 403. Recursive deletes follow the same setting.')
+                        ->values([EmberNexusConfiguration::WEBDAV_IMPLICIT_ELEMENTS_BINARY_ONLY, EmberNexusConfiguration::WEBDAV_IMPLICIT_ELEMENTS_READ_ONLY])
+                        ->defaultValue(EmberNexusConfiguration::WEBDAV_IMPLICIT_ELEMENTS_BINARY_ONLY)
+                    ->end()
+                ->end()
+            ->end()
+
             ->arrayNode(EmberNexusConfiguration::TOKEN)
                 ->info('Configures token settings.')
                 ->addDefaultsIfNotSet()

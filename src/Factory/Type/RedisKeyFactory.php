@@ -172,6 +172,14 @@ class RedisKeyFactory
         );
     }
 
+    public function getWebDavCreationLockRedisKey(Uuid $parentId, string $name): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::LOCK_WEBDAV_CREATION,
+            $parentId->toString().':'.hash('sha256', $name)
+        );
+    }
+
     public function getElementRequestLockRedisKey(Uuid $elementId): RedisKey
     {
         return new RedisKey(

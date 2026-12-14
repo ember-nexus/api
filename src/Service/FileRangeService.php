@@ -23,7 +23,7 @@ class FileRangeService
     /**
      * Evaluates the `If-Range` precondition (RFC 9110, Section 13.1.5): the range is only served if the client's
      * tag still matches (a strong match only), otherwise the full file is answered with `200`. HTTP dates never
-     * match, since no `Last-Modified` header is served for files.
+     * match: the `ETag` is the only validator, as `Last-Modified` covers the whole element with a precision of seconds.
      */
     public function isRangeConditionSatisfied(?string $ifRangeHeader, ?string $currentEtag): bool
     {

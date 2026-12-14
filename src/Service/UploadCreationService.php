@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Contract\NodeElementInterface;
 use App\Contract\RelationElementInterface;
 use App\Contract\Request\ResumableUploadRequestInterface;
+use App\Contract\S3\UploadFileOperationInterface;
 use App\EventSystem\ElementFileReplace\Event\ElementFileReplaceEvent;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Type\Request\ResumableUploadRequestFactory;
@@ -90,6 +91,40 @@ class UploadCreationService
     }
 
     /**
+     * Stores the complete content as the file of an existing element, replacing a previous one.
+     *
+     * @param array<string, string> $requestDigestHeaderValues digest header values by header name
+     */
+    public function setElementFile(
+        NodeElementInterface|RelationElementInterface $element,
+        ResumableUploadRequestInterface $resumableUploadRequest,
+        array $requestDigestHeaderValues = [],
+    ): void {
+        $this->schemaFileRuleService->assertFilesEnabled($element);
+        $this->setOrReplaceElementFileDirectly($element, $resumableUploadRequest, $requestDigestHeaderValues);
+    }
+
+    /**
+     * Stores the file of an element which is not persisted yet and sets its file properties; the caller has to create
+     * the element afterwards, so that no element without its file is left behind if the upload is rejected.
+     *
+     * @param array<string, string> $requestDigestHeaderValues digest header values by header name
+     */
+    public function addFileToNewElement(
+        NodeElementInterface|RelationElementInterface $element,
+        ResumableUploadRequestInterface $resumableUploadRequest,
+        array $requestDigestHeaderValues = [],
+    ): void {
+        $this->schemaFileRuleService->assertFilesEnabled($element);
+        $this->storeFile(
+            $element,
+            $resumableUploadRequest,
+            $requestDigestHeaderValues,
+            fn (): UploadFileOperationInterface => $this->s3OperationFactory->createUploadFileOperation($element, $resumableUploadRequest)
+        );
+    }
+
+    /**
      * @param array<string, string> $requestDigestHeaderValues digest header values by header name
      */
     private function setOrReplaceElementFileDirectly(
@@ -97,6 +132,31 @@ class UploadCreationService
         ResumableUploadRequestInterface $resumableUploadRequest,
         array $requestDigestHeaderValues,
     ): CreatedResponse {
+        $uploadFileOperation = $this->storeFile(
+            $element,
+            $resumableUploadRequest,
+            $requestDigestHeaderValues,
+            fn (): UploadFileOperationInterface => $this->s3OperationFactory->createUploadFileOperationFromResumableUploadRequest($resumableUploadRequest)
+        );
+        $this->elementManager->merge($element);
+        $this->elementManager->flush();
+
+        $this->elementFileDeletionService->deletePreviousFileAfterReplace($uploadFileOperation);
+        $this->eventDispatcher->dispatch(new ElementFileReplaceEvent($resumableUploadRequest->getElementId()));
+
+        return new CreatedResponse();
+    }
+
+    /**
+     * @param array<string, string>                    $requestDigestHeaderValues
+     * @param callable(): UploadFileOperationInterface $createUploadFileOperation called after the size checks
+     */
+    private function storeFile(
+        NodeElementInterface|RelationElementInterface $element,
+        ResumableUploadRequestInterface $resumableUploadRequest,
+        array $requestDigestHeaderValues,
+        callable $createUploadFileOperation,
+    ): UploadFileOperationInterface {
         $this->stopwatch->start(self::PROFILER_DIRECT_UPLOAD_LENGTH_CHECK);
         $contentLength = $resumableUploadRequest->getContentLength();
         if (null !== $contentLength) {
@@ -115,7 +175,7 @@ class UploadCreationService
         $hash = $this->incrementalHashService->finalize($hashContext);
         $this->stopwatch->stop(self::PROFILER_DIRECT_UPLOAD_HASH_CALCULATION);
 
-        $uploadFileOperation = $this->s3OperationFactory->createUploadFileOperationFromResumableUploadRequest($resumableUploadRequest);
+        $uploadFileOperation = $createUploadFileOperation();
         $this->schemaFileRuleService->assertMimeTypeAllowed($element, $uploadFileOperation->getMimeType());
 
         foreach ($requestDigestHeaderValues as $headerName => $requestDigestHeaderValue) {
@@ -144,13 +204,8 @@ class UploadCreationService
             ],
         ]);
         $element->addProperty('hasFile', true);
-        $this->elementManager->merge($element);
-        $this->elementManager->flush();
 
-        $this->elementFileDeletionService->deletePreviousFileAfterReplace($uploadFileOperation);
-        $this->eventDispatcher->dispatch(new ElementFileReplaceEvent($resumableUploadRequest->getElementId()));
-
-        return new CreatedResponse();
+        return $uploadFileOperation;
     }
 
     /**

@@ -1,0 +1,23 @@
+---
+endpoint: delete-webdav
+group: webdav
+method: delete
+name: Delete WebDAV file or folder
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Deletes the file or folder which the [WebDAV](/reference/webdav) path leads to.
+
+- Elements of the types `File` and `Folder` are deleted.
+- Other elements, which only appear as files or folders, lose their binary and stay, see
+  [implicit elements](/reference/webdav#implicit-elements).
+- The content of a folder is deleted shortly after the request was answered, see
+  [deleting folders](/reference/webdav#deleting-folders).
+
+<Info>
+    WebDAV exists for file managers and other WebDAV clients. The regular endpoints are more powerful and more precise:
+    [`DELETE /<uuid>/file`](/api/delete-element-file) removes only the file of an element,
+    [`DELETE /<uuid>`](/api/delete-element) deletes exactly one element or relation. Note that the latter does not
+    delete the children of the element.
+</Info>

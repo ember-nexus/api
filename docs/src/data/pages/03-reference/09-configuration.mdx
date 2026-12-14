@@ -49,7 +49,9 @@ Every API container instance schedules [`cron:update-ownership`](/command/cron-u
 [`cron:calculate-embeddings`](/command/cron-calculate-embeddings), [`cron:finalize-uploads`](/command/cron-finalize-uploads) (stays
 attached to its queue for most of the 3 minutes between two runs, so completed uploads are finalized as soon as they
 arrive), [`cron:delete-expired-uploads`](/command/cron-delete-expired-uploads),
-[`cron:expire-tokens`](/command/cron-expire-tokens), [`index:ensure`](/command/index-ensure),
+[`cron:expire-tokens`](/command/cron-expire-tokens),
+[`cron:delete-descendants`](/command/cron-delete-descendants) (stays attached to its queue like
+`cron:finalize-uploads`), [`index:ensure`](/command/index-ensure),
 [`schema:sync`](/command/schema-sync), [`migration:listen`](/command/migration-listen) (stays attached to its queue
 like `cron:finalize-uploads`, so queued migrations start right away), [`migration:run`](/command/migration-run) and
 [`mphf:build`](/command/mphf-build)
@@ -190,6 +192,24 @@ endpoints which support it. Preflight requests (`OPTIONS`) are answered for ever
 
 Responses which are not created by the application but by the web server in front of it, e.g. if no PHP thread is
 available, do not know the configuration and always answer with `Access-Control-Allow-Origin: *`.
+
+## WebDAV
+
+`webdav.implicitElements` decides what clients may do over [WebDAV](/reference/webdav) with implicit elements, i.e.
+files and folders whose element is not of the type `File` or `Folder`, see
+[implicit elements](/reference/webdav#implicit-elements):
+
+- **`binaryOnly`** (default): `PUT` replaces their binary and `DELETE` removes only the binary, the element itself
+  stays.
+- **`readOnly`**: every WebDAV operation which would write an implicit element is rejected with a 403 response.
+
+```yaml
+ember_nexus:
+  webdav:
+    implicitElements: readOnly
+```
+
+The setting only affects WebDAV, the element and file API are not restricted by it.
 
 ## YML configuration
 

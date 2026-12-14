@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/409/conflict",
+  "title": "Conflict",
+  "status": 409,
+  "instance": "urn:uuid:02IiNrCsF5KjRrvBjv5euS2tk8aSWe0OTqL6X",
+  "detail": "The deletion would leave elements without an owner, which the preference \"orphans=reject\" forbids."
+}

@@ -65,6 +65,9 @@
               "Content-Range": {
                 "$ref": "#/components/headers/Content-Range"
               },
+              "Content-Security-Policy": {
+                "$ref": "#/components/headers/Content-Security-Policy"
+              },
               "ETag": {
                 "$ref": "#/components/headers/ETag"
               },
@@ -73,6 +76,25 @@
               },
               "X-Powered-By": {
                 "$ref": "#/components/headers/X-Powered-By"
+              },
+              "Last-Modified": {
+                "description": "When the element was last changed.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/file/get-element-file/206-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Last-Modified",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Last-Modified",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/last-modified",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": false
               }
             },
             "x-ember-nexus-links": [

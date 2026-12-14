@@ -58,6 +58,24 @@
               },
               "X-Powered-By": {
                 "$ref": "#/components/headers/X-Powered-By"
+              },
+              "Preference-Applied": {
+                "description": "Only sent if the request prefers `orphans=reject`, to confirm that the preference was applied.",
+                "schema": {
+                  "type": "string",
+                  "example": "orphans=reject"
+                },
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Preference-Applied",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "/api/delete-element#children",
+                    "name": "Children"
+                  }
+                ],
+                "required": false
               }
             },
             "x-ember-nexus-links": [

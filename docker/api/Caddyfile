@@ -48,7 +48,9 @@
 
 :80 {
 	root * /var/www/html/public
-	encode zstd gzip
+	# files of the WebDAV tree are not compressed, clients rely on `Content-Length` and a stable `ETag`
+	@compressible not path /webdav/*
+	encode @compressible zstd gzip
 	header {
 		-Server
 		-Set-Cookie
@@ -76,6 +78,10 @@
 		method POST PUT
 		path_regexp ^/([0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14}|[0-9A-Fa-f]{54})/file$
 	}
+	@uploadWebDav {
+		method PUT
+		path /webdav/*
+	}
 	@uploadChunk {
 		method PATCH
 		path_regexp ^/upload/([0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14}|[0-9A-Fa-f]{54})$
@@ -83,6 +89,9 @@
 	# Caddy 2.11.6 removed the read_timeout/write_timeout subdirectives from request_body; per-route read
 	# timeouts are now set via the timeouts directive instead (global default is set above in the servers block)
 	timeouts @uploadFile {
+		read_timeout {$API_UPLOAD_REQUEST_BODY_TIMEOUT:15m}
+	}
+	timeouts @uploadWebDav {
 		read_timeout {$API_UPLOAD_REQUEST_BODY_TIMEOUT:15m}
 	}
 	timeouts @uploadChunk {

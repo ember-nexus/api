@@ -28,7 +28,8 @@ can't actually service.
 
 A request whose body (direct upload) or declared/reassembled length (resumable upload) exceeds `maxFileSizeInBytes`
 is rejected with `400 Bad Request`. Independently, every single request body is capped at
-`file.uploadMaxChunkSizeInBytes` (default 101 MiB) - larger files require a resumable upload.
+`file.uploadMaxChunkSizeInBytes` (default 101 MiB) - larger files require a resumable upload. Uploads over
+[WebDAV](/reference/webdav#upload-limit) are capped at 100 MB.
 
 ## Metadata
 
@@ -54,7 +55,7 @@ The `file` object itself - the same shape shown above, collapsed to just that pr
 - `extension` - taken from the filename in the `Content-Disposition` request header the file was uploaded with, or
   `bin` if none could be determined. There is no separately stored filename:
   [`GET /<uuid>/file`](/api/get-element-file) reconstructs the downloaded file's `Content-Disposition` header from
-  the element's own `name` property (or its id, if the element has none) plus this extension.
+  the element's own `name` property (or its id, if the element has none) plus this extension. A name which already ends with it, like `report.pdf`, stays as it is.
 - `mimeType` - the content type detected from the uploaded bytes.
 - `hash.sha256` - the file's SHA-256 hash as a lowercase hex string (see [Verifying integrity](#verifying-integrity)
   below - the `Repr-Digest` header uses a different encoding of the same hash).

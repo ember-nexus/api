@@ -1,0 +1,10 @@
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Range, If-Range
+Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PUT
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Accept-Ranges, Content-Disposition, Content-Range, Repr-Digest
+Allow: DELETE, GET, HEAD, OPTIONS, PUT
+Cache-Control: no-cache, private
+Content-Length: 374
+Content-Type: application/problem+json; charset=utf-8
+Date: Mon, 14 Dec 2026 17:28:59 GMT
+X-Powered-By: Ember Nexus API

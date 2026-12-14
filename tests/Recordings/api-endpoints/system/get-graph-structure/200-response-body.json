@@ -4,6 +4,8 @@
     "Comment",
     "Data",
     "DeliveryZone",
+    "File",
+    "Folder",
     "Group",
     "KnowledgeArticle",
     "Library",

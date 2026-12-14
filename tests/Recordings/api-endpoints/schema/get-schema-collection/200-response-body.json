@@ -1,7 +1,7 @@
 {
   "type": "_PartialCollection",
   "id": "/schema?pageSize=5",
-  "totalNodes": 51,
+  "totalNodes": 53,
   "links": {
     "first": "/schema?pageSize=5",
     "previous": null,
@@ -11,7 +11,7 @@
   "nodes": [
     {
       "type": "Schema",
-      "id": "02IiNr0GPQNhhBx82x0FgHOn17bpJbqMKVDg2",
+      "id": "02IiNr0GPwWg6GYu055C0QUVI6fOyOobEWrpl",
       "data": {
         "name": "ALBUM_HAS_TRACK",
         "kind": "relation",
@@ -35,15 +35,15 @@
         "rules": [],
         "placement": null,
         "indices": null,
-        "createdAt": "2026-12-04T01:36:39+00:00",
+        "createdAt": "2026-12-14T15:53:09+00:00",
         "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
-        "updatedAt": "2026-12-04T01:36:39+00:00",
+        "updatedAt": "2026-12-14T15:53:09+00:00",
         "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
       }
     },
     {
       "type": "Schema",
-      "id": "02IiNr0GPQNhjIi8sG1koH37qdSxq7X3zr8uG",
+      "id": "02IiNr0GPwWg7rg6eHaBDKE4VbhU8YpaNoFRy",
       "data": {
         "name": "Account",
         "kind": "node",
@@ -80,15 +80,15 @@
         ],
         "placement": null,
         "indices": null,
-        "createdAt": "2026-12-04T01:36:40+00:00",
+        "createdAt": "2026-12-14T15:53:10+00:00",
         "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
-        "updatedAt": "2026-12-04T01:36:40+00:00",
+        "updatedAt": "2026-12-14T15:53:10+00:00",
         "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
       }
     },
     {
       "type": "Schema",
-      "id": "02IiNr0GPQNhlG6d5mAwXK7WWHvIRIZ5nldLE",
+      "id": "02IiNr0GPwWg9HMP9xrEznv4OfdUSqwqhrSMs",
       "data": {
         "name": "Address",
         "kind": "node",
@@ -151,15 +151,15 @@
           "search": true
         },
         "indices": null,
-        "createdAt": "2026-12-04T01:36:40+00:00",
+        "createdAt": "2026-12-14T15:53:10+00:00",
         "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
-        "updatedAt": "2026-12-04T01:36:40+00:00",
+        "updatedAt": "2026-12-14T15:53:10+00:00",
         "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
       }
     },
     {
       "type": "Schema",
-      "id": "02IiNr0GPQNhNRslPdlYNY6rT2lxcfQEH0Gq8",
+      "id": "02IiNr0GPwWfrTB6LRwATnvwaFlAIMjTDGjcL",
       "data": {
         "name": "Archive",
         "kind": "node",
@@ -200,15 +200,15 @@
         "rules": [],
         "placement": null,
         "indices": null,
-        "createdAt": "2026-12-04T01:36:37+00:00",
+        "createdAt": "2026-12-14T15:53:08+00:00",
         "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
-        "updatedAt": "2026-12-04T01:36:38+00:00",
+        "updatedAt": "2026-12-14T15:53:08+00:00",
         "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
       }
     },
     {
       "type": "Schema",
-      "id": "02IiNr0GPQNXYN2VSSQQo8n40xaHgpSYMTA8X",
+      "id": "02IiNr0GPwWSZenuOMWJ56dr3JdEGIzvklHJy",
       "data": {
         "name": "Collection",
         "kind": "node",
@@ -220,8 +220,8 @@
         "rules": [],
         "placement": null,
         "indices": null,
-        "createdAt": "2026-12-04T01:35:24+00:00",
-        "updatedAt": "2026-12-04T01:35:24+00:00"
+        "createdAt": "2026-12-14T15:51:29+00:00",
+        "updatedAt": "2026-12-14T15:51:29+00:00"
       }
     }
   ],

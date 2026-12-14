@@ -1,0 +1,4 @@
+# Configuration of the API instance of the end-to-end tests of the group anonymous-readonly-true.
+ember_nexus:
+  webdav:
+    implicitElements: readOnly
