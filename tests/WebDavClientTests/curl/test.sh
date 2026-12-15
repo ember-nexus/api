@@ -57,6 +57,26 @@ test_upload_without_parent() {
     assert_eq 409 "$(api --output /dev/null --write-out '%{http_code}' --upload-file /etc/hostname "$SANDBOX_URL/missing/file.txt")"
 }
 
+test_mkcol_creates_a_folder() {
+    local id
+    assert_eq 201 "$(dav --request MKCOL --output /dev/null --write-out '%{http_code}' "$SANDBOX_URL/new%20folder/")"
+    id=$(api_child_by_name "$SANDBOX_ID" "new folder")
+    assert_eq Folder "$(api --fail "$API_URL/$id" | jq -r '.type')"
+    # a second MKCOL, with and without trailing slash
+    assert_eq 405 "$(dav --request MKCOL --output /dev/null --write-out '%{http_code}' "$SANDBOX_URL/new%20folder")"
+    assert_eq 405 "$(dav --request MKCOL --output /dev/null --write-out '%{http_code}' "$SANDBOX_URL/new%20folder/")"
+    # the new folder is a collection
+    assert_eq 201 "$(dav --upload-file /etc/hostname --output /dev/null --write-out '%{http_code}' "$SANDBOX_URL/new%20folder/file.txt")"
+}
+
+test_mkcol_without_parent() {
+    assert_eq 409 "$(dav --request MKCOL --output /dev/null --write-out '%{http_code}' "$SANDBOX_URL/missing/folder/")"
+}
+
+test_mkcol_with_body() {
+    assert_eq 415 "$(dav --request MKCOL --data '<D:mkcol xmlns:D="DAV:"/>' --output /dev/null --write-out '%{http_code}' "$SANDBOX_URL/with-body/")"
+}
+
 test_delete_file() {
     local id
     id=$(api_create_file "$SANDBOX_ID" delete.txt x)
@@ -121,6 +141,7 @@ test_options_announces_webdav() {
     grep -qi '^dav: 1' <<<"$headers" || fail "OPTIONS without DAV header"
     grep -i '^allow:' <<<"$headers" | grep -q PROPFIND || fail "OPTIONS without PROPFIND"
     grep -i '^allow:' <<<"$headers" | grep -q PROPPATCH || fail "OPTIONS without PROPPATCH"
+    grep -i '^allow:' <<<"$headers" | grep -q MKCOL || fail "OPTIONS without MKCOL"
 }
 
 it "GET of explicit and implicit files" test_get_explicit_and_implicit_files
@@ -135,6 +156,9 @@ it "resumed download" test_download_resumes
 it "PUT creates and replaces a file" test_upload_creates_and_replaces
 it "PUT with chunked transfer encoding" test_upload_from_stdin
 it "PUT without parent" test_upload_without_parent
+it "MKCOL creates a folder" test_mkcol_creates_a_folder
+it "MKCOL without parent" test_mkcol_without_parent
+it "MKCOL with a body" test_mkcol_with_body
 it "DELETE of a file" test_delete_file
 it "DELETE of an implicit file" test_delete_implicit_file_keeps_the_element
 it "DELETE of a folder with content" test_delete_folder_with_content

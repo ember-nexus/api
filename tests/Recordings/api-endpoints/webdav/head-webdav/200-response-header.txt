@@ -1,17 +1,17 @@
 Accept-Ranges: bytes
 Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Range, If-Range
-Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT
+Access-Control-Allow-Methods: DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT
 Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: ETag, Accept-Ranges, Content-Disposition, Content-Range, Repr-Digest
-Allow: DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT
+Allow: DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT
 Cache-Control: no-cache, private
 Content-Disposition: inline; filename=hello.txt
 Content-Length: 29
 Content-Security-Policy: sandbox
 Content-Type: text/plain; charset=UTF-8
-Date: Mon, 14 Dec 2026 20:15:15 GMT
-Etag: "IuN7c7GZoQs"
-Last-Modified: Mon, 14 Dec 2026 20:11:54 GMT
+Date: Tue, 15 Dec 2026 22:32:06 GMT
+Etag: "VGT5DT1YvVt"
+Last-Modified: Tue, 15 Dec 2026 22:31:08 GMT
 Repr-Digest: sha-256=:aeFwIik95t1x/FnBkTJN3eoDCiDrxjG7bJquApm98CE=:
 Vary: Authorization
 X-Content-Type-Options: nosniff

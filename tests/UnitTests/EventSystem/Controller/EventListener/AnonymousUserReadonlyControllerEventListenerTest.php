@@ -145,6 +145,7 @@ class AnonymousUserReadonlyControllerEventListenerTest extends TestCase
             'PUT' => ['PUT'],
             'DELETE' => ['DELETE'],
             'PROPPATCH' => ['PROPPATCH'],
+            'MKCOL' => ['MKCOL'],
         ];
     }
 

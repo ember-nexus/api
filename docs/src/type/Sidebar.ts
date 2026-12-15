@@ -13,7 +13,8 @@ export type HttpMethod =
   | "head"
   | "options"
   | "propfind"
-  | "proppatch";
+  | "proppatch"
+  | "mkcol";
 
 /** A plain navigation link with no children. */
 export interface SidebarLink {

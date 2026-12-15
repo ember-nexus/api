@@ -31,6 +31,7 @@ export const HTTP_STATUS_CODE = {
   409: "Conflict",
   410: "Gone",
   412: "Precondition Failed",
+  415: "Unsupported Media Type",
   416: "Range Not Satisfiable",
   422: "Unprocessable Content",
   423: "Locked",

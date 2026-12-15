@@ -1,0 +1,51 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "mkcol": {
+        "summary": "Make WebDAV folder",
+        "description": "Creates a `Folder` element in the collection which a WebDAV path leads to. The last segment of the path is the name of the new folder, its parent has to exist. The request must not have a body.",
+        "operationId": "mkcol-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0FNRCkxSjnvFl7jAKs44BjVKXVi0PHh/documents/"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "MKCOL",
+              "url": "https://api.example.com/webdav/02IiNr0FNRCkxkNSYxzMW7zlnMdXPPu9dKT6g/documents/",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

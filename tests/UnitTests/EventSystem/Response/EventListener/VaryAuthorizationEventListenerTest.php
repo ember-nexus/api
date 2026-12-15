@@ -41,6 +41,7 @@ class VaryAuthorizationEventListenerTest extends TestCase
             'DELETE' => ['DELETE', '/abc'],
             'PROPFIND' => ['PROPFIND', '/webdav/abc/'],
             'PROPPATCH' => ['PROPPATCH', '/webdav/abc/'],
+            'MKCOL' => ['MKCOL', '/webdav/abc/'],
         ];
     }
 

@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/405/method-not-allowed",
+  "title": "Method not allowed",
+  "status": 405,
+  "instance": "urn:uuid:02IiNreEJwPcgd7uOxzFQ3FNNGkKRudjjKTSw",
+  "detail": "Endpoint does not support requested method, or you do not have sufficient permissions."
+}

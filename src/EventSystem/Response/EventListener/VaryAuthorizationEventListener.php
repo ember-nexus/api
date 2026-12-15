@@ -18,8 +18,8 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
  *
  * All responses are `Cache-Control: no-cache, private` or `no-store, private`, so compliant caches neither store them
  * nor reuse them without asking the server. `Vary` keeps the answers for different tokens apart in caches which are
- * too lenient, and makes the dependency visible. Responses of `PROPFIND`, `PUT` and `DELETE` are not cached anyway, the
- * header is sent for consistency.
+ * too lenient, and makes the dependency visible. Responses of `PROPFIND`, `PROPPATCH`, `MKCOL`, `PUT` and `DELETE` are
+ * not cached anyway, the header is sent for consistency.
  */
 class VaryAuthorizationEventListener
 {

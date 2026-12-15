@@ -34,6 +34,7 @@ class ImplicitElementsReadOnlyTest extends BaseWebDavTestCase
         // adding children to an implicit folder stays allowed, the element itself does not change
         $this->assertIsCreatedResponse($this->putWebDav(self::TOKEN, $this->webDavPath($folderId, 'implicit-folder', 'new.txt'), 'new'), false);
         $this->assertSame('new', (string) $this->runRequest('GET', $this->webDavPath($folderId, 'implicit-folder', 'new.txt'), self::TOKEN)->getBody());
+        $this->assertIsCreatedResponse($this->runRequest('MKCOL', $this->webDavPath($folderId, 'implicit-folder', 'new-folder'), self::TOKEN));
 
         $this->assertElementExists(self::TOKEN, $folderId);
         $this->assertFileContent(self::TOKEN, $implicitFileId, 'implicit');
