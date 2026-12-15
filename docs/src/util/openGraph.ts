@@ -8,7 +8,8 @@
  *   - "Ember Nexus" label + logo (bottom-right)
  */
 
-import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 
 import satori, { type SatoriOptions } from "satori";
 import sharp from "sharp";
@@ -237,7 +238,7 @@ function buildTemplate(
 // Public API
 // ---------------------------------------------------------------------------
 
-export async function generateOgImage(data: OgData): Promise<Buffer> {
+async function renderOgImage(data: OgData): Promise<Buffer> {
   const [fontData, logoDataUri, backgroundDataUri] = await Promise.all([
     getFontData(),
     getLogoDataUri(),
@@ -266,5 +267,65 @@ export async function generateOgImage(data: OgData): Promise<Buffer> {
     options,
   );
   const buffer = await sharp(Buffer.from(svg)).png().toBuffer();
+  return buffer;
+}
+
+/**
+ * Rendering an image takes about half a second, and a build renders more than 200 of them: more than two thirds of
+ * the time which Astro needs to render the pages. The images only depend on the title, slug and section of the page and
+ * on the files which draw them, so they are cached on disk under a key made of all of these. CI keeps the folder
+ * between runs (see .github/actions/cache-docs-og-images); a change of the template or the font changes every key.
+ */
+const OG_CACHE_DIRECTORY = "./node_modules/.cache/og-images";
+const OG_TEMPLATE_FILES = [
+  "./src/util/openGraph.ts",
+  "./src/util/driftField.ts",
+  "./public/fonts/qanelas-soft-custom-semi-bold.woff",
+  "./public/logo.svg",
+];
+
+let _templateVersionPromise: Promise<string> | null = null;
+
+function getTemplateVersion(): Promise<string> {
+  if (!_templateVersionPromise) {
+    _templateVersionPromise = Promise.all(
+      OG_TEMPLATE_FILES.map((file) => readFile(file)),
+    ).then((contents) => {
+      const hash = createHash("sha256");
+      for (const content of contents) {
+        hash.update(content);
+      }
+      return hash.digest("hex");
+    });
+  }
+  return _templateVersionPromise;
+}
+
+async function getCacheFile(data: OgData): Promise<string> {
+  const key = createHash("sha256")
+    .update(await getTemplateVersion())
+    .update(JSON.stringify([data.title, data.slug, data.section ?? ""]))
+    .digest("hex");
+  return `${OG_CACHE_DIRECTORY}/${key}.png`;
+}
+
+export async function generateOgImage(data: OgData): Promise<Buffer> {
+  const cacheFile = await getCacheFile(data);
+  try {
+    return await readFile(cacheFile);
+  } catch {
+    // not cached yet
+  }
+
+  const buffer = await renderOgImage(data);
+  try {
+    // written under a temporary name first: a build which is killed halfway must not leave a broken image behind
+    await mkdir(OG_CACHE_DIRECTORY, { recursive: true });
+    const temporaryFile = `${cacheFile}.${process.pid}.tmp`;
+    await writeFile(temporaryFile, buffer);
+    await rename(temporaryFile, cacheFile);
+  } catch {
+    // the cache is an optimisation only, e.g. a read-only file system must not fail the build
+  }
   return buffer;
 }

@@ -83,8 +83,39 @@ test_delete_folder_with_content() {
     wait_for_status "/$file" 404
 }
 
+propfind() {
+    dav --request PROPFIND --header "Depth: $1" "${@:3}" "$2"
+}
+
+test_propfind_lists_children() {
+    local body
+    api_create_file "$SANDBOX_ID" listed.txt "12345" >/dev/null
+    api_create "$SANDBOX_ID" Folder listed-folder >/dev/null
+    body=$(propfind 1 "$SANDBOX_URL/")
+    grep -q "<D:href>/webdav/$SANDBOX_ID/listed.txt</D:href>" <<<"$body" || fail "the file is not listed"
+    grep -q "<D:href>/webdav/$SANDBOX_ID/listed-folder/</D:href>" <<<"$body" || fail "the folder is not listed"
+    grep -q '<D:getcontentlength>5</D:getcontentlength>' <<<"$body" || fail "the size is not listed"
+}
+
+test_propfind_depth_zero_and_missing_depth() {
+    local body
+    body=$(propfind 0 "$SANDBOX_URL/")
+    assert_eq 1 "$(grep -o '<D:response>' <<<"$body" | wc -l)"
+    assert_eq 403 "$(api --output /dev/null --write-out '%{http_code}' --request PROPFIND "$SANDBOX_URL/")"
+}
+
+test_options_announces_webdav() {
+    local headers
+    headers=$(dav --request OPTIONS --dump-header - --output /dev/null "$SANDBOX_URL/" | tr -d '\r')
+    grep -qi '^dav: 1' <<<"$headers" || fail "OPTIONS without DAV header"
+    grep -i '^allow:' <<<"$headers" | grep -q PROPFIND || fail "OPTIONS without PROPFIND"
+}
+
 it "GET of explicit and implicit files" test_get_explicit_and_implicit_files
 it "GET with a bearer token" test_get_with_token
+it "PROPFIND lists children" test_propfind_lists_children
+it "PROPFIND needs a finite depth" test_propfind_depth_zero_and_missing_depth
+it "OPTIONS announces WebDAV" test_options_announces_webdav
 it "HEAD" test_head
 it "GET of a collection" test_get_collection
 it "resumed download" test_download_resumes

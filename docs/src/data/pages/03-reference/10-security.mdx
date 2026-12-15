@@ -76,6 +76,30 @@ token stops working right away rather than only after its cached entry would hav
 Rate limiting is a [planned feature](https://github.com/ember-nexus/api/issues/104) and not yet enforced - the API
 does not currently reject requests for exceeding a request rate.
 
+## Caches and proxies in front of the API
+
+What a URL answers depends on the token: the same path is a `200`, a `404` (an element which the token can't read does
+not exist for it, see the access model above) or a `401`. A cache which hands the answer for one
+token to another one leaks data, so the API tells caches not to do that:
+
+- Every response is `Cache-Control: no-cache, private`, errors (4xx and 5xx) are `no-store, private`. Caches shared
+  between users must not store them, and other caches, e.g. the one of a browser, have to ask the API before they reuse
+  a response. A conditional request (`If-None-Match`) for an element which the token can't read is
+  answered with `404`, never with `304`, so a stored response can't be revalidated by an unauthorized token.
+- Every response carries `Vary: Authorization`, errors included. Not affected are the endpoints which do not look at the
+  token (`POST /token`, `POST /register`, `POST /change-password`) and the answers to `OPTIONS`. See
+  [caching and conditional requests](/guide/caching-and-conditional-requests) for `ETag` and `Vary` in general.
+- Responses to `PROPFIND`, `PUT`, `DELETE` and the other methods which change something are not cacheable by definition.
+
+`Vary` is only a hint, and a cache which ignores `private` or `no-store` often ignores `Vary` as well; some CDNs only
+honor `Vary` for `Accept-Encoding`. If you put a cache, CDN or reverse proxy in front of the API:
+
+- Do not cache requests which carry an `Authorization` header. Configure this in the cache itself, e.g. a rule which
+  bypasses the cache for such requests, or for the whole API.
+- Never force a lifetime onto the responses of the API (a "cache everything" rule or an overridden `Cache-Control`),
+  especially not for `/webdav/*` and the other endpoints which serve files.
+- Do not rely on `Vary: Authorization` alone, how it is applied depends on the cache.
+
 ## Reserved data types
 
 A handful of types are reserved for the API itself and can't be used as the `type` of an element you create: `User`,

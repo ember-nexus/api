@@ -100,3 +100,12 @@ verbs for the same path) — write out both full links rather than collapsing to
   validity/no leaked `html` mdast nodes, external link whitelist).
 - `pnpm run cs` — eslint + prettier. The repo currently has pre-existing lint noise (missing
   `.ts` import extensions, some `any` usage) — don't chase those down, just don't add new ones.
+
+## Build time
+
+- The Open Graph images (`src/util/openGraph.ts`, over 200 per build) are cached in `node_modules/.cache/og-images` by
+  a hash of their content and of the files which draw them; CI keeps the folder (`.github/actions/cache-docs-og-images`).
+  Delete the folder to render them again.
+- `DOCS_FAST_BUILD=1 pnpm run build` skips the compression of the built files (`@playform/compress`), which takes as long
+  as rendering the pages and a lot of memory. CI uses it for the builds which only test the site; the release build
+  never sets it.

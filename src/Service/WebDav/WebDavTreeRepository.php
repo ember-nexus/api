@@ -44,9 +44,9 @@ class WebDavTreeRepository implements WebDavTreeRepositoryInterface
         return $nodes[0] ?? null;
     }
 
-    public function getChildren(Uuid $parentId): array
+    public function getChildren(Uuid $parentId, ?int $limit = null): array
     {
-        return $this->runForParent($parentId, '', []);
+        return $this->runForParent($parentId, '', [], $limit);
     }
 
     public function findChildren(Uuid $parentId, array $names, array $idTails): array
@@ -63,7 +63,7 @@ class WebDavTreeRepository implements WebDavTreeRepositoryInterface
      *
      * @return list<WebDavNode>
      */
-    private function runForParent(Uuid $parentId, string $where, array $parameters): array
+    private function runForParent(Uuid $parentId, string $where, array $parameters, ?int $limit = null): array
     {
         $label = $this->elementTypeService->resolveNodeLabel($parentId);
         if (null === $label) {
@@ -72,10 +72,11 @@ class WebDavTreeRepository implements WebDavTreeRepositoryInterface
 
         return $this->run(
             sprintf(
-                "MATCH (p:%s {id: \$parentId})-[:OWNS]->(c)\n%s\n%s\nORDER BY c.id",
+                "MATCH (p:%s {id: \$parentId})-[:OWNS]->(c)\n%s\n%s\nORDER BY c.id%s",
                 CypherHelper::escapeIdentifier($label),
                 $where,
-                self::RETURN_CLAUSE
+                self::RETURN_CLAUSE,
+                null === $limit ? '' : sprintf("\nLIMIT %d", $limit)
             ),
             ['parentId' => $parentId->toString()] + $parameters
         );

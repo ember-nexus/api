@@ -1,0 +1,88 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "propfind": {
+        "summary": "Propfind WebDAV",
+        "description": "Lists the properties of the file or folder a WebDAV path leads to and, with `Depth: 1`, of the readable children of a folder; the operation WebDAV clients use to browse. Only the properties which every client needs are supported (RFC 4918 section 15), see the WebDAV reference. The file endpoints and the children endpoints are more powerful.",
+        "operationId": "propfind-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0GPz4ZRKSENaMaxr8PGbsTAL2Ql7ECE/"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded. Folders end with a slash."
+          },
+          {
+            "name": "Depth",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "description": "`0` returns the element itself, `1` additionally its children. `infinity`, which is the default of the protocol, is refused with 403."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "PROPFIND",
+              "url": "https://api.example.com/webdav/02IiNr0GPz4ZRKSENaMaxr8PGbsTAL2Ql7ECE/",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Depth",
+                  "value": "1"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/xml"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/xml",
+                "text": ""
+              }
+            },
+            "x-ember-nexus-recording": "api-endpoints/webdav/propfind-webdav/207-request-body.xml"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "A `DAV:propfind` document: `allprop` (the default if the body is empty), `propname` or `prop` with the requested properties. Limited to 64 KiB, a document type declaration is refused.",
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

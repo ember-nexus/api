@@ -14,10 +14,11 @@ dav() {
 }
 
 # gio only mounts `dav://` if the server announces a WebDAV compliance class and answers PROPFIND
+# all tests share the D-Bus session of the script, so the sandbox may be mounted by an earlier test already
 mount_sandbox() {
-    needs_propfind
+    local output
     DAV_URL="dav://${SANDBOX_URL#http://}"
-    dav mount "$DAV_URL/" </dev/null
+    output=$(dav mount "$DAV_URL/" </dev/null 2>&1) || grep -q 'already mounted' <<<"$output" || fail "could not mount $DAV_URL: $output"
 }
 
 # `http://` locations are read with GET and HEAD only, without mounting
@@ -39,6 +40,17 @@ test_cat_mounted() {
     mount_sandbox
     api_create_file "$SANDBOX_ID" cat.txt "mounted" >/dev/null
     assert_eq "mounted" "$(dav cat "$DAV_URL/cat.txt")"
+}
+
+test_list_mounted() {
+    local listing
+    mount_sandbox
+    api_create_file "$SANDBOX_ID" listed.txt "12345" >/dev/null
+    api_create "$SANDBOX_ID" Folder listed-folder >/dev/null
+    listing=$(dav list "$DAV_URL/")
+    grep -qx 'listed.txt' <<<"$listing" || fail "the file is not listed: $listing"
+    grep -qx 'listed-folder' <<<"$listing" || fail "the folder is not listed: $listing"
+    dav info "$DAV_URL/listed.txt" | grep -q 'size: *5' || fail "unexpected size"
 }
 
 test_upload_creates_and_replaces() {
@@ -66,6 +78,7 @@ it "cat of explicit and implicit files (http)" test_cat_http
 it "info (http)" test_info_http
 it "copy to the local file system (http)" test_copy_from_http
 it "cat of a mounted file (dav)" test_cat_mounted
+it "list and info (dav)" test_list_mounted
 it "copy creates and replaces a file (dav)" test_upload_creates_and_replaces
 it "remove (dav)" test_delete_file
 finish

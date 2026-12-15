@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\UnitTests\Service\WebDav;
 
 use App\Exception\Client400BadContentException;
+use App\Exception\Client403ForbiddenException;
 use App\Exception\Client404NotFoundException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
+use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Security\AccessChecker;
 use App\Service\WebDav\MultiPartExtensionRegistry;
@@ -78,6 +80,7 @@ class WebDavPathServiceTest extends TestCase
             new WebDavNameService(TestLogger::create(), new MultiPartExtensionRegistry()),
             $accessChecker->reveal(),
             new Client400BadContentExceptionFactory($urlGenerator->reveal()),
+            new Client403ForbiddenExceptionFactory($urlGenerator->reveal()),
             new Client404NotFoundExceptionFactory($urlGenerator->reveal())
         );
     }
@@ -765,6 +768,27 @@ class WebDavPathServiceTest extends TestCase
         $resolved = $service->resolve($this->request($root, '/a.txt'), $this->userId);
         $this->expectException(Client400BadContentException::class);
         $service->listChildren($resolved, $this->userId);
+    }
+
+    public function testListingOfTooManyChildrenIsForbidden(): void
+    {
+        $root = $this->folder(null, 'root');
+        for ($i = 0; $i < WebDavPathService::MAX_CHILDREN + 1; ++$i) {
+            $this->repository->add($root, 'child-'.$i, ['Thing'], true);
+        }
+        $service = $this->service();
+        $resolved = $service->resolve($this->request($root), $this->userId);
+        $this->expectException(Client403ForbiddenException::class);
+        $service->listChildren($resolved, $this->userId);
+    }
+
+    public function testListingOfExactlyTheMaximumNumberOfChildrenIsAllowed(): void
+    {
+        $root = $this->folder(null, 'root');
+        for ($i = 0; $i < WebDavPathService::MAX_CHILDREN; ++$i) {
+            $this->repository->add($root, 'child-'.$i, ['Thing'], true);
+        }
+        $this->assertCount(WebDavPathService::MAX_CHILDREN, $this->listing($root));
     }
 
     // write targets

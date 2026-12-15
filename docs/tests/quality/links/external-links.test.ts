@@ -36,6 +36,10 @@ const DOMAIN_WHITELIST: string[] = [
     'aws.amazon.com',
     'www.mongodb.com',
     'securitytxt.org',
+    'curl.se',
+    'rclone.org',
+    'gitlab.gnome.org',
+    'invent.kde.org',
     'www.antlr.org',
     
     // external technologies

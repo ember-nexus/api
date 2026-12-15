@@ -8,5 +8,5 @@ Content-Type: application/json; charset=utf-8
 Date: Thu, 03 Dec 2026 12:24:30 GMT
 Etag: "aOUv5lNZUB1"
 Transfer-Encoding: chunked
-Vary: Prefer, Accept-Encoding
+Vary: Prefer, Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

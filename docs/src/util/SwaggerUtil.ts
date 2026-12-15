@@ -258,6 +258,18 @@ function exampleFromSchema(schema: SchemaObject | undefined): unknown {
 }
 
 /**
+ * Language of a body example, used for its syntax highlighting: `json` for `application/json`, `application/problem+json`
+ * and the like, `xml` for `application/xml`, `text/xml` and `+xml` types (e.g. the multi-status body of WebDAV), `plain`
+ * for everything else.
+ */
+function getBodyType(mimeType: string): "plain" | "json" | "xml" {
+  if (mimeType.includes("json")) {
+    return "json";
+  }
+  return mimeType.includes("xml") ? "xml" : "plain";
+}
+
+/**
  * Extract the request body of an operation as a flat list of content-type
  * variants. Every declared content type is surfaced at once (no switcher);
  * each carries its schema and a best-effort example. Returns `null` when the
@@ -312,7 +324,7 @@ export function extractRequestBody(
                 content: isJson
                   ? JSON.stringify(exampleValue, null, 2)
                   : String(exampleValue),
-                type: isJson ? "json" : "plain",
+                type: getBodyType(mimeType),
               },
       };
     },
@@ -528,7 +540,7 @@ export function extractResponseExamples(
                 isJsonMimeType || typeof example.value !== "string"
                   ? JSON.stringify(example.value, null, 2)
                   : example.value,
-              type: isJsonMimeType ? "json" : "plain",
+              type: getBodyType(mimeType),
             },
             headers,
             headerNames,

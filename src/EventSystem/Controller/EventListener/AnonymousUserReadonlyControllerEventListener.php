@@ -14,7 +14,7 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 
 /**
- * Enforces `ANONYMOUS_USER_READONLY`: once active, the anonymous user may only call safe (`GET`/`HEAD`) endpoints,
+ * Enforces `ANONYMOUS_USER_READONLY`: once active, the anonymous user may only call safe (`GET`/`HEAD`/`PROPFIND`) endpoints,
  * plus any endpoint explicitly marked with {@see EndpointCanBeUsedByReadonlyAnonymousUser} or
  * {@see EndpointWithoutAuthentication}.
  */
@@ -23,7 +23,7 @@ class AnonymousUserReadonlyControllerEventListener
     /**
      * @var string[]
      */
-    private const array SAFE_METHODS = ['GET', 'HEAD'];
+    private const array SAFE_METHODS = ['GET', 'HEAD', 'PROPFIND'];
 
     public function __construct(
         private ParameterBagInterface $bag,

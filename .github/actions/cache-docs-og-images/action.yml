@@ -1,0 +1,15 @@
+name: 'Cache the Open Graph images of the docs'
+description: >
+  Keeps docs/node_modules/.cache/og-images, the rendered Open Graph images (see docs/src/util/openGraph.ts), between
+  runs. Rendering them takes more than two thirds of the time Astro needs for the pages. The images are cached by a
+  hash of their content (title, slug, section, template, font and logo), so a restored cache can never be wrong, it can
+  only be incomplete; the key carries the files which draw the images, so a changed template starts from scratch, and
+  every run saves its own entry on top of the newest one.
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: docs/node_modules/.cache/og-images
+        key: docs-og-images-v1-${{ hashFiles('docs/src/util/openGraph.ts', 'docs/src/util/driftField.ts', 'docs/public/fonts/qanelas-soft-custom-semi-bold.woff', 'docs/public/logo.svg') }}-${{ github.sha }}
+        restore-keys: docs-og-images-v1-${{ hashFiles('docs/src/util/openGraph.ts', 'docs/src/util/driftField.ts', 'docs/public/fonts/qanelas-soft-custom-semi-bold.woff', 'docs/public/logo.svg') }}-

@@ -15,14 +15,18 @@ Requests are authenticated like all other requests, with a [token](/reference/el
     work together with the [element endpoints](/reference/endpoints#element). Prefer them if you write your own client.
 </Info>
 
-Only the basic file operations are implemented. `PROPFIND`, `MKCOL` and `MOVE` are not, so WebDAV clients which mount
-a folder or list its content can't be used yet.
+Browsing and the basic file operations are implemented: listing folders with `PROPFIND`, reading, writing and deleting
+files. `MKCOL`, `MOVE`, `COPY`, `PROPPATCH` and `LOCK` are not, so clients can't create folders, rename or lock files yet;
+the server announces the compliance class `1` (`DAV: 1`) in the response to `OPTIONS`. Clients which need locks for
+writing may only mount it read-only.
 
 ## Operations
 
-The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](/api/put-webdav) and
-[`DELETE /webdav/<path>`](/api/delete-webdav).
+The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](/api/put-webdav),
+[`DELETE`](/api/delete-webdav) and [`PROPFIND /webdav/<path>`](/api/propfind-webdav).
 
+- **`PROPFIND`** lists a file or folder and, with `Depth: 1`, the readable children of a folder. `Depth: infinity` is
+  refused with 403, see [properties](#properties).
 - **`GET`** and **`HEAD`** return the file of an element. `HEAD` returns the same headers as `GET` (`Content-Type`,
   `Content-Length`, `ETag`, `Last-Modified`) without a body, and range and conditional requests are supported. Folders
   have no content, both are rejected with a 405 response.
@@ -30,6 +34,54 @@ The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](
   type `File` is created in the parent folder, with the last segment as its name, and the response is 201. A missing
   parent is answered with 409. The extension of the file is taken from the name.
 - **`DELETE`** removes a file or a folder and answers 204. The root of a path, i.e. `/webdav/<id>`, can't be deleted.
+
+## Properties
+
+`PROPFIND` answers with the following live properties, as defined by RFC 4918 section 15. The server has no dead
+properties, so `PROPPATCH` is not needed and unknown properties are answered with `404 Not Found`.
+
+| Property           | Folder | File | Value                                                                               |
+| ------------------ | ------ | ---- | ----------------------------------------------------------------------------------- |
+| `displayname`      | yes    | yes  | The path segment of the element, not encoded: its `name`, with a short id in parentheses if the name is missing or taken. |
+| `resourcetype`     | yes    | yes  | `<collection/>` for folders, empty for files.                                       |
+| `getcontentlength` | no     | yes  | Size of the file in bytes.                                                           |
+| `getcontenttype`   | no     | yes  | The mime type which was detected when the file was uploaded.                         |
+| `getetag`          | no     | yes  | The same entity tag as the `ETag` header of `GET`.                                   |
+| `getlastmodified`  | yes    | yes  | The `updatedAt` of the element, as HTTP date (RFC 9110).                             |
+| `creationdate`     | yes    | yes  | The `createdAt` of the element, as RFC 3339 timestamp.                               |
+| `supportedlock`    | yes    | yes  | Empty, the server does not support locks.                                            |
+| `lockdiscovery`    | yes    | yes  | Empty.                                                                               |
+
+Properties which an element does not have, e.g. the size of an element of the type `File` without a binary, are left
+out. Only elements which the user may read are listed; they are never revealed through the response, a path to an
+unreadable element is answered with 404.
+
+The request is limited for safety: the body may be at most 64 KiB, must not contain a document type declaration
+(no entities and no external resources are ever resolved), and may name at most 100 properties. A folder with more than
+10000 children is not listed, see [limits](/reference/limits). The path of every `href` is the canonical one: URL encoded, folders end with a slash.
+
+## Caching
+
+All WebDAV responses are `Cache-Control: no-cache, private` (errors `no-store, private`): shared caches don't store them,
+and other caches have to ask the server before they reuse one. A path is a 200, a 404 (the file is not readable for the
+token) or a 401 depending on the token, so like on every endpoint of the API the responses carry `Vary: Authorization`,
+errors included. `Accept-Encoding` is not part of `Vary`, files are never compressed. Conditional requests don't reveal
+files either: `If-None-Match` for a file which the token can't read is answered with 404, never 304. `PROPFIND`
+responses can't be cached at all. See [caches and proxies](/reference/security#caches-and-proxies-in-front-of-the-api)
+for what to configure if a cache is put in front of the API.
+
+## Supported clients
+
+These WebDAV clients are supported and tested against every build of the API, see `tests/WebDavClientTests` in the
+repository:
+
+- [curl](https://curl.se/)
+- [rclone](https://rclone.org/) (WebDAV backend, vendor `other`)
+- [gio](https://gitlab.gnome.org/GNOME/gvfs) (GVfs, `dav://` and `http://` locations)
+- [kioclient](https://invent.kde.org/plasma/kde-cli-tools) (KDE KIO, `webdav://` locations)
+
+Other WebDAV clients may work as well, but are not tested and not supported officially. Clients which need locking,
+`MKCOL` or `MOVE` can't be used for writing yet.
 
 ## Upload limit
 

@@ -1,0 +1,34 @@
+---
+endpoint: propfind-webdav
+group: webdav
+method: propfind
+name: Propfind WebDAV
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Returns the properties of the file or folder which the [WebDAV](/reference/webdav) path leads to, and with `Depth: 1`
+those of the readable children of a folder. This is how WebDAV clients list folders, show sizes and modification dates
+and decide what to download.
+
+The answer is a `207 Multi-Status` document with one `response` per element. The server supports the properties
+`displayname`, `resourcetype`, `getcontentlength`, `getcontenttype`, `getlastmodified`, `getetag`, `creationdate`,
+`supportedlock` and `lockdiscovery`, see [properties](/reference/webdav#properties). The body of the request selects
+them:
+
+- no body or `allprop` returns all properties of the element,
+- `propname` returns only their names,
+- `prop` returns the listed properties; properties which the server does not know are answered with the status
+  `404 Not Found` inside of the `propstat` of that element, as the standard demands.
+
+`Depth` has to be `0` or `1`. `infinity`, which is the default of the protocol if the header is missing, is refused
+with `403` and the precondition `propfind-finite-depth`, as it would list the whole tree.
+
+<Info>
+    WebDAV exists for file managers and other WebDAV clients. The regular endpoints are more powerful:
+    [`GET /<uuid>/children`](/api/get-children) pages and filters the children of an element, and
+    [`GET /<uuid>`](/api/get-element) returns all properties of an element.
+</Info>
+
+Elements which the user can't read are not listed, and a path to them is answered with `404`, exactly like a path which
+does not exist.

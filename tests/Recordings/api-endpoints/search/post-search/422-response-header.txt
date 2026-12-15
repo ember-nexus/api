@@ -3,9 +3,9 @@ Access-Control-Allow-Methods: OPTIONS, POST
 Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: Preference-Applied
 Allow: OPTIONS, POST
-Cache-Control: no-cache, private
+Cache-Control: no-store, private
 Content-Length: 235
 Content-Type: application/problem+json; charset=utf-8
 Date: Fri, 04 Dec 2026 19:38:00 GMT
-Vary: Prefer, Accept-Encoding
+Vary: Prefer, Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

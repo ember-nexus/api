@@ -91,16 +91,7 @@ wait_for_status() {
     done
 }
 
-# Most clients need PROPFIND for some or all operations. The server does not implement it yet
-# (https://github.com/ember-nexus/api/issues/101); the tests run as soon as it announces the method.
-needs_propfind() {
-    api --dump-header - --output /dev/null --request OPTIONS "$API_URL/webdav/$TREE_ID/" \
-        | tr -d '\r' | grep -i '^allow:' | grep -q 'PROPFIND' && return
-    echo "    needs PROPFIND, which the server does not implement yet" >&2
-    exit 77
-}
-
-# runs a test function in its own shell, which may end with fail or needs_propfind
+# runs a test function in its own shell, which may end with fail
 it() {
     local description="$1" function="$2" status
     (

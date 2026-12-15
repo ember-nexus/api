@@ -18,9 +18,24 @@ PROPFIND
 PROPPATCH
 MKCOL
 httpbis
+allprop
+propname
+propstat
+creationdate
+displayname
+getcontentlength
+getcontenttype
+getetag
+getlastmodified
+lockdiscovery
+resourcetype
+supportedlock
 
 # tools & libraries
+kioclient
 antv
+copyto
+deletefile
 dagre
 healthcheck
 securitytxt

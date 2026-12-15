@@ -18,6 +18,15 @@ test_cat() {
     assert_eq "Hello from an implicit file." "$(dav cat "$WEBDAV/$TREE_ID/get/implicit.txt")"
 }
 
+test_list() {
+    local listing
+    api_create_file "$SANDBOX_ID" listed.txt "12345" >/dev/null
+    api_create "$SANDBOX_ID" Folder listed-folder >/dev/null
+    listing=$(dav ls "$WEBDAV/$SANDBOX_ID/")
+    grep -qx 'listed.txt' <<<"$listing" || fail "the file is not listed: $listing"
+    grep -qx 'listed-folder' <<<"$listing" || fail "the folder is not listed: $listing"
+}
+
 test_download() {
     dav copy "$WEBDAV/$TREE_ID/get/hello.txt" "file://$WORK_DIR/hello.txt"
     assert_eq "Hello from an explicit file." "$(cat "$WORK_DIR/hello.txt")"
@@ -38,7 +47,6 @@ test_upload_creates_and_replaces() {
 # kioclient asks for the properties of a file before it removes it
 test_delete_file() {
     local id
-    needs_propfind
     id=$(api_create_file "$SANDBOX_ID" delete.txt x)
     dav remove "$WEBDAV/$SANDBOX_ID/delete.txt"
     assert_eq 404 "$(api_status "/$id")"
@@ -46,7 +54,6 @@ test_delete_file() {
 
 test_delete_folder_with_content() {
     local folder file
-    needs_propfind
     folder=$(api_create "$SANDBOX_ID" Folder delete-folder)
     file=$(api_create_file "$folder" nested.txt x)
     keep_visible "$file"
@@ -56,6 +63,7 @@ test_delete_folder_with_content() {
 }
 
 it "cat of explicit and implicit files" test_cat
+it "ls of a folder" test_list
 it "copy to the local file system" test_download
 it "copy creates and replaces a file" test_upload_creates_and_replaces
 it "remove of a file" test_delete_file

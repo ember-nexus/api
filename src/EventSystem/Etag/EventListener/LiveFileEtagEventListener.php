@@ -13,7 +13,7 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 class LiveFileEtagEventListener
 {
-    public const int REDIS_FILE_TTL_IN_SECONDS = 3600;
+    public const int REDIS_FILE_TTL_IN_SECONDS = 86400;
 
     public function __construct(
         private RedisClient $redisClient,

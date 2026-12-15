@@ -3,9 +3,10 @@ Access-Control-Allow-Methods: DELETE, HEAD, OPTIONS, PATCH
 Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: Upload-Complete, Upload-Finalization-Error, Upload-Finalization-State, Upload-Length, Upload-Limit, Upload-Offset
 Allow: DELETE, HEAD, OPTIONS, PATCH
-Cache-Control: no-cache, private
+Cache-Control: no-store, private
 Connection: close
 Content-Length: 358
 Content-Type: application/problem+json; charset=utf-8
 Date: Sat, 26 Sep 2026 22:33:17 GMT
+Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

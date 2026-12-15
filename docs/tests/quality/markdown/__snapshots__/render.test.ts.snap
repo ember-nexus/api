@@ -475,7 +475,7 @@ Cache-Control: no-cache, private
 Content-Type: application/json; charset=utf-8
 Date: Thu, 03 Dec 2026 12:24:50 GMT
 Transfer-Encoding: chunked
-Vary: Prefer, Accept-Encoding
+Vary: Prefer, Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API
 \`\`\`
 

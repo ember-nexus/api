@@ -3,9 +3,10 @@ Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, POST, PUT
 Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: ETag, Accept-Ranges, Content-Disposition, Content-Range, Repr-Digest
 Allow: DELETE, GET, HEAD, OPTIONS, POST, PUT
-Cache-Control: no-cache, private
+Cache-Control: no-store, private
 Content-Range: bytes */138937
 Content-Type: application/problem+json; charset=utf-8
 Date: Sat, 21 Nov 2026 09:32:36 GMT
 Transfer-Encoding: chunked
+Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

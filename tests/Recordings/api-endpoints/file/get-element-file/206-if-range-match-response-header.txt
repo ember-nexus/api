@@ -14,5 +14,6 @@ Date: Mon, 14 Dec 2026 20:14:46 GMT
 Etag: "Ctfg0M2pATq"
 Last-Modified: Mon, 14 Dec 2026 20:14:46 GMT
 Repr-Digest: sha-256=:n6JhFCAJB2SKrVzEZIBGHLJy7OJDYDEeTHh0rdG1hD4=:
+Vary: Authorization, Accept-Encoding
 X-Content-Type-Options: nosniff
 X-Powered-By: Ember Nexus API

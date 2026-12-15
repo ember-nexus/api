@@ -166,21 +166,44 @@ jobs:
           artifact-name: docker-image-docs-dev-amd
           command: spellcheck
 
-  docs-quality:
+  docs-build:
     runs-on: blacksmith-2vcpu-ubuntu-2604
-    name: 'Docs: Quality'
-    timeout-minutes: 5
+    name: 'Docs: Build'
+    timeout-minutes: 10
     needs:
       - docs-build-docker-image
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/prepare-docs-basemap
+      - uses: ./.github/actions/cache-docs-og-images
+      # The one build of the site which the tests use, without the compression of the built files. The quality and
+      # e2e jobs take its result, see docs-dist-test.
       - uses: ./.github/actions/run-docs-pnpm-command
         with:
           artifact-name: docker-image-docs-dev-amd
           command: build
+          fast-build: 'true'
       - name: Check how the docs image serves the basemap
         run: ./docker/docs/check-basemap-serving.sh docs/dist
+      - name: Archive dist
+        run: tar -czf docs-dist.tar.gz -C docs dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: docs-dist-test
+          path: docs-dist.tar.gz
+          retention-days: 1
+
+  docs-quality:
+    runs-on: blacksmith-2vcpu-ubuntu-2604
+    name: 'Docs: Quality'
+    timeout-minutes: 10
+    needs:
+      - docs-build-docker-image
+      - docs-build
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/prepare-docs-basemap
+      - uses: ./.github/actions/load-docs-dist
       - uses: ./.github/actions/run-docs-pnpm-command
         with:
           artifact-name: docker-image-docs-dev-amd
@@ -192,29 +215,27 @@ jobs:
     timeout-minutes: 15
     needs:
       - docs-build-docker-image
+      - docs-build
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/load-docker-image-docs
         with:
           artifact-name: docker-image-docs-dev-amd
           tar-filename: docs-dev-amd.tar.gz
-      - uses: ./.github/actions/prepare-docs-basemap
-      - name: Build and start preview server
+      - uses: ./.github/actions/load-docs-dist
+      - name: Start preview server
         run: |
           docker run -d --name docs-preview --network host \
             -v $(pwd)/docs:/docs -v $(pwd)/tests/Recordings:/tests/Recordings:ro -v $(pwd)/lib/Expr:/lib/Expr:ro -w /docs \
             --user "$(id -u):$(id -g)" \
             -e HOME=/tmp \
             -e ASTRO_TELEMETRY_DISABLED=1 \
-            docs:dev sh -c "pnpm install && pnpm run build && pnpm run preview --host 0.0.0.0 --port 4322"
+            docs:dev sh -c "pnpm install && pnpm run preview --host 0.0.0.0 --port 4322"
       - name: Wait for preview server
         run: |
-          # Budget is generous (4 minutes) because the container runs a cold
-          # `pnpm install && pnpm run build` before `pnpm run preview` ever starts -
-          # install (~10s) + astro build + the @playform/compress pass over all
-          # dist/**/*.html routinely takes 60-90s on its own, before the preview
-          # server binds the port at all.
-          for i in $(seq 1 240); do
+          # The container runs `pnpm install` before `pnpm run preview` binds the port (about 10 s), the site itself
+          # is built already; the budget is 2 minutes.
+          for i in $(seq 1 120); do
             curl -sf http://127.0.0.1:4322 > /dev/null && exit 0
             if [ "$(docker inspect -f '{{.State.Running}}' docs-preview)" != "true" ]; then
               echo "docs-preview container exited early" >&2

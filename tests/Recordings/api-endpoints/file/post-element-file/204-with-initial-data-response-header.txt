@@ -10,4 +10,5 @@ Location: /upload/02IiNr0G8viOVKjri0qymwYmcK2rclu62pTjX
 Upload-Complete: ?0
 Upload-Limit: max-age=10800, max-size=10737418240, min-append-size=5242880, max-append-size=105906176
 Upload-Offset: 5242880
+Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

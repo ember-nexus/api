@@ -46,6 +46,35 @@ class GetWebDavTest extends BaseWebDavTestCase
         );
     }
 
+    /**
+     * The same URL is a 200, a 404 or a 401 depending on the token, so every response to GET and HEAD says so.
+     */
+    public function testResponsesVaryByAuthorization(): void
+    {
+        $uri = $this->webDavPath(self::ROOT, 'hello.txt');
+        $missing = $this->webDavPath(self::ROOT, 'does-not-exist.txt');
+
+        foreach (['GET', 'HEAD'] as $method) {
+            foreach ([[$uri, self::TOKEN, 200], [$missing, self::TOKEN, 404], [$uri, 'thisTokenDoesNotExist', 401]] as [$path, $token, $status]) {
+                $response = $this->runRequest($method, $path, $token);
+
+                $this->assertSame($status, $response->getStatusCode());
+                $this->assertContains('Authorization', array_map('trim', explode(',', $response->getHeaderLine('Vary'))), $method.' '.$status);
+            }
+        }
+    }
+
+    public function testNotModifiedResponseVariesByAuthorizationLikeTheFile(): void
+    {
+        $uri = $this->webDavPath(self::ROOT, 'hello.txt');
+        $etag = $this->runRequest('GET', $uri, self::TOKEN)->getHeaderLine('ETag');
+
+        $response = $this->runRequest('GET', $uri, self::TOKEN, headers: ['If-None-Match' => $etag]);
+
+        $this->assertSame(304, $response->getStatusCode());
+        $this->assertContains('Authorization', array_map('trim', explode(',', $response->getHeaderLine('Vary'))));
+    }
+
     public function testGetWithNormalizationFormDecomposedName(): void
     {
         $response = $this->runRequest('GET', $this->webDavPath(self::ROOT, "Gru\u{308}ße & Co 100% #1.txt"), self::TOKEN);
@@ -124,6 +153,7 @@ class GetWebDavTest extends BaseWebDavTestCase
         $response = $this->runOptionsRequest($this->webDavPath(self::ROOT, 'hello.txt'), null);
 
         $this->assertSame(204, $response->getStatusCode());
-        $this->assertSame('DELETE, GET, HEAD, OPTIONS, PUT', $response->getHeaderLine('Allow'));
+        $this->assertSame('DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT', $response->getHeaderLine('Allow'));
+        $this->assertSame('1', $response->getHeaderLine('DAV'));
     }
 }
