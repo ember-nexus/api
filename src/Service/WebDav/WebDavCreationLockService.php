@@ -11,7 +11,7 @@ use App\Type\Uuid;
 use Predis\Client as RedisClient;
 
 /**
- * Reserves a name within a parent while `PUT` creates a file of that name, see {@see FileCreationLockService}.
+ * Reserves a name within a parent while `PUT` creates a file or `MKCOL` a folder of that name, see {@see FileCreationLockService}.
  */
 class WebDavCreationLockService
 {

@@ -1,0 +1,29 @@
+---
+endpoint: mkcol-webdav
+group: webdav
+method: mkcol
+name: Mkcol WebDAV
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Creates a folder: an element of the type `Folder` with the last segment of the [WebDAV](/reference/webdav) path as its
+`name`, owned by the collection in front of it. Only one level is created, the parent has to exist already, a trailing
+slash is optional.
+
+- If the parent does not exist, or is a file, the request is answered with `409 Conflict`.
+- If the path exists already, as a file or as a folder (implicit ones included), the request is answered with
+  `405 Method Not Allowed`.
+- The request must not have a body, otherwise it is answered with `415 Unsupported Media Type`.
+- If another request is creating the same name at that moment, the request is answered with `409 Conflict`.
+- The response is `201 Created`; its `Location` is the canonical path of the new folder.
+
+<Info>
+    Folders which are created with [`POST /<uuid>`](/api/post-element) are the same elements. Use the element endpoints
+    if the folder needs more properties than its name.
+</Info>
+
+The user needs create access to the parent. Parents which the user can't read are answered with `409`, exactly like a
+parent which does not exist. Adding folders to implicit folders is allowed even with `webdav.implicitElements: readOnly`,
+as it does not change the folder element. As a write operation it is not available to anonymous users if
+`ANONYMOUS_USER_READONLY` is set.

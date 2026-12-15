@@ -16,15 +16,17 @@ Requests are authenticated like all other requests, with a [token](/reference/el
 </Info>
 
 Browsing and the basic file operations are implemented: listing folders with `PROPFIND`, reading, writing and deleting
-files. `PROPPATCH` is answered, but can't change anything yet, see [properties](#properties). `MKCOL`, `MOVE`, `COPY`
-and `LOCK` are not implemented, so clients can't create folders, rename or lock files yet;
+files, and creating folders with `MKCOL`. `PROPPATCH` is answered, but can't change anything yet, see
+[properties](#properties). `MOVE`, `COPY` and `LOCK` are not implemented, so clients can't rename, copy or lock files
+yet;
 the server announces the compliance class `1` (`DAV: 1`) in the response to `OPTIONS`. Clients which need locks for
 writing may only mount it read-only.
 
 ## Operations
 
 The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](/api/put-webdav),
-[`DELETE`](/api/delete-webdav), [`PROPFIND`](/api/propfind-webdav) and [`PROPPATCH /webdav/<path>`](/api/proppatch-webdav).
+[`DELETE`](/api/delete-webdav), [`MKCOL`](/api/mkcol-webdav), [`PROPFIND`](/api/propfind-webdav) and
+[`PROPPATCH /webdav/<path>`](/api/proppatch-webdav).
 
 - **`PROPFIND`** lists a file or folder and, with `Depth: 1`, the readable children of a folder. `Depth: infinity` is
   refused with 403, see [properties](#properties).
@@ -36,7 +38,14 @@ The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](
 - **`PUT`** replaces the file of an existing element and answers 204. If the path does not exist yet, an element of the
   type `File` is created in the parent folder, with the last segment as its name, and the response is 201. A missing
   parent is answered with 409. The extension of the file is taken from the name.
+- **`MKCOL`** creates an element of the type `Folder` in an existing folder, with the last segment as its name, and
+  answers 201. A missing parent is answered with 409, a path which exists already with 405 and a request with a body with
+  415.
 - **`DELETE`** removes a file or a folder and answers 204. The root of a path, i.e. `/webdav/<id>`, can't be deleted.
+
+`OPTIONS` answers the same `Allow` list for every path: it names the methods of the WebDAV endpoints, without looking at
+the element behind the path, so it also lists `MKCOL` for a file. A `405` response carries the `Allow` header of its
+path, which lists only the methods which work there; `MKCOL` on an existing file or folder is such a case.
 
 ## Properties
 
@@ -103,8 +112,8 @@ repository:
 - [gio](https://gitlab.gnome.org/GNOME/gvfs) (GVfs, `dav://` and `http://` locations)
 - [kioclient](https://invent.kde.org/plasma/kde-cli-tools) (KDE KIO, `webdav://` locations)
 
-Other WebDAV clients may work as well, but are not tested and not supported officially. Clients which need locking,
-`MKCOL` or `MOVE` can't be used for writing yet.
+Other WebDAV clients may work as well, but are not tested and not supported officially. Clients which need locking
+or `MOVE` can't be used for writing yet.
 
 ## Upload limit
 

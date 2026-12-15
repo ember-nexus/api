@@ -1,0 +1,129 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "mkcol": {
+        "responses": {
+          "415": {
+            "description": "The request has a body.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/mkcol-webdav/415-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/mkcol-webdav/415-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/mkcol-webdav/415-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true
+              },
+              "Content-Type": {
+                "description": "Media type of the response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/mkcol-webdav/415-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/415",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/415",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unsupported-media-type": {
+                    "summary": "unsupported media type",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/mkcol-webdav/415-response-body.json"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

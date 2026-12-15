@@ -66,6 +66,14 @@ test_upload_creates_and_replaces() {
     assert_eq "second" "$(api_content "$id")"
 }
 
+test_mkdir() {
+    local id
+    mount_sandbox
+    dav mkdir "$DAV_URL/gio-folder"
+    id=$(api_child_by_name "$SANDBOX_ID" gio-folder)
+    assert_eq Folder "$(api --fail "$API_URL/$id" | jq -r '.type')"
+}
+
 test_delete_file() {
     local id
     mount_sandbox
@@ -80,5 +88,6 @@ it "copy to the local file system (http)" test_copy_from_http
 it "cat of a mounted file (dav)" test_cat_mounted
 it "list and info (dav)" test_list_mounted
 it "copy creates and replaces a file (dav)" test_upload_creates_and_replaces
+it "mkdir (dav)" test_mkdir
 it "remove (dav)" test_delete_file
 finish

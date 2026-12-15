@@ -32,6 +32,17 @@ test_upload_creates_and_replaces() {
     assert_eq "second, longer" "$(api_content "$id")"
 }
 
+test_mkdir() {
+    local id
+    dav "$SANDBOX_URL/" mkdir :webdav:rclone-folder
+    id=$(api_child_by_name "$SANDBOX_ID" rclone-folder)
+    assert_eq Folder "$(api --fail "$API_URL/$id" | jq -r '.type')"
+    # an existing folder is not an error for rclone
+    dav "$SANDBOX_URL/" mkdir :webdav:rclone-folder
+    dav "$SANDBOX_URL/" mkdir :webdav:rclone-folder/nested
+    assert_eq 1 "$(api_children "$id" | wc -l)"
+}
+
 test_delete_file() {
     local id
     id=$(api_create_file "$SANDBOX_ID" delete.txt x)
@@ -63,6 +74,7 @@ it "cat of explicit and implicit files" test_cat
 it "lsf and lsjson list a folder" test_list
 it "cat with a bearer token" test_cat_with_token
 it "copyto creates and replaces a file" test_upload_creates_and_replaces
+it "mkdir creates folders" test_mkdir
 it "deletefile" test_delete_file
 it "purge of a folder" test_delete_folder_with_content
 finish

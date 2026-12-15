@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/415/unsupported-media-type",
+  "title": "Unsupported Media Type",
+  "status": 415,
+  "instance": "urn:uuid:02IiNr1ndKl2iaYZZNSmlMkuOM8U1BL9cJ6Rb",
+  "detail": "The request must not have a body."
+}

@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNrTnGaYp3FL83IRkk9WtO8SXEWMX7z9rh",
+  "detail": "Requested endpoint, element or action is forbidden."
+}

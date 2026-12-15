@@ -1,0 +1,12 @@
+Access-Control-Allow-Headers: Authorization, Content-Type
+Access-Control-Allow-Methods: DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Location
+Allow: DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT
+Cache-Control: no-cache, private
+Content-Length: 0
+Content-Type: text/html; charset=UTF-8
+Date: Tue, 15 Dec 2026 22:17:05 GMT
+Location: /webdav/02IiNr0GQ0M8XG6VeTCTCEJhYK1pCYGWMAcQw/example-mkcol/
+Vary: Authorization
+X-Powered-By: Ember Nexus API

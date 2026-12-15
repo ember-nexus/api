@@ -1,0 +1,9 @@
+ Error 415 - Unsupported Media Type
+
+ The HTTP 415 Unsupported Media Type client error response status code indicates that the server refuses to accept the
+ request, because the format of its content is not supported. Currently the WebDAV method MKCOL answers with it if the
+ request has a body.
+
+ Link to the documentation: https://ember-nexus.github.io/api
+
+ Link to http.dev's explanation of the 415 error code: https://http.dev/415

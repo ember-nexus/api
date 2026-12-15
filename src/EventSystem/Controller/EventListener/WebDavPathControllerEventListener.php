@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EventSystem\Controller\EventListener;
 
 use App\Attribute\WebDavEndpoint;
+use App\Controller\WebDav\MkcolWebDavController;
 use App\Exception\Client404NotFoundException;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Security\AuthProvider;
@@ -40,15 +41,16 @@ class WebDavPathControllerEventListener
             return;
         }
         $request = $event->getRequest();
-        $isPut = $request->isMethod(Request::METHOD_PUT);
+        $isMkcol = $request->isMethod(MkcolWebDavController::METHOD);
+        $createsElement = $isMkcol || $request->isMethod(Request::METHOD_PUT);
         try {
-            $path = $this->webDavPathService->resolve($request, $this->authProvider->getUserId(), $isPut);
+            $path = $this->webDavPathService->resolve($request, $this->authProvider->getUserId(), $createsElement);
         } catch (Client404NotFoundException $exception) {
-            if (!$isPut) {
+            if (!$createsElement) {
                 throw $exception;
             }
-            // the last segment may be missing for PUT, so it is the parent which does not exist (or can't be read)
-            throw $this->client409ConflictExceptionFactory->createFromDetail('The parent collection of the file does not exist.');
+            // the last segment may be missing for PUT and MKCOL, so it is the parent which does not exist (or can't be read)
+            throw $this->client409ConflictExceptionFactory->createFromDetail(sprintf('The parent collection of the %s does not exist.', $isMkcol ? 'folder' : 'file'));
         }
         $request->attributes->set(self::ATTRIBUTE_PATH, $path);
 
