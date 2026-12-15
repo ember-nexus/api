@@ -243,6 +243,23 @@ class PropfindWebDavTest extends BaseWebDavTestCase
         $this->assertIsProblemResponse($this->propfind($this->webDavPath(self::ROOT, 'secret.txt'), '0', '', self::READER_TOKEN), 404);
     }
 
+    /**
+     * Caches must never hand the file of one user to another one: a conditional request with the entity tag of a file
+     * which the user can't read does not reveal it either, the answer is the 404 of a file which does not exist, not 304.
+     */
+    public function testConditionalRequestsDoNotRevealFilesWhichCanNotBeRead(): void
+    {
+        $uri = $this->webDavPath(self::ROOT, 'secret.txt');
+        $etag = $this->runRequest('GET', $uri, self::TOKEN)->getHeaderLine('ETag');
+        $this->assertNotSame('', $etag);
+
+        foreach (['*', $etag] as $ifNoneMatch) {
+            $this->assertIsProblemResponse($this->runRequest('GET', $uri, self::READER_TOKEN, headers: ['If-None-Match' => $ifNoneMatch]), 404);
+            // a response to HEAD has no body, which a problem response needs
+            $this->assertSame(404, $this->runRequest('HEAD', $uri, self::READER_TOKEN, headers: ['If-None-Match' => $ifNoneMatch])->getStatusCode());
+        }
+    }
+
     public function testOptionsAnnouncesPropfind(): void
     {
         $response = $this->runOptionsRequest($this->webDavPath(self::ROOT), self::TOKEN);

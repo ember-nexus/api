@@ -18,7 +18,8 @@ class CorsWildcardTest extends BaseRequestTestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame(['*'], $response->getHeader('Access-Control-Allow-Origin'));
-        $this->assertFalse($response->hasHeader('Vary'));
+        // the response does not depend on the origin, only the generic Vary headers of the API are allowed
+        $this->assertStringNotContainsString('Origin', implode(', ', $response->getHeader('Vary')));
     }
 
     public function testPreflightAnswersWithWildcard(): void

@@ -187,11 +187,12 @@ capability `schema.manage`, see [schemas](/reference/schemas). Where a response 
 [`GET /schema/<type>`](/api/get-schema), [`GET /schema`](/api/get-schema-collection),
 [`GET /schema/<type>/revisions`](/api/get-schema-revisions) and [`GET /<uuid>`](/api/get-element) of such a node, the
 reduced view has the suffix `-min` (`"YgbFC4u5EgC-min"`), the full view has none. The suffixes are sorted and combined,
-e.g. `"YgbFC4u5EgC-min-wkt"`. These responses carry `Vary: Authorization`, as the same URL answers differently
-depending on the token. `If-Match` accepts all forms, as they describe the same state.
+e.g. `"YgbFC4u5EgC-min-wkt"`. `If-Match` accepts all forms, as they describe the same state.
 
-All values of `Vary` are sent in a single header line, e.g. `Vary: Origin, Authorization, Prefer, Accept-Encoding`;
-`Accept-Encoding` is part of every line, as responses are compressed depending on it.
+Every response carries `Vary: Authorization`, as the same URL answers differently depending on the token (`200`, `404` or
+`401`), see [security](/reference/security#caches-and-proxies-in-front-of-the-api). All values of `Vary` are sent in a
+single header line, e.g. `Vary: Origin, Authorization, Prefer, Accept-Encoding`; `Accept-Encoding` is part of every line,
+as responses are compressed depending on it. WebDAV responses are never compressed and do not carry it.
 
 ### Schemas and migrations
 

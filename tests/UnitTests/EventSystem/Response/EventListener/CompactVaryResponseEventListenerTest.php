@@ -16,10 +16,10 @@ use Symfony\Component\HttpKernel\KernelInterface;
 #[CoversClass(CompactVaryResponseEventListener::class)]
 class CompactVaryResponseEventListenerTest extends TestCase
 {
-    private function dispatch(Response $response): Response
+    private function dispatch(Response $response, string $uri = '/'): Response
     {
         $kernel = $this->createStub(KernelInterface::class);
-        (new CompactVaryResponseEventListener())->onKernelResponse(new ResponseEvent($kernel, new Request(), HttpKernelInterface::MAIN_REQUEST, $response));
+        (new CompactVaryResponseEventListener())->onKernelResponse(new ResponseEvent($kernel, Request::create($uri), HttpKernelInterface::MAIN_REQUEST, $response));
 
         return $response;
     }
@@ -63,5 +63,27 @@ class CompactVaryResponseEventListenerTest extends TestCase
         $response = $this->dispatch(new Response());
 
         $this->assertFalse($response->headers->has('Vary'));
+    }
+
+    public function testAcceptEncodingIsNotAddedToWebDavResponses(): void
+    {
+        foreach (['/webdav/abc/hello.txt', '/webdav'] as $uri) {
+            $response = new Response();
+            $response->setVary('Authorization', false);
+
+            $this->dispatch($response, $uri);
+
+            $this->assertSame(['Authorization'], $response->headers->all('Vary'), $uri);
+        }
+    }
+
+    public function testAcceptEncodingIsAddedToPathsWhichOnlyStartLikeWebDav(): void
+    {
+        $response = new Response();
+        $response->setVary('Authorization', false);
+
+        $this->dispatch($response, '/webdavs/abc');
+
+        $this->assertSame(['Authorization, Accept-Encoding'], $response->headers->all('Vary'));
     }
 }

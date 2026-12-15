@@ -35,6 +35,12 @@ inputs:
       released docs site/dist shows it instead of "dev".
     required: false
     default: ''
+  fast-build:
+    description: >
+      Set to 'true' for builds which only test the site: skips the compression of the built files (DOCS_FAST_BUILD=1),
+      which takes about as long as rendering the pages. Never for the build of a release.
+    required: false
+    default: 'false'
 runs:
   using: 'composite'
   steps:
@@ -48,6 +54,9 @@ runs:
       shell: bash
       run: |
         VERSION_ARGS=()
+        if [ "${{ inputs.fast-build }}" = "true" ]; then
+          VERSION_ARGS+=(-e "DOCS_FAST_BUILD=1")
+        fi
         if [ -n "${{ inputs.version }}" ]; then
           VERSION_ARGS+=(-e "VERSION=${{ inputs.version }}")
         fi

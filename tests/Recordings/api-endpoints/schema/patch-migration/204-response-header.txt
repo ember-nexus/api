@@ -5,4 +5,5 @@ Access-Control-Expose-Headers: ETag
 Allow: GET, HEAD, OPTIONS, PATCH
 Cache-Control: no-cache, private
 Date: Fri, 04 Dec 2026 01:36:42 GMT
+Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

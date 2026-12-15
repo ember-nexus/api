@@ -3,8 +3,9 @@ Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: Location
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
-Cache-Control: no-cache, private
+Cache-Control: no-store, private
 Content-Type: application/problem+json; charset=utf-8
 Date: Sat, 21 Nov 2026 09:32:32 GMT
 Transfer-Encoding: chunked
+Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

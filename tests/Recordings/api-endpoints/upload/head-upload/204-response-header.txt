@@ -9,4 +9,5 @@ Expires: Sat, 21 Nov 2026 12:32:48 GMT
 Upload-Complete: ?0
 Upload-Limit: max-age=10800, max-size=10737418240, min-append-size=5242880, max-append-size=105906176
 Upload-Offset: 5242880
+Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

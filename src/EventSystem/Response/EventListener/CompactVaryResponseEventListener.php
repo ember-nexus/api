@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\EventSystem\Response\EventListener;
 
+use App\Service\WebDav\WebDavPathService;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 
@@ -14,7 +15,8 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
  *
  * `Accept-Encoding` is added to the line because the compression of the web server (`encode` in the Caddyfile) depends
  * on it. The web server only adds its own `Vary: Accept-Encoding` line if no line contains the value yet, which would
- * otherwise result in a second line.
+ * otherwise result in a second line. WebDAV responses are never compressed (the Caddyfile excludes `/webdav/*`), so
+ * they don't vary by it and it is not added to them.
  */
 class CompactVaryResponseEventListener
 {
@@ -46,9 +48,16 @@ class CompactVaryResponseEventListener
 
             return;
         }
-        if (!isset($values['*'])) {
+        if (!isset($values['*']) && !$this->isWebDavPath($event->getRequest()->getPathInfo())) {
             $values['accept-encoding'] ??= 'Accept-Encoding';
         }
         $headers->set('Vary', implode(', ', array_values($values)));
+    }
+
+    private function isWebDavPath(string $path): bool
+    {
+        $prefix = WebDavPathService::DEFAULT_URL_PREFIX;
+
+        return $prefix === $path || str_starts_with($path, $prefix.'/');
     }
 }

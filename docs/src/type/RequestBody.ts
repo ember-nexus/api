@@ -12,7 +12,7 @@ export interface RequestBodyContent {
   /** Representative example body for this content type, or `null`. */
   example: {
     content: string;
-    type: "plain" | "json";
+    type: "plain" | "json" | "xml";
   } | null;
 }
 

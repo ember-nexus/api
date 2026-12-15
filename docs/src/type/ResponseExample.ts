@@ -9,7 +9,7 @@ export interface ResponseExample {
   body:
     | {
         content: string;
-        type: "plain" | "json";
+        type: "plain" | "json" | "xml";
       }
     | {
         type: "binary";

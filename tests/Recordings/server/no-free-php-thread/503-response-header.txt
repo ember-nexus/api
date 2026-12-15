@@ -1,7 +1,7 @@
 Access-Control-Allow-Headers: Authorization, Content-Type
 Access-Control-Allow-Methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
 Access-Control-Allow-Origin: *
-Cache-Control: no-cache, private
+Cache-Control: no-store, private
 Content-Length: 248
 Content-Type: application/problem+json; charset=utf-8
 Date: Sat, 26 Sep 2026 13:55:26 GMT

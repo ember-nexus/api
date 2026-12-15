@@ -13,5 +13,6 @@ Date: Mon, 14 Dec 2026 20:14:46 GMT
 Etag: "GFYE2derU5N"
 Last-Modified: Mon, 14 Dec 2026 20:12:10 GMT
 Repr-Digest: sha-256=:cSS7oKhtzBDhtceO+Wi5Lh/mgcFtDy7J81sOhEjBpMA=:
+Vary: Authorization, Accept-Encoding
 X-Content-Type-Options: nosniff
 X-Powered-By: Ember Nexus API

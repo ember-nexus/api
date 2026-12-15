@@ -17,8 +17,10 @@ export function getHttpStatusCodeFamilyLabel(
 export const HTTP_STATUS_CODE = {
   200: "OK",
   201: "Created",
+  202: "Accepted",
   204: "No Content",
   206: "Partial Content",
+  207: "Multi-Status",
   304: "Not Modified",
   400: "Bad Request",
   401: "Unauthorized",

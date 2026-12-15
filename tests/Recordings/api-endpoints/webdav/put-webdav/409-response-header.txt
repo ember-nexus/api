@@ -3,8 +3,9 @@ Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT
 Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: ETag
 Allow: DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT
-Cache-Control: no-cache, private
+Cache-Control: no-store, private
 Content-Length: 193
 Content-Type: application/problem+json; charset=utf-8
 Date: Mon, 14 Dec 2026 17:29:00 GMT
+Vary: Authorization
 X-Powered-By: Ember Nexus API

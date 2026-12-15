@@ -40,7 +40,7 @@
 		Access-Control-Allow-Headers "Authorization, Content-Type"
 		Access-Control-Allow-Methods "GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE"
 		Access-Control-Allow-Origin "*"
-		Cache-Control "no-cache, private"
+		Cache-Control "no-store, private"
 		Content-Type "application/problem+json; charset=utf-8"
 		X-Powered-By "Ember Nexus API"
 	}

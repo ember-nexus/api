@@ -30,4 +30,9 @@ class ProblemJsonResponseTest extends TestCase
         $this->assertSame('application/problem+json; charset=utf-8', $response->headers->get('Content-Type'));
         $this->assertSame('UTF-8', $response->getCharset());
     }
+
+    public function testErrorsAreNeverStored(): void
+    {
+        $this->assertSame('no-store, private', (new ProblemJsonResponse(['status' => 404], 404))->headers->get('Cache-Control'));
+    }
 }

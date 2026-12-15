@@ -60,6 +60,16 @@ The request is limited for safety: the body may be at most 64 KiB, must not cont
 (no entities and no external resources are ever resolved), and may name at most 100 properties. A folder with more than
 10000 children is not listed, see [limits](/reference/limits). The path of every `href` is the canonical one: URL encoded, folders end with a slash.
 
+## Caching
+
+All WebDAV responses are `Cache-Control: no-cache, private` (errors `no-store, private`): shared caches don't store them,
+and other caches have to ask the server before they reuse one. A path is a 200, a 404 (the file is not readable for the
+token) or a 401 depending on the token, so like on every endpoint of the API the responses carry `Vary: Authorization`,
+errors included. `Accept-Encoding` is not part of `Vary`, files are never compressed. Conditional requests don't reveal
+files either: `If-None-Match` for a file which the token can't read is answered with 404, never 304. `PROPFIND`
+responses can't be cached at all. See [caches and proxies](/reference/security#caches-and-proxies-in-front-of-the-api)
+for what to configure if a cache is put in front of the API.
+
 ## Supported clients
 
 These WebDAV clients are supported and tested against every build of the API, see `tests/WebDavClientTests` in the

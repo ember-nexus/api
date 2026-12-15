@@ -162,9 +162,11 @@ export default defineConfig({
     alpinejs(),
     icon(),
     pagefind(),
-    (await import("@playform/compress")).default({
+    // The compression takes about as long as rendering the pages (hundreds of images) and needs a lot of memory; it only
+    // changes the size of the files. Builds which only test the site (CI) set DOCS_FAST_BUILD=1 and skip it.
+    ...(process.env.DOCS_FAST_BUILD === '1' ? [] : [(await import("@playform/compress")).default({
       CSS: false, // csso + lightningcss break Tailwind's responsive utilities (sm: prefixes)
-    })
+    })]),
   ],
   markdown: {
     remarkPlugins: [prettyJson],

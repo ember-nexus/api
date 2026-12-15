@@ -27815,26 +27815,6 @@
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
-              "Content-Length": {
-                "description": "Size of the response body in bytes.",
-                "schema": {
-                  "type": "string"
-                },
-                "x-ember-nexus-recording": "api-endpoints/webdav/propfind-webdav/207-response-header.txt",
-                "x-ember-nexus-recording-header-name": "Content-Length",
-                "x-ember-nexus-links": [
-                  {
-                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
-                    "name": "MDN"
-                  },
-                  {
-                    "url": "https://http.dev/content-length",
-                    "name": "HTTP.dev"
-                  }
-                ],
-                "required": true,
-                "example": "5224"
-              },
               "Content-Type": {
                 "description": "Media type of the response body.",
                 "schema": {
@@ -27958,7 +27938,7 @@
                   }
                 ],
                 "required": true,
-                "example": "219"
+                "example": "198"
               },
               "Content-Type": {
                 "description": "Media type of the response body.",
@@ -28088,7 +28068,7 @@
                   }
                 ],
                 "required": true,
-                "example": "395"
+                "example": "374"
               },
               "Content-Type": {
                 "description": "Media type of the response body.",
@@ -28343,7 +28323,7 @@
                   }
                 ],
                 "required": true,
-                "example": "199"
+                "example": "178"
               },
               "Content-Type": {
                 "description": "Media type of the response body.",

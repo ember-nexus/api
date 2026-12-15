@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Type\Response;
 
+/**
+ * Error responses (4xx and 5xx) are never stored by caches, `private` is kept for those which ignore `no-store`. The web
+ * server sets the same header on the errors it creates itself, see `problem_json_headers` in the Caddyfiles.
+ */
 class ProblemJsonResponse extends JsonResponse
 {
     /**
@@ -16,6 +20,7 @@ class ProblemJsonResponse extends JsonResponse
             $status,
             [
                 'Content-Type' => 'application/problem+json; charset=utf-8',
+                'Cache-Control' => 'no-store, private',
                 ...$headers,
             ],
             $json

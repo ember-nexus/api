@@ -7,4 +7,5 @@ Cache-Control: no-cache, private
 Content-Length: 0
 Content-Type: text/html; charset=UTF-8
 Date: Sat, 21 Nov 2026 09:32:39 GMT
+Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

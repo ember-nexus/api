@@ -56,25 +56,6 @@
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
-              "Content-Length": {
-                "description": "Size of the response body in bytes.",
-                "schema": {
-                  "type": "string"
-                },
-                "x-ember-nexus-recording": "api-endpoints/webdav/propfind-webdav/207-response-header.txt",
-                "x-ember-nexus-recording-header-name": "Content-Length",
-                "x-ember-nexus-links": [
-                  {
-                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
-                    "name": "MDN"
-                  },
-                  {
-                    "url": "https://http.dev/content-length",
-                    "name": "HTTP.dev"
-                  }
-                ],
-                "required": true
-              },
               "Content-Type": {
                 "description": "Media type of the response body.",
                 "schema": {

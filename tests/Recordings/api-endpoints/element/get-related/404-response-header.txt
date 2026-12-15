@@ -3,9 +3,9 @@ Access-Control-Allow-Methods: GET, HEAD, OPTIONS
 Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: ETag, Preference-Applied
 Allow: GET, HEAD, OPTIONS
-Cache-Control: no-cache, private
+Cache-Control: no-store, private
 Content-Type: application/problem+json; charset=utf-8
 Date: Thu, 03 Dec 2026 12:24:30 GMT
 Transfer-Encoding: chunked
-Vary: Prefer, Accept-Encoding
+Vary: Prefer, Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API
