@@ -108,6 +108,7 @@ jobs:
           version: ${{ steps.version.outputs.version }}
           artifact-name: docker-image-api-prod-amd
           artifact-retention-days: 7
+          cache-image: 'true'
       - uses: ./.github/actions/build-docker-image
         with:
           setup: 'false'
@@ -116,6 +117,7 @@ jobs:
           arch: amd
           artifact-name: docker-image-api-dev-amd
           artifact-retention-days: 7
+          cache-image: 'true'
 
   docs-build-docker-image:
     runs-on: blacksmith-2vcpu-ubuntu-2604

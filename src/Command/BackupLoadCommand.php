@@ -7,13 +7,14 @@ namespace App\Command;
 use App\Contract\NodeElementInterface;
 use App\Contract\RelationElementInterface;
 use App\DependencyInjection\DeactivatableTraceableEventDispatcher;
-use App\EventSystem\EntityManager\Event\ElementUpdateAfterBackupLoadEvent;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Helper\JsonObjectHelper;
 use App\Helper\Regex;
 use App\Helper\SchemaTypeNameHelper;
 use App\Service\AppStateService;
+use App\Service\Backup\BackupSearchAccessService;
+use App\Service\Backup\BulkElementCreationService;
 use App\Service\ElementManager;
 use App\Service\FileHashService;
 use App\Service\FileSizeLimitService;
@@ -30,9 +31,9 @@ use App\Service\UserRoleService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
 use App\Type\AppStateType;
+use App\Type\Backup\BackupElementReader;
 use App\Type\MaintenanceLock;
 use App\Type\MaintenanceLockType;
-use App\Type\RelationElement;
 use App\Type\Schema\MigrationStatus;
 use App\Type\Uuid;
 use Laudis\Neo4j\Databags\Statement;
@@ -50,7 +51,6 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
-use Syndesi\ElasticEntityManager\Type\EntityManager as ElasticEntityManager;
 use Throwable;
 
 /**
@@ -66,12 +66,14 @@ use Throwable;
 class BackupLoadCommand extends Command
 {
     use CommandInputTrait;
+    /** A batch is also written when its elements are this big, whatever their count. */
+    private const int MAX_BATCH_BYTES = 33_554_432;
 
     private string $backupName;
     private int $relationCount = 0;
     private int $fileCount = 0;
     private int $nodeCount = 0;
-    private int $pageSize = 250;
+    private int $pageSize = 500;
     private bool $skipVerify = false;
     private int $futureTimestampCount = 0;
 
@@ -107,7 +109,6 @@ class BackupLoadCommand extends Command
         private RawToElementService $rawToElementService,
         private EventDispatcherInterface $eventDispatcher,
         private AppStateService $appStateService,
-        private ElasticEntityManager $elasticEntityManager,
         private S3Service $s3Service,
         private S3OperationFactory $s3OperationFactory,
         private FileSizeLimitService $fileSizeLimitService,
@@ -121,6 +122,8 @@ class BackupLoadCommand extends Command
         private SchemaService $schemaService,
         private SchemaImmediateApplyService $schemaImmediateApplyService,
         private MigrationService $migrationService,
+        private BulkElementCreationService $bulkElementCreationService,
+        private BackupSearchAccessService $backupSearchAccessService,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
         parent::__construct();
@@ -212,33 +215,32 @@ class BackupLoadCommand extends Command
         $this->io->startSection('Step 1 of 4: Loading Nodes');
         $progressBar = $this->io->createProgressBarInInteractiveTerminal($this->nodeCount);
         $progressBar?->display();
-        $nodeFiles = $this->backupStorage->listContents($this->backupName.'/node/', true);
-        $pageCount = 0;
+        $batch = [];
+        $batchBytes = 0;
         $totalCount = 0;
-        foreach ($nodeFiles as $nodeFile) {
-            if (!$nodeFile->isFile()) {
-                continue;
+        foreach ((new BackupElementReader($this->backupStorage))->read($this->backupName.'/node') as $location => $json) {
+            try {
+                $nodeElement = $this->rawToElementService->rawToElement($this->decodeJsonObject($json, $location, true), true);
+            } catch (Throwable $e) {
+                $this->logger->error(sprintf('Unable to load node from %s: %s', $location, $e->getMessage()));
+
+                throw $e;
             }
-            if (!str_ends_with($nodeFile->path(), '.json')) {
-                continue;
-            }
-            $data = $this->readJsonObject($nodeFile->path(), true);
-            $nodeElement = $this->rawToElementService->rawToElement($data, true);
-            unset($data);
             $this->warnIfIdIsInFuture($nodeElement->getId());
-            $this->elementManager->create($nodeElement);
-            ++$pageCount;
-            if ($pageCount >= $this->pageSize) {
-                $this->elementManager->flush();
-                $progressBar?->advance($pageCount);
-                $totalCount += $pageCount;
-                $pageCount = 0;
+            $batch[] = $nodeElement;
+            $batchBytes += strlen($json);
+            if (count($batch) >= $this->pageSize || $batchBytes >= self::MAX_BATCH_BYTES) {
+                $this->bulkElementCreationService->create($batch);
+                $progressBar?->advance(count($batch));
+                $totalCount += count($batch);
+                $batch = [];
+                $batchBytes = 0;
             }
         }
-        $this->elementManager->flush();
-        $progressBar?->advance($pageCount);
+        $this->bulkElementCreationService->create($batch);
+        $progressBar?->advance(count($batch));
+        $totalCount += count($batch);
         $progressBar?->clear();
-        $totalCount += $pageCount;
         $this->io->stopSection(sprintf(
             'Loaded <info>%d</info> nodes.',
             $totalCount
@@ -292,50 +294,43 @@ class BackupLoadCommand extends Command
         $this->io->startSection('Step 2 of 4: Loading Relations');
         $progressBar = $this->io->createProgressBarInInteractiveTerminal($this->relationCount);
         $progressBar?->display();
-        $relationFiles = $this->backupStorage->listContents($this->backupName.'/relation/', true);
+        $batch = [];
+        $batchBytes = 0;
         $totalCount = 0;
-        $pageCount = 0;
         $skippedCount = 0;
-        foreach ($relationFiles as $relationFile) {
-            if (!$relationFile->isFile()) {
-                continue;
-            }
-            if (!str_ends_with($relationFile->path(), '.json')) {
-                continue;
-            }
+        foreach ((new BackupElementReader($this->backupStorage))->read($this->backupName.'/relation') as $location => $json) {
             try {
-                $data = $this->readJsonObject($relationFile->path(), true);
-                $relationElement = $this->rawToElementService->rawToElement($data, true);
-                unset($data);
+                $relationElement = $this->rawToElementService->rawToElement($this->decodeJsonObject($json, $location, true), true);
                 $this->warnIfIdIsInFuture($relationElement->getId());
-                $this->elementManager->create($relationElement);
+                $batch[] = $relationElement;
             } catch (Throwable $e) {
-                // one broken relation file, e.g. invalid JSON or an invalid id, must not abort the whole restore
+                // one broken relation, e.g. invalid JSON or an invalid id, must not abort the whole restore
                 ++$skippedCount;
                 $this->reportFileError(sprintf(
                     'Unable to load relation from %s; skipping relation: %s: %s',
-                    $relationFile->path(),
+                    $location,
                     $e::class,
                     $e->getMessage()
                 ));
                 continue;
             }
-            ++$pageCount;
-            if ($pageCount >= $this->pageSize) {
-                $this->elementManager->flush();
-                $progressBar?->advance($pageCount);
-                $totalCount += $pageCount;
-                $pageCount = 0;
+            $batchBytes += strlen($json);
+            if (count($batch) >= $this->pageSize || $batchBytes >= self::MAX_BATCH_BYTES) {
+                $this->bulkElementCreationService->create($batch);
+                $progressBar?->advance(count($batch));
+                $totalCount += count($batch);
+                $batch = [];
+                $batchBytes = 0;
             }
         }
-        $this->elementManager->flush();
-        $progressBar?->advance($pageCount);
+        $this->bulkElementCreationService->create($batch);
+        $progressBar?->advance(count($batch));
+        $totalCount += count($batch);
         $progressBar?->clear();
-        $totalCount += $pageCount;
         $this->io->stopSection(sprintf(
             'Loaded <info>%d</info> relations%s.',
             $totalCount,
-            0 === $skippedCount ? '' : sprintf(', skipped <error>%d</error> broken relation files', $skippedCount)
+            0 === $skippedCount ? '' : sprintf(', skipped <error>%d</error> broken relations', $skippedCount)
         ));
     }
 
@@ -565,69 +560,7 @@ class BackupLoadCommand extends Command
         $this->io->startSection('Step 4 of 4: After Backup Tasks');
 
         $this->resetMigrations();
-
-        $pageSize = 200;
-        $page = 0;
-        $endReached = false;
-        while (!$endReached) {
-            $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
-                'MATCH (n) RETURN n.id ORDER BY n.id SKIP $skip LIMIT $limit;',
-                [
-                    'skip' => $page * $pageSize,
-                    'limit' => $pageSize,
-                ]
-            ));
-            if (0 === count($res)) {
-                $endReached = true;
-            }
-            foreach ($res as $row) {
-                $rawId = $row->get('n.id');
-                if (!is_string($rawId)) {
-                    throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property n.id as string, not %s.', get_debug_type($rawId))); // @codeCoverageIgnore
-                }
-                $id = Uuid::fromString($rawId);
-                $element = $this->elementManager->getNode($id);
-                if ($element) {
-                    $event = new ElementUpdateAfterBackupLoadEvent($element);
-                    $this->eventDispatcher->dispatch($event);
-                }
-            }
-            $this->elasticEntityManager->flush();
-            ++$page;
-        }
-        $page = 0;
-        $endReached = false;
-        while (!$endReached) {
-            $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
-                'MATCH (startNode)-[r]->(endNode) RETURN r.id AS id, type(r) AS type, startNode.id AS startId, endNode.id AS endId ORDER BY r.id SKIP $skip LIMIT $limit;',
-                [
-                    'skip' => $page * $pageSize,
-                    'limit' => $pageSize,
-                ]
-            ));
-            if (0 === count($res)) {
-                $endReached = true;
-            }
-            foreach ($res as $row) {
-                $rawId = $row->get('id');
-                $rawType = $row->get('type');
-                $rawStartId = $row->get('startId');
-                $rawEndId = $row->get('endId');
-                if (!is_string($rawId) || !is_string($rawType) || !is_string($rawStartId) || !is_string($rawEndId)) {
-                    throw $this->server500LogicErrorExceptionFactory->createFromTemplate('Expected cypher response to return the relation properties id, type, startId and endId as string.'); // @codeCoverageIgnore
-                }
-                // the listeners of this event only need the relation's identity; fetching the full element would look
-                // up the relation by its id again, which scans all relations
-                $element = (new RelationElement())
-                    ->setId(Uuid::fromString($rawId))
-                    ->setType($rawType)
-                    ->setStart(Uuid::fromString($rawStartId))
-                    ->setEnd(Uuid::fromString($rawEndId));
-                $this->eventDispatcher->dispatch(new ElementUpdateAfterBackupLoadEvent($element));
-            }
-            $this->elasticEntityManager->flush();
-            ++$page;
-        }
+        $this->backupSearchAccessService->updateAllElements();
 
         $this->redisClient->flushdb();
         // everything which was cached while loading is gone; read the structure of the loaded database fresh
@@ -662,12 +595,12 @@ class BackupLoadCommand extends Command
     /**
      * @return array<string, mixed>
      */
-    private function readJsonObject(string $path, bool $isElement = false): array
+    private function decodeJsonObject(string $json, string $location, bool $isElement = false): array
     {
         // the properties of elements keep their empty objects, see JsonObjectHelper
-        $data = $isElement ? JsonObjectHelper::decode($this->backupStorage->read($path), 2) : \Safe\json_decode($this->backupStorage->read($path), true);
+        $data = $isElement ? JsonObjectHelper::decode($json, 2) : \Safe\json_decode($json, true);
         if (!is_array($data)) {
-            throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf("Expected file '%s' of backup to contain a JSON object, got %s.", $path, get_debug_type($data)));
+            throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf("Expected file '%s' of backup to contain a JSON object, got %s.", $location, get_debug_type($data)));
         }
 
         /** @var array<string, mixed> $data */
@@ -717,7 +650,7 @@ class BackupLoadCommand extends Command
         if (!$this->backupStorage->fileExists($this->backupName.'/summary.json')) {
             throw new LogicException(sprintf("Backup with the name '%s' does not contain a summary.json", $this->backupName));
         }
-        $data = $this->readJsonObject($this->backupName.'/summary.json');
+        $data = $this->decodeJsonObject($this->backupStorage->read($this->backupName.'/summary.json'), $this->backupName.'/summary.json');
         $this->checkBackupVersion($data);
         $this->nodeCount = $this->getCountFromSummary($data, 'nodeCount');
         $this->relationCount = $this->getCountFromSummary($data, 'relationCount');
@@ -734,11 +667,8 @@ class BackupLoadCommand extends Command
     {
         $this->schemas = [];
         $names = [];
-        foreach ($this->backupStorage->listContents($this->backupName.'/schema/', false) as $schemaFile) {
-            if (!$schemaFile->isFile() || !str_ends_with($schemaFile->path(), '.json')) {
-                continue;
-            }
-            $data = $this->readJsonObject($schemaFile->path());
+        foreach ((new BackupElementReader($this->backupStorage))->read($this->backupName.'/schema', false) as $location => $json) {
+            $data = $this->decodeJsonObject($json, $location);
             $this->schemas[] = $data;
             $schemaData = $data['data'] ?? null;
             if (is_array($schemaData) && is_string($schemaData['name'] ?? null)) {

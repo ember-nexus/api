@@ -16,9 +16,24 @@ be empty, `.`, or `..`, and the command fails if a backup with the same name alr
 
 Options:
 
-- `-p`, `--pretty` - pretty-prints the exported JSON files. Off by default, since it makes backups
-  noticeably larger.
+- `--format` - how nodes and relations are stored, `ndjson` (default) or `json`, see below.
+- `-p`, `--pretty` - pretty-prints the exported JSON files. Only valid with `--format=json`, and off by default, since
+  it makes backups noticeably larger.
 - `--no-files` - skips exporting files, only backing up nodes and relations.
+
+## Formats
+
+With `ndjson`, nodes and relations are grouped by their type into [NDJSON](https://github.com/ndjson/ndjson-spec) files
+with one element per line and at most 500 lines or 512 MiB per file, whichever is reached first: `node/<type>/000.ndjson` and
+`relation/<type>/000.ndjson`. Few large files are much faster to write, transfer, extract and load than one file per
+element.
+
+With `json`, every element is a file of its own, named after its id: `node/<id>.json` and `relation/<id>.json`, in
+nested folders once there are more than 256 of them. It is handy if single elements are edited or compared by hand.
+
+In both formats, schemas are stored as `schema/<type>.json` and files as `file/<id>.<extension>`.
+[`backup:load`](/command/backup-load) reads both formats, and [`backup:convert`](/command/backup-convert) switches
+between them.
 
 A `summary.json` is written alongside the backup with the node/relation/schema/file counts, hostname and API version.
 `backup:list` reads it to populate its table. The node labels and relation types of the database are not part of it,

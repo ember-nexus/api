@@ -57,9 +57,32 @@ class ElementTypeOverlayService
      */
     public function register(string $elementId, string $type): void
     {
-        $this->redisClient->eval(
-            self::WRITE_SCRIPT,
-            6,
+        $this->redisClient->eval(self::WRITE_SCRIPT, 6, ...$this->getWriteArguments($elementId, $type));
+    }
+
+    /**
+     * Same as {@see register()} for many elements, in one round trip.
+     *
+     * @param array<string, string> $types type by element id
+     */
+    public function registerMany(array $types): void
+    {
+        if ([] === $types) {
+            return;
+        }
+        $this->redisClient->pipeline(function (\Predis\ClientContextInterface $pipe) use ($types): void {
+            foreach ($types as $elementId => $type) {
+                $pipe->eval(self::WRITE_SCRIPT, 6, ...$this->getWriteArguments($elementId, $type));
+            }
+        });
+    }
+
+    /**
+     * @return list<string> keys and arguments of the write script
+     */
+    private function getWriteArguments(string $elementId, string $type): array
+    {
+        return [
             (string) $this->redisKeyFactory->getMphfOverlayActiveRedisKey(),
             (string) $this->redisKeyFactory->getMphfOverlayRedisKey(MphfOverlaySlot::A),
             (string) $this->redisKeyFactory->getMphfOverlayRedisKey(MphfOverlaySlot::B),
@@ -68,7 +91,7 @@ class ElementTypeOverlayService
             (string) $this->redisKeyFactory->getElementIdFilterRedisKey(MphfOverlaySlot::B),
             $elementId,
             $type,
-        );
+        ];
     }
 
     /**

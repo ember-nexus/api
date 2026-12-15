@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Added
+- Backups can store nodes and relations as NDJSON, grouped by type with up to 500 elements or 512 MiB per file
+  ([#212](https://github.com/ember-nexus/api/issues/212)). `backup:load` reads `.ndjson` and `.json` files, the new
+  option `--format` of `backup:create` and `backup:convert` chooses between `ndjson` and `json`.
 - WebDAV `GET`, `HEAD`, `PUT` and `DELETE` on `/webdav/…` paths
   ([#594](https://github.com/ember-nexus/api/issues/594)). Explicit and implicit files can be downloaded, created,
   replaced and deleted.
@@ -18,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in CI as `WebDAV Client Test`.
 
 ### Changed
+- **`backup:create` writes NDJSON by default**, `--format=json` writes one file per element as before. `--pretty`
+  requires `--format=json`. Older API versions can not load NDJSON backups: they load none of their nodes and
+  relations.
+- `backup:load` is many times faster, it writes elements in batches instead of one by one. `backup:create` is faster as
+  well.
+- The production image reports healthy as soon as it answers, instead of after 30 seconds at the earliest.
 - Update the reference dataset from 0.2.2 to 0.2.3, which adds the WebDAV scenarios.
 - Files are answered with `Content-Disposition: inline` instead of `attachment`, so browsers show them instead of
   downloading them. Files are sent with `Content-Security-Policy: sandbox`, so that uploaded files can't run scripts

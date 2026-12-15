@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\UnitTests\EventSystem\EntityManager\EventListener;
 
 use App\EventSystem\EntityManager\Event\ElementPostCreateEvent;
-use App\EventSystem\EntityManager\Event\ElementUpdateAfterBackupLoadEvent;
 use App\EventSystem\EntityManager\EventListener\CalculateSearchAccessEventListener;
 use App\Service\AppStateService;
 use App\Service\PendingSearchDocumentService;
@@ -71,7 +70,7 @@ class CalculateSearchAccessEventListenerTest extends TestCase
                 && ['u1'] === $d->getProperty('_usersWithSearchAccess')
         ))->willReturn($elastic->reveal())->shouldBeCalledOnce();
 
-        $this->buildListener(new PendingSearchDocumentService(), $elastic)->onElementUpdateAfterBackupLoadEvent(new ElementUpdateAfterBackupLoadEvent($element));
+        $this->buildListener(new PendingSearchDocumentService(), $elastic)->onElementPostCreate(new ElementPostCreateEvent($element));
     }
 
     public function testNothingIsCalculatedWhileLoadingABackup(): void

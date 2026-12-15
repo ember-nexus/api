@@ -736,37 +736,7 @@ class AccessChecker
             return [];
         }
         $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
-            sprintf('MATCH (group:Group)-[relations:OWNS|HAS_%s_ACCESS*%d..]->(element:', $accessType->value, $this->getMinimumAccessRelationsHops($accessType)).$label." {id: \$elementId})\n".
-            "WHERE\n".
-            "  ALL(relation in relations WHERE\n".
-            "    type(relation) = \"OWNS\"\n".
-            "    OR\n".
-            "    (\n".
-            '      type(relation) = "HAS_'.$accessType->value."_ACCESS\"\n".
-            "      AND\n".
-            ($unconditionalOnly
-                ? "      relation.onLabel IS NULL\n      AND relation.onParentLabel IS NULL\n      AND relation.onState IS NULL\n"
-                : "      (\n".
-                "        relation.onLabel IS NULL\n".
-                "        OR\n".
-                "        relation.onLabel IN labels(element)\n".
-                "      )\n".
-                "      AND\n".
-                "      (\n".
-                "        relation.onParentLabel IS NULL\n".
-                "        OR\n".
-                '        '.ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
-                "      )\n".
-                "      AND\n".
-                "      (\n".
-                "        relation.onState IS NULL\n".
-                "        OR\n".
-                "        (element)<-[:OWNS*0..]-()-[:HAS_STATE]->(:State {id: relation.onState})\n".
-                "      )\n").
-            "      AND\n".
-            "      relation.onCreatedByUser IS NULL\n".
-            "    )\n".
-            "  )\n".
+            $this->buildDirectGroupsToNodeQuery('(element:'.$label.' {id: $elementId})', $accessType, $unconditionalOnly).
             'RETURN group.id;',
             [
                 'elementId' => $elementId->toString(),
@@ -797,7 +767,269 @@ class AccessChecker
             return [];
         }
         $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
-            $this->getRelationMatchClause($relationType, $startId, $endId)."\n".
+            $this->buildDirectGroupsToRelationQuery($this->getRelationMatchClause($relationType, $startId, $endId), $accessType).
+            'RETURN DISTINCT startGroup.id AS group;',
+            $this->getRelationMatchParameters($elementId, $startId, $endId)
+        ));
+        $groups = [];
+        foreach ($res as $row) {
+            $rawGroup = $row->get('group');
+            if (!is_string($rawGroup)) {
+                throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property group as string, not %s.', get_debug_type($rawGroup))); // @codeCoverageIgnore
+            }
+            $groups[] = Uuid::fromString($rawGroup);
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @return array<Uuid>
+     */
+    public function getDirectUsersWithAccessToElement(Uuid $elementId, AccessType $accessType): array
+    {
+        $type = $this->getElementType($elementId);
+        if (!$type) {
+            return [];
+        }
+        if (ElementType::NODE === $type) {
+            return $this->getDirectUsersWithAccessToNode($elementId, $accessType);
+        }
+
+        return $this->getDirectUsersWithAccessToRelation($elementId, $accessType);
+    }
+
+    /**
+     * @note will only return direct users. I.e. only users which are connected via OWNS-chain. Also, if the user is
+     *       connected via groups & owns *and also* satisfies an onCreatedByUser test.
+     *
+     * @param bool $unconditionalOnly if true, only access relations without any condition count
+     *
+     * @return array<Uuid>
+     */
+    public function getDirectUsersWithAccessToNode(Uuid $elementId, AccessType $accessType, bool $unconditionalOnly = false): array
+    {
+        $label = $this->getEscapedNodeLabel($elementId);
+        if (null === $label) {
+            return [];
+        }
+        $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
+            $this->buildDirectUsersToNodeQuery('(element:'.$label.' {id: $elementId})', $accessType, $unconditionalOnly).
+            'RETURN user.id;',
+            [
+                'elementId' => $elementId->toString(),
+            ]
+        ));
+        $users = [];
+        foreach ($res as $row) {
+            $rawUserId = $row->get('user.id');
+            if (!is_string($rawUserId)) {
+                throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property user.id as string, not %s.', get_debug_type($rawUserId))); // @codeCoverageIgnore
+            }
+            $users[] = Uuid::fromString($rawUserId);
+        }
+
+        return $users;
+    }
+
+    /**
+     * @note will only return direct users. I.e. only users which are connected via OWNS-chain. Also, if the user is
+     *       connected via groups & owns *and also* satisfies an onCreatedByUser test.
+     *
+     * @return array<Uuid>
+     */
+    public function getDirectUsersWithAccessToRelation(Uuid $elementId, AccessType $accessType, ?Uuid $startId = null, ?Uuid $endId = null): array
+    {
+        $relationType = $this->getEscapedRelationType($elementId);
+        if (null === $relationType) {
+            return [];
+        }
+        $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
+            $this->buildDirectUsersToRelationQuery($this->getRelationMatchClause($relationType, $startId, $endId), $accessType).
+            'RETURN DISTINCT startUser.id AS user;',
+            $this->getRelationMatchParameters($elementId, $startId, $endId)
+        ));
+        $users = [];
+        foreach ($res as $row) {
+            $rawUser = $row->get('user');
+            if (!is_string($rawUser)) {
+                throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property user as string, not %s.', get_debug_type($rawUser))); // @codeCoverageIgnore
+            }
+            $users[] = Uuid::fromString($rawUser);
+        }
+
+        return $users;
+    }
+
+    /**
+     * Same result as {@see getDirectGroupsWithAccessToNode()} and {@see getDirectUsersWithAccessToNode()} for many nodes,
+     * with one query each. The nodes are addressed by their internal element ids, so that the query works for all labels.
+     *
+     * @param list<string> $internalIds
+     *
+     * @return array<string, array{groups: list<string>, users: list<string>}> by element id, without nodes to which
+     *                                                                         nobody has direct access
+     */
+    public function getDirectAccessToNodes(array $internalIds, AccessType $accessType): array
+    {
+        $match = "UNWIND \$internalIds AS internalId\nMATCH (element) WHERE elementId(element) = internalId\n";
+
+        return $this->getDirectAccessToElements(
+            $match.$this->buildDirectGroupsToNodeQuery('(element)', $accessType, false).
+            'RETURN element.id AS elementId, group.id AS subjectId;',
+            $match.$this->buildDirectUsersToNodeQuery('(element)', $accessType, false).
+            'RETURN element.id AS elementId, user.id AS subjectId;',
+            $internalIds
+        );
+    }
+
+    /**
+     * Same result as {@see getDirectGroupsWithAccessToRelation()} and {@see getDirectUsersWithAccessToRelation()} for
+     * many relations, see {@see getDirectAccessToNodes()}.
+     *
+     * @param list<string> $internalIds
+     *
+     * @return array<string, array{groups: list<string>, users: list<string>}> by element id, without relations to which
+     *                                                                         nobody has direct access
+     */
+    public function getDirectAccessToRelations(array $internalIds, AccessType $accessType): array
+    {
+        $match = "UNWIND \$internalIds AS internalId\n";
+        $matchClause = 'MATCH (start)-[element]->(end) WHERE elementId(element) = internalId';
+
+        return $this->getDirectAccessToElements(
+            $match.$this->buildDirectGroupsToRelationQuery($matchClause, $accessType).
+            'RETURN DISTINCT element.id AS elementId, startGroup.id AS subjectId;',
+            $match.$this->buildDirectUsersToRelationQuery($matchClause, $accessType).
+            'RETURN DISTINCT element.id AS elementId, startUser.id AS subjectId;',
+            $internalIds
+        );
+    }
+
+    /**
+     * @param list<string> $internalIds
+     *
+     * @return array<string, array{groups: list<string>, users: list<string>}>
+     */
+    private function getDirectAccessToElements(string $groupQuery, string $userQuery, array $internalIds): array
+    {
+        $access = [];
+        foreach (['groups' => $groupQuery, 'users' => $userQuery] as $kind => $query) {
+            foreach ($this->cypherEntityManager->getClient()->runStatement(Statement::create($query, ['internalIds' => $internalIds])) as $row) {
+                $elementId = $row->get('elementId');
+                $subjectId = $row->get('subjectId');
+                if (!is_string($elementId) || !is_string($subjectId)) {
+                    throw $this->server500LogicErrorExceptionFactory->createFromTemplate('Expected cypher response to return properties elementId and subjectId as string.'); // @codeCoverageIgnore
+                }
+                $access[$elementId] ??= ['groups' => [], 'users' => []];
+                $access[$elementId][$kind][] = $subjectId;
+            }
+        }
+
+        return $access;
+    }
+
+    private function buildDirectGroupsToNodeQuery(string $elementPattern, AccessType $accessType, bool $unconditionalOnly): string
+    {
+        return
+            sprintf('MATCH (group:Group)-[relations:OWNS|HAS_%s_ACCESS*%d..]->', $accessType->value, $this->getMinimumAccessRelationsHops($accessType)).$elementPattern."\n".
+            "WHERE\n".
+            "  ALL(relation in relations WHERE\n".
+            "    type(relation) = \"OWNS\"\n".
+            "    OR\n".
+            "    (\n".
+            '      type(relation) = "HAS_'.$accessType->value."_ACCESS\"\n".
+            "      AND\n".
+            ($unconditionalOnly
+                ? "      relation.onLabel IS NULL\n      AND relation.onParentLabel IS NULL\n      AND relation.onState IS NULL\n"
+                : "      (\n".
+                "        relation.onLabel IS NULL\n".
+                "        OR\n".
+                "        relation.onLabel IN labels(element)\n".
+                "      )\n".
+                "      AND\n".
+                "      (\n".
+                "        relation.onParentLabel IS NULL\n".
+                "        OR\n".
+                '        '.ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
+                "      )\n".
+                "      AND\n".
+                "      (\n".
+                "        relation.onState IS NULL\n".
+                "        OR\n".
+                "        (element)<-[:OWNS*0..]-()-[:HAS_STATE]->(:State {id: relation.onState})\n".
+                "      )\n").
+            "      AND\n".
+            "      relation.onCreatedByUser IS NULL\n".
+            "    )\n".
+            "  )\n";
+    }
+
+    private function buildDirectUsersToNodeQuery(string $elementPattern, AccessType $accessType, bool $unconditionalOnly): string
+    {
+        return
+            'MATCH '.$elementPattern.'<-[relations:OWNS|HAS_'.$accessType->value."_ACCESS*0..]-()<-[groups:IS_IN_GROUP*0..]-(user:User)\n".
+            "WHERE\n".
+            "  user.id = element.id\n".
+            "  OR\n".
+            "  (\n".
+            "    ALL(relation in relations WHERE\n".
+            "      type(relation) = \"OWNS\"\n".
+            "      OR\n".
+            "      (\n".
+            '        type(relation) = "HAS_'.$accessType->value."_ACCESS\"\n".
+            ($unconditionalOnly
+                ? "        AND relation.onLabel IS NULL\n        AND relation.onParentLabel IS NULL\n        AND relation.onState IS NULL\n        AND relation.onCreatedByUser IS NULL\n"
+                : "        AND\n".
+            "        (\n".
+            "          relation.onLabel IS NULL\n".
+            "          OR\n".
+            "          relation.onLabel IN labels(element)\n".
+            "        )\n".
+            "        AND\n".
+            "        (\n".
+            "          relation.onParentLabel IS NULL\n".
+            "          OR\n".
+            '          '.ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
+            "        )\n".
+            "        AND\n".
+            "        (\n".
+            "          relation.onState IS NULL\n".
+            "          OR\n".
+            "          (element)<-[:OWNS*0..]-()-[:HAS_STATE]->(:State {id: relation.onState})\n".
+            "        )\n".
+            "        AND\n".
+            "        (\n".
+            "          relation.onCreatedByUser IS NULL\n".
+            "          OR\n".
+            "          element.createdBy = user.id\n".
+            "        )\n"
+            ).
+            "      )\n".
+            "    )\n".
+            "    AND\n".
+            "    (\n".
+            "      isEmpty(groups)\n".
+            ($unconditionalOnly ? '' :
+            "      OR\n".
+            "      ANY(relation in relations WHERE\n".
+            '        type(relation) = "HAS_'.$accessType->value."_ACCESS\"\n".
+            "        AND\n".
+            "        element.createdBy = user.id\n".
+            "      )\n").
+            "    )\n".
+            "  )\n".
+            "WITH user, element, relations\n".
+            "WHERE\n".
+            "  user.id = element.id\n".
+            "  OR\n".
+            "  relations IS NOT NULL\n";
+    }
+
+    private function buildDirectGroupsToRelationQuery(string $matchClause, AccessType $accessType): string
+    {
+        return
+            $matchClause."\n".
             "OPTIONAL MATCH (startGroup:Group)-[startRelations:OWNS|HAS_SEARCH_ACCESS*1..]->(start)\n".
             "OPTIONAL MATCH (endGroup:Group)-[endRelations:OWNS|HAS_READ_ACCESS|HAS_SEARCH_ACCESS*1..]->(end)\n".
             "WHERE\n".
@@ -882,140 +1114,13 @@ class AccessChecker
             "    end.id = element.id\n".
             "    OR\n".
             "    endRelations IS NOT NULL\n".
-            "  )\n".
-            'RETURN DISTINCT startGroup.id AS group;',
-            $this->getRelationMatchParameters($elementId, $startId, $endId)
-        ));
-        $groups = [];
-        foreach ($res as $row) {
-            $rawGroup = $row->get('group');
-            if (!is_string($rawGroup)) {
-                throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property group as string, not %s.', get_debug_type($rawGroup))); // @codeCoverageIgnore
-            }
-            $groups[] = Uuid::fromString($rawGroup);
-        }
-
-        return $groups;
+            "  )\n";
     }
 
-    /**
-     * @return array<Uuid>
-     */
-    public function getDirectUsersWithAccessToElement(Uuid $elementId, AccessType $accessType): array
+    private function buildDirectUsersToRelationQuery(string $matchClause, AccessType $accessType): string
     {
-        $type = $this->getElementType($elementId);
-        if (!$type) {
-            return [];
-        }
-        if (ElementType::NODE === $type) {
-            return $this->getDirectUsersWithAccessToNode($elementId, $accessType);
-        }
-
-        return $this->getDirectUsersWithAccessToRelation($elementId, $accessType);
-    }
-
-    /**
-     * @note will only return direct users. I.e. only users which are connected via OWNS-chain. Also, if the user is
-     *       connected via groups & owns *and also* satisfies an onCreatedByUser test.
-     *
-     * @param bool $unconditionalOnly if true, only access relations without any condition count
-     *
-     * @return array<Uuid>
-     */
-    public function getDirectUsersWithAccessToNode(Uuid $elementId, AccessType $accessType, bool $unconditionalOnly = false): array
-    {
-        $label = $this->getEscapedNodeLabel($elementId);
-        if (null === $label) {
-            return [];
-        }
-        $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
-            'MATCH (element:'.$label.' {id: $elementId})<-[relations:OWNS|HAS_'.$accessType->value."_ACCESS*0..]-()<-[groups:IS_IN_GROUP*0..]-(user:User)\n".
-            "WHERE\n".
-            "  user.id = element.id\n".
-            "  OR\n".
-            "  (\n".
-            "    ALL(relation in relations WHERE\n".
-            "      type(relation) = \"OWNS\"\n".
-            "      OR\n".
-            "      (\n".
-            '        type(relation) = "HAS_'.$accessType->value."_ACCESS\"\n".
-            ($unconditionalOnly
-                ? "        AND relation.onLabel IS NULL\n        AND relation.onParentLabel IS NULL\n        AND relation.onState IS NULL\n        AND relation.onCreatedByUser IS NULL\n"
-                : "        AND\n".
-            "        (\n".
-            "          relation.onLabel IS NULL\n".
-            "          OR\n".
-            "          relation.onLabel IN labels(element)\n".
-            "        )\n".
-            "        AND\n".
-            "        (\n".
-            "          relation.onParentLabel IS NULL\n".
-            "          OR\n".
-            '          '.ReadAccessCypherHelper::parentLabelMatches('relation', 'element')."\n".
-            "        )\n".
-            "        AND\n".
-            "        (\n".
-            "          relation.onState IS NULL\n".
-            "          OR\n".
-            "          (element)<-[:OWNS*0..]-()-[:HAS_STATE]->(:State {id: relation.onState})\n".
-            "        )\n".
-            "        AND\n".
-            "        (\n".
-            "          relation.onCreatedByUser IS NULL\n".
-            "          OR\n".
-            "          element.createdBy = user.id\n".
-            "        )\n"
-            ).
-            "      )\n".
-            "    )\n".
-            "    AND\n".
-            "    (\n".
-            "      isEmpty(groups)\n".
-            ($unconditionalOnly ? '' :
-            "      OR\n".
-            "      ANY(relation in relations WHERE\n".
-            '        type(relation) = "HAS_'.$accessType->value."_ACCESS\"\n".
-            "        AND\n".
-            "        element.createdBy = user.id\n".
-            "      )\n").
-            "    )\n".
-            "  )\n".
-            "WITH user, element, relations\n".
-            "WHERE\n".
-            "  user.id = element.id\n".
-            "  OR\n".
-            "  relations IS NOT NULL\n".
-            'RETURN user.id;',
-            [
-                'elementId' => $elementId->toString(),
-            ]
-        ));
-        $users = [];
-        foreach ($res as $row) {
-            $rawUserId = $row->get('user.id');
-            if (!is_string($rawUserId)) {
-                throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property user.id as string, not %s.', get_debug_type($rawUserId))); // @codeCoverageIgnore
-            }
-            $users[] = Uuid::fromString($rawUserId);
-        }
-
-        return $users;
-    }
-
-    /**
-     * @note will only return direct users. I.e. only users which are connected via OWNS-chain. Also, if the user is
-     *       connected via groups & owns *and also* satisfies an onCreatedByUser test.
-     *
-     * @return array<Uuid>
-     */
-    public function getDirectUsersWithAccessToRelation(Uuid $elementId, AccessType $accessType, ?Uuid $startId = null, ?Uuid $endId = null): array
-    {
-        $relationType = $this->getEscapedRelationType($elementId);
-        if (null === $relationType) {
-            return [];
-        }
-        $res = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
-            $this->getRelationMatchClause($relationType, $startId, $endId)."\n".
+        return
+            $matchClause."\n".
             "OPTIONAL MATCH (start)<-[startRelations:OWNS|HAS_SEARCH_ACCESS*1..]-()<-[startGroups:IS_IN_GROUP*0..]-(startUser:User)\n".
             "OPTIONAL MATCH (end)<-[endRelations:OWNS|HAS_READ_ACCESS|HAS_SEARCH_ACCESS*1..]-()<-[endGroups:IS_IN_GROUP*0..]-(endUser:User)\n".
             "WHERE\n".
@@ -1136,20 +1241,7 @@ class AccessChecker
             "    end.id = endUser.id\n".
             "    OR\n".
             "    endRelations IS NOT NULL\n".
-            "  )\n".
-            'RETURN DISTINCT startUser.id AS user;',
-            $this->getRelationMatchParameters($elementId, $startId, $endId)
-        ));
-        $users = [];
-        foreach ($res as $row) {
-            $rawUser = $row->get('user');
-            if (!is_string($rawUser)) {
-                throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property user as string, not %s.', get_debug_type($rawUser))); // @codeCoverageIgnore
-            }
-            $users[] = Uuid::fromString($rawUser);
-        }
-
-        return $users;
+            "  )\n";
     }
 
     /**

@@ -14,7 +14,7 @@ use Symfony\Component\Dotenv\Dotenv;
 
 abstract class BaseCommandTestCase extends TestCase
 {
-    private const string FALLBACK_REFERENCE_DATASET_VERSION = '0.2.1';
+    private const string FALLBACK_REFERENCE_DATASET_VERSION = '0.3.1';
 
     /**
      * A relation of the reference dataset which has a file. `database:drop` empties the storage bucket as well, so
@@ -111,8 +111,8 @@ abstract class BaseCommandTestCase extends TestCase
     public function fetchReferenceDatasetIfMissing(): void
     {
         $this->runCommand(sprintf(
-            'test -d var/backup/reference-dataset || APP_ENV=prod php bin/console backup:fetch reference-dataset https://github.com/ember-nexus/reference-dataset/archive/refs/tags/%s.zip',
-            $this->getReferenceDatasetVersion()
+            'test -d var/backup/reference-dataset || APP_ENV=prod php bin/console backup:fetch reference-dataset %s',
+            $this->getReferenceDatasetUrl()
         ));
     }
 
@@ -161,6 +161,17 @@ abstract class BaseCommandTestCase extends TestCase
         $composerJson = json_decode(\Safe\file_get_contents(__DIR__.'/../../composer.json'), true);
 
         return $composerJson['version'];
+    }
+
+    /**
+     * The release asset of the reference dataset, in which nodes and relations are NDJSON files grouped by type.
+     */
+    public function getReferenceDatasetUrl(): string
+    {
+        return sprintf(
+            'https://github.com/ember-nexus/reference-dataset/releases/download/%s/reference-dataset.zip',
+            $this->getReferenceDatasetVersion()
+        );
     }
 
     /**

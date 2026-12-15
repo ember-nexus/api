@@ -7,6 +7,7 @@ namespace App\Tests\UnitTests\Command;
 use App\Command\BackupCreateCommand;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
+use App\Service\Backup\ElementIdPageService;
 use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Service\ElementToRawService;
@@ -21,6 +22,7 @@ use Laudis\Neo4j\Databags\SummarizedResult;
 use Laudis\Neo4j\Types\CypherMap;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
@@ -46,6 +48,9 @@ class BackupCreateCommandTest extends TestCase
 
     private string $storageRoot;
     private Filesystem $backupStorage;
+
+    /** @var list<string> */
+    private array $nodeIds = [];
 
     protected function setUp(): void
     {
@@ -83,13 +88,36 @@ class BackupCreateCommandTest extends TestCase
 
             return $element;
         });
+        $elementManager->getElements(Argument::any())->will(fn (array $args) => array_map(
+            function (Uuid $id) {
+                $element = new NodeElement();
+                $element->setId($id);
+                $element->setLabel('Tag');
+
+                return $element;
+            },
+            $args[0]
+        ));
+
+        $elementIdPageService = $this->prophesize(ElementIdPageService::class);
+        $elementIdPageService->getNodeLabels()->willReturn([] === $this->nodeIds ? [] : ['Tag']);
+        $elementIdPageService->countNodes(Argument::any())->willReturn(count($this->nodeIds));
+        $elementIdPageService->countRelations(Argument::any())->willReturn(0);
+        $elementIdPageService->getNodeIdPages('Tag')->willReturn([array_fill_keys($this->nodeIds, 'internal-id')]);
+        $elementIdPageService->getRelationTypes()->willReturn([]);
+        $elementToRawService = $this->prophesize(ElementToRawService::class);
+        $elementToRawService->elementToRaw(Argument::cetera())->will(fn (array $args) => ['type' => 'Tag', 'id' => $args[0]->getId()->toString()]);
 
         $summaryReference = null;
         $client = $this->prophesize(ClientInterface::class);
-        $client->runStatement(Argument::any())->will(function (array $args) use (&$summaryReference, $fileContents, $uploadCount) {
+        $nodeCount = count($this->nodeIds);
+        $client->runStatement(Argument::any())->will(function (array $args) use (&$summaryReference, $fileContents, $uploadCount, $nodeCount) {
             $text = $args[0]->getText();
             if (str_contains($text, ':Upload')) {
                 return new SummarizedResult($summaryReference, [new CypherMap(['count' => $uploadCount])]);
+            }
+            if (str_contains($text, 'MATCH (n) RETURN count(')) {
+                return new SummarizedResult($summaryReference, [new CypherMap(['count' => $nodeCount])]);
             }
             if (str_contains($text, 'count(')) {
                 return new SummarizedResult($summaryReference, [new CypherMap(['count' => 0])]);
@@ -133,7 +161,7 @@ class BackupCreateCommandTest extends TestCase
             $elementManager->reveal(),
             $cypherEntityManager->reveal(),
             $this->backupStorage,
-            $this->prophesize(ElementToRawService::class)->reveal(),
+            $elementToRawService->reveal(),
             $elementService->reveal(),
             $bag->reveal(),
             new StorageService(
@@ -143,6 +171,7 @@ class BackupCreateCommandTest extends TestCase
             $s3Service->reveal(),
             $fileOperationFactory->reveal(),
             $this->prophesize(LoggerInterface::class)->reveal(),
+            $elementIdPageService->reveal(),
             $this->prophesize(Server500LogicErrorExceptionFactory::class)->reveal()
         );
 
@@ -178,6 +207,42 @@ class BackupCreateCommandTest extends TestCase
         $this->runCommand([]);
 
         $this->assertArrayNotHasKey('graphStructure', $this->readSummary());
+    }
+
+    public function testNodesAreWrittenAsNdjsonByDefault(): void
+    {
+        $this->nodeIds = [Uuid::generate()->toString(), Uuid::generate()->toString()];
+
+        $this->runCommand([]);
+
+        $this->assertSame(
+            sprintf("{\"type\":\"Tag\",\"id\":\"%s\"}\n{\"type\":\"Tag\",\"id\":\"%s\"}\n", ...$this->nodeIds),
+            $this->backupStorage->read(self::BACKUP_NAME.'/node/Tag/000.ndjson')
+        );
+    }
+
+    public function testNodesAreWrittenAsSingleFilesInTheFormatJson(): void
+    {
+        $this->nodeIds = [Uuid::generate()->toString()];
+
+        $this->runCommand([], ['--format' => 'json', '--pretty' => true]);
+
+        $this->assertStringContainsString(
+            "{\n    \"type\": \"Tag\"",
+            $this->backupStorage->read(sprintf('%s/node/%s.json', self::BACKUP_NAME, $this->nodeIds[0]))
+        );
+    }
+
+    public function testPrettyPrintRequiresTheFormatJson(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->runCommand([], ['--pretty' => true]);
+    }
+
+    public function testUnknownFormatIsRefused(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->runCommand([], ['--format' => 'csv']);
     }
 
     public function testNoFilesOptionSkipsFileExport(): void

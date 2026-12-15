@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\EventSystem\EntityManager\EventListener;
 
 use App\EventSystem\EntityManager\Event\ElementPostCreateEvent;
-use App\EventSystem\EntityManager\Event\ElementUpdateAfterBackupLoadEvent;
 use App\Service\AppStateService;
 use App\Service\PendingSearchDocumentService;
 use App\Service\SearchAccessCalculatorService;
@@ -28,19 +27,13 @@ class CalculateSearchAccessEventListener
     public function onElementPostCreate(ElementPostCreateEvent $event): void
     {
         if (AppStateType::LOADING_BACKUP === $this->appStateService->getAppState()) {
-            // calculating search access on partial data does not make sense
+            // calculating search access on partial data does not make sense, backup:load does it once all is loaded
             return;
         }
         $this->handleEvent($event);
     }
 
-    #[AsEventListener]
-    public function onElementUpdateAfterBackupLoadEvent(ElementUpdateAfterBackupLoadEvent $event): void
-    {
-        $this->handleEvent($event);
-    }
-
-    public function handleEvent(ElementPostCreateEvent|ElementUpdateAfterBackupLoadEvent $event): void
+    public function handleEvent(ElementPostCreateEvent $event): void
     {
         $element = $event->getElement();
         $elementId = $element->getId();

@@ -3,13 +3,13 @@ command: backup:convert
 name: backup:convert
 helpCommand: php bin/console backup:convert --help
 helpOutput: backup-convert-help.html
-exampleCommand: php bin/console backup:convert reference-dataset --target reference-dataset-converted
+exampleCommand: php bin/console backup:convert reference-dataset --target reference-dataset-converted --format json
 exampleOutput: backup-convert.html
 ---
 
-Converts a backup with legacy UUIDv4 element ids into a new backup with UUIDsv2a7 element ids, see
-[element ids](/reference/elements/element-id). It also replaces `CREATED` relations by the `createdBy` property, see
-below.
+Converts a backup into a new backup, either its [format](/command/backup-create#formats) or a backup with legacy UUIDv4
+element ids into one with UUIDsv2a7 element ids, see [element ids](/reference/elements/element-id). The latter also
+replaces `CREATED` relations by the `createdBy` property, see below.
 
 The `source` argument is required and must match an existing backup. The source backup is never modified; all data is
 copied into a new backup, which has to be a name which is not used yet.
@@ -17,6 +17,9 @@ copied into a new backup, which has to be a name which is not used yet.
 Options:
 
 - `-t`, `--target` - name of the new backup, defaults to `<source>-converted`.
+- `--format` - format of the nodes and relations of the new backup, `ndjson` (default) or `json`. If it is set for a
+  backup which was not created before 0.2.0, including backups of development builds, only the format is changed: ids
+  and all other content stay as they are.
 - `-f`, `--force` - also converts backups which were created with version 0.2.0 or newer. Without it, such backups are
   refused, as they already use the new format.
 - `--mapping-output` - path of the CSV file which receives the mapping of old to new ids. By default, it is written to

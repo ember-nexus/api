@@ -85,7 +85,7 @@ class OwnershipChangeEventListener
     ): void {
         if (AppStateType::LOADING_BACKUP === $this->appStateService->getAppState()) {
             // relations created/changed while a backup is only partially loaded would enqueue recalculation against
-            // an incomplete graph; ElementUpdateAfterBackupLoadEvent already recalculates search access for every
+            // an incomplete graph; backup:load already calculates the search access of every
             // element once the load has finished, so queuing anything here would be pointless (or wrong) meanwhile
             return;
         }

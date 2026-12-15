@@ -8,6 +8,7 @@ use App\Contract\NodeElementInterface;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Helper\Regex;
+use App\Service\Backup\ElementIdPageService;
 use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Service\ElementToRawService;
@@ -17,6 +18,8 @@ use App\Service\Schema\MigrationService;
 use App\Service\StorageService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
+use App\Type\Backup\BackupFormat;
+use App\Type\Backup\NdjsonWriter;
 use App\Type\Uuid;
 use Laudis\Neo4j\Databags\Statement;
 use League\Flysystem\FilesystemOperator;
@@ -52,7 +55,7 @@ class BackupCreateCommand extends Command
     private int $skippedFileCount = 0;
     private int $schemaCount = 0;
     private string $backupName = '';
-    private int $pageSize = 10;
+    private BackupFormat $format = BackupFormat::NDJSON;
     private bool $prettyPrint = false;
     private bool $exportFiles = true;
 
@@ -70,6 +73,7 @@ class BackupCreateCommand extends Command
         private S3Service $s3Service,
         private S3OperationFactory $s3OperationFactory,
         private LoggerInterface $logger,
+        private ElementIdPageService $elementIdPageService,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
         parent::__construct();
@@ -84,10 +88,17 @@ class BackupCreateCommand extends Command
             (new DateTime())->format('YmdHis')
         );
         $this->addOption(
+            'format',
+            null,
+            InputOption::VALUE_REQUIRED,
+            "How nodes and relations are stored: 'ndjson' (one file per type and 500 elements) or 'json' (one file per element).",
+            BackupFormat::NDJSON->value
+        );
+        $this->addOption(
             'pretty',
             'p',
             InputOption::VALUE_NEGATABLE,
-            'Activates pretty print of JSON.',
+            "Activates pretty print of JSON, only for the format 'json'.",
             false
         );
         $this->addOption(
@@ -109,6 +120,11 @@ class BackupCreateCommand extends Command
 
         $this->backupName = $this->checkBackupName($this->getStringArgument($input, 'name'));
         $this->prettyPrint = $this->isOptionActive($input, 'pretty');
+        $rawFormat = $this->getNullableStringOption($input, 'format') ?? BackupFormat::NDJSON->value;
+        $this->format = BackupFormat::tryFrom($rawFormat) ?? throw new LogicException(sprintf("Unknown format '%s', expected 'ndjson' or 'json'", $rawFormat));
+        if ($this->prettyPrint && BackupFormat::JSON !== $this->format) {
+            throw new LogicException("The option --pretty requires --format=json, lines of NDJSON files can't be pretty printed");
+        }
         $this->exportFiles = !$this->isOptionActive($input, 'no-files');
         $this->io->title('Backup Create');
         $this->createBackupFolders();
@@ -153,59 +169,43 @@ class BackupCreateCommand extends Command
         ));
         $progressBar = $this->io->createProgressBarInInteractiveTerminal($this->nodeCount);
         $progressBar?->display();
-        $nextPage = true;
-        $currentPage = 0;
-        while ($nextPage) {
-            $rawNodeIds = $this->cypherEntityManager->getClient()->runStatement(
-                Statement::create(
-                    'MATCH (n) RETURN n.id ORDER BY n.id SKIP $skip LIMIT $limit',
-                    [
-                        'skip' => $currentPage * $this->pageSize,
-                        'limit' => $this->pageSize,
-                    ]
-                )
-            );
-            if (count($rawNodeIds) < $this->pageSize) {
-                $nextPage = false;
+        $writer = new NdjsonWriter($this->backupStorage, $this->backupName.'/node');
+        $written = 0;
+        foreach ($this->elementIdPageService->getNodeLabels() as $label) {
+            $writer->expectElements($label, $this->elementIdPageService->countNodes($label));
+            foreach ($this->elementIdPageService->getNodeIdPages($label) as $rawNodeIds) {
+                foreach ($this->elementManager->getElements(array_map(Uuid::fromString(...), array_keys($rawNodeIds))) as $node) {
+                    if (!($node instanceof NodeElementInterface)) {
+                        continue; // @codeCoverageIgnore
+                    }
+                    $data = $this->elementToRawService->elementToRaw($node, false);
+                    if (BuiltInSchemaProvider::MIGRATION_LABEL === $node->getLabel()) {
+                        $data = $this->withoutMigrationStatements($data);
+                    }
+                    $json = $this->encodeElement($data);
+                    ++$written;
+                    $schemaPath = $this->getSchemaPath($node);
+                    if (null !== $schemaPath) {
+                        // schemas are loaded before all other nodes, so they are not part of the node folder
+                        ++$this->schemaCount;
+                        $this->backupStorage->write($schemaPath, $json);
+                        continue;
+                    }
+                    $nodeId = $node->getId();
+                    if (BackupFormat::NDJSON === $this->format) {
+                        $writer->add($label, $json);
+                    } elseif (null !== $nodeId) {
+                        $this->backupStorage->write($this->getNodePath($nodeId), $json);
+                    }
+                }
+                $progressBar?->advance(count($rawNodeIds));
+                $progressBar?->display();
             }
-            $nodeIds = [];
-            foreach ($rawNodeIds->toArray() as $rawNodeId) {
-                $rawNodeIdContent = $rawNodeId->get('n.id');
-                if (!is_string($rawNodeIdContent)) {
-                    throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property n.id as string, not %s.', get_debug_type($rawNodeIdContent))); // @codeCoverageIgnore
-                }
-                $nodeIds[] = Uuid::fromString($rawNodeIdContent);
-            }
-
-            foreach ($nodeIds as $nodeId) {
-                $node = $this->elementManager->getNode($nodeId);
-                if (null === $node) {
-                    // node was deleted concurrently while the backup was running; skip it.
-                    // $this->nodeCount is left untouched since getNodePath() derives the sharding
-                    // depth from it, which must stay stable across the whole run.
-                    ++$this->skippedNodeCount;
-                    continue;
-                }
-                $data = $this->elementToRawService->elementToRaw($node, false);
-                if (BuiltInSchemaProvider::MIGRATION_LABEL === $node->getLabel()) {
-                    $data = $this->withoutMigrationStatements($data);
-                }
-                $json = \Safe\json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | ($this->prettyPrint ? JSON_PRETTY_PRINT : 0));
-                $schemaPath = $this->getSchemaPath($node);
-                if (null !== $schemaPath) {
-                    // schemas are loaded before all other nodes, so they are not part of the node folder
-                    ++$this->schemaCount;
-                    $this->backupStorage->write($schemaPath, $json);
-                    continue;
-                }
-                $path = $this->getNodePath($nodeId);
-                $this->backupStorage->write($path, $json);
-            }
-
-            ++$currentPage;
-            $progressBar?->advance(count($nodeIds));
-            $progressBar?->display();
         }
+        $writer->finish();
+        // nodes which were deleted while the backup was running are not part of it. $this->nodeCount is left untouched
+        // since getNodePath() derives the sharding depth from it, which must stay stable across the whole run.
+        $this->skippedNodeCount = max(0, $this->nodeCount - $written);
         $progressBar?->clear();
         $this->io->stopSection(sprintf(
             'Successfully backed up <info>%d</info> nodes.',
@@ -243,49 +243,28 @@ class BackupCreateCommand extends Command
         ));
         $progressBar = $this->io->createProgressBarInInteractiveTerminal($this->relationCount);
         $progressBar?->display();
-        $nextPage = true;
-        $currentPage = 0;
-        while ($nextPage) {
-            $rawRelationIds = $this->cypherEntityManager->getClient()->runStatement(
-                Statement::create(
-                    'MATCH ()-[r]->() RETURN r.id ORDER BY r.id SKIP $skip LIMIT $limit',
-                    [
-                        'skip' => $currentPage * $this->pageSize,
-                        'limit' => $this->pageSize,
-                    ]
-                )
-            );
-            if (count($rawRelationIds) < $this->pageSize) {
-                $nextPage = false;
-            }
-            $relationIds = [];
-            foreach ($rawRelationIds->toArray() as $rawRelationId) {
-                $rawRelationIdContent = $rawRelationId->get('r.id');
-                if (!is_string($rawRelationIdContent)) {
-                    throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property r.id as string, not %s.', get_debug_type($rawRelationIdContent))); // @codeCoverageIgnore
+        $writer = new NdjsonWriter($this->backupStorage, $this->backupName.'/relation');
+        $written = 0;
+        foreach ($this->elementIdPageService->getRelationTypes() as $type) {
+            $writer->expectElements($type, $this->elementIdPageService->countRelations($type));
+            foreach ($this->elementIdPageService->getRelationIdPages($type) as $rawRelationIds) {
+                foreach ($this->elementManager->getElements(array_map(Uuid::fromString(...), array_keys($rawRelationIds))) as $relation) {
+                    $json = $this->encodeElement($this->elementToRawService->elementToRaw($relation, false));
+                    ++$written;
+                    $relationId = $relation->getId();
+                    if (BackupFormat::NDJSON === $this->format) {
+                        $writer->add($type, $json);
+                    } elseif (null !== $relationId) {
+                        $this->backupStorage->write($this->getRelationPath($relationId), $json);
+                    }
                 }
-                $relationIds[] = Uuid::fromString($rawRelationIdContent);
+                $progressBar?->advance(count($rawRelationIds));
+                $progressBar?->display();
             }
-
-            foreach ($relationIds as $relationId) {
-                $relation = $this->elementManager->getRelation($relationId);
-                if (null === $relation) {
-                    // relation was deleted concurrently while the backup was running; skip it.
-                    // $this->relationCount is left untouched since getRelationPath() derives the
-                    // sharding depth from it, which must stay stable across the whole run.
-                    ++$this->skippedRelationCount;
-                    continue;
-                }
-                $data = $this->elementToRawService->elementToRaw($relation, false);
-                $json = \Safe\json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | ($this->prettyPrint ? JSON_PRETTY_PRINT : 0));
-                $path = $this->getRelationPath($relationId);
-                $this->backupStorage->write($path, $json);
-            }
-
-            ++$currentPage;
-            $progressBar?->advance(count($relationIds));
-            $progressBar?->display();
         }
+        $writer->finish();
+        // relations which were deleted while the backup was running are not part of it, see backupNodes()
+        $this->skippedRelationCount = max(0, $this->relationCount - $written);
         $progressBar?->clear();
         $this->io->stopSection(sprintf(
             'Successfully backed up <info>%d</info> relations.',
@@ -374,6 +353,14 @@ class BackupCreateCommand extends Command
             'Successfully backed up <info>%d</info> files.',
             $this->fileCount - $this->skippedFileCount
         ));
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     */
+    private function encodeElement(array $data): string
+    {
+        return \Safe\json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | ($this->prettyPrint ? JSON_PRETTY_PRINT : 0));
     }
 
     private function getNodePath(Uuid $nodeId): string
