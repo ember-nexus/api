@@ -11,6 +11,11 @@ const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:4322";
 const allowedHosts = [new URL(baseURL).hostname, "127.0.0.1", "localhost"];
 const hostResolverRules = `MAP * ~NOTFOUND, ${allowedHosts.map((host) => `EXCLUDE ${host}`).join(", ")}`;
 
+// Seed which picks the pages of the accessibility scan (see tests/e2e/page-health.spec.ts). It is set here, in the
+// process which starts the workers, because every worker loads the spec files on its own and all of them have to
+// pick the same pages. Pass AXE_SEED to repeat a run.
+process.env.AXE_SEED ??= String(Math.floor(Math.random() * 2 ** 31));
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,

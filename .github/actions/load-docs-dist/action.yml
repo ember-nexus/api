@@ -1,0 +1,18 @@
+name: 'Load the built docs'
+description: >
+  Downloads the docs-dist artifact of the docs-build job and extracts it to docs/dist, so the jobs which test the built
+  site do not build it again (the build takes minutes and a 2 vCPU runner pays for every one of them).
+inputs:
+  artifact-name:
+    description: 'Name of the artifact which holds the archive'
+    required: false
+    default: 'docs-dist-test'
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: /tmp/docs-dist
+    - shell: bash
+      run: tar -xzf /tmp/docs-dist/docs-dist.tar.gz -C docs && test -f docs/dist/sitemap-0.xml
