@@ -113,7 +113,8 @@ class AnonymousUserReadonlyControllerEventListenerTest extends TestCase
         $listener->onKernelController($this->buildEvent('POST', $controller));
     }
 
-    public function testWriteIsBlockedForAnonymousUserWhenReadonlyIsEnabled(): void
+    #[DataProvider('blockedMethodProvider')]
+    public function testWriteIsBlockedForAnonymousUserWhenReadonlyIsEnabled(string $method): void
     {
         $bag = $this->prophesize(ParameterBagInterface::class);
         $bag->get('isAnonymousUserReadonly')->willReturn(true);
@@ -131,7 +132,20 @@ class AnonymousUserReadonlyControllerEventListenerTest extends TestCase
         );
 
         $this->expectException(Client403ForbiddenException::class);
-        $listener->onKernelController($this->buildEvent('POST'));
+        $listener->onKernelController($this->buildEvent($method));
+    }
+
+    /**
+     * @return array<string, string[]>
+     */
+    public static function blockedMethodProvider(): array
+    {
+        return [
+            'POST' => ['POST'],
+            'PUT' => ['PUT'],
+            'DELETE' => ['DELETE'],
+            'PROPPATCH' => ['PROPPATCH'],
+        ];
     }
 
     public function testThrowsIfIsAnonymousUserReadonlyParameterIsNotBoolean(): void

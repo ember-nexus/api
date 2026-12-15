@@ -60,7 +60,7 @@ const cardHeadings: { depth: number; slug: string; text: string }[] = [
 ---
 
 <Default title={`${name} endpoint`} description={description} ogType="article" headings={cardHeadings}>
-    <div id={titleSlug} class="page-title-block" style={`--c: var(--method-${method.toLowerCase()}, var(--method-put))`}>
+    <div id={titleSlug} class="page-title-block" style={`--c: var(--method-${method.toLowerCase()}, var(--method-other))`}>
         <p class="page-title-text is-code">
             <span class="uppercase text-(--c)">{method}</span> {endpointUrl}
         </p>

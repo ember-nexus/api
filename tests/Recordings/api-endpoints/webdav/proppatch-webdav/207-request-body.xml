@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<D:propertyupdate xmlns:D="DAV:" xmlns:Z="urn:example:metadata">
+  <D:set>
+    <D:prop>
+      <D:getlastmodified>Mon, 14 Dec 2026 10:00:00 GMT</D:getlastmodified>
+      <Z:color>blue</Z:color>
+    </D:prop>
+  </D:set>
+  <D:remove>
+    <D:prop>
+      <Z:comment/>
+    </D:prop>
+  </D:remove>
+</D:propertyupdate>

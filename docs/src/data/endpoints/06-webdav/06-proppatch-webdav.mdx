@@ -1,0 +1,34 @@
+---
+endpoint: proppatch-webdav
+group: webdav
+method: proppatch
+name: Proppatch WebDAV
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Sets or removes properties of the file or folder which the [WebDAV](/reference/webdav) path leads to. WebDAV clients
+send it, for example, to set the modification date of a file after they have uploaded it.
+
+The server can't change any property yet: it stores no properties of its own, and its
+[live properties](/reference/webdav#properties) are derived from the element, which only the API changes. The request is
+still answered as the standard demands, with a `207 Multi-Status` document which lists every property with its own
+status:
+
+- a property in the namespace `DAV:` is protected: `403 Forbidden` and the precondition
+  `cannot-modify-protected-property`,
+- any other property which should be set is refused with `403 Forbidden`,
+- any other property which should be removed is `200 OK`, as it does not exist,
+- the request is atomic, so if one instruction fails, the others are answered with `424 Failed Dependency`.
+
+The body is a `DAV:propertyupdate` document. Its limits are the same as the ones of
+[`PROPFIND`](/api/propfind-webdav): at most 64 KiB, at most 100 properties, no document type declaration.
+
+<Info>
+    `createdAt`, `updatedAt`, `createdBy` and `updatedBy` are set by the API and can't be influenced by users, which is
+    why the dates of WebDAV can't be set. The properties of an element are changed with
+    [`PATCH /<uuid>`](/api/patch-element) and [`PUT /<uuid>`](/api/put-element).
+</Info>
+
+The user needs write access to the element. Elements which the user can't read are answered with `404`, exactly like a
+path which does not exist.

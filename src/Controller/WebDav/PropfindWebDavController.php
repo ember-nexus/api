@@ -12,13 +12,12 @@ use App\Security\AuthProvider;
 use App\Service\WebDav\WebDavPropfindRequestParser;
 use App\Service\WebDav\WebDavPropfindResponseBuilder;
 use App\Service\WebDav\WebDavPropfindService;
+use App\Service\WebDav\WebDavXmlBodyReader;
 use App\Type\WebDav\WebDavResolvedPath;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-
-use function Safe\stream_get_contents;
 
 class PropfindWebDavController extends AbstractController
 {
@@ -26,6 +25,7 @@ class PropfindWebDavController extends AbstractController
 
     public function __construct(
         private AuthProvider $authProvider,
+        private WebDavXmlBodyReader $webDavXmlBodyReader,
         private WebDavPropfindRequestParser $webDavPropfindRequestParser,
         private WebDavPropfindService $webDavPropfindService,
         private WebDavPropfindResponseBuilder $webDavPropfindResponseBuilder,
@@ -57,24 +57,10 @@ class PropfindWebDavController extends AbstractController
 
         /** @var WebDavResolvedPath $path */
         $path = $request->attributes->get(WebDavPathControllerEventListener::ATTRIBUTE_PATH);
-        $propfindRequest = $this->webDavPropfindRequestParser->parse($this->readBody($request));
+        $propfindRequest = $this->webDavPropfindRequestParser->parse($this->webDavXmlBodyReader->readBody($request, self::METHOD));
         $resources = $this->webDavPropfindService->collect($path, $this->authProvider->getUserId(), '1' === $depth);
 
         return $this->createXmlResponse(Response::HTTP_MULTI_STATUS, $this->webDavPropfindResponseBuilder->build($propfindRequest, $resources));
-    }
-
-    /**
-     * Reads at most one byte more than allowed, so that large bodies are rejected without being held in memory.
-     */
-    private function readBody(Request $request): string
-    {
-        $contentLength = $request->headers->get('Content-Length');
-        if (null !== $contentLength && ctype_digit($contentLength) && (int) $contentLength > WebDavPropfindRequestParser::MAX_BODY_BYTES) {
-            throw $this->webDavPropfindRequestParser->createBodyTooLargeException();
-        }
-        $stream = $request->getContent(true);
-
-        return stream_get_contents($stream, WebDavPropfindRequestParser::MAX_BODY_BYTES + 1);
     }
 
     private function createXmlResponse(int $status, string $content): Response

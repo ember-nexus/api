@@ -22,7 +22,7 @@ use function Safe\preg_replace;
  */
 class WebDavPropfindResponseBuilder
 {
-    private const string DAV = WebDavPropfindRequestParser::NAMESPACE_DAV;
+    private const string DAV = WebDavXmlBodyReader::NAMESPACE_DAV;
     // RFC 3339 for `creationdate`, the HTTP date of RFC 9110 for `getlastmodified`; both always in UTC
     private const string FORMAT_CREATION_DATE = 'Y-m-d\TH:i:s\Z';
     private const string FORMAT_HTTP_DATE = 'D, d M Y H:i:s \G\M\T';

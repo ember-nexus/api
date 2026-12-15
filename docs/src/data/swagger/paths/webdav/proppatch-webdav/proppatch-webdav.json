@@ -1,0 +1,71 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "proppatch": {
+        "summary": "Proppatch WebDAV",
+        "description": "Changes the properties of the file or folder a WebDAV path leads to. The server has no dead properties and its live properties are protected, so no property can be changed: the operation answers every property of the request with its own status, see the WebDAV reference. It exists because WebDAV clients send it, for example to set the modification date after an upload.",
+        "operationId": "proppatch-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0GPz4ZRKSENaMaxr8PGbsTAL2Ql7ECE/"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded. Folders end with a slash."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "PROPPATCH",
+              "url": "https://api.example.com/webdav/02IiNr0GPz4ZRKSENaMaxr8PGbsTAL2Ql7ECE/hello.txt",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/xml"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/xml",
+                "text": ""
+              }
+            },
+            "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/207-request-body.xml"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A `DAV:propertyupdate` document with `set` and `remove` instructions, each holding a `DAV:prop` with the properties. Limited to 64 KiB and 100 properties, a document type declaration is refused.",
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrBjWwxf7uRMOjbw5rL097V1OXeSwJADP",
+  "detail": "The body of a PROPPATCH request is not valid XML."
+}
