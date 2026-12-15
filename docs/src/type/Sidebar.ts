@@ -5,7 +5,15 @@
 // rendering code never needs `as SidebarXDto` casts.
 
 export type HttpMethod =
-  "get" | "post" | "put" | "patch" | "delete" | "head" | "options" | "propfind";
+  | "get"
+  | "post"
+  | "put"
+  | "patch"
+  | "delete"
+  | "head"
+  | "options"
+  | "propfind"
+  | "proppatch";
 
 /** A plain navigation link with no children. */
 export interface SidebarLink {

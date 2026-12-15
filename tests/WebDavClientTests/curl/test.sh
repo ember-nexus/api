@@ -104,17 +104,30 @@ test_propfind_depth_zero_and_missing_depth() {
     assert_eq 403 "$(api --output /dev/null --write-out '%{http_code}' --request PROPFIND "$SANDBOX_URL/")"
 }
 
+test_proppatch_changes_nothing() {
+    local id body
+    id=$(api_create_file "$SANDBOX_ID" patched.txt "12345")
+    body=$(dav --request PROPPATCH --header 'Content-Type: application/xml' \
+        --data '<D:propertyupdate xmlns:D="DAV:" xmlns:Z="urn:example"><D:set><D:prop><D:getlastmodified>Mon, 14 Dec 2026 10:00:00 GMT</D:getlastmodified><Z:color>blue</Z:color></D:prop></D:set></D:propertyupdate>' \
+        "$SANDBOX_URL/patched.txt")
+    grep -q 'cannot-modify-protected-property' <<<"$body" || fail "the protected property is not reported"
+    grep -q '403 Forbidden' <<<"$body" || fail "the property is not refused"
+    assert_eq 200 "$(api_status "/$id")"
+}
+
 test_options_announces_webdav() {
     local headers
     headers=$(dav --request OPTIONS --dump-header - --output /dev/null "$SANDBOX_URL/" | tr -d '\r')
     grep -qi '^dav: 1' <<<"$headers" || fail "OPTIONS without DAV header"
     grep -i '^allow:' <<<"$headers" | grep -q PROPFIND || fail "OPTIONS without PROPFIND"
+    grep -i '^allow:' <<<"$headers" | grep -q PROPPATCH || fail "OPTIONS without PROPPATCH"
 }
 
 it "GET of explicit and implicit files" test_get_explicit_and_implicit_files
 it "GET with a bearer token" test_get_with_token
 it "PROPFIND lists children" test_propfind_lists_children
 it "PROPFIND needs a finite depth" test_propfind_depth_zero_and_missing_depth
+it "PROPPATCH changes nothing" test_proppatch_changes_nothing
 it "OPTIONS announces WebDAV" test_options_announces_webdav
 it "HEAD" test_head
 it "GET of a collection" test_get_collection

@@ -1,0 +1,111 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "proppatch": {
+        "responses": {
+          "207": {
+            "description": "The outcome of every property of the request, as `DAV:multistatus` XML with one `response` for the element. As the server stores no properties and its live properties are protected, nothing was changed: protected properties are listed with the status \"Forbidden\" and the precondition `cannot-modify-protected-property`, other properties which should be set with \"Forbidden\" as well, and properties which could have been changed with \"Failed Dependency\", as the request is atomic. If every instruction is a removal of a property which does not exist, the single `propstat` has the status \"OK\".",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/207-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/207-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Type": {
+                "description": "Media type of the response body.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/207-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/207",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/207",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "description": "A `DAV:multistatus` document, RFC 4918 section 14.16."
+                },
+                "examples": {
+                  "multistatus": {
+                    "summary": "multistatus",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/207-response-body.xml"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -21,6 +21,7 @@ httpbis
 allprop
 propname
 propstat
+propertyupdate
 creationdate
 displayname
 getcontentlength

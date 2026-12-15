@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   can list folders: `Depth` 0 and 1, `allprop`, `propname` and `prop`, the live properties of files and folders, and
   `DAV: 1` in the response to `OPTIONS`. Anonymous users with `ANONYMOUS_USER_READONLY` may use it. The documentation
   lists the clients which are tested.
+- WebDAV `PROPPATCH` on `/webdav/…` paths ([#102](https://github.com/ember-nexus/api/issues/102)). The server stores no
+  properties and its live properties are derived from the element, so nothing can be changed: the request is answered
+  with a `207 Multi-Status` which lists every property, protected ones as `403` with the precondition
+  `cannot-modify-protected-property`, so that clients which send it, e.g. to set modification dates after an upload,
+  get a response they understand. Dates and users stay controlled by the API.
 - Command `cron:delete-descendants`, which every API instance schedules, to delete the content of deleted elements.
 - Preference `Prefer: orphans=reject` for `DELETE /<uuid>`, which rejects a deletion with `409 Conflict` if it would
   leave other elements without an owner.

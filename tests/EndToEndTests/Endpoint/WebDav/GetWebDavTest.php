@@ -153,7 +153,7 @@ class GetWebDavTest extends BaseWebDavTestCase
         $response = $this->runOptionsRequest($this->webDavPath(self::ROOT, 'hello.txt'), null);
 
         $this->assertSame(204, $response->getStatusCode());
-        $this->assertSame('DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT', $response->getHeaderLine('Allow'));
+        $this->assertSame('DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT', $response->getHeaderLine('Allow'));
         $this->assertSame('1', $response->getHeaderLine('DAV'));
     }
 }

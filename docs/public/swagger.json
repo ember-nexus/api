@@ -26290,7 +26290,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26316,7 +26316,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -26360,7 +26360,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26386,7 +26386,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -26490,7 +26490,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26516,7 +26516,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -26620,7 +26620,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26646,7 +26646,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -26803,7 +26803,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26829,7 +26829,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -26953,7 +26953,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26979,7 +26979,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27083,7 +27083,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27109,7 +27109,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27409,7 +27409,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27435,7 +27435,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27551,7 +27551,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27577,7 +27577,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27641,7 +27641,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27667,7 +27667,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27784,7 +27784,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27810,7 +27810,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27889,7 +27889,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27915,7 +27915,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28019,7 +28019,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28045,7 +28045,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28149,7 +28149,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28175,7 +28175,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28274,7 +28274,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28300,7 +28300,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28462,6 +28462,698 @@
           }
         }
       },
+      "proppatch": {
+        "responses": {
+          "207": {
+            "description": "The outcome of every property of the request, as `DAV:multistatus` XML with one `response` for the element. As the server stores no properties and its live properties are protected, nothing was changed: protected properties are listed with the status \"Forbidden\" and the precondition `cannot-modify-protected-property`, other properties which should be set with \"Forbidden\" as well, and properties which could have been changed with \"Failed Dependency\", as the request is atomic. If every instruction is a removal of a property which does not exist, the single `propstat` has the status \"OK\".",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/207-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/207-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Type": {
+                "description": "Media type of the response body.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/207-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/xml; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/207",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/207",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "description": "A `DAV:multistatus` document, RFC 4918 section 14.16."
+                },
+                "examples": {
+                  "multistatus": {
+                    "summary": "multistatus",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/207-response-body.xml",
+                    "value": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<D:multistatus xmlns:D=\"DAV:\">\n  <D:response>\n    <D:href>/webdav/02IiNr0GPz4ZRKSENaMaxr8PGbsTAL2Ql7ECE/hello.txt</D:href>\n    <D:propstat>\n      <D:prop>\n        <D:getlastmodified/>\n      </D:prop>\n      <D:status>HTTP/1.1 403 Forbidden</D:status>\n      <D:error>\n        <D:cannot-modify-protected-property/>\n      </D:error>\n    </D:propstat>\n    <D:propstat>\n      <D:prop>\n        <color xmlns=\"urn:example:metadata\"/>\n      </D:prop>\n      <D:status>HTTP/1.1 403 Forbidden</D:status>\n    </D:propstat>\n    <D:propstat>\n      <D:prop>\n        <comment xmlns=\"urn:example:metadata\"/>\n      </D:prop>\n      <D:status>HTTP/1.1 424 Failed Dependency</D:status>\n    </D:propstat>\n  </D:response>\n</D:multistatus>\n"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is missing or not a valid `DAV:propertyupdate` document (too large, a document type declaration, an unexpected element, no property, too many properties), or the path is malformed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "199"
+              },
+              "Content-Type": {
+                "description": "Media type of the response body.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/400",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/400",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "badContent": {
+                    "summary": "badContent",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/400-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/400/bad-content",
+                      "title": "Bad content",
+                      "status": 400,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "The body of a PROPPATCH request is not valid XML."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, invalid or expired.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "374"
+              },
+              "Content-Type": {
+                "description": "Media type of the response body.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/401",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "unauthorized",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/401-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/401/unauthorized",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "Authorization for the request failed due to possible problems with the token (incorrect or expired), password (incorrect or changed), the user's unique identifier, or the user's status (e.g., missing, blocked, or deleted)."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user may read the element, but not update it.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the file in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "197"
+              },
+              "Content-Type": {
+                "description": "Media type of the file, detected from its content.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/403",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "forbidden": {
+                    "summary": "forbidden",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/403-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/403/forbidden",
+                      "title": "Forbidden",
+                      "status": 403,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "Requested endpoint, element or action is forbidden."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The path does not exist, or the current user has no access to it.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "178"
+              },
+              "Content-Type": {
+                "description": "Media type of the response body.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/404",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "notFound",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/404-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/404/not-found",
+                      "title": "Not found",
+                      "status": 404,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "Requested element was not found."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Proppatch WebDAV",
+        "description": "Changes the properties of the file or folder a WebDAV path leads to. The server has no dead properties and its live properties are protected, so no property can be changed: the operation answers every property of the request with its own status, see the WebDAV reference. It exists because WebDAV clients send it, for example to set the modification date after an upload.",
+        "operationId": "proppatch-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0GPz4ZRKSENaMaxr8PGbsTAL2Ql7ECE/"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded. Folders end with a slash."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "PROPPATCH",
+              "url": "https://api.example.com/webdav/02IiNr0GPz4ZRKSENaMaxr8PGbsTAL2Ql7ECE/hello.txt",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/xml"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/xml",
+                "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<D:propertyupdate xmlns:D=\"DAV:\" xmlns:Z=\"urn:example:metadata\">\n  <D:set>\n    <D:prop>\n      <D:getlastmodified>Mon, 14 Dec 2026 10:00:00 GMT</D:getlastmodified>\n      <Z:color>blue</Z:color>\n    </D:prop>\n  </D:set>\n  <D:remove>\n    <D:prop>\n      <Z:comment/>\n    </D:prop>\n  </D:remove>\n</D:propertyupdate>"
+              }
+            },
+            "x-ember-nexus-recording": "api-endpoints/webdav/proppatch-webdav/207-request-body.xml"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A `DAV:propertyupdate` document with `set` and `remove` instructions, each holding a `DAV:prop` with the properties. Limited to 64 KiB and 100 properties, a document type declaration is refused.",
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
       "put": {
         "responses": {
           "201": {
@@ -28488,7 +29180,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28514,7 +29206,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28598,7 +29290,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28624,7 +29316,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28668,7 +29360,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28694,7 +29386,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28798,7 +29490,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28824,7 +29516,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28928,7 +29620,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28954,7 +29646,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT"
+                "example": "DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"

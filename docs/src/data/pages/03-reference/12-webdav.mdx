@@ -16,17 +16,20 @@ Requests are authenticated like all other requests, with a [token](/reference/el
 </Info>
 
 Browsing and the basic file operations are implemented: listing folders with `PROPFIND`, reading, writing and deleting
-files. `MKCOL`, `MOVE`, `COPY`, `PROPPATCH` and `LOCK` are not, so clients can't create folders, rename or lock files yet;
+files. `PROPPATCH` is answered, but can't change anything yet, see [properties](#properties). `MKCOL`, `MOVE`, `COPY`
+and `LOCK` are not implemented, so clients can't create folders, rename or lock files yet;
 the server announces the compliance class `1` (`DAV: 1`) in the response to `OPTIONS`. Clients which need locks for
 writing may only mount it read-only.
 
 ## Operations
 
 The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](/api/put-webdav),
-[`DELETE`](/api/delete-webdav) and [`PROPFIND /webdav/<path>`](/api/propfind-webdav).
+[`DELETE`](/api/delete-webdav), [`PROPFIND`](/api/propfind-webdav) and [`PROPPATCH /webdav/<path>`](/api/proppatch-webdav).
 
 - **`PROPFIND`** lists a file or folder and, with `Depth: 1`, the readable children of a folder. `Depth: infinity` is
   refused with 403, see [properties](#properties).
+- **`PROPPATCH`** is the operation to set and remove properties. As the server has no properties which a client could
+  change, nothing is ever changed, see [properties](#properties).
 - **`GET`** and **`HEAD`** return the file of an element. `HEAD` returns the same headers as `GET` (`Content-Type`,
   `Content-Length`, `ETag`, `Last-Modified`) without a body, and range and conditional requests are supported. Folders
   have no content, both are rejected with a 405 response.
@@ -38,7 +41,7 @@ The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](
 ## Properties
 
 `PROPFIND` answers with the following live properties, as defined by RFC 4918 section 15. The server has no dead
-properties, so `PROPPATCH` is not needed and unknown properties are answered with `404 Not Found`.
+properties (properties which clients store on the server) and unknown properties are answered with `404 Not Found`.
 
 | Property           | Folder | File | Value                                                                               |
 | ------------------ | ------ | ---- | ----------------------------------------------------------------------------------- |
@@ -56,9 +59,29 @@ Properties which an element does not have, e.g. the size of an element of the ty
 out. Only elements which the user may read are listed; they are never revealed through the response, a path to an
 unreadable element is answered with 404.
 
-The request is limited for safety: the body may be at most 64 KiB, must not contain a document type declaration
-(no entities and no external resources are ever resolved), and may name at most 100 properties. A folder with more than
-10000 children is not listed, see [limits](/reference/limits). The path of every `href` is the canonical one: URL encoded, folders end with a slash.
+The body of a `PROPFIND` or `PROPPATCH` request is limited for safety: it may be at most 64 KiB, must not contain a
+document type declaration (no entities and no external resources are ever resolved), and may name at most 100
+properties. A folder with more than 10000 children is not listed, see [limits](/reference/limits). The path of every
+`href` is the canonical one: URL encoded, folders end with a slash.
+
+### Changing properties
+
+`PROPPATCH` can't change any of them, and the server does not store other properties. Clients send it anyway, e.g. to
+set the modification date of a file after uploading it, and understand the answer: a `207 Multi-Status` which lists
+every property of the request with its own status.
+
+- A property in the namespace `DAV:` is protected, setting or removing it is answered with `403 Forbidden` and the
+  precondition `cannot-modify-protected-property`. `creationdate` and `getlastmodified` are protected too: they are the
+  `createdAt` and `updatedAt` of the element, which only the API sets. `displayname` is the `name` of the element, and
+  renaming needs `MOVE`.
+- Setting any other property is answered with `403 Forbidden` as well, the server refuses to store it.
+- Removing any other property is a success, as the property does not exist.
+- The request is atomic. If any of the instructions fails, the ones which would have worked are answered with
+  `424 Failed Dependency`, and nothing is changed anyway.
+
+As a write operation it is not available to anonymous users if `ANONYMOUS_USER_READONLY` is set.
+The user needs write access to the element, otherwise the request is answered with 403, or with 404 if they may not read
+it either. The body must be a `DAV:propertyupdate` document and has the same limits as the one of `PROPFIND`.
 
 ## Caching
 

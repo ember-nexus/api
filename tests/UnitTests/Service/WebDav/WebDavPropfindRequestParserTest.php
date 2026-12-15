@@ -7,6 +7,7 @@ namespace App\Tests\UnitTests\Service\WebDav;
 use App\Exception\Client400BadContentException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Service\WebDav\WebDavPropfindRequestParser;
+use App\Service\WebDav\WebDavXmlBodyReader;
 use App\Type\WebDav\WebDavPropertyName;
 use App\Type\WebDav\WebDavPropfindMode;
 use App\Type\WebDav\WebDavPropfindRequest;
@@ -31,7 +32,9 @@ class WebDavPropfindRequestParserTest extends TestCase
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate(Argument::cetera())->willReturn('http://example.com/error');
 
-        return new WebDavPropfindRequestParser(new Client400BadContentExceptionFactory($urlGenerator->reveal()));
+        $factory = new Client400BadContentExceptionFactory($urlGenerator->reveal());
+
+        return new WebDavPropfindRequestParser(new WebDavXmlBodyReader($factory), $factory);
     }
 
     public function testEmptyBodyMeansAllProperties(): void
@@ -109,12 +112,12 @@ class WebDavPropfindRequestParserTest extends TestCase
     {
         $this->expectException(Client400BadContentException::class);
 
-        $this->parser()->parse('<propfind xmlns="DAV:"><allprop/></propfind>'.str_repeat(' ', WebDavPropfindRequestParser::MAX_BODY_BYTES).'<!-- -->');
+        $this->parser()->parse('<propfind xmlns="DAV:"><allprop/></propfind>'.str_repeat(' ', WebDavXmlBodyReader::MAX_BODY_BYTES).'<!-- -->');
     }
 
     public function testTooManyPropertiesAreRejected(): void
     {
-        $properties = str_repeat('<x/>', WebDavPropfindRequestParser::MAX_PROPERTIES + 1);
+        $properties = str_repeat('<x/>', WebDavXmlBodyReader::MAX_PROPERTIES + 1);
 
         $this->expectException(Client400BadContentException::class);
 
@@ -123,11 +126,11 @@ class WebDavPropfindRequestParserTest extends TestCase
 
     public function testMaximumNumberOfPropertiesIsAccepted(): void
     {
-        $properties = str_repeat('<x/>', WebDavPropfindRequestParser::MAX_PROPERTIES);
+        $properties = str_repeat('<x/>', WebDavXmlBodyReader::MAX_PROPERTIES);
 
         $request = $this->parser()->parse(sprintf('<propfind xmlns="DAV:"><prop>%s</prop></propfind>', $properties));
 
-        $this->assertCount(WebDavPropfindRequestParser::MAX_PROPERTIES, $request->properties);
+        $this->assertCount(WebDavXmlBodyReader::MAX_PROPERTIES, $request->properties);
     }
 
     /**

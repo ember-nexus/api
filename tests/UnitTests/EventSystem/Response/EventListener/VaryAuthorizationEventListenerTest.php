@@ -40,6 +40,7 @@ class VaryAuthorizationEventListenerTest extends TestCase
             'PATCH' => ['PATCH', '/abc'],
             'DELETE' => ['DELETE', '/abc'],
             'PROPFIND' => ['PROPFIND', '/webdav/abc/'],
+            'PROPPATCH' => ['PROPPATCH', '/webdav/abc/'],
         ];
     }
 

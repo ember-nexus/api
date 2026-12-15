@@ -1,7 +1,7 @@
 Access-Control-Allow-Headers: Authorization, Content-Type, Depth
-Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT
+Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT
 Access-Control-Allow-Origin: *
-Allow: DELETE, GET, HEAD, OPTIONS, PROPFIND, PUT
+Allow: DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT
 Cache-Control: no-cache, private
 Content-Length: 100
 Content-Type: application/xml; charset=utf-8

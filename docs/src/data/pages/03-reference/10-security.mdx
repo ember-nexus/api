@@ -89,7 +89,7 @@ token to another one leaks data, so the API tells caches not to do that:
 - Every response carries `Vary: Authorization`, errors included. Not affected are the endpoints which do not look at the
   token (`POST /token`, `POST /register`, `POST /change-password`) and the answers to `OPTIONS`. See
   [caching and conditional requests](/guide/caching-and-conditional-requests) for `ETag` and `Vary` in general.
-- Responses to `PROPFIND`, `PUT`, `DELETE` and the other methods which change something are not cacheable by definition.
+- Responses to `PROPFIND`, `PROPPATCH`, `PUT`, `DELETE` and the other methods which change something are not cacheable by definition.
 
 `Vary` is only a hint, and a cache which ignores `private` or `no-store` often ignores `Vary` as well; some CDNs only
 honor `Vary` for `Accept-Encoding`. If you put a cache, CDN or reverse proxy in front of the API:
