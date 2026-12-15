@@ -1,6 +1,7 @@
 name: 'Load Docker image artifact'
 description: >
-  Downloads a previously uploaded Docker image artifact (tar.gz) and loads it into the local daemon. The image is
+  Restores a Docker image tarball (tar.gz) from the Actions cache, or downloads its artifact if it is not cached, and
+  loads it into the local daemon. The image is
   always baked and loaded under its arch-agnostic tag (api:dev or api:prod), since a job normally only ever has
   one arch's image loaded at a time. Pass `rename-to` when a job needs more than one arch's image of the same
   target side by side (e.g. to assemble a multi-arch manifest) - it immediately retags the freshly loaded image,
@@ -28,7 +29,15 @@ runs:
     - shell: bash
       run: mkdir -p "${{ inputs.download-path }}"
 
-    - uses: actions/download-artifact@v8
+    # same run id in re-runs of failed jobs, so they find the entry as well
+    - id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ inputs.download-path }}/${{ inputs.tar-filename }}
+        key: ${{ inputs.artifact-name }}-${{ github.run_id }}
+
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/download-artifact@v8
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ inputs.download-path }}

@@ -45,6 +45,12 @@ inputs:
   artifact-name:
     description: 'Name of the uploaded artifact'
     required: true
+  cache-image:
+    description: >
+      Whether to also put the tarball into the Actions cache, from which load-docker-image restores it much faster than
+      from the artifact, on Blacksmith runners in particular.
+    required: false
+    default: 'false'
   artifact-retention-days:
     description: 'Retention in days for the uploaded artifact'
     required: false
@@ -119,11 +125,20 @@ runs:
           -f ./docker/api/Dockerfile \
           .
 
-        docker save "$TAG" | gzip > "$TARBALL"
-        echo "TARBALL_PATH=$TARBALL" >> "$GITHUB_ENV"
+        # outside of the workspace, so that it does not end up in the build context of a later target. The path is part of
+        # the cache entry's version, load-docker-image restores to the same one by default.
+        mkdir -p /tmp/docker
+        docker save "$TAG" | gzip > "/tmp/docker/$TARBALL"
+        echo "TARBALL_PATH=/tmp/docker/$TARBALL" >> "$GITHUB_ENV"
 
     - uses: actions/upload-artifact@v6
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ env.TARBALL_PATH }}
         retention-days: ${{ inputs.artifact-retention-days }}
+
+    - if: inputs.cache-image == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ env.TARBALL_PATH }}
+        key: ${{ inputs.artifact-name }}-${{ github.run_id }}

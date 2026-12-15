@@ -11,10 +11,12 @@ Loads a previously created local backup into the database, restoring its nodes, 
 files.
 
 The `name` argument is required and must match an existing backup folder containing a
-`summary.json` (as created by `backup:create` or `backup:fetch`). Nodes and relations are imported
-in batches, files are re-uploaded to object storage, and a final pass re-dispatches update events
-for every imported node and relation so that dependent systems (such as the search index) pick up
-the restored data; the Redis cache is flushed at the end of the process.
+`summary.json` (as created by `backup:create` or `backup:fetch`). Nodes and relations are read from `.ndjson` files
+(one element per line) and `.json` files (one element per file), see
+[formats](/command/backup-create#formats); both may be mixed within one backup. They are written in batches of 500
+elements (or 32 MiB, whichever is reached first), files are re-uploaded to object storage, and a final pass calculates who can search for every loaded node and
+relation; the Redis cache is flushed at the end of the process. A relation which can't be read, e.g. because of invalid
+JSON, is skipped and reported, while a node which can't be read aborts the load.
 
 Options:
 

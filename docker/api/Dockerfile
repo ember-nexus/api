@@ -537,7 +537,9 @@ COPY --from=production-build / /
 
 STOPSIGNAL SIGTERM
 
-HEALTHCHECK --interval=30s --timeout=3s \
+# the short interval during the start period lets `docker compose up --wait` continue as soon as the API answers,
+# instead of after the first 30 seconds (needs Docker Engine 25 or newer, older ones ignore the start interval)
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --start-interval=1s \
   CMD php bin/console healthcheck
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

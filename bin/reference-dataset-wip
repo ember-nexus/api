@@ -1,7 +1,8 @@
 #!/bin/bash
 #
 # Serves the working tree of the reference dataset (../reference-dataset, including uncommitted changes) as a zip
-# archive, in the layout of GitHub's tag archives, from a tiny web server on the docker network of the dev setup.
+# archive in the layout of its release asset (built by build-ndjson.sh), from a tiny web server on the docker network of
+# the dev setup.
 # Use it before the new dataset version is released:
 #
 #   bin/reference-dataset-wip
@@ -17,19 +18,22 @@ CONTAINER=reference-dataset-wip
 NETWORK="${REFERENCE_DATASET_WIP_NETWORK:-dev_default}"
 
 mkdir -p "$SERVE_DIR"
-python3 - "$DATASET_DIR" "$SERVE_DIR/reference-dataset-wip.zip" <<'PY'
+# the same build as the release workflow of the dataset: nodes and relations grouped by type as NDJSON
+BUILD_DIR="$(mktemp -d)"
+trap 'rm -rf "$BUILD_DIR"' EXIT
+(cd "$DATASET_DIR" && ./build-ndjson.sh "$BUILD_DIR/dataset")
+python3 - "$BUILD_DIR/dataset" "$SERVE_DIR/reference-dataset-wip.zip" <<'PY'
 import os, sys, zipfile
 source, target = sys.argv[1], sys.argv[2]
 with zipfile.ZipFile(target + '.tmp', 'w', zipfile.ZIP_DEFLATED) as archive:
-    archive.write(source, 'reference-dataset-wip/')  # directory entries, as in GitHub's archives
     for root, dirs, files in os.walk(source):
-        dirs[:] = [d for d in dirs if d != '.git']
+        dirs.sort()
         for name in dirs:
             path = os.path.join(root, name)
-            archive.write(path, os.path.join('reference-dataset-wip', os.path.relpath(path, source)) + '/')
-        for name in files:
+            archive.write(path, os.path.relpath(path, source) + '/')
+        for name in sorted(files):
             path = os.path.join(root, name)
-            archive.write(path, os.path.join('reference-dataset-wip', os.path.relpath(path, source)))
+            archive.write(path, os.path.relpath(path, source))
 os.replace(target + '.tmp', target)
 PY
 echo "Archive: $SERVE_DIR/reference-dataset-wip.zip"

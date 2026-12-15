@@ -30,9 +30,9 @@ class BackupFetchTest extends BaseCommandTestCase
         // backup:fetch refuses to overwrite an existing backup; another test may have fetched it already
         $this->runCommand('rm -rf var/backup/reference-dataset');
         $commandOutput = $this->runCommand(sprintf(
-            'APP_ENV=prod VERSION=%s php bin/console backup:fetch --ansi reference-dataset https://github.com/ember-nexus/reference-dataset/archive/refs/tags/%s.zip | aha -s --black --css "./cli-style.css"',
+            'APP_ENV=prod VERSION=%s php bin/console backup:fetch --ansi reference-dataset %s | aha -s --black --css "./cli-style.css"',
             $this->getCurrentVersion(),
-            $this->getReferenceDatasetVersion()
+            $this->getReferenceDatasetUrl()
         ));
         $this->assertCommandOutputIsIdenticalToDocumentedCommandOutput(
             self::PATH_TO_ROOT,

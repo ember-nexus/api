@@ -10,6 +10,8 @@ use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Service\AppStateService;
+use App\Service\Backup\BackupSearchAccessService;
+use App\Service\Backup\BulkElementCreationService;
 use App\Service\ElementManager;
 use App\Service\FileHashService;
 use App\Service\FileSizeLimitService;
@@ -55,7 +57,6 @@ use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
-use Syndesi\ElasticEntityManager\Type\EntityManager as ElasticEntityManager;
 use Throwable;
 
 /**
@@ -148,6 +149,7 @@ class BackupLoadCommandTest extends TestCase
     private ObjectProphecy $indexEnsurer;
     private ObjectProphecy $mphfBuildService;
     private ObjectProphecy $graphStructureService;
+    private ObjectProphecy $backupSearchAccessService;
     private ObjectProphecy $schemaService;
     /** @var ObjectProphecy<SchemaImmediateApplyService> */
     private ObjectProphecy $schemaImmediateApplyService;
@@ -178,11 +180,19 @@ class BackupLoadCommandTest extends TestCase
 
         $elementManager = $this->prophesize(ElementManager::class);
         $elementManager->flush()->willReturn($elementManager->reveal());
+        // schemas are created one by one, nodes and relations in batches
         $elementManager->create(Argument::any())->will(function (array $args) use ($test, $elementManager) {
             $test->createdRelationIds[] = $args[0]->getId()->toString();
 
             return $elementManager->reveal();
         });
+        $bulkElementCreationService = $this->prophesize(BulkElementCreationService::class);
+        $bulkElementCreationService->create(Argument::any())->will(function (array $args) use ($test) {
+            foreach ($args[0] as $element) {
+                $test->createdRelationIds[] = $element->getId()->toString();
+            }
+        });
+        $this->backupSearchAccessService = $this->prophesize(BackupSearchAccessService::class);
         $elementManager->getNode(Argument::any())->will(
             fn (array $args) => self::ANONYMOUS_USER_ID === $args[0]->toString() ? $test->anonymousUser : null
         );
@@ -199,9 +209,6 @@ class BackupLoadCommandTest extends TestCase
         });
         $cypherEntityManager = $this->prophesize(CypherEntityManager::class);
         $cypherEntityManager->getClient()->willReturn($client->reveal());
-
-        $elasticEntityManager = $this->prophesize(ElasticEntityManager::class);
-        $elasticEntityManager->flush()->willReturn($elasticEntityManager->reveal());
 
         $redis = new class extends Client {
             public function __call($commandID, $arguments)
@@ -263,7 +270,6 @@ class BackupLoadCommandTest extends TestCase
             $rawToElementService->reveal(),
             $this->prophesize(EventDispatcherInterface::class)->reveal(),
             new AppStateService(),
-            $elasticEntityManager->reveal(),
             $s3Service->reveal(),
             $uploadFileOperationFactory->reveal(),
             new FileSizeLimitService(
@@ -280,6 +286,8 @@ class BackupLoadCommandTest extends TestCase
             $this->schemaService->reveal(),
             $this->schemaImmediateApplyService->reveal(),
             $migrationService->reveal(),
+            $bulkElementCreationService->reveal(),
+            $this->backupSearchAccessService->reveal(),
             $this->prophesize(Server500LogicErrorExceptionFactory::class)->reveal(),
         );
 
@@ -463,7 +471,22 @@ class BackupLoadCommandTest extends TestCase
         $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
         $this->assertStringContainsString('relation/invalid-json.json; skipping relation', $display);
         $this->assertStringContainsString('relation/without-id.json; skipping relation: InvalidArgumentException: Relation has no valid id.', $display);
-        $this->assertStringContainsString('Loaded 2 relations, skipped 2 broken relation files', $display);
+        $this->assertStringContainsString('Loaded 2 relations, skipped 2 broken relations', $display);
+    }
+
+    public function testElementsOfNdjsonAndJsonFilesAreCreatedAndSearchAccessIsCalculated(): void
+    {
+        $ids = [Uuid::generate()->toString(), Uuid::generate()->toString(), Uuid::generate()->toString()];
+        $this->backupStorage->write(self::BACKUP_NAME.'/relation/RELATION/000.ndjson', sprintf("{\"id\":\"%s\"}\nnot json\n\n{\"id\":\"%s\"}\n", $ids[0], $ids[1]));
+        $this->backupStorage->write(self::BACKUP_NAME.'/relation/single.json', sprintf('{"id":"%s"}', $ids[2]));
+
+        $tester = $this->runCommand();
+
+        $this->assertEqualsCanonicalizing($ids, $this->createdRelationIds);
+        $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
+        $this->assertStringContainsString('relation/RELATION/000.ndjson:2', $display);
+        $this->assertStringContainsString('Loaded 3 relations, skipped 1 broken relations', $display);
+        $this->backupSearchAccessService->updateAllElements()->shouldHaveBeenCalledOnce();
     }
 
     public function testEnsuresIndicesAfterNodesAndRelationsForBackupsWithoutGraphStructureAndBuildsMphf(): void

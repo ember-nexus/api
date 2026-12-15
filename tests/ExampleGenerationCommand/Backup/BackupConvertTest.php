@@ -31,7 +31,7 @@ class BackupConvertTest extends BaseCommandTestCase
         $this->fetchReferenceDatasetIfMissing();
         $this->runCommand('rm -rf var/backup/reference-dataset-converted');
         $commandOutput = $this->runCommand(sprintf(
-            'APP_ENV=prod VERSION=%s php bin/console backup:convert --ansi reference-dataset --target reference-dataset-converted | aha -s --black --css "./cli-style.css"',
+            'APP_ENV=prod VERSION=%s php bin/console backup:convert --ansi reference-dataset --target reference-dataset-converted --format json | aha -s --black --css "./cli-style.css"',
             $this->getCurrentVersion()
         ));
         $this->runCommand('rm -rf var/backup/reference-dataset-converted');

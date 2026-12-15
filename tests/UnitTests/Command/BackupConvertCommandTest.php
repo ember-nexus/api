@@ -81,7 +81,7 @@ class BackupConvertCommandTest extends TestCase
         $this->createLegacyBackup();
         $sourceBefore = $this->backupStorage->read('legacy/node/human/a.json');
 
-        $tester = $this->runCommand(['source' => 'legacy']);
+        $tester = $this->runCommand(['source' => 'legacy', '--format' => 'json', '--force' => true]);
 
         $this->assertSame(0, $tester->getStatusCode());
         $this->assertSame($sourceBefore, $this->backupStorage->read('legacy/node/human/a.json'));
@@ -156,8 +156,8 @@ class BackupConvertCommandTest extends TestCase
     public function testConvertedBackupIsLeftUnchangedWhenConvertedAgain(): void
     {
         $this->createLegacyBackup();
-        $this->runCommand(['source' => 'legacy']);
-        $this->runCommand(['source' => 'legacy-converted', '--target' => 'again', '--force' => true]);
+        $this->runCommand(['source' => 'legacy', '--format' => 'json', '--force' => true]);
+        $this->runCommand(['source' => 'legacy-converted', '--target' => 'again', '--format' => 'json', '--force' => true]);
 
         $this->assertSame(
             $this->backupStorage->read('legacy-converted/node/human/a.json'),
@@ -175,7 +175,7 @@ class BackupConvertCommandTest extends TestCase
         $this->backupStorage->write('old/relation/created.json', '{"type":"CREATED","id":"'.self::RELATION.'","start":"'.self::NODE_B.'","end":"'.self::NODE_A.'","data":{}}');
         $this->backupStorage->write('old/relation/owns.json', '{"type":"OWNS","id":"11111111-1111-4111-8111-111111111111","start":"'.self::NODE_B.'","end":"'.self::NODE_A.'","data":{}}');
 
-        $tester = $this->runCommand(['source' => 'old']);
+        $tester = $this->runCommand(['source' => 'old', '--format' => 'json', '--force' => true]);
         $this->assertSame(0, $tester->getStatusCode());
 
         $user = json_decode($this->backupStorage->read('old-converted/node/b-user.json'), true);
@@ -275,5 +275,49 @@ class BackupConvertCommandTest extends TestCase
         $summary = json_decode($this->backupStorage->read('legacy-converted/summary.json'), true);
         $this->assertSame(BackupConvertCommand::FIRST_NEW_FORMAT_VERSION, $summary['version']);
         $this->assertArrayNotHasKey('convertedFromVersion', $summary);
+    }
+
+    public function testConvertedBackupIsWrittenAsNdjsonByDefault(): void
+    {
+        $this->createLegacyBackup();
+
+        $this->assertSame(0, $this->runCommand(['source' => 'legacy'])->getStatusCode());
+
+        $lines = explode("\n", trim($this->backupStorage->read('legacy-converted/node/Tag/000.ndjson')));
+        $this->assertCount(2, $lines);
+        $this->assertSame(36 + 1, strlen(json_decode($lines[0], true)['id']), 'ids are converted');
+        $this->assertTrue($this->backupStorage->fileExists('legacy-converted/relation/HAS/000.ndjson'));
+        $this->assertFalse($this->backupStorage->fileExists('legacy-converted/node/human/a.json'));
+        $this->assertTrue($this->backupStorage->fileExists('legacy/node/human/a.json'));
+    }
+
+    public function testOnlyTheFormatOfNewBackupsIsConverted(): void
+    {
+        $summary = '{"nodeCount":1,"version":"0.2.0"}';
+        $id = Uuid::generate()->toString();
+        $element = '{"type":"Tag","id":"'.$id.'","data":{"empty":{},"float":1.0}}';
+        $this->backupStorage->write('new/summary.json', $summary);
+        $this->backupStorage->write('new/node/a.json', $element);
+        $this->backupStorage->write('new/schema/Tag.json', '{}');
+
+        $this->assertSame(0, $this->runCommand(['source' => 'new', '--target' => 'lines', '--format' => 'ndjson'])->getStatusCode());
+        $this->assertSame($element."\n", $this->backupStorage->read('lines/node/Tag/000.ndjson'));
+        $this->assertSame($summary, $this->backupStorage->read('lines/summary.json'));
+        $this->assertSame('{}', $this->backupStorage->read('lines/schema/Tag.json'));
+
+        $this->assertSame(0, $this->runCommand(['source' => 'lines', '--target' => 'files', '--format' => 'json'])->getStatusCode());
+        $this->assertSame(
+            json_decode($element, true),
+            json_decode($this->backupStorage->read('files/node/'.$id.'.json'), true)
+        );
+        $this->assertStringContainsString('"empty": {}', $this->backupStorage->read('files/node/'.$id.'.json'));
+    }
+
+    public function testUnknownFormatIsRefused(): void
+    {
+        $this->createLegacyBackup();
+
+        $this->expectException(LogicException::class);
+        $this->runCommand(['source' => 'legacy', '--format' => 'csv']);
     }
 }

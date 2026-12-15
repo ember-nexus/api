@@ -55,19 +55,24 @@ class BackupMigrationStatementsTest extends BaseCronTestCase
         $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__.'/../../../var/backup/'.$this->backupName, FilesystemIterator::SKIP_DOTS));
         /** @var SplFileInfo $file */
         foreach ($files as $file) {
-            if ('json' !== $file->getExtension()) {
-                continue;
-            }
-            $data = json_decode(\Safe\file_get_contents($file->getPathname()), true);
-            if (!is_array($data) || 'Migration' !== ($data['type'] ?? null) || $id !== ($data['id'] ?? null)) {
-                continue;
-            }
-            $found = true;
-            $this->assertNotEmpty($data['data']['_steps']);
-            foreach ($data['data']['_steps'] as $step) {
-                $this->assertArrayNotHasKey('statement', $step);
-                $this->assertArrayHasKey('description', $step);
-                $this->assertSame('pending', $step['status']);
+            // one element per line in .ndjson files, one element per .json file
+            $contents = match ($file->getExtension()) {
+                'ndjson' => explode("\n", trim(\Safe\file_get_contents($file->getPathname()))),
+                'json' => [\Safe\file_get_contents($file->getPathname())],
+                default => [],
+            };
+            foreach ($contents as $content) {
+                $data = json_decode($content, true);
+                if (!is_array($data) || 'Migration' !== ($data['type'] ?? null) || $id !== ($data['id'] ?? null)) {
+                    continue;
+                }
+                $found = true;
+                $this->assertNotEmpty($data['data']['_steps']);
+                foreach ($data['data']['_steps'] as $step) {
+                    $this->assertArrayNotHasKey('statement', $step);
+                    $this->assertArrayHasKey('description', $step);
+                    $this->assertSame('pending', $step['status']);
+                }
             }
         }
         $this->assertTrue($found, 'the migration is part of the backup');

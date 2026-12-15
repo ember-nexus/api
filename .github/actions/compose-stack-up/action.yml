@@ -1,7 +1,7 @@
 name: 'Bring up Docker Compose stack and wait for health'
 description: >
-  Starts a Docker Compose stack, gives it a moment to settle, installs Composer dependencies inside the API
-  container and waits for `healthcheck` to pass before handing control back to the caller.
+  Starts a Docker Compose stack, installs Composer dependencies (cached between runs) inside the API container and
+  waits for `healthcheck` to pass before handing control back to the caller.
 inputs:
   compose-file:
     description: 'Path to the docker-compose file'
@@ -31,14 +31,26 @@ runs:
         set -eu
         COMPOSE="docker compose ${{ inputs.compose-project != '' && format('-p {0}', inputs.compose-project) || '' }} -f ${{ inputs.compose-file }}"
         $COMPOSE up --quiet-pull -d --wait
-        echo "giving containers a moment to settle (10s)"
-        sleep 10
-        echo "finished waiting"
         $COMPOSE ps
+
+    - name: Cache Composer dependencies
+      uses: actions/cache@v6
+      with:
+        path: vendor
+        key: vendor-${{ runner.os }}-${{ hashFiles('composer.lock') }}
 
     - name: Install dependencies and wait for healthcheck
       shell: bash
       run: |
         set -eu
         docker exec --user "$(id -u):$(id -g)" "${{ inputs.exec-container }}" bash -c "composer install --ignore-platform-req=php --quiet"
-        docker exec --user "$(id -u):$(id -g)" "${{ inputs.exec-container }}" bash -c "php bin/console healthcheck"
+        # services without a Docker healthcheck may still be starting, so the check is repeated until they answer
+        for attempt in $(seq 1 60); do
+          if docker exec --user "$(id -u):$(id -g)" "${{ inputs.exec-container }}" php bin/console healthcheck > /tmp/healthcheck.log 2>&1; then
+            cat /tmp/healthcheck.log
+            exit 0
+          fi
+          sleep 1
+        done
+        cat /tmp/healthcheck.log
+        exit 1

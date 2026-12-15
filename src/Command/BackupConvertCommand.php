@@ -8,6 +8,8 @@ use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Service\StorageService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
+use App\Type\Backup\BackupFormat;
+use App\Type\Backup\BackupFormatConverter;
 use App\Type\LegacyUuidMap;
 use App\Type\Uuid;
 use League\Flysystem\FilesystemOperator;
@@ -26,7 +28,8 @@ use Throwable;
 use function Safe\preg_match;
 
 /**
- * Converts a backup with legacy UUIDv4 element ids into a backup with UUIDsv2a7 element ids.
+ * Converts a backup with legacy UUIDv4 element ids into a backup with UUIDsv2a7 element ids. Backups which have these ids
+ * already can be converted between the formats of {@see BackupFormat}.
  *
  * The source backup is never modified: all data is copied into a new backup folder, which must not exist yet.
  *
@@ -34,7 +37,7 @@ use function Safe\preg_match;
  *
  * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
  */
-#[AsCommand(name: 'backup:convert', description: 'Converts a backup with legacy UUIDv4 element ids into a new backup with UUIDsv2a7 element ids.')]
+#[AsCommand(name: 'backup:convert', description: 'Converts a backup with legacy UUIDv4 element ids, or its format, into a new backup.')]
 class BackupConvertCommand extends Command
 {
     use CommandInputTrait;
@@ -76,6 +79,7 @@ class BackupConvertCommand extends Command
     {
         $this->addArgument('source', InputArgument::REQUIRED, 'Name of the existing backup');
         $this->addOption('target', 't', InputOption::VALUE_REQUIRED, "Name of the new backup, defaults to '<source>-converted'");
+        $this->addOption('format', null, InputOption::VALUE_REQUIRED, "Format of the nodes and relations of the new backup, 'ndjson' (default) or 'json'. If set, the ids are only converted as well for backups older than ".self::FIRST_NEW_FORMAT_VERSION.' (or with --force).');
         $this->addOption('force', 'f', InputOption::VALUE_NONE, sprintf('Also convert backups which were created with version %s or newer', self::FIRST_NEW_FORMAT_VERSION));
         $this->addOption('mapping-output', null, InputOption::VALUE_REQUIRED, sprintf("Path of the CSV file which receives the id mapping, defaults to '%s' within the new backup", self::DEFAULT_MAPPING_FILE));
     }
@@ -97,6 +101,9 @@ class BackupConvertCommand extends Command
         $this->sourceName = $this->checkName($this->getStringArgument($input, 'source'));
         $this->targetName = $this->checkName($this->getNullableStringOption($input, 'target') ?? $this->sourceName.'-converted');
         $mappingOutput = $this->getNullableStringOption($input, 'mapping-output');
+        $rawFormat = $this->getNullableStringOption($input, 'format');
+        $format = BackupFormat::tryFrom($rawFormat ?? BackupFormat::NDJSON->value) ?? throw new LogicException(sprintf("Unknown format '%s', expected 'ndjson' or 'json'", (string) $rawFormat));
+        $force = $this->isOptionActive($input, 'force');
 
         if (!$this->backupStorage->directoryExists($this->sourceName)) {
             throw new LogicException(sprintf("Backup with the name '%s' does not exist", $this->sourceName));
@@ -105,7 +112,13 @@ class BackupConvertCommand extends Command
             throw new LogicException(sprintf("Target backup '%s' already exists; the source backup is never modified or overwritten", $this->targetName));
         }
 
-        $this->checkSourceVersion($this->isOptionActive($input, 'force'));
+        // only the format is changed unless the backup is known to be old, like backup:load judges versions
+        if (null !== $rawFormat && !$force && !$this->isOldFormatVersion($this->getSourceVersion())) {
+            $this->convertFormatOnly($format);
+
+            return Command::SUCCESS;
+        }
+        $this->checkSourceVersion($force);
 
         // all legacy ids without 'created' property share the time of this conversion
         $this->legacyUuidMap = LegacyUuidMap::createFromNow();
@@ -118,6 +131,11 @@ class BackupConvertCommand extends Command
             }
         }
         sort($paths, SORT_STRING);
+        foreach ($paths as $path) {
+            if (str_ends_with($path, '.ndjson') && (str_starts_with($path, 'node/') || str_starts_with($path, 'relation/'))) {
+                throw new LogicException(sprintf("Backup '%s' contains NDJSON files, which only backups with new element ids have; convert only its format with --format", $this->sourceName));
+            }
+        }
 
         $this->backupStorage->createDirectory($this->targetName);
 
@@ -179,6 +197,14 @@ class BackupConvertCommand extends Command
         $this->writeMapping($mappingOutput);
         $this->io->stopSection(sprintf('Copied <info>%d</info> other files.', $this->otherCount));
 
+        if (BackupFormat::NDJSON === $format) {
+            // the converted elements are grouped by type afterwards, only then all of them are known
+            $converter = new BackupFormatConverter($this->backupStorage, $this->storageService);
+            foreach (['node', 'relation'] as $folder) {
+                $converter->convert($this->targetName.'/'.$folder, $this->targetName.'/'.$folder, $format);
+            }
+        }
+
         if ($this->errorCount > 0) {
             $this->io->warning(sprintf('%d elements could not be parsed and were copied unchanged.', $this->errorCount));
         }
@@ -192,6 +218,65 @@ class BackupConvertCommand extends Command
         return Command::SUCCESS;
     }
 
+    private function convertFormatOnly(BackupFormat $format): void
+    {
+        $converter = new BackupFormatConverter($this->backupStorage, $this->storageService);
+        $this->backupStorage->createDirectory($this->targetName);
+        foreach (['node', 'relation'] as $number => $folder) {
+            $this->io->startSection(sprintf('Step %d of 3: Converting %ss', $number + 1, ucfirst($folder)));
+            $this->backupStorage->createDirectory($this->targetName.'/'.$folder);
+            $count = $converter->convert($this->sourceName.'/'.$folder, $this->targetName.'/'.$folder, $format);
+            $this->io->stopSection(sprintf('Converted <info>%d</info> %ss.', $count, $folder));
+        }
+
+        $this->io->startSection('Step 3 of 3: Copying Remaining Files');
+        foreach ($this->backupStorage->listContents($this->sourceName, true) as $item) {
+            $path = $this->relativePath($item->path());
+            if ($item->isFile() && !str_starts_with($path, 'node/') && !str_starts_with($path, 'relation/')) {
+                $this->copy($path, $path);
+                ++$this->otherCount;
+            }
+        }
+        $this->backupStorage->createDirectory($this->targetName.'/file');
+        $this->io->stopSection(sprintf('Copied <info>%d</info> other files.', $this->otherCount));
+
+        $this->io->finalMessage(sprintf(
+            "New backup '%s' was created in the format '%s', source backup '%s' is unchanged.",
+            $this->targetName,
+            $format->value,
+            $this->sourceName
+        ));
+    }
+
+    private function getSourceVersion(): ?string
+    {
+        $summary = $this->backupStorage->fileExists($this->sourceName.'/summary.json')
+            ? $this->readElementArray('summary.json')
+            : null;
+        /** @psalm-suppress MixedAssignment */
+        $version = $summary['version'] ?? null;
+
+        return is_string($version) ? $version : null;
+    }
+
+    private function isNewFormatVersion(string $version): bool
+    {
+        // pre-releases of the new version already write the new format, so only the numeric part is compared
+        return 1 === preg_match('/^v?(\d+\.\d+\.\d+)/', trim($version), $matches)
+            && isset($matches[1])
+            && version_compare($matches[1], self::FIRST_NEW_FORMAT_VERSION, '>=');
+    }
+
+    /**
+     * Unknown versions, e.g. of development builds, are not considered old.
+     */
+    private function isOldFormatVersion(?string $version): bool
+    {
+        return null !== $version
+            && 1 === preg_match('/^v?\d+\.\d+\.\d+/', trim($version))
+            && !$this->isNewFormatVersion($version);
+    }
+
     /**
      * Only backups of older versions are converted; the version is stored in the `version` property of the backup's
      * summary.json by backup:create. Development builds (`dev`) and backups without a version can not be classified,
@@ -199,22 +284,18 @@ class BackupConvertCommand extends Command
      */
     private function checkSourceVersion(bool $force): void
     {
-        $summary = $this->backupStorage->fileExists($this->sourceName.'/summary.json')
-            ? $this->readElementArray('summary.json')
-            : null;
-        $version = $summary['version'] ?? null;
-        if (!is_string($version) || '' === trim($version)) {
+        $version = $this->getSourceVersion();
+        if (null === $version || '' === trim($version)) {
             $this->io->warning("The backup has no 'version' in its summary.json, it is assumed to be created before ".self::FIRST_NEW_FORMAT_VERSION.'.');
 
             return;
         }
-        if (1 !== preg_match('/^v?(\d+)\.(\d+)\.(\d+)/', trim($version), $matches) || !isset($matches[1], $matches[2], $matches[3])) {
+        if (1 !== preg_match('/^v?\d+\.\d+\.\d+/', trim($version))) {
             $this->io->warning(sprintf("The backup was created with the non-release version '%s', it is assumed to be created before %s.", $version, self::FIRST_NEW_FORMAT_VERSION));
 
             return;
         }
-        // pre-releases of the new version already write the new format, so only the numeric part is compared
-        if (version_compare($matches[1].'.'.$matches[2].'.'.$matches[3], self::FIRST_NEW_FORMAT_VERSION, '>=')) {
+        if ($this->isNewFormatVersion($version)) {
             if (!$force) {
                 throw new LogicException(sprintf("Backup '%s' was created with version %s, but only backups created before %s have to be converted. Use --force to convert it anyway.", $this->sourceName, $version, self::FIRST_NEW_FORMAT_VERSION));
             }
