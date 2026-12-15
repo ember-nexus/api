@@ -71,6 +71,7 @@ class AnonymousUserReadonlyControllerEventListenerTest extends TestCase
         return [
             'GET' => ['GET'],
             'HEAD' => ['HEAD'],
+            'PROPFIND' => ['PROPFIND'],
         ];
     }
 

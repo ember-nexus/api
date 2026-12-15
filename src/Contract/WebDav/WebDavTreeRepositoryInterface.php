@@ -18,9 +18,11 @@ interface WebDavTreeRepositoryInterface
     /**
      * All children `(parent)-[:OWNS]->(child)`, including the invisible ones; the caller filters by kind.
      *
+     * @param int|null $limit maximum number of rows to read, null reads all of them
+     *
      * @return list<WebDavNode>
      */
-    public function getChildren(Uuid $parentId): array;
+    public function getChildren(Uuid $parentId, ?int $limit = null): array;
 
     /**
      * Children whose `name` property is one of $names, or whose id ends with one of $idTails (children without a usable

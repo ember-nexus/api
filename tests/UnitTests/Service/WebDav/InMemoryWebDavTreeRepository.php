@@ -60,14 +60,14 @@ final class InMemoryWebDavTreeRepository implements WebDavTreeRepositoryInterfac
         return isset($this->nodes[$id->toString()]) ? $this->toNode($this->nodes[$id->toString()]) : null;
     }
 
-    public function getChildren(Uuid $parentId): array
+    public function getChildren(Uuid $parentId, ?int $limit = null): array
     {
         $result = [];
         foreach ($this->children[$parentId->toString()] ?? [] as $childId) {
             $result[] = $this->toNode($this->nodes[$childId]);
         }
 
-        return $result;
+        return null === $limit ? $result : array_slice($result, 0, $limit);
     }
 
     public function findChildren(Uuid $parentId, array $names, array $idTails): array

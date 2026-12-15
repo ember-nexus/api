@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebDAV `GET`, `HEAD`, `PUT` and `DELETE` on `/webdav/…` paths
   ([#594](https://github.com/ember-nexus/api/issues/594)). Explicit and implicit files can be downloaded, created,
   replaced and deleted.
+- WebDAV `PROPFIND` on `/webdav/…` paths ([#101](https://github.com/ember-nexus/api/issues/101)), so that WebDAV clients
+  can list folders: `Depth` 0 and 1, `allprop`, `propname` and `prop`, the live properties of files and folders, and
+  `DAV: 1` in the response to `OPTIONS`. Anonymous users with `ANONYMOUS_USER_READONLY` may use it. The documentation
+  lists the clients which are tested.
 - Command `cron:delete-descendants`, which every API instance schedules, to delete the content of deleted elements.
 - Preference `Prefer: orphans=reject` for `DELETE /<uuid>`, which rejects a deletion with `409 Conflict` if it would
   leave other elements without an owner.

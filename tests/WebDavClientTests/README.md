@@ -14,15 +14,11 @@ tests/WebDavClientTests/run.sh curl
 
 The images `api:dev` and `api:prod` have to exist. In CI every client is one job of the matrix `test-webdav-clients`.
 
-## Skipped tests
+## Tested operations
 
-Most clients need `PROPFIND` for some operations, which the server does not implement yet
-([#101](https://github.com/ember-nexus/api/issues/101)). Those tests are skipped as long as `OPTIONS` does not announce
-the method:
-
-| Client    | runs without `PROPFIND`                 | skipped                        |
-| --------- | --------------------------------------- | ------------------------------ |
-| curl      | everything                              | -                              |
-| rclone    | nothing                                 | everything                     |
-| gio       | `cat`, `info`, `copy` of `http://` URLs | everything which mounts `dav:` |
-| kioclient | `cat`, download, upload, overwrite      | `remove`                       |
+| Client    | Operations                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------ |
+| curl      | `GET`, `HEAD`, `PUT`, `DELETE`, `PROPFIND` (depths), `OPTIONS`                             |
+| rclone    | `cat`, `lsf`, `lsjson`, `copyto`, `deletefile`, `purge`, with a bearer token               |
+| gio       | `cat`, `info`, `copy` of `http://` URLs; mounted `dav://`: `list`, `info`, `cat`, `copy`, `remove` |
+| kioclient | `ls`, `cat`, `copy`, `remove`                                                              |

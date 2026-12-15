@@ -16,7 +16,8 @@
 //      sourced from the real recorded HTTP traffic instead of a hand-copied duplicate. A `.json`
 //      recording becomes a structured example `value`; anything else (e.g. the static
 //      text/plain error pages) is used as the literal string value. A marker next to `har`
-//      instead sets `har.postData.text` to the recording's minified-but-byte-faithful JSON text.
+//      instead sets `har.postData.text` to the recording's minified-but-byte-faithful JSON text (other
+//      recordings, e.g. XML, are used as they are).
 //      A recorded Problem+JSON body (one with an `instance` field) has its domain and `instance`
 //      URN replaced with a fixed placeholder - see `normalizeProblemRecording` - since those two
 //      values are unique per request and would otherwise make the output non-deterministic.
@@ -156,7 +157,8 @@ function injectRecordings(node) {
       // than the whole file becoming the value (see below).
       node.example = extractRecordedHeaderValue(raw, recordingHeaderName, recordingPath);
     } else if (node.har?.postData) {
-      node.har.postData.text = minifyJson(raw);
+      // XML (and other non-JSON) bodies are used as they were recorded
+      node.har.postData.text = recordingPath.endsWith('.json') ? minifyJson(raw) : raw.trim();
     } else {
       // A JSON recording becomes a structured example value; anything else (e.g. the .txt
       // recordings behind the static text/plain error pages) is used as the literal string value.

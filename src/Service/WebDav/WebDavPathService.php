@@ -6,8 +6,10 @@ namespace App\Service\WebDav;
 
 use App\Contract\WebDav\WebDavTreeRepositoryInterface;
 use App\Exception\Client400BadContentException;
+use App\Exception\Client403ForbiddenException;
 use App\Exception\Client404NotFoundException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
+use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Security\AccessChecker;
 use App\Type\AccessType;
@@ -33,11 +35,17 @@ class WebDavPathService
      */
     public const string DEFAULT_URL_PREFIX = '/webdav';
 
+    /**
+     * A single PROPFIND response is built in memory, so the number of children is limited.
+     */
+    public const int MAX_CHILDREN = 10000;
+
     public function __construct(
         private WebDavTreeRepositoryInterface $repository,
         private WebDavNameService $nameService,
         private AccessChecker $accessChecker,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
+        private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
         private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
     ) {
     }
@@ -112,6 +120,7 @@ class WebDavPathService
      * @return list<WebDavListingEntry>
      *
      * @throws Client400BadContentException
+     * @throws Client403ForbiddenException
      * @throws Client404NotFoundException
      */
     public function listChildren(WebDavResolvedPath $path, Uuid $userId): array
@@ -122,8 +131,13 @@ class WebDavPathService
         if (!$path->isCollection()) {
             throw $this->client400BadContentExceptionFactory->createFromDetail('Only collections have children.');
         }
+        // a listing is built in memory: reading one row more than allowed is enough to know that it is too large
+        $rows = $this->repository->getChildren($path->getLastId(), self::MAX_CHILDREN + 1);
+        if (count($rows) > self::MAX_CHILDREN) {
+            throw $this->client403ForbiddenExceptionFactory->createFromTemplate(sprintf('The collection has more than %d children, which is more than PROPFIND lists.', self::MAX_CHILDREN));
+        }
         $children = array_values(array_filter(
-            $this->repository->getChildren($path->getLastId()),
+            $rows,
             static fn (WebDavNode $child): bool => $child->getKind()->isVisible()
         ));
         $segments = $this->nameService->generateSegments($children);

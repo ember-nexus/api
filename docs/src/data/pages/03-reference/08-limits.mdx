@@ -16,9 +16,17 @@ databases, e.g. the maximum size of a MongoDB document; they are listed on the p
 | Size of a file                       | 10 GiB                  | `file.maxFileSizeInBytes`                          |
 | Size of a request body (chunk)       | 101 MiB                 | `file.uploadMaxChunkSizeInBytes`                   |
 | Size of an upload over WebDAV        | 100 MB                  |                                                    |
+| Children listed by a WebDAV `PROPFIND` | 10000                 |                                                    |
 | Page size of collections             | 5 to 100, 25 by default | `pageSize.min`, `pageSize.max`, `pageSize.default` |
 
 See the [configuration](/reference/configuration) for all settings.
+
+<Info>
+    Elements with a very large number of relations are slow to read, even below the limits above: the performance can
+    drop for nodes with more than about 1000 relations. Such nodes are called supernodes, see the
+    [Neo4j page](/reference/databases/neo4j) and the guide on [organizing data](/guide/organizing-data) for how to
+    avoid them.
+</Info>
 
 These limits are fixed:
 

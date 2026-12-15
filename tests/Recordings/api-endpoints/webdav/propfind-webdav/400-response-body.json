@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrAXcSd1krZUPg4OhiwZWhCxrOpc6x4Bz",
+  "detail": "The body of a PROPFIND request is not valid XML."
+}

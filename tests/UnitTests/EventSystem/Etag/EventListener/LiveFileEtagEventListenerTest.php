@@ -42,7 +42,7 @@ class LiveFileEtagEventListenerTest extends TestCase
             Argument::is((string) $redisKey),
             Argument::is($etag),
             Argument::is('EX'),
-            Argument::is(3600)
+            Argument::is(86400)
         )->shouldBeCalledOnce()->willReturn(null);
 
         $redisKeyFactory = $this->prophesize(RedisKeyFactory::class);
