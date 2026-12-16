@@ -29,6 +29,8 @@ getcontenttype
 getetag
 getlastmodified
 lockdiscovery
+lockinfo
+opaquelocktoken
 resourcetype
 supportedlock
 

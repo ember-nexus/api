@@ -10,14 +10,18 @@ use App\EventSystem\Etag\Event\FileEtagEvent;
 use App\Exception\Client400BadContentException;
 use App\Exception\Client403ForbiddenException;
 use App\Exception\Client404NotFoundException;
+use App\Service\CapabilityService;
 use App\Service\ElementManager;
 use App\Service\ElementService;
+use App\Service\Lock\ElementLockService;
+use App\Type\Lock\ElementLock;
 use App\Type\Uuid;
 use App\Type\WebDav\WebDavListingEntry;
 use App\Type\WebDav\WebDavResolvedPath;
 use App\Type\WebDav\WebDavResource;
 use ArrayAccess;
 use DateTimeInterface;
+use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -31,6 +35,8 @@ class WebDavPropfindService
         private ElementManager $elementManager,
         private ElementService $elementService,
         private EventDispatcherInterface $eventDispatcher,
+        private ElementLockService $elementLockService,
+        private CapabilityService $capabilityService,
     ) {
     }
 
@@ -51,6 +57,9 @@ class WebDavPropfindService
             $elements[$this->elementService->getElementId($element)->toString()] = $element;
         }
 
+        $locks = $this->elementLockService->getLocksMany($ids);
+        $canSeeAllTokens = [] !== $locks && $this->capabilityService->hasEffectiveCapability(EmberNexusConfiguration::CAPABILITY_LOCK_UNLOCK);
+
         $target = $path->getLastElement();
         $targetElement = $elements[$path->getLastId()->toString()] ?? null;
         $resources = [
@@ -59,7 +68,10 @@ class WebDavPropfindService
                 $path->isCollection(),
                 null === $target ? $this->getRootDisplayName($path, $targetElement) : $target->segment,
                 $path->getLastId(),
-                $targetElement
+                $targetElement,
+                $locks[$path->getLastId()->toString()] ?? [],
+                $userId,
+                $canSeeAllTokens
             ),
         ];
         foreach ($children as $child) {
@@ -68,7 +80,10 @@ class WebDavPropfindService
                 $child->kind->isCollection(),
                 $child->segment,
                 $child->node->id,
-                $elements[$child->node->id->toString()] ?? null
+                $elements[$child->node->id->toString()] ?? null,
+                $locks[$child->node->id->toString()] ?? [],
+                $userId,
+                $canSeeAllTokens
             );
         }
 
@@ -89,20 +104,29 @@ class WebDavPropfindService
     /**
      * @SuppressWarnings("PHPMD.NPathComplexity")
      */
-    private function createResource(string $href, bool $isCollection, string $displayName, Uuid $id, NodeElementInterface|RelationElementInterface|null $element): WebDavResource
+    /**
+     * @param list<ElementLock> $locks
+     */
+    private function createResource(string $href, bool $isCollection, string $displayName, Uuid $id, NodeElementInterface|RelationElementInterface|null $element, array $locks, Uuid $userId, bool $canSeeAllTokens): WebDavResource
     {
+        $visibleTokens = [];
+        foreach ($locks as $lock) {
+            if ($canSeeAllTokens || $lock->userId->toString() === $userId->toString()) {
+                $visibleTokens[] = $lock->token;
+            }
+        }
         if (null === $element) {
-            return new WebDavResource($href, $isCollection, $displayName);
+            return new WebDavResource($href, $isCollection, $displayName, locks: $locks, visibleLockTokens: $visibleTokens);
         }
         $createdAt = $this->getDate($element, 'createdAt');
         $lastModified = $this->getDate($element, 'updatedAt');
         if ($isCollection || !$this->elementService->hasFile($element)) {
-            return new WebDavResource($href, $isCollection, $displayName, $createdAt, $lastModified);
+            return new WebDavResource($href, $isCollection, $displayName, $createdAt, $lastModified, locks: $locks, visibleLockTokens: $visibleTokens);
         }
 
         [$contentLength, $contentType] = $this->getFileFacts($element);
 
-        return new WebDavResource($href, false, $displayName, $createdAt, $lastModified, $contentLength, $contentType, $this->getQuotedFileEtag($id));
+        return new WebDavResource($href, false, $displayName, $createdAt, $lastModified, $contentLength, $contentType, $this->getQuotedFileEtag($id), $locks, $visibleTokens);
     }
 
     private function getDate(NodeElementInterface|RelationElementInterface $element, string $property): ?DateTimeInterface

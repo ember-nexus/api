@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Element;
 
+use App\Attribute\EndpointRespectsElementLock;
 use App\Attribute\EndpointSupportsEtag;
 use App\Contract\RelationElementInterface;
 use App\Helper\Regex;
@@ -35,6 +36,7 @@ class PutElementController extends AbstractController
     ) {
     }
 
+    #[EndpointRespectsElementLock(true)]
     #[Route(
         '/{id}',
         name: 'put-element',

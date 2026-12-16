@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrIbAvvodmv5hhjgsJUXz3EJGOY5hnfN8",
+  "detail": "The body of a LOCK request is not valid XML."
+}

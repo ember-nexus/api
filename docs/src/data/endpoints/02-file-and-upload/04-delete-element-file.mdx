@@ -19,3 +19,6 @@ answers `412`.
     Deleting an element with [`DELETE /<uuid>`](/api/delete-element) already deletes its file as a side effect.
     Call this endpoint only when the element itself should be kept, just without its file.
 </Info>
+
+While the element is [locked](/reference/webdav#locking), e.g. with a WebDAV `LOCK`, the request is answered with
+[`423 Locked`](/api/get-error-423-locked).

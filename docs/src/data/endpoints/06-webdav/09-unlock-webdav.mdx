@@ -1,0 +1,22 @@
+---
+endpoint: unlock-webdav
+group: webdav
+method: unlock
+name: Unlock WebDAV
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Removes a lock of the file or folder which the [WebDAV](/reference/webdav) path leads to, see
+[`LOCK`](/api/lock-webdav). The header `Lock-Token` names the lock, `<opaquelocktoken:…>` as returned by `LOCK`, and
+a request without it is answered with `400 Bad Request`. The response is `204 No Content`.
+
+- If the token does not belong to an active lock of the path, e.g. as it expired already, the request is answered with
+  `409 Conflict`.
+- Only the user who took the lock may remove it. Users with the [capability](/reference/roles-and-capabilities)
+  `lock.unlock` may remove locks of other users, they see the tokens of all locks in the property `lockdiscovery` of
+  [`PROPFIND`](/api/propfind-webdav). Other users are answered with `403 Forbidden`.
+- Elements which the user can't read are answered with `404`, exactly like a path which does not exist. Unlocking does
+  not need write access: users who lost it can still release their own locks.
+
+As a write operation it is not available to anonymous users if `ANONYMOUS_USER_READONLY` is set.

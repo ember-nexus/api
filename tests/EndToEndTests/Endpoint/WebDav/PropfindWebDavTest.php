@@ -265,7 +265,7 @@ class PropfindWebDavTest extends BaseWebDavTestCase
         $response = $this->runOptionsRequest($this->webDavPath(self::ROOT), self::TOKEN);
 
         $this->assertSame(204, $response->getStatusCode());
-        $this->assertSame('1', $response->getHeaderLine('DAV'));
+        $this->assertSame('1, 2', $response->getHeaderLine('DAV'));
         $this->assertContains('PROPFIND', array_map('trim', explode(',', $response->getHeaderLine('Allow'))));
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Element;
 
 use App\Attribute\EndpointCorsHeaders;
+use App\Attribute\EndpointRespectsElementLock;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client400MissingPropertyExceptionFactory;
 use App\Helper\Regex;
@@ -40,6 +41,7 @@ class PostElementController extends AbstractController
     }
 
     #[EndpointCorsHeaders(exposedHeaders: ['Location'])]
+    #[EndpointRespectsElementLock(true)]
     #[Route(
         '/{id}',
         name: 'post-element',

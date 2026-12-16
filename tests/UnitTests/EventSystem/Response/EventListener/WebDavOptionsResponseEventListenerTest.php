@@ -28,7 +28,7 @@ class WebDavOptionsResponseEventListenerTest extends TestCase
 
     public function testAnnouncesWebDavClassOne(): void
     {
-        $this->assertSame('1', $this->dispatch('OPTIONS', '/webdav/abc/folder/')->headers->get('DAV'));
+        $this->assertSame('1, 2', $this->dispatch('OPTIONS', '/webdav/abc/folder/')->headers->get('DAV'));
     }
 
     /**

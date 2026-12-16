@@ -22,6 +22,7 @@ class EmberNexusConfiguration
     public const string CAPABILITY_INDEX_MANAGE = 'index.manage';
     public const string CAPABILITY_SCHEMA_MANAGE = 'schema.manage';
     public const string CAPABILITY_EMBEDDING_CREATE = 'embedding.create';
+    public const string CAPABILITY_LOCK_UNLOCK = 'lock.unlock';
     /**
      * Capabilities which are defined by the API itself; roles may only reference these and the wildcard.
      */
@@ -32,6 +33,7 @@ class EmberNexusConfiguration
         self::CAPABILITY_INDEX_MANAGE,
         self::CAPABILITY_SCHEMA_MANAGE,
         self::CAPABILITY_EMBEDDING_CREATE,
+        self::CAPABILITY_LOCK_UNLOCK,
     ];
     public const string ROLE_NAME_REGEX = '/^[A-Za-z0-9][A-Za-z0-9_-]*$/';
 

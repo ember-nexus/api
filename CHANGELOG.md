@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the type `Folder` in an existing folder and needs create access to it. It answers `201`, `405` if the path exists
   already, `409` if the parent is missing and `415` for requests with a body, which is a new problem type
   (`/error/415/unsupported-media-type`).
+- WebDAV `LOCK` and `UNLOCK` on `/webdav/…` paths ([#98](https://github.com/ember-nexus/api/issues/98)): exclusive and
+  shared write locks with depth 0 and a timeout of at most one hour, stored in Redis, announced as `DAV: 1, 2`.
+  Changing a locked element over WebDAV (`PUT`, `DELETE`, `MKCOL`, `PROPPATCH`) needs the lock token in the header
+  `If`, otherwise `423 Locked` is returned; the element and file endpoints refuse every change of a locked element with `423 Locked`, a locked
+  folder keeps its members, unfinished
+  uploads to it are stopped. `LOCK` on a new path
+  creates an empty file, `PROPFIND` shows `supportedlock` and `lockdiscovery`. New capability `lock.unlock`, which lets
+  users remove locks of other users (`*` includes it).
 - Command `cron:delete-descendants`, which every API instance schedules, to delete the content of deleted elements.
 - Preference `Prefer: orphans=reject` for `DELETE /<uuid>`, which rejects a deletion with `409 Conflict` if it would
   leave other elements without an owner.

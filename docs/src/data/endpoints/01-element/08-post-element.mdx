@@ -36,3 +36,6 @@ The current user needs create access to the parent node. A parent which the user
 
 While the databases of the type are prepared for its schema, i.e. while its schema is saved or one of its migrations
 runs, the request is answered with [`423 Locked`](/api/get-error-423-locked); repeat it later.
+
+While the parent is [locked](/reference/webdav#locking), e.g. with a WebDAV `LOCK`, the request is answered with
+`423 Locked` if it is of the type `File` or `Folder`.

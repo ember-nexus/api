@@ -17,7 +17,7 @@ use function Safe\preg_replace;
 
 /**
  * Writes the `207 Multi-Status` body of a PROPFIND request, RFC 4918 section 9.1. Supported are the live properties
- * which every WebDAV client needs; the server has no dead properties and no locks, so every other requested property is
+ * which every WebDAV client needs; the server has no dead properties, so every other requested property is
  * answered with 404 in its own `propstat`.
  */
 class WebDavPropfindResponseBuilder
@@ -41,6 +41,11 @@ class WebDavPropfindResponseBuilder
         'resourcetype',
         'supportedlock',
     ];
+
+    public function __construct(
+        private WebDavLockXmlWriter $webDavLockXmlWriter = new WebDavLockXmlWriter(),
+    ) {
+    }
 
     /**
      * @param list<WebDavResource> $resources
@@ -194,6 +199,8 @@ class WebDavPropfindResponseBuilder
             'getetag' => $writer->text($this->sanitize((string) $resource->etag)),
             'getlastmodified' => $writer->text(self::formatDate($resource->lastModified, self::FORMAT_HTTP_DATE)),
             'resourcetype' => $resource->isCollection ? $writer->writeElementNs('D', 'collection', null) : null,
+            'supportedlock' => $this->webDavLockXmlWriter->writeSupportedLock($writer),
+            'lockdiscovery' => $this->webDavLockXmlWriter->writeLockDiscovery($writer, $resource->locks, $resource->visibleLockTokens, $resource->href),
             default => null,
         };
     }

@@ -1,0 +1,37 @@
+---
+endpoint: lock-webdav
+group: webdav
+method: lock
+name: Lock WebDAV
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Locks the file or folder which the [WebDAV](/reference/webdav) path leads to, so that other users can't change it until
+the lock is removed with [`UNLOCK`](/api/unlock-webdav) or expires. The response carries the token of the lock in the
+header `Lock-Token`; it has to be sent in the header `If` of every request which changes the element, e.g.
+`If: (<opaquelocktoken:…>)`. See [locking](/reference/webdav#locking) for what a lock protects.
+
+The body is a `DAV:lockinfo` document with the scope of the lock, `DAV:exclusive` or `DAV:shared`, the type
+`DAV:write` and optionally an `owner`, which is shown to everybody who sees the lock. It has the same limits as the
+body of [`PROPFIND`](/api/propfind-webdav).
+
+- **A new lock** is created if the request has a body. An exclusive lock needs an element without locks, a shared lock
+  one without an exclusive lock, otherwise the request is answered with `423 Locked`.
+- **A lock is refreshed** if the request has no body: the header `If` names the token of the lock, which has to belong
+  to the user. The timeout counts from the moment of the request.
+- **A path which does not exist** is created as an empty element of the type `File` in the parent folder, which is
+  locked right away, and the response is `201 Created`. A missing parent is answered with `409 Conflict`. Clients use
+  this to reserve a name before they upload the file with [`PUT`](/api/put-webdav).
+- **`Timeout`** is read from the header `Timeout: Second-<n>`. Locks last at most one hour, which is also the
+  default, longer requests are shortened and the answer tells the granted time.
+- **`Depth`** may be `0` or `infinity`, anything else is answered with `400 Bad Request`. Locks always have the depth
+  `0`, which the response tells: a lock reaches only the element itself and not its children, also if the client asked
+  for `infinity` or sent no header.
+
+The user needs write access to the element, or create access to the parent folder if the path does not exist.
+
+<Info>
+    Locks are stored in Redis and not backed up. They expire on their own; losing them, e.g. by flushing Redis,
+    releases them.
+</Info>

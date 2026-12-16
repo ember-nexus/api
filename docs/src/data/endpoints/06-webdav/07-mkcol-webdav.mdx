@@ -27,3 +27,5 @@ The user needs create access to the parent. Parents which the user can't read ar
 parent which does not exist. Adding folders to implicit folders is allowed even with `webdav.implicitElements: readOnly`,
 as it does not change the folder element. As a write operation it is not available to anonymous users if
 `ANONYMOUS_USER_READONLY` is set.
+
+If the parent folder is [locked](/reference/webdav#locking), the request needs the token of the lock in the header `If`, otherwise it is answered with `423 Locked`.

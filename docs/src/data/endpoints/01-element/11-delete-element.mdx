@@ -73,3 +73,9 @@ curl -X DELETE \
 
 While the databases of the type are prepared for its schema, i.e. while its schema is saved or one of its migrations
 runs, the request is answered with [`423 Locked`](/api/get-error-423-locked); repeat it later.
+
+While the element is [locked](/reference/webdav#locking), e.g. with a WebDAV `LOCK`, the request is answered with
+`423 Locked`.
+
+The same applies if a `File` or `Folder` which owns the element is locked, or if the element is the `OWNS` relation from
+such a folder to one of its members.

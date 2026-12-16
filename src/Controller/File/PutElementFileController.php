@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\File;
 
 use App\Attribute\EndpointCorsHeaders;
+use App\Attribute\EndpointRespectsElementLock;
 use App\Attribute\EndpointSupportsEtag;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Helper\Regex;
@@ -35,6 +36,7 @@ class PutElementFileController extends AbstractController
         requestHeaders: ['Content-Disposition', 'Content-Digest', 'Repr-Digest', 'Upload-Complete', 'Upload-Length'],
         exposedHeaders: ['Location', 'Upload-Complete', 'Upload-Length', 'Upload-Limit', 'Upload-Offset'],
     )]
+    #[EndpointRespectsElementLock]
     #[Route(
         '/{id}/file',
         name: 'put-element-file',

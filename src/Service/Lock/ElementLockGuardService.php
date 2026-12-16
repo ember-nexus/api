@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Lock;
+
+use App\Exception\Client423LockedException;
+use App\Factory\Exception\Client423LockedExceptionFactory;
+use App\Type\Uuid;
+use Symfony\Component\HttpFoundation\Request;
+
+/**
+ * Decides whether a request may write to a locked element. Elements without locks can always be written. WebDAV requests
+ * may write to a locked one if they submit the token of a lock of the same user, in the `If` header (RFC 4918, section
+ * 7.5), see assertCanModify(). Every other request has to use assertNotLocked().
+ *
+ * Callers have to check access first, so that a lock never reveals an element which the user can't see.
+ */
+class ElementLockGuardService
+{
+    public function __construct(
+        private ElementLockService $elementLockService,
+        private LockTokenService $lockTokenService,
+        private Client423LockedExceptionFactory $client423LockedExceptionFactory,
+    ) {
+    }
+
+    /**
+     * @throws Client423LockedException
+     */
+    public function assertNotLocked(Uuid $elementId): void
+    {
+        if ([] === $this->elementLockService->getLocks($elementId)) {
+            return;
+        }
+
+        throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("The element with id '%s' is locked, wait until it is unlocked or the lock expires.", $elementId->toString()));
+    }
+
+    /**
+     * For endpoints which remove a member from a folder without a way to submit a lock token. The id of the folder is not
+     * part of the answer, the user may not be able to see it.
+     *
+     * @param list<Uuid> $folderIds
+     *
+     * @throws Client423LockedException
+     */
+    public function assertCanBeRemoved(Uuid $elementId, array $folderIds): void
+    {
+        foreach ($folderIds as $folderId) {
+            if ([] !== $this->elementLockService->getLocks($folderId)) {
+                throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("The element with id '%s' is part of a locked folder, wait until it is unlocked or the lock expires.", $elementId->toString()));
+            }
+        }
+    }
+
+    /**
+     * @throws Client423LockedException
+     */
+    public function assertCanModify(Uuid $userId, Uuid $elementId, Request $request): void
+    {
+        $locks = $this->elementLockService->getLocks($elementId);
+        if ([] === $locks) {
+            return;
+        }
+        $submitted = $this->lockTokenService->getSubmittedTokens($request);
+        foreach ($locks as $lock) {
+            if ($lock->userId->toString() === $userId->toString() && in_array($lock->token, $submitted, true)) {
+                return;
+            }
+        }
+
+        throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("The element with id '%s' is locked. Submit the lock token of your lock in the header 'If' to change it, or wait until the lock expires.", $elementId->toString()));
+    }
+}

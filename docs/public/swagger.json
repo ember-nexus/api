@@ -26401,7 +26401,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26427,7 +26427,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -26471,7 +26471,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26497,7 +26497,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -26601,7 +26601,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26627,7 +26627,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -26731,7 +26731,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26757,7 +26757,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -26914,7 +26914,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -26940,7 +26940,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27012,7 +27012,7 @@
                   }
                 ],
                 "required": true,
-                "example": "Tue, 15 Dec 2026 22:14:30 GMT"
+                "example": "Tue, 15 Dec 2026 22:31:08 GMT"
               },
               "Repr-Digest": {
                 "$ref": "#/components/headers/Repr-Digest"
@@ -27064,7 +27064,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27090,7 +27090,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27194,7 +27194,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27220,7 +27220,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27520,7 +27520,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27546,7 +27546,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27618,7 +27618,7 @@
                   }
                 ],
                 "required": true,
-                "example": "Tue, 15 Dec 2026 22:14:30 GMT"
+                "example": "Tue, 15 Dec 2026 22:31:08 GMT"
               },
               "Repr-Digest": {
                 "$ref": "#/components/headers/Repr-Digest"
@@ -27662,7 +27662,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27688,7 +27688,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27752,7 +27752,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27778,7 +27778,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -27869,6 +27869,1024 @@
           }
         ]
       },
+      "lock": {
+        "responses": {
+          "200": {
+            "description": "The element was locked, or the lock was refreshed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "615"
+              },
+              "Content-Type": {
+                "description": "Media type of the response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/xml; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              },
+              "Lock-Token": {
+                "description": "The token of the lock, `<opaquelocktoken:…>`. Send it in the header `If` to change the element.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Lock-Token",
+                "required": true,
+                "example": "<opaquelocktoken:Xk3mQv9TzR2bNcW7pHsLdE>"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/200",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "description": "A `DAV:prop` document with the property `lockdiscovery`, RFC 4918 section 9.10."
+                },
+                "examples": {
+                  "prop": {
+                    "summary": "lock discovery",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/200-response-body.xml",
+                    "value": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<D:prop xmlns:D=\"DAV:\">\n  <D:lockdiscovery>\n    <D:activelock>\n      <D:locktype>\n        <D:write/>\n      </D:locktype>\n      <D:lockscope>\n        <D:exclusive/>\n      </D:lockscope>\n      <D:depth>0</D:depth>\n      <D:owner>Example Client</D:owner>\n      <D:timeout>Second-3600</D:timeout>\n      <D:locktoken>\n        <D:href>opaquelocktoken:Xk3mQv9TzR2bNcW7pHsLdE</D:href>\n      </D:locktoken>\n      <D:lockroot>\n        <D:href>/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt</D:href>\n      </D:lockroot>\n    </D:activelock>\n  </D:lockdiscovery>\n</D:prop>\n"
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The path did not exist: an empty file was created and locked.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/201-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/201-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/201-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "619"
+              },
+              "Content-Type": {
+                "description": "Media type of the response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/201-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/xml; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              },
+              "Lock-Token": {
+                "description": "The token of the lock, `<opaquelocktoken:…>`. Send it in the header `If` to change the element.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/201-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Lock-Token",
+                "required": true,
+                "example": "<opaquelocktoken:7fGyJ4uAaKq8VxMnPe2RtB>"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/201",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/201",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "description": "A `DAV:prop` document with the property `lockdiscovery`, RFC 4918 section 9.10."
+                },
+                "examples": {
+                  "prop": {
+                    "summary": "lock discovery",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/201-response-body.xml",
+                    "value": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<D:prop xmlns:D=\"DAV:\">\n  <D:lockdiscovery>\n    <D:activelock>\n      <D:locktype>\n        <D:write/>\n      </D:locktype>\n      <D:lockscope>\n        <D:exclusive/>\n      </D:lockscope>\n      <D:depth>0</D:depth>\n      <D:owner>Example Client</D:owner>\n      <D:timeout>Second-3600</D:timeout>\n      <D:locktoken>\n        <D:href>opaquelocktoken:7fGyJ4uAaKq8VxMnPe2RtB</D:href>\n      </D:locktoken>\n      <D:lockroot>\n        <D:href>/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock-new.txt</D:href>\n      </D:lockroot>\n    </D:activelock>\n  </D:lockdiscovery>\n</D:prop>\n"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body or a header is invalid.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "194"
+              },
+              "Content-Type": {
+                "description": "Media type of the response body.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/400",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/400",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "bad-content": {
+                    "summary": "bad content",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/400-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/400/bad-content",
+                      "title": "Bad content",
+                      "status": 400,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "The body of a LOCK request is not valid XML."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is invalid.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "374"
+              },
+              "Content-Type": {
+                "description": "Media type of the response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/401",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "unauthorized",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/401-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/401/unauthorized",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "Authorization for the request failed due to possible problems with the token (incorrect or expired), password (incorrect or changed), the user's unique identifier, or the user's status (e.g., missing, blocked, or deleted)."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user may not write to the element.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "197"
+              },
+              "Content-Type": {
+                "description": "Media type of the response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/403",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "forbidden": {
+                    "summary": "forbidden",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/403-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/403/forbidden",
+                      "title": "Forbidden",
+                      "status": 403,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "Requested endpoint, element or action is forbidden."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The parent folder does not exist.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/409-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/409-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/409-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "193"
+              },
+              "Content-Type": {
+                "description": "Media type of the response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/409-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "conflict": {
+                    "summary": "conflict",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/409-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "The parent collection of the file does not exist."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The element is locked already and the locks conflict.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/423-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/423-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/423-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "268"
+              },
+              "Content-Type": {
+                "description": "Media type of the response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/423-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/423",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/423",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "locked": {
+                    "summary": "locked",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/423-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/423/locked",
+                      "title": "Locked",
+                      "status": 423,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "The element is already locked, an exclusive lock needs an element without locks and a shared lock one without an exclusive lock."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lock WebDAV",
+        "description": "Takes an exclusive or shared write lock of depth 0 on the file or folder a WebDAV path leads to, creating an empty file if the path does not exist. Without a body, the lock whose token is in the header `If` is refreshed.",
+        "operationId": "lock-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          },
+          {
+            "name": "Timeout",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "`Second-<n>`, at most and by default 3600."
+          },
+          {
+            "name": "Depth",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "`0` or `infinity`; locks always have depth 0."
+          },
+          {
+            "name": "If",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Lock token, `(<opaquelocktoken:…>)`: needed to refresh a lock, and to create a file in a locked folder."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "LOCK",
+              "url": "https://api.example.com/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Timeout",
+                  "value": "Second-600"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/xml"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/xml",
+                "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<D:lockinfo xmlns:D=\"DAV:\">\n  <D:lockscope>\n    <D:exclusive/>\n  </D:lockscope>\n  <D:locktype>\n    <D:write/>\n  </D:locktype>\n  <D:owner>Example Client</D:owner>\n</D:lockinfo>"
+              }
+            },
+            "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/200-request-body.xml"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "A `DAV:lockinfo` document with `lockscope` (`exclusive` or `shared`), `locktype` `write` and optionally `owner`. Empty to refresh a lock. Limited to 64 KiB, a document type declaration is refused.",
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
       "mkcol": {
         "responses": {
           "201": {
@@ -27895,7 +28913,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -27921,7 +28939,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28005,7 +29023,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28031,7 +29049,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28135,7 +29153,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28161,7 +29179,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28265,7 +29283,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, OPTIONS, PROPFIND, PROPPATCH"
+                "example": "DELETE, LOCK, OPTIONS, PROPFIND, PROPPATCH, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28291,7 +29309,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, OPTIONS, PROPFIND, PROPPATCH"
+                "example": "DELETE, LOCK, OPTIONS, PROPFIND, PROPPATCH, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28395,7 +29413,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28421,7 +29439,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28525,7 +29543,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28551,7 +29569,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28702,7 +29720,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28728,7 +29746,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28807,7 +29825,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28833,7 +29851,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -28937,7 +29955,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -28963,7 +29981,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -29067,7 +30085,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -29093,7 +30111,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -29192,7 +30210,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -29218,7 +30236,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -29406,7 +30424,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -29432,7 +30450,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -29511,7 +30529,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -29537,7 +30555,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -29641,7 +30659,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -29667,7 +30685,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -29771,7 +30789,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -29797,7 +30815,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -29901,7 +30919,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -29927,7 +30945,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -30098,7 +31116,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -30124,7 +31142,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -30208,7 +31226,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -30234,7 +31252,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -30278,7 +31296,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -30304,7 +31322,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -30408,7 +31426,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -30434,7 +31452,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -30538,7 +31556,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Access-Control-Allow-Origin": {
                 "$ref": "#/components/headers/Access-Control-Allow-Origin"
@@ -30564,7 +31582,7 @@
                   }
                 ],
                 "required": true,
-                "example": "DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT"
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
               },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
@@ -30710,6 +31728,786 @@
             }
           }
         }
+      },
+      "unlock": {
+        "responses": {
+          "204": {
+            "description": "The lock was removed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/204",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/204",
+                "name": "HTTP.dev"
+              }
+            ]
+          },
+          "400": {
+            "description": "The header `Lock-Token` is missing or malformed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "255"
+              },
+              "Content-Type": {
+                "description": "Media type of the response body.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/400",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/400",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "bad-content": {
+                    "summary": "bad content",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/400-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/400/bad-content",
+                      "title": "Bad content",
+                      "status": 400,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "An UNLOCK request needs the header 'Lock-Token' with the token of the lock, e.g. '<opaquelocktoken:…>'."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is invalid.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "374"
+              },
+              "Content-Type": {
+                "description": "Media type of the response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/401",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "unauthorized",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/401-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/401/unauthorized",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "Authorization for the request failed due to possible problems with the token (incorrect or expired), password (incorrect or changed), the user's unique identifier, or the user's status (e.g., missing, blocked, or deleted)."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The lock belongs to another user.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "247"
+              },
+              "Content-Type": {
+                "description": "Media type of the response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/403",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "forbidden": {
+                    "summary": "forbidden",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/403-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/403/forbidden",
+                      "title": "Forbidden",
+                      "status": 403,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "The lock belongs to another user. Only they, or users with the capability lock.unlock, can remove it."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The path does not exist or can't be read.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "178"
+              },
+              "Content-Type": {
+                "description": "Media type of the response body.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/404",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not-found": {
+                    "summary": "not found",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/404-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/404/not-found",
+                      "title": "Not found",
+                      "status": 404,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "Requested element was not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The token does not belong to an active lock of the path.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/409-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/409-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Length": {
+                "description": "Size of the response body in bytes.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/409-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Length",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Length",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-length",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "206"
+              },
+              "Content-Type": {
+                "description": "Media type of the response.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/409-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Content-Type",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/content-type",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "application/problem+json; charset=utf-8"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "conflict": {
+                    "summary": "conflict",
+                    "x-ember-nexus-recording": "api-endpoints/webdav/unlock-webdav/409-response-body.json",
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                      "detail": "The lock token does not belong to an active lock of this path."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Unlock WebDAV",
+        "description": "Removes a lock of the file or folder a WebDAV path leads to. Only the user who took the lock may remove it, and users with the capability `lock.unlock`.",
+        "operationId": "unlock-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          },
+          {
+            "name": "Lock-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The token of the lock, `<opaquelocktoken:…>`."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "UNLOCK",
+              "url": "https://api.example.com/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Lock-Token",
+                  "value": "<opaquelocktoken:PIPeJGUt7c00ENn8a5uDlc>"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
       }
     }
   },

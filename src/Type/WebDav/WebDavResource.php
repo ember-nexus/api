@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Type\WebDav;
 
+use App\Type\Lock\ElementLock;
 use DateTimeInterface;
 
 /**
@@ -11,6 +12,10 @@ use DateTimeInterface;
  */
 final readonly class WebDavResource
 {
+    /**
+     * @param list<ElementLock> $locks             the active locks of the element
+     * @param list<string>      $visibleLockTokens tokens of the locks which the user may see, tokens are secrets
+     */
     public function __construct(
         public string $href,
         public bool $isCollection,
@@ -20,6 +25,8 @@ final readonly class WebDavResource
         public ?int $contentLength = null,
         public ?string $contentType = null,
         public ?string $etag = null,
+        public array $locks = [],
+        public array $visibleLockTokens = [],
     ) {
     }
 }

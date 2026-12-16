@@ -95,11 +95,11 @@ class MkcolWebDavTest extends BaseWebDavTestCase
 
         $folder = $this->mkcol($this->webDavPath($parentId, 'folder'));
         $this->assertIsProblemResponse($folder, 405);
-        $this->assertSame('DELETE, OPTIONS, PROPFIND, PROPPATCH', $folder->getHeaderLine('Allow'));
+        $this->assertSame('DELETE, LOCK, OPTIONS, PROPFIND, PROPPATCH, UNLOCK', $folder->getHeaderLine('Allow'));
         $this->assertIsProblemResponse($this->mkcol($this->webDavPath($parentId, 'folder').'/'), 405);
         $file = $this->mkcol($this->webDavPath($parentId, 'file.txt'));
         $this->assertIsProblemResponse($file, 405);
-        $this->assertSame('DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT', $file->getHeaderLine('Allow'));
+        $this->assertSame('DELETE, GET, HEAD, LOCK, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK', $file->getHeaderLine('Allow'));
         // the root exists as well
         $this->assertIsProblemResponse($this->mkcol(sprintf('/webdav/%s/', $parentId)), 405);
         $this->assertCount(2, $this->getChildIds(self::TOKEN, $parentId));

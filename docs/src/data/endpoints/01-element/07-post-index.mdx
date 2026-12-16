@@ -66,3 +66,6 @@ For a guide see [sharing elements](/guide/sharing-elements) and [managing groups
 
 While the databases of the type are prepared for its schema, i.e. while its schema is saved or one of its migrations
 runs, the request is answered with [`423 Locked`](/api/get-error-423-locked); repeat it later.
+
+Creating an `OWNS` relation which starts at a `File` or `Folder` adds a member to it: while that element is
+[locked](/reference/webdav#locking), the request is answered with `423 Locked`.

@@ -15,6 +15,7 @@ use App\Service\DeletionService;
 use App\Service\ElementManager;
 use App\Service\ElementTypeService;
 use App\Service\S3Service;
+use App\Service\UploadLockService;
 use App\Service\UploadService;
 use App\Type\NodeElement;
 use App\Type\UploadFinalizationState;
@@ -80,6 +81,7 @@ class UploadServiceTest extends TestCase
             $deletionService->reveal(),
             $this->buildElementTypeService($nodeLabel),
             (new EmberNexusConfiguration())->setFileFinishedUploadRetentionInSeconds($retentionInSeconds),
+            $this->prophesize(UploadLockService::class)->reveal(),
             $server500LogicErrorExceptionFactory->reveal(),
         );
 

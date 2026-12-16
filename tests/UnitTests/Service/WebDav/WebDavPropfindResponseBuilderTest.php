@@ -71,9 +71,12 @@ class WebDavPropfindResponseBuilderTest extends TestCase
         $this->assertSame('2026-12-14T09:11:12Z', $xpath->evaluate('string(/D:multistatus/D:response[2]//D:creationdate)'));
         $this->assertSame('hello world.txt', $xpath->evaluate('string(/D:multistatus/D:response[2]//D:displayname)'));
         $this->assertSame('HTTP/1.1 200 OK', $xpath->evaluate('string(/D:multistatus/D:response[2]/D:propstat/D:status)'));
-        // no locking
+        // exclusive and shared write locks are supported, none is active
         $this->assertSame(1, $xpath->query('/D:multistatus/D:response[2]//D:supportedlock')->length);
-        $this->assertSame(0, $xpath->query('/D:multistatus/D:response[2]//D:supportedlock/*')->length);
+        $this->assertSame(2, $xpath->query('/D:multistatus/D:response[2]//D:supportedlock/D:lockentry')->length);
+        $this->assertSame(1, $xpath->query('/D:multistatus/D:response[2]//D:supportedlock/D:lockentry/D:lockscope/D:exclusive')->length);
+        $this->assertSame(1, $xpath->query('/D:multistatus/D:response[2]//D:supportedlock/D:lockentry/D:lockscope/D:shared')->length);
+        $this->assertSame(0, $xpath->query('/D:multistatus/D:response[2]//D:lockdiscovery/*')->length);
     }
 
     public function testSelectedPropertiesSplitIntoFoundAndMissing(): void

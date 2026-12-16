@@ -10,12 +10,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 
 /**
- * WebDAV clients ask `OPTIONS` whether a URL is a WebDAV resource: `DAV: 1` announces the basic methods of class 1,
- * without locking (class 2). The `Allow` header lists the methods, see AllowHeaderResponseEventListener.
+ * WebDAV clients ask `OPTIONS` whether a URL is a WebDAV resource: `DAV: 1, 2` announces the basic methods of class 1
+ * and locking (class 2). The `Allow` header lists the methods, see AllowHeaderResponseEventListener.
  */
 class WebDavOptionsResponseEventListener
 {
-    public const string COMPLIANCE_CLASSES = '1';
+    public const string COMPLIANCE_CLASSES = '1, 2';
 
     #[AsEventListener]
     public function onKernelResponse(ResponseEvent $event): void

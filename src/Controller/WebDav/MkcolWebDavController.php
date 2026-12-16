@@ -12,6 +12,7 @@ use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Factory\Exception\Client415UnsupportedMediaTypeExceptionFactory;
 use App\Security\AuthProvider;
 use App\Service\ElementAccessGuardService;
+use App\Service\Lock\ElementLockGuardService;
 use App\Service\WebDav\WebDavCreationLockService;
 use App\Service\WebDav\WebDavFolderCreationService;
 use App\Service\WebDav\WebDavPathService;
@@ -36,6 +37,7 @@ class MkcolWebDavController extends AbstractController
         private ElementAccessGuardService $elementAccessGuardService,
         private WebDavPathService $webDavPathService,
         private WebDavCreationLockService $webDavCreationLockService,
+        private ElementLockGuardService $elementLockGuardService,
         private WebDavFolderCreationService $webDavFolderCreationService,
         private Client405MethodNotAllowedExceptionFactory $client405MethodNotAllowedExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
@@ -43,7 +45,7 @@ class MkcolWebDavController extends AbstractController
     ) {
     }
 
-    #[EndpointCorsHeaders(exposedHeaders: ['Location'])]
+    #[EndpointCorsHeaders(requestHeaders: ['If'], exposedHeaders: ['Location'])]
     #[Route(
         '/webdav/{path}',
         name: 'mkcol-webdav',
@@ -62,14 +64,15 @@ class MkcolWebDavController extends AbstractController
             // `Allow` names the methods of this path. Unlike the answer to `OPTIONS`, which lists the methods of the route for
             // every path, it excludes MKCOL; the root of a path exists as well and is a collection
             $allow = null !== $target && !$target->kind->isCollection()
-                ? 'DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT'
-                : 'DELETE, OPTIONS, PROPFIND, PROPPATCH';
+                ? 'DELETE, GET, HEAD, LOCK, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK'
+                : 'DELETE, LOCK, OPTIONS, PROPFIND, PROPPATCH, UNLOCK';
             throw $this->client405MethodNotAllowedExceptionFactory->createFromTemplate()->setHeaders(['Allow' => $allow]);
         }
         $userId = $this->authProvider->getUserId();
         $parentId = $path->getLastId();
         $name = (string) $path->newName;
         $this->elementAccessGuardService->assertHasAccessToElement($userId, $parentId, AccessType::CREATE);
+        $this->elementLockGuardService->assertCanModify($userId, $parentId, $request);
         if ($this->hasBody($request)) {
             throw $this->client415UnsupportedMediaTypeExceptionFactory->createFromDetail('The request must not have a body.');
         }
