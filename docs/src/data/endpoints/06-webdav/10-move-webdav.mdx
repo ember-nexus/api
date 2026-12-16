@@ -1,0 +1,25 @@
+---
+endpoint: move-webdav
+group: webdav
+method: move
+name: Move WebDAV
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Renames a file or folder, moves it into another folder, or both. The target is named by the header `Destination`, an
+absolute URL or path below `/webdav/`; it may start at another root than the request. See
+[moving and renaming](/reference/webdav#moving-and-renaming) for what happens in the graph, for replacing files and for
+the access it needs.
+
+| Header        | Value                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| `Destination` | Required, the new path of the element.                                                                  |
+| `Overwrite`   | `T` (default) replaces a file at the destination, `F` answers with `412 Precondition Failed` instead.  |
+| `If`          | The [lock](/reference/webdav#locking) tokens of the locked elements which the request changes, at most 10. |
+| `Depth`       | Only `infinity`, which is the default, for folders.                                                     |
+
+The response is `201 Created` with a `Location` header, or `204 No Content` if something at the destination was replaced
+or the destination folder owned the element already.
+
+As a write operation it is not available to anonymous users if `ANONYMOUS_USER_READONLY` is set.

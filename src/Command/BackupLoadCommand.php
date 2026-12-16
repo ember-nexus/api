@@ -169,7 +169,11 @@ class BackupLoadCommand extends Command
         /** @var MaintenanceLock[] $locks */
         $locks = [];
         foreach ([MaintenanceLockType::DATABASE, MaintenanceLockType::DATABASE_INDICES, MaintenanceLockType::MPHF] as $lockType) {
-            $lock = $this->maintenanceLockService->claim($lockType);
+            // a second reset is refused right away. The others are only held for a moment or by a build of the scheduler,
+            // which does not start a new one while the database lock is held, so waiting for them is worth it
+            $lock = MaintenanceLockType::DATABASE === $lockType
+                ? $this->maintenanceLockService->claim($lockType)
+                : $this->maintenanceLockService->claimWhenFree($lockType);
             if (null === $lock) {
                 foreach ($locks as $heldLock) {
                     $this->maintenanceLockService->release($heldLock);

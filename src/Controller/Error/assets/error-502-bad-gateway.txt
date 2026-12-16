@@ -1,0 +1,11 @@
+ Error 502 - Bad Gateway
+
+ The HTTP 502 Bad Gateway server error response status code indicates that the server, while acting as a gateway or proxy,
+ received an invalid response from another server.
+
+ The API answers with it if a WebDAV MOVE request names a destination on another server: elements can only be moved within
+ one instance, and the API does not forward requests.
+
+ Link to the documentation: https://ember-nexus.github.io/api
+
+ Link to http.dev's explanation of the 502 error code: https://http.dev/502

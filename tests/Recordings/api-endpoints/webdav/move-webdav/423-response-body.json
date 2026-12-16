@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/423/locked",
+  "title": "Locked",
+  "status": 423,
+  "instance": "urn:uuid:02IiNrRcIWJ1STxyAoZ7k9qGw7SjnqUpMRmZ1",
+  "detail": "The element with id '02IiNr0GQ2MB3djsysHQFuOYLRlOXVKlgbI9I' is locked. Submit the lock token of your lock in the header 'If' to change it, or wait until the lock expires."
+}

@@ -436,6 +436,64 @@ class S3Service
     }
 
     /**
+     * Server side copy of a stored object, the content type is kept. Objects which are too large for `copyObject` are
+     * copied in parts.
+     */
+    public function copyFile(FileOperationInterface $source, FileOperationInterface $target): void
+    {
+        // keys contain the extension of the file, which may contain characters which are not valid in a URL
+        $copySource = sprintf('%s/%s', $source->getBucket(), implode('/', array_map(rawurlencode(...), explode('/', $source->getKey()))));
+        $contentLength = $this->getContentLength($source);
+        if ($contentLength <= $this->s3TechnicalLimits->getMaxSinglePutSizeInBytes()) {
+            $this->s3ClientWrapper->resolveCopyObjectOutput($this->s3Client->copyObject([
+                'Bucket' => $target->getBucket(),
+                'Key' => $target->getKey(),
+                'CopySource' => $copySource,
+            ]));
+
+            return;
+        }
+
+        $multipartUploadId = $this->s3Client->createMultipartUpload([
+            'Bucket' => $target->getBucket(),
+            'Key' => $target->getKey(),
+            'ContentType' => $this->getMimeTypeFromFile($source),
+        ])->getUploadId();
+        if (null === $multipartUploadId) {
+            throw $this->server500LogicErrorExceptionFactory->createFromTemplate('Unable to create multipart upload.');
+        }
+        try {
+            $partSize = $this->getMultipartUploadPartSizeInBytes($contentLength);
+            $parts = [];
+            for ($offset = 0; $offset < $contentLength; $offset += $partSize) {
+                $partNumber = count($parts) + 1;
+                $etag = $this->s3Client->uploadPartCopy([
+                    'Bucket' => $target->getBucket(),
+                    'Key' => $target->getKey(),
+                    'CopySource' => $copySource,
+                    'CopySourceRange' => sprintf('bytes=%d-%d', $offset, min($offset + $partSize, $contentLength) - 1),
+                    'PartNumber' => $partNumber,
+                    'UploadId' => $multipartUploadId,
+                ])->getCopyPartResult()?->getETag();
+                if (null === $etag) {
+                    throw $this->server500LogicErrorExceptionFactory->createFromTemplate('Unable to read etag of copy part result.');
+                }
+                $parts[] = ['PartNumber' => $partNumber, 'ETag' => $etag];
+            }
+            $this->s3Client->completeMultipartUpload([
+                'Bucket' => $target->getBucket(),
+                'Key' => $target->getKey(),
+                'UploadId' => $multipartUploadId,
+                'MultipartUpload' => ['Parts' => $parts],
+            ])->resolve();
+        } catch (Throwable $e) {
+            $this->tryAbortMultipartUpload($target->getBucket(), $target->getKey(), $multipartUploadId);
+
+            throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Copying a file failed: %s', $e->getMessage()), previous: $e);
+        }
+    }
+
+    /**
      * @return bool false if the object did not exist, i.e. there was nothing to delete
      */
     public function deleteFile(FileOperationInterface $fileOperation): bool

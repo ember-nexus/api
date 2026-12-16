@@ -21,6 +21,7 @@ use App\Service\DigestService;
 use App\Service\ElementFileDeletionService;
 use App\Service\ElementManager;
 use App\Service\ElementService;
+use App\Service\FileCreationLockService;
 use App\Service\FileSizeLimitService;
 use App\Service\IncrementalHashService;
 use App\Service\MimeTypeService;
@@ -76,6 +77,8 @@ class UploadCreationServiceTest extends TestCase
     private UploadCreationService $service;
     /** @var ObjectProphecy<Client409ConflictExceptionFactory> */
     private ObjectProphecy $conflictFactory;
+    /** @var ObjectProphecy<FileCreationLockService> */
+    private ObjectProphecy $fileCreationLockService;
 
     protected function setUp(): void
     {
@@ -141,6 +144,11 @@ class UploadCreationServiceTest extends TestCase
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate(Argument::cetera())->willReturn('/upload/x');
 
+        $this->fileCreationLockService = $this->prophesize(FileCreationLockService::class);
+        $this->fileCreationLockService->startReplacement(Argument::cetera())->will(static function (): void {});
+        $this->fileCreationLockService->finishReplacement(Argument::cetera())->will(static function (): void {});
+        $this->fileCreationLockService->isLockedByAnotherRequest(Argument::cetera())->willReturn(false);
+
         $fileSizeLimitService = new FileSizeLimitService($configuration, $badContentFactory);
         $this->service = new UploadCreationService(
             $authProvider->reveal(),
@@ -163,7 +171,9 @@ class UploadCreationServiceTest extends TestCase
             new Stopwatch(),
             $this->prophesize(SchemaFileRuleService::class)->reveal(),
             new MimeTypeService(),
+            $this->fileCreationLockService->reveal(),
             $badContentFactory,
+            $this->conflictFactory->reveal(),
         );
     }
 
@@ -286,6 +296,18 @@ class UploadCreationServiceTest extends TestCase
         $this->eventDispatcher->dispatch(Argument::any())->shouldNotBeCalled();
 
         $this->expectException(RuntimeException::class);
+        $this->handle();
+    }
+
+    public function testDirectUploadIsRefusedWhileAnotherRequestHoldsTheFile(): void
+    {
+        $this->configureDirectUpload();
+        $this->fileCreationLockService->isLockedByAnotherRequest($this->elementId)->willReturn(true);
+        $this->fileCreationLockService->finishReplacement($this->elementId)->shouldBeCalledOnce();
+        $this->s3Service->uploadFile(Argument::any())->shouldNotBeCalled();
+        $this->elementManager->flush()->shouldNotBeCalled();
+
+        $this->expectException(Client409ConflictException::class);
         $this->handle();
     }
 

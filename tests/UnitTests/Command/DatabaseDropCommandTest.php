@@ -108,8 +108,8 @@ class DatabaseDropCommandTest extends TestCase
 
         $locks = $this->prophesize(MaintenanceLockService::class);
         $locks->claim(MaintenanceLockType::DATABASE)->willReturn(new MaintenanceLock(MaintenanceLockType::DATABASE, 'a'));
-        $locks->claim(MaintenanceLockType::DATABASE_INDICES)->willReturn($this->lockTaken ? null : new MaintenanceLock(MaintenanceLockType::DATABASE_INDICES, 'b'));
-        $locks->claim(MaintenanceLockType::MPHF)->willReturn(new MaintenanceLock(MaintenanceLockType::MPHF, 'c'));
+        $locks->claimWhenFree(MaintenanceLockType::DATABASE_INDICES)->willReturn($this->lockTaken ? null : new MaintenanceLock(MaintenanceLockType::DATABASE_INDICES, 'b'));
+        $locks->claimWhenFree(MaintenanceLockType::MPHF)->willReturn(new MaintenanceLock(MaintenanceLockType::MPHF, 'c'));
         $locks->release(Argument::type(MaintenanceLock::class))->willReturn(true);
         $this->indexEnsurer = $this->prophesize(IndexEnsurer::class);
         $this->indexEnsurer->dropManagedIndices()->willReturn([]);

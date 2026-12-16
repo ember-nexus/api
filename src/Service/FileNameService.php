@@ -56,6 +56,16 @@ class FileNameService
     }
 
     /**
+     * The extension which a file gets from its name, without the dot; empty if the name has none.
+     */
+    public function getExtensionFromFileName(string $fileName): string
+    {
+        $fileName = $this->removeReservedCharactersFromFileName($fileName);
+
+        return substr(pathinfo($fileName, PATHINFO_EXTENSION), 0, self::MAX_EXTENSION_LENGTH);
+    }
+
+    /**
      * An empty extension means that the file has no extension at all: the name is returned as it is, without a trailing dot.
      * A name which already ends with the extension (`report.pdf`) does not get it a second time.
      */

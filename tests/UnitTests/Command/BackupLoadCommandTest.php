@@ -163,8 +163,8 @@ class BackupLoadCommandTest extends TestCase
 
         $locks = $this->prophesize(MaintenanceLockService::class);
         $locks->claim(MaintenanceLockType::DATABASE)->willReturn($lockTaken ? null : new MaintenanceLock(MaintenanceLockType::DATABASE, 'a'));
-        $locks->claim(MaintenanceLockType::DATABASE_INDICES)->willReturn(new MaintenanceLock(MaintenanceLockType::DATABASE_INDICES, 'b'));
-        $locks->claim(MaintenanceLockType::MPHF)->willReturn(new MaintenanceLock(MaintenanceLockType::MPHF, 'c'));
+        $locks->claimWhenFree(MaintenanceLockType::DATABASE_INDICES)->willReturn(new MaintenanceLock(MaintenanceLockType::DATABASE_INDICES, 'b'));
+        $locks->claimWhenFree(MaintenanceLockType::MPHF)->willReturn(new MaintenanceLock(MaintenanceLockType::MPHF, 'c'));
         $locks->release(Argument::type(MaintenanceLock::class))->willReturn(true);
         $indexEnsurer = $this->prophesize(IndexEnsurer::class);
         $indexEnsurer->ensure(Argument::cetera())->willReturn(new IndexEnsureResult());

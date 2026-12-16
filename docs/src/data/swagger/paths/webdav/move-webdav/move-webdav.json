@@ -1,0 +1,95 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "move": {
+        "summary": "Move WebDAV element",
+        "description": "Renames or moves a file or folder of a WebDAV path to the path of the header `Destination`. Only the `OWNS` relation of the parent in the source path is removed.",
+        "operationId": "move-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0FNRCkxSjnvFl7jAKs44BjVKXVi0PHh/documents/"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          },
+          {
+            "name": "Destination",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "https://api.example.com/webdav/02IiNr0FNRCkxSjnvFl7jAKs44BjVKXVi0PHh/archive/"
+            },
+            "description": "Absolute URL or path below `/webdav/` which the element gets."
+          },
+          {
+            "name": "Overwrite",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "F"
+            },
+            "description": "`F` refuses to replace an element at the destination, the default is `T`."
+          },
+          {
+            "name": "If",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "(<opaquelocktoken:PIPeJGUt7c00ENn8a5uDlc>)"
+            },
+            "description": "Lock tokens of the locked elements which are changed, at most 10."
+          },
+          {
+            "name": "Depth",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "infinity"
+            },
+            "description": "Only `infinity` is allowed for folders, which is the default."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "MOVE",
+              "url": "https://api.example.com/webdav/02IiNr0FNRCkxkNSYxzMW7zlnMdXPPu9dKT6g/documents/",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Destination",
+                  "value": "https://api.example.com/webdav/02IiNr0FNRCkxkNSYxzMW7zlnMdXPPu9dKT6g/archive/"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -31,6 +31,13 @@ class ImplicitElementsReadOnlyTest extends BaseWebDavTestCase
         // a folder which contains implicit elements can't be deleted either
         $this->assertIsProblemResponse($this->runDeleteRequest($this->webDavPath(self::ROOT, 'read-only'), self::TOKEN), 403);
 
+        // neither moving nor replacing them is allowed
+        $move = fn (string $source, string $destination) => $this->runRequest('MOVE', $source, self::TOKEN, headers: ['Destination' => $destination]);
+        $this->assertIsProblemResponse($move($implicitFile, $this->webDavPath($folderId, 'renamed.txt')), 403);
+        $this->assertIsProblemResponse($move($this->webDavPath($folderId, 'implicit-folder'), $this->webDavPath($folderId, 'renamed')), 403);
+        $this->createChildWithFile(self::TOKEN, $folderId, 'File', 'explicit.txt', 'explicit');
+        $this->assertIsProblemResponse($move($this->webDavPath($folderId, 'explicit.txt'), $implicitFile), 403);
+
         // adding children to an implicit folder stays allowed, the element itself does not change
         $this->assertIsCreatedResponse($this->putWebDav(self::TOKEN, $this->webDavPath($folderId, 'implicit-folder', 'new.txt'), 'new'), false);
         $this->assertSame('new', (string) $this->runRequest('GET', $this->webDavPath($folderId, 'implicit-folder', 'new.txt'), self::TOKEN)->getBody());

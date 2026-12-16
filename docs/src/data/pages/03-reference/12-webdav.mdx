@@ -16,15 +16,15 @@ Requests are authenticated like all other requests, with a [token](/reference/el
 </Info>
 
 Browsing and the basic file operations are implemented: listing folders with `PROPFIND`, reading, writing and deleting
-files, creating folders with `MKCOL`, and locking with `LOCK` and `UNLOCK`. `PROPPATCH` is answered, but can't change
-anything yet, see [properties](#properties). `MOVE` and `COPY` are not implemented, so clients can't rename or copy
-files yet; the server announces the compliance classes `1` and `2` (`DAV: 1, 2`) in the response to `OPTIONS`.
+files, creating folders with `MKCOL`, renaming and moving with `MOVE`, and locking with `LOCK` and `UNLOCK`. `PROPPATCH`
+is answered, but can't change anything yet, see [properties](#properties). `COPY` is not implemented; the server
+announces the compliance classes `1` and `2` (`DAV: 1, 2`) in the response to `OPTIONS`.
 
 ## Operations
 
 The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](/api/put-webdav),
 [`DELETE`](/api/delete-webdav), [`MKCOL`](/api/mkcol-webdav), [`PROPFIND`](/api/propfind-webdav),
-[`PROPPATCH`](/api/proppatch-webdav), [`LOCK`](/api/lock-webdav) and
+[`PROPPATCH`](/api/proppatch-webdav), [`MOVE`](/api/move-webdav), [`LOCK`](/api/lock-webdav) and
 [`UNLOCK /webdav/<path>`](/api/unlock-webdav).
 
 - **`PROPFIND`** lists a file or folder and, with `Depth: 1`, the readable children of a folder. `Depth: infinity` is
@@ -41,11 +41,61 @@ The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](
   answers 201. A missing parent is answered with 409, a path which exists already with 405 and a request with a body with
   415.
 - **`DELETE`** removes a file or a folder and answers 204. The root of a path, i.e. `/webdav/<id>`, can't be deleted.
+- **`MOVE`** renames or moves a file or folder, see [moving and renaming](#moving-and-renaming).
 - **`LOCK`** and **`UNLOCK`** take and release write locks, see [locking](#locking).
 
 `OPTIONS` answers the same `Allow` list for every path: it names the methods of the WebDAV endpoints, without looking at
 the element behind the path, so it also lists `MKCOL` for a file. A `405` response carries the `Allow` header of its
 path, which lists only the methods which work there; `MKCOL` on an existing file or folder is such a case.
+
+## Moving and renaming
+
+`MOVE` changes which folder owns an element, its name, or both. The element keeps its id.
+
+- **Only the path changes.** The `OWNS` relation from the folder in front of it in the source path is replaced by one from
+  the destination folder. Other folders which own the element, and all of its other relations, stay. The new relation
+  has the custom properties of the old one, but its own id, `createdAt` and `createdBy`. The content of a folder moves
+  with it.
+- **Renaming** changes the `name` of the element, which every folder which owns it shows. A new extension in the name is
+  also the new extension of the file; a name without extension keeps it.
+- **Cycles** are refused with 409: a folder can't be moved to or below itself, by any chain of `OWNS` relations. The
+  message names the chain if the user may read all elements on it.
+- **Folders can't replace anything**, and nothing replaces them: delete the destination first. This differs from RFC 4918,
+  which lets `Overwrite: T` delete the destination.
+- **Uploads** to a moved or replaced element which are not finished yet are stopped, they end in the state `failed`.
+
+### Replacing a file
+
+Editors often save by writing a temporary file and moving it over the original. If a `File` is moved onto a `File`, it
+**takes over** the replaced one:
+
+- All relations of the replaced file are re-created on the moved file, `OWNS` relations of every folder included. They
+  get new ids, but keep their properties, `createdAt`, `createdBy`, `updatedAt` and `updatedBy` included. A `HAS_STATE`
+  relation is only taken over if the moved file has no state of its own.
+- Custom properties of both files are merged, the moved file wins if both have a property. If the result is not valid
+  for the schema of the file, only the properties of the moved file are kept.
+- The replaced file is deleted.
+- **The moved file keeps its own relations**, including access which was granted on it directly, e.g. a
+  `HAS_READ_ACCESS` relation. After the move it has these grants and those of the replaced file. Access which depends on
+  `onCreatedByUser` is evaluated against the creator of the moved file.
+- Only the owner of both files may do this: each of them has to be owned by the user or one of their groups, access
+  relations like `HAS_GOVERN_ACCESS` are not enough (403).
+- A file with more than 1000 relations can't be replaced (409).
+
+If a `File` is moved onto an [implicit file](#implicit-elements), only its content replaces the one of the destination,
+like with `PUT`. The moved file is then deleted if this folder is its only owner and it has no custom properties and no
+other relations. Otherwise it is only removed from the folder, or, if no other folder owns it, the request is refused
+with 409. Implicit files can't replace anything (409).
+
+### Access and locks
+
+Moving needs delete access to the `OWNS` relation in the source folder, create access to the destination folder and the
+same access to the element as creating an `OWNS` relation with [`POST /`](/api/post-index) does. Renaming needs update
+access to the element.
+
+Locked elements which the request changes need their token in the header `If`: the moved and the replaced element, both
+folders, and, if a name changes or a file is replaced, the other folders which own these elements. Locks belong to
+elements: a moved element keeps its locks, unlike RFC 4918 describes it, and locks of deleted elements are gone.
 
 ## Properties
 
@@ -82,7 +132,7 @@ every property of the request with its own status.
 - A property in the namespace `DAV:` is protected, setting or removing it is answered with `403 Forbidden` and the
   precondition `cannot-modify-protected-property`. `creationdate` and `getlastmodified` are protected too: they are the
   `createdAt` and `updatedAt` of the element, which only the API sets. `displayname` is the `name` of the element, and
-  renaming needs `MOVE`.
+  renaming needs [`MOVE`](#moving-and-renaming).
 - Setting any other property is answered with `403 Forbidden` as well, the server refuses to store it.
 - Removing any other property is a success, as the property does not exist.
 - The request is atomic. If any of the instructions fails, the ones which would have worked are answered with
@@ -116,7 +166,10 @@ taken are stopped, they end in the state `failed`. Over WebDAV:
 - **Folders** protect their members: creating files and folders in a locked folder with `PUT`, `MKCOL` and `LOCK`, and
   deleting its files and folders, needs the token of the folder. This includes
   [`DELETE /<uuid>`](/api/delete-element) of a member, or of the `OWNS` relation to it, which is refused while the
-  folder is locked, and creating an `OWNS` relation from it with [`POST /`](/api/post-index). Existing files and folders in it are not part of the lock, they have locks of their own.
+  folder is locked, and creating an `OWNS` relation from it with `POST /`. Existing files and folders in it are not part of the lock, they have locks of their own.
+- A request may name at most 10 lock tokens in the header `If`, more are refused with 400.
+- **Moving and renaming** need the token of every locked element which they change, see
+  [moving and renaming](#moving-and-renaming).
 - **Children are independent of locks on their parents.** Deleting a folder does not check the locks of the elements
   below it.
 - Checking a lock and writing are not one atomic step. A lock which is taken at the very moment of a write request may
@@ -145,8 +198,7 @@ repository:
 - [gio](https://gitlab.gnome.org/GNOME/gvfs) (GVfs, `dav://` and `http://` locations)
 - [kioclient](https://invent.kde.org/plasma/kde-cli-tools) (KDE KIO, `webdav://` locations)
 
-Other WebDAV clients may work as well, but are not tested and not supported officially. Clients which need `MOVE` can't
-be used for writing yet.
+Other WebDAV clients may work as well, but are not tested and not supported officially.
 
 ## Upload limit
 
@@ -156,8 +208,8 @@ Uploads are capped at 100 MB.
 
 Elements of the types `File` and `Folder` are explicit. Every other element which has a file, or children with files,
 is shown as a file or folder too: it is implicit. What can be written to implicit elements is configured with
-[`webdav.implicitElements`](/reference/configuration#webdav). With the default `binaryOnly`, `DELETE` removes only the
-file of an implicit element; the element, its properties and its relations stay. Creating new files inside an implicit
+[`webdav.implicitElements`](/reference/configuration#webdav). With `readOnly`, implicit elements can't be moved, renamed or replaced either. With the default `binaryOnly`, `DELETE`
+removes only the file of an implicit element; the element, its properties and its relations stay. Creating new files inside an implicit
 folder is allowed with both values, as it does not change the folder element.
 
 An implicit folder only exists because of its content. It **disappears** from WebDAV once its last file-like child is

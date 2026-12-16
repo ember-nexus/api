@@ -7,6 +7,7 @@ namespace App\EventSystem\EntityManager\EventListener;
 use App\EventSystem\EntityManager\Event\ElementPreCreateEvent;
 use App\EventSystem\EntityManager\Event\ElementPreMergeEvent;
 use App\Service\AppStateService;
+use App\Service\OriginalTimestampWriteService;
 use App\Type\AppStateType;
 use Safe\DateTime;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -15,6 +16,7 @@ class UpdatedAtElementPreWriteEventListener
 {
     public function __construct(
         private AppStateService $appStateService,
+        private OriginalTimestampWriteService $originalTimestampWriteService,
     ) {
     }
 
@@ -33,7 +35,9 @@ class UpdatedAtElementPreWriteEventListener
     private function handleEvent(ElementPreCreateEvent|ElementPreMergeEvent $event): void
     {
         $element = $event->getElement();
-        if (AppStateType::LOADING_BACKUP === $this->appStateService->getAppState() && $element->hasProperty('updatedAt')) {
+        $keepsStoredValue = AppStateType::LOADING_BACKUP === $this->appStateService->getAppState()
+            || ($event instanceof ElementPreCreateEvent && $this->originalTimestampWriteService->isActive());
+        if ($keepsStoredValue && $element->hasProperty('updatedAt')) {
             return;
         }
         $element->addProperty('updatedAt', new DateTime());

@@ -358,6 +358,40 @@ class CronUpdateOwnershipTest extends BaseCronTestCase
         $this->drainQueue();
     }
 
+    public function testWebDavMoveUpdatesSearchAccessOfElementsDeepInTheMovedTree(): void
+    {
+        $this->drainQueue();
+        [$userId, $userToken] = $this->registerUserWithToken('webdav-move');
+        $this->grantOwnershipOf($userId);
+
+        $createFolder = fn (string $name): string => $this->getUuidFromLocation($this->runPostRequest('/', self::TOKEN, ['type' => 'Folder', 'data' => ['name' => $name]]));
+        $sourceId = $createFolder('cron-move-source');
+        $targetId = $createFolder('cron-move-target');
+        $movedId = $createFolder('moved');
+        $nestedId = $createFolder('nested');
+        $elementId = $this->createNode('cron-update-ownership-webdav-move');
+        $this->createRelation('OWNS', $sourceId, $movedId);
+        $this->createRelation('OWNS', $movedId, $nestedId);
+        $this->createRelation('OWNS', $nestedId, $elementId);
+        $this->createRelation('OWNS', $userId, $targetId);
+        $this->drainQueue();
+        $this->assertSearchAccess($userToken, $elementId, false);
+
+        $move = fn (string $source, string $target) => $this->runRequest('MOVE', sprintf('/webdav/%s/moved', $source), self::TOKEN, headers: ['Destination' => sprintf('/webdav/%s/moved', $target)]);
+        $this->assertSame(201, $move($sourceId, $targetId)->getStatusCode());
+        $this->drainQueue();
+        $this->assertSearchAccess($userToken, $elementId, true);
+
+        $this->assertSame(201, $move($targetId, $sourceId)->getStatusCode());
+        $this->drainQueue();
+        $this->assertSearchAccess($userToken, $elementId, false);
+
+        $this->deleteNode($sourceId);
+        $this->deleteNode($targetId);
+        $this->deleteNode($userId);
+        $this->drainQueue();
+    }
+
     public function testDisabledCronLeavesTheQueueUntouched(): void
     {
         $this->drainQueue();

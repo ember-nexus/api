@@ -172,6 +172,19 @@ class RedisKeyFactory
         );
     }
 
+    public function getFileReplacementRedisKey(Uuid $elementId): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::FILE_REPLACEMENT,
+            $elementId->toString()
+        );
+    }
+
+    public function getWebDavMoveLockRedisKey(): RedisKey
+    {
+        return new RedisKey(RedisPrefixType::LOCK_WEBDAV_MOVE, '');
+    }
+
     public function getWebDavCreationLockRedisKey(Uuid $parentId, string $name): RedisKey
     {
         return new RedisKey(

@@ -10,6 +10,7 @@ use App\Contract\Request\ResumableUploadRequestInterface;
 use App\Contract\S3\UploadFileOperationInterface;
 use App\EventSystem\ElementFileReplace\Event\ElementFileReplaceEvent;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
+use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Factory\Type\Request\ResumableUploadRequestFactory;
 use App\Factory\Type\Response\NoContentResponseFactory;
 use App\Factory\Type\S3\S3OperationFactory;
@@ -62,7 +63,9 @@ class UploadCreationService
         private Stopwatch $stopwatch,
         private SchemaFileRuleService $schemaFileRuleService,
         private MimeTypeService $mimeTypeService,
+        private FileCreationLockService $fileCreationLockService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
+        private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
     }
 
@@ -132,16 +135,26 @@ class UploadCreationService
         ResumableUploadRequestInterface $resumableUploadRequest,
         array $requestDigestHeaderValues,
     ): CreatedResponse {
-        $uploadFileOperation = $this->storeFile(
-            $element,
-            $resumableUploadRequest,
-            $requestDigestHeaderValues,
-            fn (): UploadFileOperationInterface => $this->s3OperationFactory->createUploadFileOperationFromResumableUploadRequest($resumableUploadRequest)
-        );
-        $this->elementManager->merge($element);
-        $this->elementManager->flush();
+        $elementId = $resumableUploadRequest->getElementId();
+        // a `MOVE` must not rename or replace the file while it is written, see FileCreationLockService
+        $this->fileCreationLockService->startReplacement($elementId);
+        try {
+            if ($this->fileCreationLockService->isLockedByAnotherRequest($elementId)) {
+                throw $this->client409ConflictExceptionFactory->createFromDetail(sprintf("Another request is currently changing the file of element with id '%s'.", $elementId->toString()));
+            }
+            $uploadFileOperation = $this->storeFile(
+                $element,
+                $resumableUploadRequest,
+                $requestDigestHeaderValues,
+                fn (): UploadFileOperationInterface => $this->s3OperationFactory->createUploadFileOperationFromResumableUploadRequest($resumableUploadRequest)
+            );
+            $this->elementManager->merge($element);
+            $this->elementManager->flush();
 
-        $this->elementFileDeletionService->deletePreviousFileAfterReplace($uploadFileOperation);
+            $this->elementFileDeletionService->deletePreviousFileAfterReplace($uploadFileOperation);
+        } finally {
+            $this->fileCreationLockService->finishReplacement($elementId);
+        }
         $this->eventDispatcher->dispatch(new ElementFileReplaceEvent($resumableUploadRequest->getElementId()));
 
         return new CreatedResponse();

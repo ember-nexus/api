@@ -44,6 +44,14 @@ test_upload_creates_and_replaces() {
     assert_eq "second" "$(api_content "$id")"
 }
 
+test_move() {
+    local id folder
+    id=$(api_create_file "$SANDBOX_ID" move.txt x)
+    folder=$(api_create "$SANDBOX_ID" Folder move-target)
+    dav move "$WEBDAV/$SANDBOX_ID/move.txt" "$WEBDAV/$SANDBOX_ID/move-target/moved.txt"
+    assert_eq "$id" "$(api_child_by_name "$folder" moved.txt)"
+}
+
 # kioclient asks for the properties of a file before it removes it
 test_delete_file() {
     local id
@@ -66,6 +74,7 @@ it "cat of explicit and implicit files" test_cat
 it "ls of a folder" test_list
 it "copy to the local file system" test_download
 it "copy creates and replaces a file" test_upload_creates_and_replaces
+it "move renames and moves" test_move
 it "remove of a file" test_delete_file
 it "remove of a folder" test_delete_folder_with_content
 finish

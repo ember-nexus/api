@@ -55,6 +55,21 @@ class ElementLockGuardService
     }
 
     /**
+     * Like assertCanModify() for a folder whose members change, but the folder is not part of the request, so its id is
+     * not part of the answer: the user may not be able to see it.
+     *
+     * @throws Client423LockedException
+     */
+    public function assertCanModifyFolderOf(Uuid $userId, Uuid $folderId, Uuid $elementId, Request $request): void
+    {
+        try {
+            $this->assertCanModify($userId, $folderId, $request);
+        } catch (Client423LockedException) {
+            throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("The element with id '%s' is part of a locked folder. Submit the lock token of your lock of the folder in the header 'If', or wait until the lock expires.", $elementId->toString()));
+        }
+    }
+
+    /**
      * @throws Client423LockedException
      */
     public function assertCanModify(Uuid $userId, Uuid $elementId, Request $request): void
