@@ -4,9 +4,9 @@ Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: Lock-Token
 Allow: DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Cache-Control: no-cache, private
-Content-Length: 633
+Content-Length: 619
 Content-Type: application/xml; charset=utf-8
 Date: Wed, 16 Dec 2026 00:00:22 GMT
-Lock-Token: <opaquelocktoken:6f7ccf7a-859c-733c-8c5e-eba93209aee4>
+Lock-Token: <opaquelocktoken:7fGyJ4uAaKq8VxMnPe2RtB>
 Vary: Authorization
 X-Powered-By: Ember Nexus API

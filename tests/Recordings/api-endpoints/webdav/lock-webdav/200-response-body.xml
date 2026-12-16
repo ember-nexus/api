@@ -12,7 +12,7 @@
       <D:owner>Example Client</D:owner>
       <D:timeout>Second-3600</D:timeout>
       <D:locktoken>
-        <D:href>opaquelocktoken:557e7473-1e74-ffc9-6ad8-61dbb7fea40d</D:href>
+        <D:href>opaquelocktoken:Xk3mQv9TzR2bNcW7pHsLdE</D:href>
       </D:locktoken>
       <D:lockroot>
         <D:href>/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt</D:href>

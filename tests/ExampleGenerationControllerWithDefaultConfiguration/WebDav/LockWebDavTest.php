@@ -19,7 +19,7 @@ class LockWebDavTest extends BaseRequestTestCase
     private const string READER = 'secret-token:WebDavLockReaderAaaaaa';
     private const string ROOT = '02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK';
     private const array HEADERS = ['Content-Type' => 'application/xml'];
-    // the token and the remaining time differ with every request
+    // the token and the remaining time differ with every request, and with the token the length of the answer
     private const array VOLATILE_HEADERS = ['Lock-Token:', 'Content-Length:'];
     private const array VOLATILE_LINES = ['<D:href>opaquelocktoken:', '<D:timeout>'];
 
@@ -36,9 +36,12 @@ class LockWebDavTest extends BaseRequestTestCase
         $this->assertSame(204, $response->getStatusCode());
     }
 
-    private function assertRecordedHeaders(string $file, ResponseInterface $response): void
+    /**
+     * @param list<string> $ignoredHeaders
+     */
+    private function assertRecordedHeaders(string $file, ResponseInterface $response, array $ignoredHeaders = []): void
     {
-        $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(self::PATH_TO_ROOT, self::RECORDINGS.$file, $response, self::VOLATILE_HEADERS);
+        $this->assertHeadersInDocumentationAreIdenticalToHeadersFromRequest(self::PATH_TO_ROOT, self::RECORDINGS.$file, $response, $ignoredHeaders);
     }
 
     public function testLockWebDavSuccess200(): void
@@ -48,7 +51,7 @@ class LockWebDavTest extends BaseRequestTestCase
         $response = $this->lock('example-lock.txt');
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertRecordedHeaders('200-response-header.txt', $response);
+        $this->assertRecordedHeaders('200-response-header.txt', $response, self::VOLATILE_HEADERS);
         $this->assertBodyInDocumentationIsIdenticalToBodyFromRequest(self::PATH_TO_ROOT, self::RECORDINGS.'200-response-body.xml', $response, false, self::VOLATILE_LINES);
 
         // a second, shared lock is not possible: the file has an exclusive lock
@@ -66,7 +69,7 @@ class LockWebDavTest extends BaseRequestTestCase
         $response = $this->lock('example-lock-new.txt');
 
         $this->assertSame(201, $response->getStatusCode());
-        $this->assertRecordedHeaders('201-response-header.txt', $response);
+        $this->assertRecordedHeaders('201-response-header.txt', $response, self::VOLATILE_HEADERS);
         $this->assertBodyInDocumentationIsIdenticalToBodyFromRequest(self::PATH_TO_ROOT, self::RECORDINGS.'201-response-body.xml', $response, false, self::VOLATILE_LINES);
 
         $this->unlock('example-lock-new.txt', $response);

@@ -48,6 +48,9 @@ class PostIndexController extends AbstractController
     ) {
     }
 
+    /**
+     * @SuppressWarnings("PHPMD.NPathComplexity")
+     */
     #[EndpointCorsHeaders(exposedHeaders: ['Location'])]
     #[Route(
         '/',

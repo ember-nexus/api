@@ -27944,7 +27944,7 @@
                   }
                 ],
                 "required": true,
-                "example": "629"
+                "example": "615"
               },
               "Content-Type": {
                 "description": "Media type of the response.",
@@ -27977,7 +27977,7 @@
                 "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/200-response-header.txt",
                 "x-ember-nexus-recording-header-name": "Lock-Token",
                 "required": true,
-                "example": "<opaquelocktoken:557e7473-1e74-ffc9-6ad8-61dbb7fea40d>"
+                "example": "<opaquelocktoken:Xk3mQv9TzR2bNcW7pHsLdE>"
               }
             },
             "x-ember-nexus-links": [
@@ -28000,7 +28000,7 @@
                   "prop": {
                     "summary": "lock discovery",
                     "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/200-response-body.xml",
-                    "value": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<D:prop xmlns:D=\"DAV:\">\n  <D:lockdiscovery>\n    <D:activelock>\n      <D:locktype>\n        <D:write/>\n      </D:locktype>\n      <D:lockscope>\n        <D:exclusive/>\n      </D:lockscope>\n      <D:depth>0</D:depth>\n      <D:owner>Example Client</D:owner>\n      <D:timeout>Second-3600</D:timeout>\n      <D:locktoken>\n        <D:href>opaquelocktoken:557e7473-1e74-ffc9-6ad8-61dbb7fea40d</D:href>\n      </D:locktoken>\n      <D:lockroot>\n        <D:href>/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt</D:href>\n      </D:lockroot>\n    </D:activelock>\n  </D:lockdiscovery>\n</D:prop>\n"
+                    "value": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<D:prop xmlns:D=\"DAV:\">\n  <D:lockdiscovery>\n    <D:activelock>\n      <D:locktype>\n        <D:write/>\n      </D:locktype>\n      <D:lockscope>\n        <D:exclusive/>\n      </D:lockscope>\n      <D:depth>0</D:depth>\n      <D:owner>Example Client</D:owner>\n      <D:timeout>Second-3600</D:timeout>\n      <D:locktoken>\n        <D:href>opaquelocktoken:Xk3mQv9TzR2bNcW7pHsLdE</D:href>\n      </D:locktoken>\n      <D:lockroot>\n        <D:href>/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt</D:href>\n      </D:lockroot>\n    </D:activelock>\n  </D:lockdiscovery>\n</D:prop>\n"
                   }
                 }
               }
@@ -28079,7 +28079,7 @@
                   }
                 ],
                 "required": true,
-                "example": "633"
+                "example": "619"
               },
               "Content-Type": {
                 "description": "Media type of the response.",
@@ -28112,7 +28112,7 @@
                 "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/201-response-header.txt",
                 "x-ember-nexus-recording-header-name": "Lock-Token",
                 "required": true,
-                "example": "<opaquelocktoken:6f7ccf7a-859c-733c-8c5e-eba93209aee4>"
+                "example": "<opaquelocktoken:7fGyJ4uAaKq8VxMnPe2RtB>"
               }
             },
             "x-ember-nexus-links": [
@@ -28135,7 +28135,7 @@
                   "prop": {
                     "summary": "lock discovery",
                     "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/201-response-body.xml",
-                    "value": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<D:prop xmlns:D=\"DAV:\">\n  <D:lockdiscovery>\n    <D:activelock>\n      <D:locktype>\n        <D:write/>\n      </D:locktype>\n      <D:lockscope>\n        <D:exclusive/>\n      </D:lockscope>\n      <D:depth>0</D:depth>\n      <D:owner>Example Client</D:owner>\n      <D:timeout>Second-3600</D:timeout>\n      <D:locktoken>\n        <D:href>opaquelocktoken:6f7ccf7a-859c-733c-8c5e-eba93209aee4</D:href>\n      </D:locktoken>\n      <D:lockroot>\n        <D:href>/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock-new.txt</D:href>\n      </D:lockroot>\n    </D:activelock>\n  </D:lockdiscovery>\n</D:prop>\n"
+                    "value": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<D:prop xmlns:D=\"DAV:\">\n  <D:lockdiscovery>\n    <D:activelock>\n      <D:locktype>\n        <D:write/>\n      </D:locktype>\n      <D:lockscope>\n        <D:exclusive/>\n      </D:lockscope>\n      <D:depth>0</D:depth>\n      <D:owner>Example Client</D:owner>\n      <D:timeout>Second-3600</D:timeout>\n      <D:locktoken>\n        <D:href>opaquelocktoken:7fGyJ4uAaKq8VxMnPe2RtB</D:href>\n      </D:locktoken>\n      <D:lockroot>\n        <D:href>/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock-new.txt</D:href>\n      </D:lockroot>\n    </D:activelock>\n  </D:lockdiscovery>\n</D:prop>\n"
                   }
                 }
               }
@@ -28214,7 +28214,7 @@
                   }
                 ],
                 "required": true,
-                "example": "215"
+                "example": "194"
               },
               "Content-Type": {
                 "description": "Media type of the response body.",
@@ -28344,7 +28344,7 @@
                   }
                 ],
                 "required": true,
-                "example": "395"
+                "example": "374"
               },
               "Content-Type": {
                 "description": "Media type of the response.",
@@ -28474,7 +28474,7 @@
                   }
                 ],
                 "required": true,
-                "example": "218"
+                "example": "197"
               },
               "Content-Type": {
                 "description": "Media type of the response.",
@@ -28604,7 +28604,7 @@
                   }
                 ],
                 "required": true,
-                "example": "214"
+                "example": "193"
               },
               "Content-Type": {
                 "description": "Media type of the response.",
@@ -28734,7 +28734,7 @@
                   }
                 ],
                 "required": true,
-                "example": "289"
+                "example": "268"
               },
               "Content-Type": {
                 "description": "Media type of the response.",
@@ -31874,7 +31874,7 @@
                   }
                 ],
                 "required": true,
-                "example": "276"
+                "example": "255"
               },
               "Content-Type": {
                 "description": "Media type of the response body.",
@@ -32004,7 +32004,7 @@
                   }
                 ],
                 "required": true,
-                "example": "395"
+                "example": "374"
               },
               "Content-Type": {
                 "description": "Media type of the response.",
@@ -32134,7 +32134,7 @@
                   }
                 ],
                 "required": true,
-                "example": "268"
+                "example": "247"
               },
               "Content-Type": {
                 "description": "Media type of the response.",
@@ -32264,7 +32264,7 @@
                   }
                 ],
                 "required": true,
-                "example": "199"
+                "example": "178"
               },
               "Content-Type": {
                 "description": "Media type of the response body.",
@@ -32394,7 +32394,7 @@
                   }
                 ],
                 "required": true,
-                "example": "227"
+                "example": "206"
               },
               "Content-Type": {
                 "description": "Media type of the response.",
