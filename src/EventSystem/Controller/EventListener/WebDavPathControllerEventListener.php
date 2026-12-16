@@ -26,6 +26,8 @@ use Symfony\Component\HttpKernel\Event\ControllerEvent;
  * Resolves the path of WebDAV requests before the ETag listeners run, so that conditional requests on files work like
  * on `/<id>/file`: an existing file becomes the request attribute `id`; collections and not yet existing files have no
  * representation.
+ *
+ * @SuppressWarnings("PHPMD.CyclomaticComplexity")
  */
 class WebDavPathControllerEventListener
 {

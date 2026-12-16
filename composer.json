@@ -135,7 +135,7 @@
     "psalm:fix-dry": "php vendor/bin/psalm --config=tests/psalm.xml --alter --issues=MissingParamType,MissingReturnType,InvalidReturnType,InvalidNullableReturnType,MismatchingDocblockParamType --dry-run",
     "psalm:fix-apply": "php vendor/bin/psalm --config=tests/psalm.xml --alter --issues=MissingParamType,MissingReturnType,InvalidReturnType,InvalidNullableReturnType,MismatchingDocblockParamType",
     "phpstan": "vendor/bin/phpstan --configuration=tests/phpstan.neon",
-    "mess": "vendor/bin/phpmd analyze --ruleset=tests/phpmd.xml -- src lib tests",
+    "mess": "vendor/bin/phpmd analyze --threads=1 --ruleset=tests/phpmd.xml -- src lib tests",
     "yml:lint": "docker run --rm -it -v \"$(pwd):/data\" cytopia/yamllint --config-file=tests/.yamllint .",
     "markdown:lint": "docker run --rm -it -v \"$(pwd):/work\" tmknom/markdownlint '**/*.md' --config tests/.markdownlintrc --ignore vendor --ignore CHANGELOG.md --ignore var --ignore tmp",
     "build:antlr": "./bin/build-antlr.sh",
