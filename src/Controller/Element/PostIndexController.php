@@ -16,6 +16,7 @@ use App\Service\AccessGrantingRelationGuardService;
 use App\Service\CreateElementFromRawDataService;
 use App\Service\ElementAccessGuardService;
 use App\Service\ElementManager;
+use App\Service\Lock\ElementLockGuardService;
 use App\Service\ManagedNodeAccessService;
 use App\Service\RequestUtilService;
 use App\Type\AccessType;
@@ -39,6 +40,7 @@ class PostIndexController extends AbstractController
         private AccessGrantingRelationGuardService $accessGrantingRelationGuardService,
         private RequestUtilService $requestUtilService,
         private ManagedNodeAccessService $managedNodeAccessService,
+        private ElementLockGuardService $elementLockGuardService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client400MissingPropertyExceptionFactory $client400MissingPropertyExceptionFactory,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
@@ -85,6 +87,10 @@ class PostIndexController extends AbstractController
             $this->elementAccessGuardService->assertHasAccessToElement($userId, $startId, $this->accessGrantingRelationGuardService->getRequiredAccessTypeOnStartNode($type));
             if (!($startElement instanceof NodeElementInterface)) {
                 throw $this->client400BadContentExceptionFactory->createFromTemplate('start', 'id of a node', 'id of a relation');
+            }
+            // an `OWNS` relation adds a member to the start node, which a locked folder does not accept
+            if ('OWNS' === $type && in_array($startElement->getLabel(), ['File', 'Folder'], true)) {
+                $this->elementLockGuardService->assertNotLocked($startId);
             }
         }
 

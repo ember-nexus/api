@@ -180,6 +180,17 @@ class RedisKeyFactory
         );
     }
 
+    /**
+     * Locks which clients took on an element (WebDAV `LOCK`), one hash per element: lock token => JSON.
+     */
+    public function getElementLockRedisKey(Uuid $elementId): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::ELEMENT_LOCK,
+            $elementId->toString()
+        );
+    }
+
     public function getElementRequestLockRedisKey(Uuid $elementId): RedisKey
     {
         return new RedisKey(

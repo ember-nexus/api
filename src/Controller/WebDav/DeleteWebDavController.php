@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\WebDav;
 
+use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\EndpointSupportsEtag;
 use App\Attribute\WebDavEndpoint;
 use App\EventSystem\Controller\EventListener\WebDavPathControllerEventListener;
@@ -12,6 +13,8 @@ use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Security\AuthProvider;
 use App\Service\ElementAccessGuardService;
 use App\Service\ElementRequestLockService;
+use App\Service\Lock\ElementLockGuardService;
+use App\Service\Lock\ElementLockService;
 use App\Service\WebDav\WebDavDeletionService;
 use App\Type\AccessType;
 use App\Type\EtagType;
@@ -28,12 +31,15 @@ class DeleteWebDavController extends AbstractController
         private AuthProvider $authProvider,
         private ElementAccessGuardService $elementAccessGuardService,
         private ElementRequestLockService $elementRequestLockService,
+        private ElementLockGuardService $elementLockGuardService,
+        private ElementLockService $elementLockService,
         private WebDavDeletionService $webDavDeletionService,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
     }
 
+    #[EndpointCorsHeaders(requestHeaders: ['If'])]
     #[Route(
         '/webdav/{path}',
         name: 'delete-webdav',
@@ -57,7 +63,11 @@ class DeleteWebDavController extends AbstractController
         $accessType = WebDavNodeKind::IMPLICIT_FILE === $target->kind || WebDavNodeKind::IMPLICIT_FOLDER === $target->kind
             ? AccessType::UPDATE
             : AccessType::DELETE;
-        $this->elementAccessGuardService->assertHasAccessToElement($this->authProvider->getUserId(), $target->id, $accessType);
+        $userId = $this->authProvider->getUserId();
+        $this->elementAccessGuardService->assertHasAccessToElement($userId, $target->id, $accessType);
+        // the element itself, and the folder whose members change
+        $this->elementLockGuardService->assertCanModify($userId, $target->id, $request);
+        $this->elementLockGuardService->assertCanModify($userId, $path->getParentIdOfLastElement(), $request);
 
         $lockToken = $this->elementRequestLockService->acquire($target->id);
         if (null === $lockToken) {
@@ -65,6 +75,7 @@ class DeleteWebDavController extends AbstractController
         }
         try {
             $this->webDavDeletionService->delete($target->id, $target->kind);
+            $this->elementLockService->removeAll($target->id);
         } finally {
             $this->elementRequestLockService->release($target->id, $lockToken);
         }

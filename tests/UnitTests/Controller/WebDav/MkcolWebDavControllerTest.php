@@ -19,6 +19,7 @@ use App\Factory\Exception\Client415UnsupportedMediaTypeExceptionFactory;
 use App\Security\AccessChecker;
 use App\Security\AuthProvider;
 use App\Service\ElementAccessGuardService;
+use App\Service\Lock\ElementLockGuardService;
 use App\Service\WebDav\WebDavCreationLockService;
 use App\Service\WebDav\WebDavFolderCreationService;
 use App\Service\WebDav\WebDavPathService;
@@ -76,6 +77,7 @@ class MkcolWebDavControllerTest extends TestCase
             new ElementAccessGuardService($this->accessChecker->reveal(), $client403->reveal(), $client404->reveal()),
             $this->webDavPathService->reveal(),
             $this->webDavCreationLockService->reveal(),
+            $this->prophesize(ElementLockGuardService::class)->reveal(),
             $this->webDavFolderCreationService->reveal(),
             $client405->reveal(),
             $client409->reveal(),
@@ -186,8 +188,8 @@ class MkcolWebDavControllerTest extends TestCase
     {
         $controller = $this->buildController();
         $expected = [
-            [WebDavNodeKind::FOLDER, 'DELETE, OPTIONS, PROPFIND, PROPPATCH'],
-            [WebDavNodeKind::FILE, 'DELETE, GET, HEAD, OPTIONS, PROPFIND, PROPPATCH, PUT'],
+            [WebDavNodeKind::FOLDER, 'DELETE, LOCK, OPTIONS, PROPFIND, PROPPATCH, UNLOCK'],
+            [WebDavNodeKind::FILE, 'DELETE, GET, HEAD, LOCK, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK'],
         ];
         foreach ($expected as [$kind, $allow]) {
             $path = new WebDavResolvedPath(Uuid::fromString(self::ROOT), [new WebDavPathElement(Uuid::generate(), $kind, 'new folder', 'new folder')]);

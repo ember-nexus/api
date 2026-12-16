@@ -1,0 +1,12 @@
+Access-Control-Allow-Headers: Authorization, Content-Type, Depth, If, Timeout
+Access-Control-Allow-Methods: DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: Lock-Token
+Allow: DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
+Cache-Control: no-cache, private
+Content-Length: 629
+Content-Type: application/xml; charset=utf-8
+Date: Wed, 16 Dec 2026 00:00:22 GMT
+Lock-Token: <opaquelocktoken:557e7473-1e74-ffc9-6ad8-61dbb7fea40d>
+Vary: Authorization
+X-Powered-By: Ember Nexus API

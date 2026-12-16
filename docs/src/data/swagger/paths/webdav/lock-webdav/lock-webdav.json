@@ -1,0 +1,102 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "lock": {
+        "summary": "Lock WebDAV",
+        "description": "Takes an exclusive or shared write lock of depth 0 on the file or folder a WebDAV path leads to, creating an empty file if the path does not exist. Without a body, the lock whose token is in the header `If` is refreshed.",
+        "operationId": "lock-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          },
+          {
+            "name": "Timeout",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "`Second-<n>`, at most and by default 3600."
+          },
+          {
+            "name": "Depth",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "`0` or `infinity`; locks always have depth 0."
+          },
+          {
+            "name": "If",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Lock token, `(<opaquelocktoken:…>)`: needed to refresh a lock, and to create a file in a locked folder."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "LOCK",
+              "url": "https://api.example.com/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Timeout",
+                  "value": "Second-600"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/xml"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/xml",
+                "text": ""
+              }
+            },
+            "x-ember-nexus-recording": "api-endpoints/webdav/lock-webdav/200-request-body.xml"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "A `DAV:lockinfo` document with `lockscope` (`exclusive` or `shared`), `locktype` `write` and optionally `owner`. Empty to refresh a lock. Limited to 64 KiB, a document type declaration is refused.",
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

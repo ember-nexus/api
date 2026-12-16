@@ -26,3 +26,5 @@ The extension of the file is taken from the name. A name without extension keeps
 
 `Content-Range` is not supported and answered with `400 Bad Request`. `Repr-Digest` and `Content-Digest` are checked
 like on the file endpoints, and `If-Match` can be used to not overwrite a file which was changed in the meantime.
+
+A [locked](/reference/webdav#locking) element, or for a new file the folder it is created in, can only be changed with the token of the lock in the header `If`, otherwise the request is answered with `423 Locked`.

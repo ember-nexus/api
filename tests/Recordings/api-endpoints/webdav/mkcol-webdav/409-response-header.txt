@@ -1,8 +1,8 @@
-Access-Control-Allow-Headers: Authorization, Content-Type
-Access-Control-Allow-Methods: DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT
+Access-Control-Allow-Headers: Authorization, Content-Type, If
+Access-Control-Allow-Methods: DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: Location
-Allow: DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT
+Allow: DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Cache-Control: no-store, private
 Content-Length: 195
 Content-Type: application/problem+json; charset=utf-8

@@ -32,3 +32,6 @@ conditional requests answer `403` (element readable) or `404` (element not reada
     fails with `400 Bad Request` and the existing file is left untouched - a failed replacement never leaves the
     element without a file, or with a partially-written one.
 </Info>
+
+While the element is [locked](/reference/webdav#locking), e.g. with a WebDAV `LOCK`, the request is answered with
+[`423 Locked`](/api/get-error-423-locked).

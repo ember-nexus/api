@@ -32,6 +32,7 @@ class UploadService
         private DeletionService $deletionService,
         private ElementTypeService $elementTypeService,
         private EmberNexusConfiguration $emberNexusConfiguration,
+        private UploadLockService $uploadLockService,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
     }
@@ -222,6 +223,47 @@ class UploadService
             }
 
             $this->deleteUploadAndChunks($upload);
+        }
+    }
+
+    /**
+     * Stops the uploads which have not finished yet and target the element, e.g. because the element was locked: their
+     * chunks are deleted and they end in the state `failed` with the given error, which clients see when they ask for
+     * the status of the upload. Uploads which are changed by another request at this moment are retried shortly, then
+     * skipped.
+     */
+    public function failUnfinishedUploadsTargeting(Uuid $elementId, string $error): void
+    {
+        foreach ($this->getUploadIdsTargeting($elementId, true) as $uploadId) {
+            $uploadElementId = Uuid::fromString($uploadId);
+            $lockToken = null;
+            for ($attempt = 0; $attempt < 50 && null === $lockToken; ++$attempt) {
+                $lockToken = $this->uploadLockService->acquire($uploadElementId);
+                if (null === $lockToken) {
+                    usleep(20000);
+                }
+            }
+            if (null === $lockToken) {
+                continue;
+            }
+            try {
+                $uploadElement = $this->elementManager->getElement($uploadElementId);
+                if (null === $uploadElement) {
+                    continue;
+                }
+                $upload = $this->uploadFactory->createUploadFromElement($uploadElement);
+                if (true === $upload->getFinalizationState()?->isTerminal()) {
+                    continue;
+                }
+                foreach ($upload->getChunkIds() as $index => $chunkId) {
+                    $this->s3Service->deleteFile($this->s3OperationFactory->createFileOperationFromUpload($upload, $index + 1, $chunkId));
+                }
+                $this->markUploadAsFailed($upload, $error);
+            } catch (Exception) {
+                continue; // @codeCoverageIgnore
+            } finally {
+                $this->uploadLockService->release($uploadElementId, $lockToken);
+            }
         }
     }
 

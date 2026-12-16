@@ -32,3 +32,5 @@ The body is a `DAV:propertyupdate` document. Its limits are the same as the ones
 
 The user needs write access to the element. Elements which the user can't read are answered with `404`, exactly like a
 path which does not exist.
+
+A [locked](/reference/webdav#locking) element can only be changed with the token of the lock in the header `If`, otherwise the request is answered with `423 Locked`.

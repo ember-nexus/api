@@ -44,6 +44,16 @@ final readonly class WebDavResolvedPath
     }
 
     /**
+     * The parent of the deepest resolved element: the element before it, or the root.
+     */
+    public function getParentIdOfLastElement(): Uuid
+    {
+        $count = count($this->elements);
+
+        return $count >= 2 ? $this->elements[$count - 2]->id : $this->rootId;
+    }
+
+    /**
      * The root is always a collection.
      */
     public function isCollection(): bool

@@ -14,7 +14,9 @@ export type HttpMethod =
   | "options"
   | "propfind"
   | "proppatch"
-  | "mkcol";
+  | "mkcol"
+  | "lock"
+  | "unlock";
 
 /** A plain navigation link with no children. */
 export interface SidebarLink {

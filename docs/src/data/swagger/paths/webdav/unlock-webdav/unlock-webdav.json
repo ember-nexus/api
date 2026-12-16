@@ -1,0 +1,64 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "unlock": {
+        "summary": "Unlock WebDAV",
+        "description": "Removes a lock of the file or folder a WebDAV path leads to. Only the user who took the lock may remove it, and users with the capability `lock.unlock`.",
+        "operationId": "unlock-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          },
+          {
+            "name": "Lock-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The token of the lock, `<opaquelocktoken:…>`."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "UNLOCK",
+              "url": "https://api.example.com/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Lock-Token",
+                  "value": "<opaquelocktoken:PIPeJGUt7c00ENn8a5uDlc>"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

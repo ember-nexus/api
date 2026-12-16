@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Element;
 
 use App\Attribute\EndpointCorsHeaders;
+use App\Attribute\EndpointRespectsElementLock;
 use App\Attribute\EndpointSupportsEtag;
 use App\Contract\NodeElementInterface;
 use App\Factory\Exception\Client403ForbiddenExceptionFactory;
@@ -46,6 +47,7 @@ class DeleteElementController extends AbstractController
     }
 
     #[EndpointCorsHeaders(requestHeaders: ['Prefer'], exposedHeaders: ['Preference-Applied'])]
+    #[EndpointRespectsElementLock]
     #[Route(
         '/{id}',
         name: 'delete-element',

@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNrTa5ZQ664TM7MdJ01eZFQrBQCffjfJmT",
+  "detail": "The lock belongs to another user. Only they, or users with the capability lock.unlock, can remove it."
+}

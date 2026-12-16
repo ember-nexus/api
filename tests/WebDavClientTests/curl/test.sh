@@ -135,6 +135,26 @@ test_proppatch_changes_nothing() {
     assert_eq 200 "$(api_status "/$id")"
 }
 
+test_lock_protects_a_file_until_unlock() {
+    local id headers token
+    id=$(api_create_file "$SANDBOX_ID" locked.txt "before")
+    headers=$(dav --request LOCK --header 'Content-Type: application/xml' --header 'Timeout: Second-60' --dump-header - --output /dev/null \
+        --data '<D:lockinfo xmlns:D="DAV:"><D:lockscope><D:exclusive/></D:lockscope><D:locktype><D:write/></D:locktype><D:owner>curl</D:owner></D:lockinfo>' \
+        "$SANDBOX_URL/locked.txt" | tr -d '\r')
+    token=$(sed -n 's/^[Ll]ock-[Tt]oken: <\(.*\)>$/\1/p' <<<"$headers")
+    [ -n "$token" ] || fail "LOCK without Lock-Token"
+
+    echo "after" >"$WORK_DIR/locked.txt"
+    assert_eq 423 "$(api --output /dev/null --write-out '%{http_code}' --upload-file "$WORK_DIR/locked.txt" "$SANDBOX_URL/locked.txt")"
+    assert_eq "before" "$(api_content "$id")"
+    assert_eq 204 "$(dav --upload-file "$WORK_DIR/locked.txt" --header "If: (<$token>)" --output /dev/null --write-out '%{http_code}' "$SANDBOX_URL/locked.txt")"
+    assert_eq "after" "$(api_content "$id")"
+    propfind 0 "$SANDBOX_URL/locked.txt" | grep -q "$token" || fail "the lock is not listed by PROPFIND"
+
+    assert_eq 204 "$(dav --request UNLOCK --header "Lock-Token: <$token>" --output /dev/null --write-out '%{http_code}' "$SANDBOX_URL/locked.txt")"
+    assert_eq 204 "$(dav --upload-file "$WORK_DIR/locked.txt" --output /dev/null --write-out '%{http_code}' "$SANDBOX_URL/locked.txt")"
+}
+
 test_options_announces_webdav() {
     local headers
     headers=$(dav --request OPTIONS --dump-header - --output /dev/null "$SANDBOX_URL/" | tr -d '\r')
@@ -142,6 +162,8 @@ test_options_announces_webdav() {
     grep -i '^allow:' <<<"$headers" | grep -q PROPFIND || fail "OPTIONS without PROPFIND"
     grep -i '^allow:' <<<"$headers" | grep -q PROPPATCH || fail "OPTIONS without PROPPATCH"
     grep -i '^allow:' <<<"$headers" | grep -q MKCOL || fail "OPTIONS without MKCOL"
+    grep -qi '^dav: 1, 2' <<<"$headers" || fail "OPTIONS without locking (class 2)"
+    grep -i '^allow:' <<<"$headers" | grep -q UNLOCK || fail "OPTIONS without UNLOCK"
 }
 
 it "GET of explicit and implicit files" test_get_explicit_and_implicit_files
@@ -150,6 +172,7 @@ it "PROPFIND lists children" test_propfind_lists_children
 it "PROPFIND needs a finite depth" test_propfind_depth_zero_and_missing_depth
 it "PROPPATCH changes nothing" test_proppatch_changes_nothing
 it "OPTIONS announces WebDAV" test_options_announces_webdav
+it "LOCK protects a file until UNLOCK" test_lock_protects_a_file_until_unlock
 it "HEAD" test_head
 it "GET of a collection" test_get_collection
 it "resumed download" test_download_resumes

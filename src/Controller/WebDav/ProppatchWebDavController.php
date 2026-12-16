@@ -9,6 +9,7 @@ use App\Attribute\WebDavEndpoint;
 use App\EventSystem\Controller\EventListener\WebDavPathControllerEventListener;
 use App\Security\AuthProvider;
 use App\Service\ElementAccessGuardService;
+use App\Service\Lock\ElementLockGuardService;
 use App\Service\WebDav\WebDavPathService;
 use App\Service\WebDav\WebDavProppatchRequestParser;
 use App\Service\WebDav\WebDavProppatchResponseBuilder;
@@ -32,13 +33,14 @@ class ProppatchWebDavController extends AbstractController
     public function __construct(
         private AuthProvider $authProvider,
         private ElementAccessGuardService $elementAccessGuardService,
+        private ElementLockGuardService $elementLockGuardService,
         private WebDavXmlBodyReader $webDavXmlBodyReader,
         private WebDavProppatchRequestParser $webDavProppatchRequestParser,
         private WebDavProppatchResponseBuilder $webDavProppatchResponseBuilder,
     ) {
     }
 
-    #[EndpointCorsHeaders]
+    #[EndpointCorsHeaders(requestHeaders: ['If'])]
     #[Route(
         '/webdav/{path}',
         name: 'proppatch-webdav',
@@ -52,7 +54,9 @@ class ProppatchWebDavController extends AbstractController
     {
         /** @var WebDavResolvedPath $path */
         $path = $request->attributes->get(WebDavPathControllerEventListener::ATTRIBUTE_PATH);
-        $this->elementAccessGuardService->assertHasAccessToElement($this->authProvider->getUserId(), $path->getLastId(), AccessType::UPDATE);
+        $userId = $this->authProvider->getUserId();
+        $this->elementAccessGuardService->assertHasAccessToElement($userId, $path->getLastId(), AccessType::UPDATE);
+        $this->elementLockGuardService->assertCanModify($userId, $path->getLastId(), $request);
         $proppatchRequest = $this->webDavProppatchRequestParser->parse($this->webDavXmlBodyReader->readBody($request, self::METHOD));
         $href = '/'.ltrim(WebDavPathService::DEFAULT_URL_PREFIX, '/').'/'.$path->getPath();
 

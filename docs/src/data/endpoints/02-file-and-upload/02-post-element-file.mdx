@@ -67,3 +67,6 @@ with `400 Bad Request` and the file is not stored. `Content-Digest` is accepted 
     This only verifies a direct upload's complete body. For a resumable upload, send the digest on the completing
     `PATCH /upload/<uuid>` request instead, once the full file has been reassembled server-side.
 </Info>
+
+While the element is [locked](/reference/webdav#locking), e.g. with a WebDAV `LOCK`, the request is answered with
+[`423 Locked`](/api/get-error-423-locked).

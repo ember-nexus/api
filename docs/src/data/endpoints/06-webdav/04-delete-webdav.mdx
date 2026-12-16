@@ -21,3 +21,5 @@ Deletes the file or folder which the [WebDAV](/reference/webdav) path leads to.
     [`DELETE /<uuid>`](/api/delete-element) deletes exactly one element or relation. Note that the latter does not
     delete the children of the element.
 </Info>
+
+A [locked](/reference/webdav#locking) element, and the folder it is in, can only be changed with the token of the lock in the header `If`, otherwise the request is answered with `423 Locked`.

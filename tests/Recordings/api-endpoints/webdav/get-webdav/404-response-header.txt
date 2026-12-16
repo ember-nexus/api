@@ -1,8 +1,8 @@
 Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Range, If-Range
-Access-Control-Allow-Methods: DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT
+Access-Control-Allow-Methods: DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: ETag, Accept-Ranges, Content-Disposition, Content-Range, Repr-Digest
-Allow: DELETE, GET, HEAD, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT
+Allow: DELETE, GET, HEAD, LOCK, MKCOL, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Cache-Control: no-store, private
 Content-Length: 178
 Content-Type: application/problem+json; charset=utf-8

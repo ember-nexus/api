@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrOgvVfpB0t5QsuiShvYEiVsgnxG1ziXB",
+  "detail": "An UNLOCK request needs the header 'Lock-Token' with the token of the lock, e.g. '<opaquelocktoken:…>'."
+}

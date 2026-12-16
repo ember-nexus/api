@@ -16,17 +16,16 @@ Requests are authenticated like all other requests, with a [token](/reference/el
 </Info>
 
 Browsing and the basic file operations are implemented: listing folders with `PROPFIND`, reading, writing and deleting
-files, and creating folders with `MKCOL`. `PROPPATCH` is answered, but can't change anything yet, see
-[properties](#properties). `MOVE`, `COPY` and `LOCK` are not implemented, so clients can't rename, copy or lock files
-yet;
-the server announces the compliance class `1` (`DAV: 1`) in the response to `OPTIONS`. Clients which need locks for
-writing may only mount it read-only.
+files, creating folders with `MKCOL`, and locking with `LOCK` and `UNLOCK`. `PROPPATCH` is answered, but can't change
+anything yet, see [properties](#properties). `MOVE` and `COPY` are not implemented, so clients can't rename or copy
+files yet; the server announces the compliance classes `1` and `2` (`DAV: 1, 2`) in the response to `OPTIONS`.
 
 ## Operations
 
 The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](/api/put-webdav),
-[`DELETE`](/api/delete-webdav), [`MKCOL`](/api/mkcol-webdav), [`PROPFIND`](/api/propfind-webdav) and
-[`PROPPATCH /webdav/<path>`](/api/proppatch-webdav).
+[`DELETE`](/api/delete-webdav), [`MKCOL`](/api/mkcol-webdav), [`PROPFIND`](/api/propfind-webdav),
+[`PROPPATCH`](/api/proppatch-webdav), [`LOCK`](/api/lock-webdav) and
+[`UNLOCK /webdav/<path>`](/api/unlock-webdav).
 
 - **`PROPFIND`** lists a file or folder and, with `Depth: 1`, the readable children of a folder. `Depth: infinity` is
   refused with 403, see [properties](#properties).
@@ -42,6 +41,7 @@ The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](
   answers 201. A missing parent is answered with 409, a path which exists already with 405 and a request with a body with
   415.
 - **`DELETE`** removes a file or a folder and answers 204. The root of a path, i.e. `/webdav/<id>`, can't be deleted.
+- **`LOCK`** and **`UNLOCK`** take and release write locks, see [locking](#locking).
 
 `OPTIONS` answers the same `Allow` list for every path: it names the methods of the WebDAV endpoints, without looking at
 the element behind the path, so it also lists `MKCOL` for a file. A `405` response carries the `Allow` header of its
@@ -61,8 +61,8 @@ properties (properties which clients store on the server) and unknown properties
 | `getetag`          | no     | yes  | The same entity tag as the `ETag` header of `GET`.                                   |
 | `getlastmodified`  | yes    | yes  | The `updatedAt` of the element, as HTTP date (RFC 9110).                             |
 | `creationdate`     | yes    | yes  | The `createdAt` of the element, as RFC 3339 timestamp.                               |
-| `supportedlock`    | yes    | yes  | Empty, the server does not support locks.                                            |
-| `lockdiscovery`    | yes    | yes  | Empty.                                                                               |
+| `supportedlock`    | yes    | yes  | Exclusive and shared write locks.                                                    |
+| `lockdiscovery`    | yes    | yes  | The active [locks](#locking) of the element, empty if there are none.                |
 
 Properties which an element does not have, e.g. the size of an element of the type `File` without a binary, are left
 out. Only elements which the user may read are listed; they are never revealed through the response, a path to an
@@ -92,6 +92,39 @@ As a write operation it is not available to anonymous users if `ANONYMOUS_USER_R
 The user needs write access to the element, otherwise the request is answered with 403, or with 404 if they may not read
 it either. The body must be a `DAV:propertyupdate` document and has the same limits as the one of `PROPFIND`.
 
+## Locking
+
+`LOCK` takes a write lock on a file or folder, which stops other users from changing it, for example while a
+desktop application has the file open. The server offers exclusive locks (one lock, one user) and shared locks (several
+users, each with their own token) of the type `write`, with the depth `0`: a lock reaches the element itself, not its
+children. Locks have a timeout of at most one hour, which clients extend by refreshing the lock, and are stored in
+Redis, so they are lost, and released, when Redis is flushed.
+
+Everybody can read a locked element. A WebDAV request which changes it has to be made by the user who holds a lock, and
+has to name the token of that lock in the header `If`, e.g. `If: (<opaquelocktoken:PIPeJGUt7c00ENn8a5uDlc>)`; otherwise it is
+answered with `423 Locked`. The header is only searched for lock tokens: conditions with entity tags or `Not` are not
+evaluated, use `If-Match` for those. Tokens are secrets, `PROPFIND` only shows them to the user of a lock and to users
+with the [capability](/reference/roles-and-capabilities) `lock.unlock`, who can remove the locks of others.
+
+Locks protect elements on every endpoint of the API, not only over WebDAV. Elements of the types `File` and `Folder`
+are locked as a whole, of every other element only the file is locked. The [element](/reference/endpoints#element) and
+file endpoints don't read the header `If` and have no way to submit a lock token yet: they answer every change of a
+locked element with `423 Locked`, also for the user who holds the lock. Uploads which were started before the lock was
+taken are stopped, they end in the state `failed`. Over WebDAV:
+
+- **Files** need the token to be replaced with `PUT`, deleted with `DELETE` or targeted by `PROPPATCH`.
+- **Folders** protect their members: creating files and folders in a locked folder with `PUT`, `MKCOL` and `LOCK`, and
+  deleting its files and folders, needs the token of the folder. This includes
+  [`DELETE /<uuid>`](/api/delete-element) of a member, or of the `OWNS` relation to it, which is refused while the
+  folder is locked, and creating an `OWNS` relation from it with [`POST /`](/api/post-index). Existing files and folders in it are not part of the lock, they have locks of their own.
+- **Children are independent of locks on their parents.** Deleting a folder does not check the locks of the elements
+  below it.
+- Checking a lock and writing are not one atomic step. A lock which is taken at the very moment of a write request may
+  not stop that one request.
+
+A `LOCK` on a path which does not exist creates an empty file, which clients write to afterwards. Deleting a locked
+file with its token removes the lock as well.
+
 ## Caching
 
 All WebDAV responses are `Cache-Control: no-cache, private` (errors `no-store, private`): shared caches don't store them,
@@ -112,8 +145,8 @@ repository:
 - [gio](https://gitlab.gnome.org/GNOME/gvfs) (GVfs, `dav://` and `http://` locations)
 - [kioclient](https://invent.kde.org/plasma/kde-cli-tools) (KDE KIO, `webdav://` locations)
 
-Other WebDAV clients may work as well, but are not tested and not supported officially. Clients which need locking
-or `MOVE` can't be used for writing yet.
+Other WebDAV clients may work as well, but are not tested and not supported officially. Clients which need `MOVE` can't
+be used for writing yet.
 
 ## Upload limit
 

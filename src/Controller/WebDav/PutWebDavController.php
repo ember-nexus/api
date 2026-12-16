@@ -16,6 +16,7 @@ use App\Security\AuthProvider;
 use App\Service\ElementAccessGuardService;
 use App\Service\ElementManager;
 use App\Service\FileCreationLockService;
+use App\Service\Lock\ElementLockGuardService;
 use App\Service\WebDav\WebDavCreationLockService;
 use App\Service\WebDav\WebDavPathService;
 use App\Service\WebDav\WebDavUploadService;
@@ -43,6 +44,7 @@ class PutWebDavController extends AbstractController
         private WebDavUploadService $webDavUploadService,
         private WebDavPathService $webDavPathService,
         private WebDavCreationLockService $webDavCreationLockService,
+        private ElementLockGuardService $elementLockGuardService,
         private FileCreationLockService $fileCreationLockService,
         private EmberNexusConfiguration $emberNexusConfiguration,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
@@ -52,7 +54,7 @@ class PutWebDavController extends AbstractController
     ) {
     }
 
-    #[EndpointCorsHeaders(requestHeaders: ['Content-Digest', 'Content-Range', 'Repr-Digest'])]
+    #[EndpointCorsHeaders(requestHeaders: ['Content-Digest', 'Content-Range', 'If', 'Repr-Digest'])]
     #[Route(
         '/webdav/{path}',
         name: 'put-webdav',
@@ -88,6 +90,7 @@ class PutWebDavController extends AbstractController
         $parentId = $path->getLastId();
         $name = (string) $path->newName;
         $this->elementAccessGuardService->assertHasAccessToElement($userId, $parentId, AccessType::CREATE);
+        $this->elementLockGuardService->assertCanModify($userId, $parentId, $request);
 
         // two requests must not create the same file twice
         $lockToken = $this->webDavCreationLockService->acquire($parentId, $name);
@@ -112,7 +115,9 @@ class PutWebDavController extends AbstractController
         if ($path->isCollection() || null === $target) {
             throw $this->client405MethodNotAllowedExceptionFactory->createFromTemplate()->setHeaders(['Allow' => 'DELETE, OPTIONS']);
         }
-        $this->elementAccessGuardService->assertHasAccessToElement($this->authProvider->getUserId(), $target->id, AccessType::UPDATE);
+        $userId = $this->authProvider->getUserId();
+        $this->elementAccessGuardService->assertHasAccessToElement($userId, $target->id, AccessType::UPDATE);
+        $this->elementLockGuardService->assertCanModify($userId, $target->id, $request);
         if (WebDavNodeKind::IMPLICIT_FILE === $target->kind && $this->emberNexusConfiguration->areWebDavImplicitElementsReadOnly()) {
             throw $this->client403ForbiddenExceptionFactory->createFromTemplate('Implicit files and folders are read only in WebDAV.');
         }
