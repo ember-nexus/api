@@ -15,6 +15,11 @@ use function Safe\preg_match_all;
  */
 class LockTokenService
 {
+    /**
+     * A request never needs more than a handful of tokens: one per locked element it changes.
+     */
+    public const int MAX_SUBMITTED_TOKENS = 10;
+
     private const string TOKEN_PATTERN = '[0-9A-Za-z-]{8,64}';
 
     /**

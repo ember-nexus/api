@@ -7,10 +7,13 @@ namespace App\EventSystem\Controller\EventListener;
 use App\Attribute\WebDavEndpoint;
 use App\Controller\WebDav\LockWebDavController;
 use App\Controller\WebDav\MkcolWebDavController;
+use App\Controller\WebDav\MoveWebDavController;
 use App\Exception\Client404NotFoundException;
+use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Security\AuthProvider;
 use App\Service\EtagService;
+use App\Service\Lock\LockTokenService;
 use App\Service\WebDav\WebDavPathService;
 use App\Type\AccessType;
 use App\Type\WebDav\WebDavNodeKind;
@@ -30,6 +33,8 @@ class WebDavPathControllerEventListener
     public function __construct(
         private WebDavPathService $webDavPathService,
         private AuthProvider $authProvider,
+        private LockTokenService $lockTokenService,
+        private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
     }
@@ -42,6 +47,9 @@ class WebDavPathControllerEventListener
             return;
         }
         $request = $event->getRequest();
+        if (count($this->lockTokenService->getSubmittedTokens($request)) > LockTokenService::MAX_SUBMITTED_TOKENS) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("Header 'If' must not contain more than %d lock tokens.", LockTokenService::MAX_SUBMITTED_TOKENS));
+        }
         $isMkcol = $request->isMethod(MkcolWebDavController::METHOD);
         $createsElement = $isMkcol || $request->isMethod(Request::METHOD_PUT) || $request->isMethod(LockWebDavController::METHOD);
         try {
@@ -62,6 +70,10 @@ class WebDavPathControllerEventListener
             return;
         }
         $request->attributes->set('id', $element->id->toString());
+        if ($request->isMethod(MoveWebDavController::METHOD)) {
+            // what a move needs depends on its destination, the controller checks it; conditions only need read access
+            $request->attributes->set(EtagService::ATTRIBUTE_ACCESS_TYPE, AccessType::READ);
+        }
         if ($request->isMethod(Request::METHOD_DELETE) && WebDavNodeKind::FILE === $element->kind) {
             // deleting a file deletes the element, unlike `DELETE /<id>/file`, which only needs to update it
             $request->attributes->set(EtagService::ATTRIBUTE_ACCESS_TYPE, AccessType::DELETE);

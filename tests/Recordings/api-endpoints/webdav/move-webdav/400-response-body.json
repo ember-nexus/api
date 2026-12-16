@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrClvzUV1K9hJdqgq1HYR22n47AX7bgmi",
+  "detail": "Header 'Destination' is required."
+}

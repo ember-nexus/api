@@ -1,0 +1,26 @@
+---
+endpoint: get-error-502-bad-gateway
+group: error
+method: get
+name: 502 bad gateway
+endpointUrl: /error/502/bad-gateway
+swaggerUrl: /error/502/bad-gateway
+---
+
+General error response. As this endpoint is static, it can not return specific details or logs for a previously sent
+error response.
+
+Returned by the WebDAV method [`MOVE`](/api/move-webdav) if the header `Destination` points to another server: elements
+can only be moved within one instance.
+
+Example problem response body (`application/problem+json`):
+
+```json
+{
+  "type": "https://api.example.com/error/502/bad-gateway",
+  "title": "Bad Gateway",
+  "status": 502,
+  "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+  "detail": "Header 'Destination' points to another server, elements can only be moved within this one."
+}
+```

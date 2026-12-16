@@ -45,7 +45,7 @@ class WebDavUploadService
     public function replaceFile(NodeElementInterface|RelationElementInterface $element, string $fileName, Request $request): void
     {
         $elementId = $this->elementService->getElementId($element);
-        $extension = $this->getExtension($fileName);
+        $extension = $this->fileNameService->getExtensionFromFileName($fileName);
         if ('' === $extension && $this->elementService->hasFile($element)) {
             $extension = $this->elementService->getFileNameExtension($element);
         }
@@ -65,7 +65,7 @@ class WebDavUploadService
         $element = $this->createElementFromRawDataService->createElementFromRawData($elementId, 'File', rawData: ['name' => $name]);
         $this->uploadCreationService->addFileToNewElement(
             $element,
-            $this->createUploadRequest($elementId, $request, $this->getExtension($name)),
+            $this->createUploadRequest($elementId, $request, $this->fileNameService->getExtensionFromFileName($name)),
             $this->getDigestHeaderValues($request)
         );
 
@@ -80,13 +80,6 @@ class WebDavUploadService
         $this->eventDispatcher->dispatch(new ElementFileReplaceEvent($elementId));
 
         return $elementId;
-    }
-
-    private function getExtension(string $fileName): string
-    {
-        $fileName = $this->fileNameService->removeReservedCharactersFromFileName($fileName);
-
-        return substr(pathinfo($fileName, PATHINFO_EXTENSION), 0, FileNameService::MAX_EXTENSION_LENGTH);
     }
 
     private function createUploadRequest(Uuid $elementId, Request $request, string $extension): ResumableUploadRequest

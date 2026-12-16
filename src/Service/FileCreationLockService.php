@@ -44,6 +44,38 @@ class FileCreationLockService
         return 0 !== $this->redisClient->exists((string) $this->redisKeyFactory->getFileCreationLockRedisKey($elementId));
     }
 
+    /**
+     * Whether a request other than the current one holds the lock.
+     */
+    public function isLockedByAnotherRequest(Uuid $elementId): bool
+    {
+        $holder = $this->redisClient->get((string) $this->redisKeyFactory->getFileCreationLockRedisKey($elementId));
+
+        return null !== $holder && $holder !== $this->requestIdService->getRequestId()->toString();
+    }
+
+    /**
+     * Announces that the current request writes the file of the element directly. Such replacements don't exclude each
+     * other, but whoever holds the lock and must not be interleaved with them (`MOVE`) refuses while one is running.
+     * The writer has to announce itself first and then check the lock, the holder of the lock the other way round.
+     */
+    public function startReplacement(Uuid $elementId): void
+    {
+        $key = (string) $this->redisKeyFactory->getFileReplacementRedisKey($elementId);
+        $this->redisClient->sadd($key, [$this->requestIdService->getRequestId()->toString()]);
+        $this->redisClient->pexpire($key, self::TTL_IN_MILLISECONDS);
+    }
+
+    public function finishReplacement(Uuid $elementId): void
+    {
+        $this->redisClient->srem((string) $this->redisKeyFactory->getFileReplacementRedisKey($elementId), $this->requestIdService->getRequestId()->toString());
+    }
+
+    public function hasRunningReplacement(Uuid $elementId): bool
+    {
+        return 0 !== $this->redisClient->exists((string) $this->redisKeyFactory->getFileReplacementRedisKey($elementId));
+    }
+
     public function release(Uuid $elementId, string $token): void
     {
         // plain GET + DEL instead of a Lua script (EVAL) for simplicity: there is a small race window between the

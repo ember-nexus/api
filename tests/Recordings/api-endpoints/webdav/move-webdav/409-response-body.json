@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/409/conflict",
+  "title": "Conflict",
+  "status": 409,
+  "instance": "urn:uuid:02IiNrd4X3ilWGK3TnftHcov7yigxUCbyjsZp",
+  "detail": "The parent collection of the destination does not exist."
+}

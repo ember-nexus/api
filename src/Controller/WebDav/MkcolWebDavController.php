@@ -64,8 +64,8 @@ class MkcolWebDavController extends AbstractController
             // `Allow` names the methods of this path. Unlike the answer to `OPTIONS`, which lists the methods of the route for
             // every path, it excludes MKCOL; the root of a path exists as well and is a collection
             $allow = null !== $target && !$target->kind->isCollection()
-                ? 'DELETE, GET, HEAD, LOCK, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK'
-                : 'DELETE, LOCK, OPTIONS, PROPFIND, PROPPATCH, UNLOCK';
+                ? 'DELETE, GET, HEAD, LOCK, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK'
+                : 'DELETE, LOCK, MOVE, OPTIONS, PROPFIND, PROPPATCH, UNLOCK';
             throw $this->client405MethodNotAllowedExceptionFactory->createFromTemplate()->setHeaders(['Allow' => $allow]);
         }
         $userId = $this->authProvider->getUserId();

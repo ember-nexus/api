@@ -43,6 +43,14 @@ test_mkdir() {
     assert_eq 1 "$(api_children "$id" | wc -l)"
 }
 
+test_move() {
+    local id folder
+    id=$(api_create_file "$SANDBOX_ID" move.txt x)
+    folder=$(api_create "$SANDBOX_ID" Folder move-target)
+    dav "$SANDBOX_URL/" moveto :webdav:move.txt :webdav:move-target/moved.txt
+    assert_eq "$id" "$(api_child_by_name "$folder" moved.txt)"
+}
+
 test_delete_file() {
     local id
     id=$(api_create_file "$SANDBOX_ID" delete.txt x)
@@ -75,6 +83,7 @@ it "lsf and lsjson list a folder" test_list
 it "cat with a bearer token" test_cat_with_token
 it "copyto creates and replaces a file" test_upload_creates_and_replaces
 it "mkdir creates folders" test_mkdir
+it "moveto renames and moves" test_move
 it "deletefile" test_delete_file
 it "purge of a folder" test_delete_folder_with_content
 finish

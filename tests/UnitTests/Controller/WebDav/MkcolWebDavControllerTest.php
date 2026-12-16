@@ -188,8 +188,8 @@ class MkcolWebDavControllerTest extends TestCase
     {
         $controller = $this->buildController();
         $expected = [
-            [WebDavNodeKind::FOLDER, 'DELETE, LOCK, OPTIONS, PROPFIND, PROPPATCH, UNLOCK'],
-            [WebDavNodeKind::FILE, 'DELETE, GET, HEAD, LOCK, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK'],
+            [WebDavNodeKind::FOLDER, 'DELETE, LOCK, MOVE, OPTIONS, PROPFIND, PROPPATCH, UNLOCK'],
+            [WebDavNodeKind::FILE, 'DELETE, GET, HEAD, LOCK, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK'],
         ];
         foreach ($expected as [$kind, $allow]) {
             $path = new WebDavResolvedPath(Uuid::fromString(self::ROOT), [new WebDavPathElement(Uuid::generate(), $kind, 'new folder', 'new folder')]);

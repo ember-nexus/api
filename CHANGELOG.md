@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Added
+- WebDAV `MOVE` on `/webdav/…` paths ([#100](https://github.com/ember-nexus/api/issues/100)), which renames and moves
+  files and folders: only the `OWNS` relation of the folder in the source path is replaced. A `File` which replaces a
+  `File` takes over its relations and custom properties; replacing an implicit file only replaces its content. Moves
+  which would create a cycle of `OWNS` relations are refused, unfinished uploads to moved elements are stopped, and a
+  request may submit at most 10 lock tokens. New problem type `502 bad gateway` for destinations on another server.
 - Backups can store nodes and relations as NDJSON, grouped by type with up to 500 elements or 512 MiB per file
   ([#212](https://github.com/ember-nexus/api/issues/212)). `backup:load` reads `.ndjson` and `.json` files, the new
   option `--format` of `backup:create` and `backup:convert` chooses between `ndjson` and `json`.

@@ -15,6 +15,7 @@ export type HttpMethod =
   | "propfind"
   | "proppatch"
   | "mkcol"
+  | "move"
   | "lock"
   | "unlock";
 
