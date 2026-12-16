@@ -2,3 +2,8 @@
 ember_nexus:
   webdav:
     implicitElements: readOnly
+    # low limits, so that the tests of COPY reach them
+    copy:
+      maxElements: 5
+      maxSynchronousElements: 2
+      maxSynchronousBytes: 32

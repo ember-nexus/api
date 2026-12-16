@@ -18,7 +18,7 @@ The images `api:dev` and `api:prod` have to exist. In CI every client is one job
 
 | Client    | Operations                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------ |
-| curl      | `GET`, `HEAD`, `PUT`, `DELETE`, `MKCOL`, `MOVE`, `PROPFIND` (depths), `PROPPATCH`, `LOCK`, `UNLOCK`, `OPTIONS` |
-| rclone    | `cat`, `lsf`, `lsjson`, `copyto`, `mkdir`, `moveto`, `deletefile`, `purge`, with a bearer token               |
-| gio       | `cat`, `info`, `copy` of `http://` URLs; mounted `dav://`: `list`, `info`, `cat`, `copy`, `mkdir`, `move`, `remove` |
-| kioclient | `ls`, `cat`, `copy`, `move`, `remove`                                                              |
+| curl      | `GET`, `HEAD`, `PUT`, `DELETE`, `MKCOL`, `MOVE`, `COPY`, `PROPFIND` (depths), `PROPPATCH`, `LOCK`, `UNLOCK`, `OPTIONS` |
+| rclone    | `cat`, `lsf`, `lsjson`, `copyto`, `mkdir`, `moveto`, server-side `copyto`, `deletefile`, `purge`, with a bearer token               |
+| gio       | `cat`, `info`, `copy` of `http://` URLs; mounted `dav://`: `list`, `info`, `cat`, `copy`, `mkdir`, `move`, server-side `copy`, `remove` |
+| kioclient | `ls`, `cat`, `copy` (also within the server), `move`, `remove`                                                            |

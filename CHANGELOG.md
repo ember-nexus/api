@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Added
+- WebDAV `COPY` on `/webdav/…` paths ([#96](https://github.com/ember-nexus/api/issues/96)), which copies the files and
+  folders which the user sees over WebDAV. Copies onto an existing file replace only its content. Large copies are
+  answered with `202` and finished by the new command `cron:copy-descendants`; the limits are configured with
+  `webdav.copy`.
 - WebDAV `MOVE` on `/webdav/…` paths ([#100](https://github.com/ember-nexus/api/issues/100)), which renames and moves
   files and folders: only the `OWNS` relation of the folder in the source path is replaced. A `File` which replaces a
   `File` takes over its relations and custom properties; replacing an implicit file only replaces its content. Moves

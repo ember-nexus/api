@@ -97,6 +97,11 @@ class EmberNexusConfiguration
     public const string WEBDAV_IMPLICIT_ELEMENTS_BINARY_ONLY = 'binaryOnly';
     public const string WEBDAV_IMPLICIT_ELEMENTS_READ_ONLY = 'readOnly';
 
+    public const string WEBDAV_COPY = 'copy';
+    public const string WEBDAV_COPY_MAX_ELEMENTS = 'maxElements';
+    public const string WEBDAV_COPY_MAX_SYNCHRONOUS_ELEMENTS = 'maxSynchronousElements';
+    public const string WEBDAV_COPY_MAX_SYNCHRONOUS_BYTES = 'maxSynchronousBytes';
+
     public const string TOKEN = 'token';
     public const string TOKEN_MIN_LIFETIME_IN_SECONDS = 'minLifetimeInSeconds';
     public const string TOKEN_DEFAULT_LIFETIME_IN_SECONDS = 'defaultLifetimeInSeconds';
@@ -166,6 +171,10 @@ class EmberNexusConfiguration
     private ?array $corsAllowedOrigins;
 
     private string $webDavImplicitElements = self::WEBDAV_IMPLICIT_ELEMENTS_BINARY_ONLY;
+
+    private int $webDavCopyMaxElements = 2500;
+    private int $webDavCopyMaxSynchronousElements = 25;
+    private int $webDavCopyMaxSynchronousBytes = 536870912;
 
     private int $fileMaxFileSizeInBytes;
     private int $fileUploadExpiresAfterFirstRequestInSeconds;
@@ -427,6 +436,10 @@ class EmberNexusConfiguration
             throw self::createInvalidTypeException([self::WEBDAV, self::WEBDAV_IMPLICIT_ELEMENTS], 'string', $webDavImplicitElements);
         }
         $emberNexusConfiguration->setWebDavImplicitElements($webDavImplicitElements);
+
+        $emberNexusConfiguration->setWebDavCopyMaxElements(self::getIntValueFromConfig($configuration, [self::WEBDAV, self::WEBDAV_COPY, self::WEBDAV_COPY_MAX_ELEMENTS]));
+        $emberNexusConfiguration->setWebDavCopyMaxSynchronousElements(self::getIntValueFromConfig($configuration, [self::WEBDAV, self::WEBDAV_COPY, self::WEBDAV_COPY_MAX_SYNCHRONOUS_ELEMENTS]));
+        $emberNexusConfiguration->setWebDavCopyMaxSynchronousBytes(self::getIntValueFromConfig($configuration, [self::WEBDAV, self::WEBDAV_COPY, self::WEBDAV_COPY_MAX_SYNCHRONOUS_BYTES]));
 
         $emberNexusConfiguration->setTokenMinLifetimeInSeconds(self::getIntValueFromConfig(
             $configuration,
@@ -1086,6 +1099,42 @@ class EmberNexusConfiguration
     public function setWebDavImplicitElements(string $webDavImplicitElements): static
     {
         $this->webDavImplicitElements = $webDavImplicitElements;
+
+        return $this;
+    }
+
+    public function getWebDavCopyMaxElements(): int
+    {
+        return $this->webDavCopyMaxElements;
+    }
+
+    public function setWebDavCopyMaxElements(int $webDavCopyMaxElements): static
+    {
+        $this->webDavCopyMaxElements = $webDavCopyMaxElements;
+
+        return $this;
+    }
+
+    public function getWebDavCopyMaxSynchronousElements(): int
+    {
+        return $this->webDavCopyMaxSynchronousElements;
+    }
+
+    public function setWebDavCopyMaxSynchronousElements(int $webDavCopyMaxSynchronousElements): static
+    {
+        $this->webDavCopyMaxSynchronousElements = $webDavCopyMaxSynchronousElements;
+
+        return $this;
+    }
+
+    public function getWebDavCopyMaxSynchronousBytes(): int
+    {
+        return $this->webDavCopyMaxSynchronousBytes;
+    }
+
+    public function setWebDavCopyMaxSynchronousBytes(int $webDavCopyMaxSynchronousBytes): static
+    {
+        $this->webDavCopyMaxSynchronousBytes = $webDavCopyMaxSynchronousBytes;
 
         return $this;
     }

@@ -1,0 +1,12 @@
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Depth, Destination, If, Overwrite
+Access-Control-Allow-Methods: COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Location
+Allow: COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
+Cache-Control: no-cache, private
+Content-Type: text/html; charset=UTF-8
+Date: Wed, 16 Dec 2026 18:40:04 GMT
+Location: /webdav/02IiNr0GQ2srVZxUTPOqHmc96X8qr76N4NnYN/example-large-copy/
+Transfer-Encoding: chunked
+Vary: Authorization
+X-Powered-By: Ember Nexus API

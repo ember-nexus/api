@@ -174,6 +174,22 @@ class WebDavNameService
     }
 
     /**
+     * The name which a segment stands for, if it is used for the given element: segments which the tree generated for it,
+     * e.g. `report (1a2b3c4d).txt`, do not become its name.
+     */
+    public function removeGeneratedSuffix(string $segment, Uuid $elementId): string
+    {
+        $suffixed = $this->parseSuffixedSegment($segment);
+        if (null === $suffixed) {
+            return $segment;
+        }
+        $id = $elementId->toString();
+        $belongsToElement = $suffixed['full'] ? $suffixed['fragment'] === $id : str_ends_with($id, $suffixed['fragment']);
+
+        return $belongsToElement ? $suffixed['name'] : $segment;
+    }
+
+    /**
      * Interprets a segment as suffixed name.
      *
      * @return array{name: string, fragment: string, full: bool}|null the rebuilt original name and the id fragment; both

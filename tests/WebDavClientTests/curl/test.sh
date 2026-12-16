@@ -87,6 +87,16 @@ test_move_renames_and_moves() {
     assert_eq x "$(api_content "$id")"
 }
 
+test_copy() {
+    local id folder copy
+    id=$(api_create_file "$SANDBOX_ID" copy.txt x)
+    folder=$(api_create "$SANDBOX_ID" Folder copy-target)
+    assert_eq 201 "$(dav --request COPY --header "Destination: $SANDBOX_URL/copy-target/copied.txt" --output /dev/null --write-out '%{http_code}' "$SANDBOX_URL/copy.txt")"
+    copy=$(api_child_by_name "$folder" copied.txt)
+    assert_eq x "$(api_content "$copy")"
+    assert_eq x "$(api_content "$id")"
+}
+
 test_delete_file() {
     local id
     id=$(api_create_file "$SANDBOX_ID" delete.txt x)
@@ -173,6 +183,7 @@ test_options_announces_webdav() {
     grep -i '^allow:' <<<"$headers" | grep -q PROPPATCH || fail "OPTIONS without PROPPATCH"
     grep -i '^allow:' <<<"$headers" | grep -q MKCOL || fail "OPTIONS without MKCOL"
     grep -i '^allow:' <<<"$headers" | grep -q MOVE || fail "OPTIONS without MOVE"
+    grep -i '^allow:' <<<"$headers" | grep -q COPY || fail "OPTIONS without COPY"
     grep -qi '^dav: 1, 2' <<<"$headers" || fail "OPTIONS without locking (class 2)"
     grep -i '^allow:' <<<"$headers" | grep -q UNLOCK || fail "OPTIONS without UNLOCK"
 }
@@ -194,6 +205,7 @@ it "MKCOL creates a folder" test_mkcol_creates_a_folder
 it "MKCOL without parent" test_mkcol_without_parent
 it "MKCOL with a body" test_mkcol_with_body
 it "MOVE renames and moves" test_move_renames_and_moves
+it "COPY of a file" test_copy
 it "DELETE of a file" test_delete_file
 it "DELETE of an implicit file" test_delete_implicit_file_keeps_the_element
 it "DELETE of a folder with content" test_delete_folder_with_content

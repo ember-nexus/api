@@ -1,0 +1,20 @@
+---
+command: cron:copy-descendants
+name: cron:copy-descendants
+helpCommand: php bin/console cron:copy-descendants --help
+helpOutput: cron-copy-descendants-help.html
+exampleCommand: php bin/console cron:copy-descendants --drain
+exampleOutput: cron-copy-descendants.html
+---
+
+Finishes copies which were too large for their request: [`COPY` over WebDAV](/reference/webdav#copying) answers them with
+`202 Accepted` and leaves the rest to this command.
+
+Like [`cron:finalize-uploads`](/command/cron-finalize-uploads), it stays attached to its queue until its time budget
+(`MAX_WORK_TIME_IN_S`, 2 minutes and 45 seconds when scheduled) is used up; use `--drain` to terminate as soon as the
+queue is empty instead. A copy which was interrupted is resumed without creating anything twice.
+
+<Info>
+    Every API instance already schedules this on its own interval (see
+    [Background tasks](/reference/configuration#background-tasks)), so it does not need to be invoked manually.
+</Info>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EventSystem\Controller\EventListener;
 
 use App\Attribute\WebDavEndpoint;
+use App\Controller\WebDav\CopyWebDavController;
 use App\Controller\WebDav\LockWebDavController;
 use App\Controller\WebDav\MkcolWebDavController;
 use App\Controller\WebDav\MoveWebDavController;
@@ -25,6 +26,8 @@ use Symfony\Component\HttpKernel\Event\ControllerEvent;
  * Resolves the path of WebDAV requests before the ETag listeners run, so that conditional requests on files work like
  * on `/<id>/file`: an existing file becomes the request attribute `id`; collections and not yet existing files have no
  * representation.
+ *
+ * @SuppressWarnings("PHPMD.CyclomaticComplexity")
  */
 class WebDavPathControllerEventListener
 {
@@ -70,8 +73,8 @@ class WebDavPathControllerEventListener
             return;
         }
         $request->attributes->set('id', $element->id->toString());
-        if ($request->isMethod(MoveWebDavController::METHOD)) {
-            // what a move needs depends on its destination, the controller checks it; conditions only need read access
+        if ($request->isMethod(MoveWebDavController::METHOD) || $request->isMethod(CopyWebDavController::METHOD)) {
+            // what a move or copy needs depends on its destination, the controller checks it; conditions only need read access
             $request->attributes->set(EtagService::ATTRIBUTE_ACCESS_TYPE, AccessType::READ);
         }
         if ($request->isMethod(Request::METHOD_DELETE) && WebDavNodeKind::FILE === $element->kind) {

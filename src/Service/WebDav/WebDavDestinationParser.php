@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\WebDav;
 
+use App\Controller\WebDav\CopyWebDavController;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Server502BadGatewayExceptionFactory;
 use App\Type\WebDav\WebDavDestination;
@@ -83,7 +84,7 @@ class WebDavDestinationParser
             ? in_array($requestPort, self::DEFAULT_PORTS, true)
             : $port === $requestPort || (in_array($port, self::DEFAULT_PORTS, true) && in_array($requestPort, self::DEFAULT_PORTS, true));
         if (strtolower($parts['host'] ?? '') !== strtolower($request->getHost()) || !$samePort) {
-            throw $this->server502BadGatewayExceptionFactory->createFromDetail("Header 'Destination' points to another server, elements can only be moved within this one.");
+            throw $this->server502BadGatewayExceptionFactory->createFromDetail(sprintf("Header 'Destination' points to another server, elements can only be %s within this one.", $request->isMethod(CopyWebDavController::METHOD) ? 'copied' : 'moved'));
         }
     }
 }

@@ -24,6 +24,11 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v5
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: ./.github/actions/lint-actions
 
   yml-lint:
@@ -32,6 +37,11 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v5
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: ./.github/actions/lint-yml
 
   markdown-lint:
@@ -40,6 +50,11 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v5
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: ./.github/actions/lint-markdown
 
   caddyfile-fmt-check:
@@ -48,6 +63,11 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v5
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: ./.github/actions/check-caddyfile-fmt
 
   changelog-verify:
@@ -56,6 +76,12 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v5
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Compute next version
         id: next-version
@@ -92,6 +118,12 @@ jobs:
     steps:
 
       - uses: actions/checkout@v5
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Bump version
         shell: bash
@@ -172,15 +204,15 @@ jobs:
       # Set up once and shared by both calls below: creating a second Buildx builder in between (e.g. by
       # letting the build-docker-image-release action set one up per call) would hand the development build a
       # fresh, cache-less builder instead of production's just-built layers - see gh-517.
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-        with:
-          version: latest
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          version: latest
       # Production is built first, pristine (--no-cache, no GHA cache), so the released image is always built
       # from scratch. Development is built right after in the same job/builder and reuses production's just-built
       # layers (shared ancestor stages such as php_base/frankenphp_builder/php) via the local Buildx builder cache.
@@ -209,15 +241,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/download-release-artifacts
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-        with:
-          version: latest
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          version: latest
       - id: production
         uses: ./.github/actions/build-docker-image-release
         with:
@@ -241,6 +273,11 @@ jobs:
     needs: checkout-repo-and-bump-version
     steps:
       - uses: actions/checkout@v5
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: ./.github/actions/download-release-artifacts
       - uses: ./.github/actions/build-docker-image-docs
         with:
@@ -322,6 +359,11 @@ jobs:
       - build-docs-image-arm
     steps:
       - uses: actions/checkout@v5
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: ./.github/actions/download-release-artifacts
       - uses: ./.github/actions/combine-multiarch-image
         with:
