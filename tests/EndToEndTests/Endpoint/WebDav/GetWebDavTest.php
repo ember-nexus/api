@@ -154,6 +154,6 @@ class GetWebDavTest extends BaseWebDavTestCase
 
         $this->assertSame(204, $response->getStatusCode());
         $this->assertSame('COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK', $response->getHeaderLine('Allow'));
-        $this->assertSame('1, 2', $response->getHeaderLine('DAV'));
+        $this->assertSame('1, 2, 3', $response->getHeaderLine('DAV'));
     }
 }

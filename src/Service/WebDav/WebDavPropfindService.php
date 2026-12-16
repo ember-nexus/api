@@ -58,6 +58,25 @@ class WebDavPropfindService
         }
 
         $locks = $this->elementLockService->getLocksMany($ids);
+        // locks of depth infinity above the target protect the target and everything it lists
+        $inherited = $this->elementLockService->getInheritedLocks($path->getLastId());
+        $targetLocks = [...($locks[$path->getLastId()->toString()] ?? []), ...$inherited];
+        $inheritedByChildren = array_values(array_filter($targetLocks, static fn (ElementLock $lock): bool => $lock->infinite));
+        if ([] !== $targetLocks) {
+            $locks[$path->getLastId()->toString()] = $targetLocks;
+        }
+        // and a child can be covered through another folder which owns it
+        $throughOtherOwners = [] === $children ? [] : $this->elementLockService->getLocksOfOtherOwners($path->getLastId());
+        foreach ($children as $child) {
+            $id = $child->node->id->toString();
+            $childLocks = [];
+            foreach ([...($locks[$id] ?? []), ...$inheritedByChildren, ...($throughOtherOwners[$id] ?? [])] as $lock) {
+                $childLocks[$lock->token] = $lock;
+            }
+            if ([] !== $childLocks) {
+                $locks[$id] = array_values($childLocks);
+            }
+        }
         $canSeeAllTokens = [] !== $locks && $this->capabilityService->hasEffectiveCapability(EmberNexusConfiguration::CAPABILITY_LOCK_UNLOCK);
 
         $target = $path->getLastElement();
@@ -109,6 +128,11 @@ class WebDavPropfindService
      */
     private function createResource(string $href, bool $isCollection, string $displayName, Uuid $id, NodeElementInterface|RelationElementInterface|null $element, array $locks, Uuid $userId, bool $canSeeAllTokens): WebDavResource
     {
+        // the locked path is only told if the request used it, it could name folders which the user can't read
+        $locks = array_map(
+            static fn (ElementLock $lock): ElementLock => null === $lock->root || str_starts_with($href, rtrim($lock->root, '/')) ? $lock : $lock->withoutRoot(),
+            $locks
+        );
         $visibleTokens = [];
         foreach ($locks as $lock) {
             if ($canSeeAllTokens || $lock->userId->toString() === $userId->toString()) {

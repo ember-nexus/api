@@ -315,4 +315,25 @@ class RedisKeyFactory
             $type->value
         );
     }
+
+    /**
+     * The ids of the elements which have locks, or had them lately.
+     */
+    public function getElementLockIndexRedisKey(bool $onlyInfinite): RedisKey
+    {
+        return new RedisKey($onlyInfinite ? RedisPrefixType::ELEMENT_LOCK_INFINITE_INDEX : RedisPrefixType::ELEMENT_LOCK_INDEX, '');
+    }
+
+    /**
+     * Holds the id of the element which was locked with the token.
+     */
+    public function getElementLockTokenRedisKey(string $token): RedisKey
+    {
+        return new RedisKey(RedisPrefixType::ELEMENT_LOCK_TOKEN, $token);
+    }
+
+    public function getElementLockCreationRedisKey(): RedisKey
+    {
+        return new RedisKey(RedisPrefixType::LOCK_ELEMENT_LOCK_CREATION, '');
+    }
 }

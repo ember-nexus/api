@@ -26669,7 +26669,7 @@
             ]
           },
           "204": {
-            "description": "The content of the file at the destination was replaced.",
+            "description": "The destination was replaced: the content of a file, or a folder which was removed first.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -27179,7 +27179,7 @@
             }
           },
           "409": {
-            "description": "The parent of the destination does not exist, a folder would be copied into itself, the elements can not replace each other, too much would be copied, or another request is changing the destination.",
+            "description": "The parent of the destination does not exist, a folder would be copied into itself, the destination folder contains the source or can not be replaced, too much would be copied, or another request is changing the destination.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -27660,7 +27660,7 @@
               "type": "string",
               "example": "F"
             },
-            "description": "`F` refuses to replace a file at the destination, the default is `T`."
+            "description": "`F` refuses to replace the destination, the default is `T`."
           },
           {
             "name": "If",
@@ -30116,7 +30116,7 @@
                       "title": "Locked",
                       "status": 423,
                       "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
-                      "detail": "The element is already locked, an exclusive lock needs an element without locks and a shared lock one without an exclusive lock."
+                      "detail": "The element is already locked, an exclusive lock needs an element without locks and a shared lock one without an exclusive lock. Locks of depth infinity also count the elements below."
                     }
                   }
                 }
@@ -30125,7 +30125,7 @@
           }
         },
         "summary": "Lock WebDAV",
-        "description": "Takes an exclusive or shared write lock of depth 0 on the file or folder a WebDAV path leads to, creating an empty file if the path does not exist. Without a body, the lock whose token is in the header `If` is refreshed.",
+        "description": "Takes an exclusive or shared write lock on the file or folder a WebDAV path leads to, creating an empty file if the path does not exist. Without a body, the lock whose token is in the header `If` is refreshed.",
         "operationId": "lock-webdav",
         "tags": [
           "WebDAV"
@@ -30163,7 +30163,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "`0` or `infinity`; locks always have depth 0."
+            "description": "`0` or `infinity`, the default. Only locks of folders can have depth infinity, locks of files have depth 0."
           },
           {
             "name": "If",
@@ -31629,7 +31629,7 @@
             }
           },
           "409": {
-            "description": "The parent of the destination does not exist, the move would create a cycle, the elements can not replace each other, or another request is changing them.",
+            "description": "The parent of the destination does not exist, the move would create a cycle, the destination folder contains the source or can not be replaced, or another request is changing them.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -32110,7 +32110,7 @@
               "type": "string",
               "example": "F"
             },
-            "description": "`F` refuses to replace an element at the destination, the default is `T`."
+            "description": "`F` refuses to replace the destination, the default is `T`."
           },
           {
             "name": "If",
@@ -32150,6 +32150,147 @@
                   "value": "https://api.example.com/webdav/02IiNr0FNRCkxkNSYxzMW7zlnMdXPPu9dKT6g/archive/"
                 }
               ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      },
+      "options": {
+        "responses": {
+          "204": {
+            "description": "The WebDAV capabilities are in the headers.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/options-webdav/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Access-Control-Max-Age": {
+                "description": "How long browsers may cache the answer of a preflight request, in seconds.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/options-webdav/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Max-Age",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age",
+                    "name": "MDN"
+                  }
+                ],
+                "required": true,
+                "example": "3600"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/options-webdav/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "DAV": {
+                "description": "WebDAV compliance classes: `1` for the basic methods, `2` for locking, `3` for RFC 4918.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/options-webdav/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "DAV",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://www.rfc-editor.org/rfc/rfc4918#section-10.1",
+                    "name": "RFC 4918"
+                  }
+                ],
+                "required": true,
+                "example": "1, 2, 3"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/204",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/204",
+                "name": "HTTP.dev"
+              }
+            ]
+          }
+        },
+        "summary": "WebDAV options",
+        "description": "Announces the WebDAV compliance classes and the methods of the WebDAV endpoints. Neither the token nor the path are looked at, the answer is the same for every path.",
+        "operationId": "options-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "OPTIONS",
+              "url": "https://api.example.com/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [],
               "queryString": [],
               "headersSize": -1,
               "bodySize": -1

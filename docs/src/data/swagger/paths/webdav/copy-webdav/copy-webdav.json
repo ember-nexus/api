@@ -43,7 +43,7 @@
               "type": "string",
               "example": "F"
             },
-            "description": "`F` refuses to replace a file at the destination, the default is `T`."
+            "description": "`F` refuses to replace the destination, the default is `T`."
           },
           {
             "name": "If",

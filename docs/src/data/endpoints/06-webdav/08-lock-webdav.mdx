@@ -25,9 +25,10 @@ body of [`PROPFIND`](/api/propfind-webdav).
   this to reserve a name before they upload the file with [`PUT`](/api/put-webdav).
 - **`Timeout`** is read from the header `Timeout: Second-<n>`. Locks last at most one hour, which is also the
   default, longer requests are shortened and the answer tells the granted time.
-- **`Depth`** may be `0` or `infinity`, anything else is answered with `400 Bad Request`. Locks always have the depth
-  `0`, which the response tells: a lock reaches only the element itself and not its children, also if the client asked
-  for `infinity` or sent no header.
+- **`Depth`** may be `0` or `infinity`, anything else is answered with `400 Bad Request`. A folder is locked with the
+  depth `infinity` if the header is missing or asks for it: the lock then covers everything below the folder. Locks of
+  files always have the depth `0`, which the response tells. A folder can't be locked with depth `infinity` while
+  something below it has a conflicting lock (423).
 
 The user needs write access to the element, or create access to the parent folder if the path does not exist.
 

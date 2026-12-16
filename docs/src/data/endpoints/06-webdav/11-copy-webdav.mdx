@@ -14,11 +14,11 @@ needs.
 | Header        | Value                                                                                                     |
 | ------------- | --------------------------------------------------------------------------------------------------------- |
 | `Destination` | Required, the path of the copy.                                                                           |
-| `Overwrite`   | `T` (default) replaces the content of a file at the destination, `F` answers with `412` instead.          |
+| `Overwrite`   | `T` (default) replaces the destination, a file which replaces a file only its content. `F` answers with `412`.          |
 | `Depth`       | For folders: `infinity` (default) copies the content too, `0` only the folder.                            |
 | `If`          | The [lock](/reference/webdav#locking) tokens of the locked elements which the request changes, at most 10. |
 
-The response is `201 Created`, `204 No Content` if the content of a file was replaced, or `202 Accepted` if the copy is
+The response is `201 Created`, `204 No Content` if something was replaced, or `202 Accepted` if the copy is
 large and finished in the background. `201` and `202` carry a `Location` header.
 
 As a write operation it is not available to anonymous users if `ANONYMOUS_USER_READONLY` is set.

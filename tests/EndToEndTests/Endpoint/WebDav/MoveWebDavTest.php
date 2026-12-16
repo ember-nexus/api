@@ -177,11 +177,62 @@ class MoveWebDavTest extends BaseWebDavTestCase
         $source = $this->webDavPath($folderId, 'a.txt');
 
         $this->assertIsProblemResponse($this->move($source, $this->webDavPath($folderId, 'b.txt'), ['Overwrite' => 'F']), 412);
-        $this->assertIsProblemResponse($this->move($source, $this->webDavPath($folderId, 'one')), 409);
-        $this->assertIsProblemResponse($this->move($this->webDavPath($folderId, 'one'), $this->webDavPath($folderId, 'two')), 409);
-        $this->assertIsProblemResponse($this->move($this->webDavPath($folderId, 'one'), $this->webDavPath($folderId, 'b.txt')), 409);
+        $this->assertIsProblemResponse($this->move($this->webDavPath($folderId, 'one'), $this->webDavPath($folderId, 'two'), ['Overwrite' => 'F']), 412);
         $this->assertIsProblemResponse($this->move($source, $source), 403);
         $this->assertElementExists(self::TOKEN, $fileId);
+    }
+
+    public function testFolderReplacesAndIsReplaced(): void
+    {
+        $folderId = $this->createFolder();
+        $fileId = $this->createChildWithFile(self::TOKEN, $folderId, 'File', 'a.txt', 'a');
+        $otherFileId = $this->createChildWithFile(self::TOKEN, $folderId, 'File', 'b.txt', 'b');
+        $oneId = $this->createChild(self::TOKEN, $folderId, 'Folder', 'one');
+        $twoId = $this->createChild(self::TOKEN, $folderId, 'Folder', 'two');
+
+        // a file onto a folder
+        $this->assertSame(204, $this->move($this->webDavPath($folderId, 'a.txt'), $this->webDavPath($folderId, 'one'))->getStatusCode());
+        $this->assertElementDoesNotExist(self::TOKEN, $oneId);
+        $this->assertFileContent(self::TOKEN, $fileId, 'a');
+        $this->assertSame('one', $this->getElement($fileId)['data']['name']);
+
+        // a folder onto a folder
+        $threeId = $this->createChild(self::TOKEN, $folderId, 'Folder', 'three');
+        $this->assertSame(204, $this->move($this->webDavPath($folderId, 'three'), $this->webDavPath($folderId, 'two'))->getStatusCode());
+        $this->assertElementDoesNotExist(self::TOKEN, $twoId);
+        $this->assertSame('two', $this->getElement($threeId)['data']['name']);
+
+        // a folder onto a file
+        $this->assertSame(204, $this->move($this->webDavPath($folderId, 'two'), $this->webDavPath($folderId, 'b.txt'))->getStatusCode());
+        $this->assertElementDoesNotExist(self::TOKEN, $otherFileId);
+        $this->assertSame('b.txt', $this->getElement($threeId)['data']['name']);
+        $this->assertEqualsCanonicalizing([$fileId, $threeId], $this->getChildIds(self::TOKEN, $folderId));
+    }
+
+    public function testDestinationFolderWhichContainsTheSourceIsNotReplaced(): void
+    {
+        $folderId = $this->createFolder();
+        $destinationId = $this->createChild(self::TOKEN, $folderId, 'Folder', 'destination');
+        $sourceId = $this->createFolder();
+        $fileId = $this->createChildWithFile(self::TOKEN, $sourceId, 'File', 'a.txt', 'a');
+        $this->relate('OWNS', $destinationId, $fileId);
+
+        $this->assertIsProblemResponse($this->move($this->webDavPath($sourceId, 'a.txt'), $this->webDavPath($folderId, 'destination')), 409);
+        $this->assertElementExists(self::TOKEN, $destinationId);
+        $this->assertFileContent(self::TOKEN, $fileId, 'a');
+    }
+
+    public function testLockedContentOfTheDestinationFolderNeedsItsToken(): void
+    {
+        $folderId = $this->createFolder();
+        $destinationId = $this->createChild(self::TOKEN, $folderId, 'Folder', 'destination');
+        $this->createChildWithFile(self::TOKEN, $destinationId, 'File', 'locked.txt', 'locked');
+        $this->createChildWithFile(self::TOKEN, $folderId, 'File', 'a.txt', 'a');
+        $body = '<?xml version="1.0" encoding="utf-8"?><D:lockinfo xmlns:D="DAV:"><D:lockscope><D:exclusive/></D:lockscope><D:locktype><D:write/></D:locktype></D:lockinfo>';
+        $this->assertSame(200, $this->runUploadRequest('LOCK', $this->webDavPath($folderId, 'destination', 'locked.txt'), $body, self::TOKEN, ['Content-Type' => 'application/xml; charset=utf-8'])->getStatusCode());
+
+        $this->assertIsProblemResponse($this->move($this->webDavPath($folderId, 'a.txt'), $this->webDavPath($folderId, 'destination')), 423);
+        $this->assertElementExists(self::TOKEN, $destinationId);
     }
 
     public function testDestinationWhichOwnsTheElementAlready(): void

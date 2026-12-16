@@ -14,6 +14,7 @@ use App\Service\WebDav\WebDavCopyPlanner;
 use App\Service\WebDav\WebDavCopyService;
 use App\Service\WebDav\WebDavDestinationParser;
 use App\Service\WebDav\WebDavDestinationResolver;
+use App\Service\WebDav\WebDavOverwriteService;
 use App\Service\WebDav\WebDavRequestLockService;
 use App\Type\RabbitMQQueueType;
 use App\Type\Uuid;
@@ -84,6 +85,7 @@ class CopyWebDavControllerTest extends TestCase
             $resolver->reveal(),
             $lockService->reveal(),
             $queueService->reveal(),
+            $this->prophesize(WebDavOverwriteService::class)->reveal(),
             new Client409ConflictExceptionFactory($this->prophesize(UrlGeneratorInterface::class)->reveal()),
         );
         $request = Request::create('/webdav/root/a', 'COPY');
@@ -128,6 +130,7 @@ class CopyWebDavControllerTest extends TestCase
             $resolver->reveal(),
             $lockService->reveal(),
             $this->prophesize(QueueService::class)->reveal(),
+            $this->prophesize(WebDavOverwriteService::class)->reveal(),
             new Client409ConflictExceptionFactory($urlGenerator->reveal()),
         );
         $request = Request::create('/webdav/root/a', 'COPY');

@@ -68,6 +68,9 @@ class DeleteWebDavController extends AbstractController
         // the element itself, and the folder whose members change
         $this->elementLockGuardService->assertCanModify($userId, $target->id, $request);
         $this->elementLockGuardService->assertCanModify($userId, $path->getParentIdOfLastElement(), $request);
+        if ($target->kind->isCollection()) {
+            $this->elementLockGuardService->assertCanModifyDescendants($userId, $target->id, $request);
+        }
 
         $lockToken = $this->elementRequestLockService->acquire($target->id);
         if (null === $lockToken) {

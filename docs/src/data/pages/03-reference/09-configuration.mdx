@@ -188,7 +188,7 @@ not sent).
 The headers which a browser may send (`Access-Control-Allow-Headers`) and read (`Access-Control-Expose-Headers`) are
 always listed explicitly, as the wildcard `*` does not cover `Authorization`. Each endpoint only lists the headers it
 really uses, e.g. the `Upload-*` headers are only listed by the endpoints for resumable uploads, and `ETag` only by the
-endpoints which support it. Preflight requests (`OPTIONS`) are answered for every URL without authentication.
+endpoints which support it. Preflight requests (`OPTIONS`) are answered for every URL without authentication, as is [WebDAV `OPTIONS`](/api/options-webdav).
 
 Responses which are not created by the application but by the web server in front of it, e.g. if no PHP thread is
 available, do not know the configuration and always answer with `Access-Control-Allow-Origin: *`.

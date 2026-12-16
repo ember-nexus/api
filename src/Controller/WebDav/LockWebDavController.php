@@ -16,6 +16,7 @@ use App\Security\AuthProvider;
 use App\Service\ElementAccessGuardService;
 use App\Service\Lock\ElementLockGuardService;
 use App\Service\Lock\ElementLockService;
+use App\Service\Lock\ElementLockTreeService;
 use App\Service\Lock\LockTokenService;
 use App\Service\UploadService;
 use App\Service\WebDav\WebDavCreationLockService;
@@ -36,8 +37,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * LOCK (RFC 4918, section 9.10) takes an exclusive or shared write lock on one element (depth 0), creates an empty file
- * if the path does not exist yet, or, without a body, refreshes the lock whose token is in the `If` header.
+ * LOCK (RFC 4918, section 9.10) takes an exclusive or shared write lock, creates an empty file if the path does not
+ * exist yet, or, without a body, refreshes the lock whose token is in the `If` header. Locks of files have depth 0, locks
+ * of folders depth 0 or infinity.
  *
  * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
@@ -59,6 +61,7 @@ class LockWebDavController extends AbstractController
         private WebDavUploadService $webDavUploadService,
         private UploadService $uploadService,
         private WebDavDeletionService $webDavDeletionService,
+        private ElementLockTreeService $elementLockTreeService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client405MethodNotAllowedExceptionFactory $client405MethodNotAllowedExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
@@ -86,7 +89,8 @@ class LockWebDavController extends AbstractController
         if ('' === trim($body)) {
             return $this->refreshLock($request, $path, $userId);
         }
-        $this->assertSupportedDepth($request);
+        // RFC 4918, section 9.10.3: without the header the depth is infinity; only folders have something below them
+        $infinite = '0' !== $this->getDepth($request) && !$path->isNew() && $path->isCollection();
         /** @var non-empty-string $body */
         $lockRequest = $this->webDavLockRequestParser->parse($body);
         $timeout = $this->lockTokenService->getRequestedTimeout($request);
@@ -99,17 +103,24 @@ class LockWebDavController extends AbstractController
             $this->elementAccessGuardService->assertHasAccessToElement($userId, $elementId, AccessType::UPDATE);
             $status = Response::HTTP_OK;
         }
-        $lock = $this->elementLockService->create($elementId, $userId, $lockRequest->scope, $lockRequest->owner, $timeout);
+        $root = '/'.ltrim(WebDavPathService::DEFAULT_URL_PREFIX, '/').'/'.$path->getCanonicalPath();
+        $lock = $this->elementLockService->create($elementId, $userId, $lockRequest->scope, $lockRequest->owner, $timeout, $infinite, $root);
         if (null === $lock) {
             if ($path->isNew()) {
                 // the empty file was created for this lock only
                 $this->webDavDeletionService->delete($elementId, WebDavNodeKind::FILE);
             }
-            throw $this->client423LockedExceptionFactory->createFromDetail('The element is already locked, an exclusive lock needs an element without locks and a shared lock one without an exclusive lock.');
+            throw $this->client423LockedExceptionFactory->createFromDetail('The element is already locked, an exclusive lock needs an element without locks and a shared lock one without an exclusive lock. Locks of depth infinity also count the elements below.');
         }
 
         // uploads which were started before the lock must not replace the file of the element later
         $this->uploadService->failUnfinishedUploadsTargeting($elementId, 'The element was locked, the upload was stopped.');
+        if ($infinite) {
+            $this->uploadService->failUnfinishedUploadsOfTargets(
+                fn (array $targetIds): array => array_values(array_intersect($targetIds, $this->elementLockTreeService->getDescendantIds($elementId))),
+                'A folder above the element was locked, the upload was stopped.'
+            );
+        }
 
         return $this->createResponse($lock, $path, $status);
     }
@@ -122,9 +133,9 @@ class LockWebDavController extends AbstractController
         $elementId = $path->getLastId();
         $this->elementAccessGuardService->assertHasAccessToElement($userId, $elementId, AccessType::READ);
         $submitted = $this->lockTokenService->getSubmittedTokens($request);
-        foreach ($this->elementLockService->getLocks($elementId) as $lock) {
+        foreach ($this->elementLockService->getEffectiveLocks($elementId) as $lock) {
             if ($lock->userId->toString() === $userId->toString() && in_array($lock->token, $submitted, true)) {
-                $refreshed = $this->elementLockService->refresh($elementId, $lock->token, $this->lockTokenService->getRequestedTimeout($request));
+                $refreshed = $this->elementLockService->refresh($lock->elementId ?? $elementId, $lock->token, $this->lockTokenService->getRequestedTimeout($request));
                 if (null !== $refreshed) {
                     return $this->createResponse($refreshed, $path, Response::HTTP_OK);
                 }
@@ -134,17 +145,14 @@ class LockWebDavController extends AbstractController
         throw $this->client412PreconditionFailedExceptionFactory->createFromTemplate("A LOCK request without a body refreshes a lock: its token has to be submitted in the header 'If', and the lock must still exist.");
     }
 
-    /**
-     * Locks cover one element, a lock on a folder does not reach its children. Clients which ask for `Depth: infinity`,
-     * or don't send the header although the RFC defaults to infinity, get a lock of depth 0: the answer tells the
-     * granted depth, and refusing would keep them from locking folders at all.
-     */
-    private function assertSupportedDepth(Request $request): void
+    private function getDepth(Request $request): string
     {
         $depth = strtolower(trim((string) $request->headers->get('Depth')));
         if (!in_array($depth, ['', '0', 'infinity'], true)) {
             throw $this->client400BadContentExceptionFactory->createFromDetail("The header 'Depth' must be 0 or infinity.");
         }
+
+        return $depth;
     }
 
     /**

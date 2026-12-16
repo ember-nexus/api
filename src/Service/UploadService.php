@@ -234,7 +234,40 @@ class UploadService
      */
     public function failUnfinishedUploadsTargeting(Uuid $elementId, string $error): void
     {
-        foreach ($this->getUploadIdsTargeting($elementId, true) as $uploadId) {
+        $this->failUploads($this->getUploadIdsTargeting($elementId, true), $error);
+    }
+
+    /**
+     * @param callable(list<string>): list<string> $filterTargets which of the targets of unfinished uploads are affected
+     */
+    public function failUnfinishedUploadsOfTargets(callable $filterTargets, string $error): void
+    {
+        $queryResult = $this->cypherEntityManager->getClient()->runStatement(new Statement(
+            'MATCH (u:Upload) WHERE u.uploadTarget IS NOT NULL AND (u.finalizationState IS NULL OR u.finalizationState = "finalizing") '.
+            'RETURN u.id, u.uploadTarget',
+            []
+        ));
+        $targetByUpload = [];
+        foreach ($queryResult as $queryResultLine) {
+            $uploadId = $queryResultLine['u.id'];
+            $target = $queryResultLine['u.uploadTarget'];
+            if (is_string($uploadId) && is_string($target)) {
+                $targetByUpload[$uploadId] = $target;
+            }
+        }
+        if ([] === $targetByUpload) {
+            return;
+        }
+        $affected = $filterTargets(array_values(array_unique($targetByUpload)));
+        $this->failUploads(array_keys(array_intersect($targetByUpload, $affected)), $error);
+    }
+
+    /**
+     * @param array<string> $uploadIds
+     */
+    private function failUploads(array $uploadIds, string $error): void
+    {
+        foreach ($uploadIds as $uploadId) {
             $uploadElementId = Uuid::fromString($uploadId);
             $lockToken = null;
             for ($attempt = 0; $attempt < 50 && null === $lockToken; ++$attempt) {

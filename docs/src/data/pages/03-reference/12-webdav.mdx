@@ -18,7 +18,7 @@ Requests are authenticated like all other requests, with a [token](/reference/el
 Browsing and the basic file operations are implemented: listing folders with `PROPFIND`, reading, writing and deleting
 files, creating folders with `MKCOL`, renaming and moving with `MOVE`, copying with `COPY`, and locking with `LOCK` and `UNLOCK`. `PROPPATCH`
 is answered, but can't change anything yet, see [properties](#properties). The server
-announces the compliance classes `1` and `2` (`DAV: 1, 2`) in the response to `OPTIONS`.
+announces the [compliance classes](#compliance) `1`, `2` and `3` (`DAV: 1, 2, 3`) in the response to [`OPTIONS`](/api/options-webdav).
 
 ## Operations
 
@@ -45,9 +45,10 @@ The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](
 - **`COPY`** copies a file or folder, see [copying](#copying).
 - **`LOCK`** and **`UNLOCK`** take and release write locks, see [locking](#locking).
 
-`OPTIONS` answers the same `Allow` list for every path: it names the methods of the WebDAV endpoints, without looking at
-the element behind the path, so it also lists `MKCOL` for a file. A `405` response carries the `Allow` header of its
-path, which lists only the methods which work there; `MKCOL` on an existing file or folder is such a case.
+`OPTIONS` announces the compliance classes and methods, clients send it first. It answers the same
+`Allow` list for every path below `/webdav/`: it names the methods of the WebDAV endpoints, without looking at the
+element behind the path, so it also lists `MKCOL` for a file. A `405` response carries the `Allow` header of its path,
+which lists only the methods which work there; `MKCOL` on an existing file or folder is such a case.
 
 ## Moving and renaming
 
@@ -61,9 +62,21 @@ path, which lists only the methods which work there; `MKCOL` on an existing file
   also the new extension of the file; a name without extension keeps it.
 - **Cycles** are refused with 409: a folder can't be moved to or below itself, by any chain of `OWNS` relations. The
   message names the chain if the user may read all elements on it.
-- **Folders can't replace anything**, and nothing replaces them: delete the destination first. This differs from RFC 4918,
-  which lets `Overwrite: T` delete the destination.
+- **Folders** replace other destinations and are replaced, see [replacing a folder](#replacing-a-folder).
 - **Uploads** to a moved or replaced element which are not finished yet are stopped, they end in the state `failed`.
+
+### Replacing a folder
+
+With `Overwrite: T`, which is the default, `MOVE` and `COPY` remove the destination first if it is a folder, or if a
+folder replaces a file. The request then continues like one to a new path, and answers 204.
+
+- A destination which **other folders or users own too** is only removed from the folder of the destination path: its
+  `OWNS` relation is deleted, which needs delete access to that relation. The element and its content stay.
+- Otherwise it is deleted like with `DELETE`, with everything which nobody else owns. The same
+  access and lock checks apply, locks on its content included.
+- An implicit folder which `DELETE` would keep, with its name and content, can't be replaced (409).
+- A destination which contains the source is refused with 409.
+- The two steps are not atomic: if the move or copy fails after the destination was removed, it stays removed.
 
 ### Replacing a file
 
@@ -113,8 +126,8 @@ elements: a moved element keeps its locks, unlike RFC 4918 describes it, and loc
   Their properties are not duplicated.
 - **Onto an existing file** only the content is replaced, like with `PUT`: the destination keeps its id, properties and
   relations. This needs update access to it.
-- **Folders can't replace anything**, and nothing replaces them: delete the destination first. A folder can't be copied
-  to or below itself, by any chain of `OWNS` relations.
+- **Folders** replace other destinations and are replaced, like [with `MOVE`](#replacing-a-folder). A folder can't be
+  copied to or below itself, by any chain of `OWNS` relations.
 - A new copy needs create access to the destination folder, and reading the source. Locked elements which the request
   changes, i.e. the destination folder or the replaced file, need their token in the header `If`.
 - More than 2500 files and folders are refused with 409, see [limits of copying](/reference/configuration#webdav).
@@ -182,14 +195,14 @@ it either. The body must be a `DAV:propertyupdate` document and has the same lim
 
 `LOCK` takes a write lock on a file or folder, which stops other users from changing it, for example while a
 desktop application has the file open. The server offers exclusive locks (one lock, one user) and shared locks (several
-users, each with their own token) of the type `write`, with the depth `0`: a lock reaches the element itself, not its
-children. Locks have a timeout of at most one hour, which clients extend by refreshing the lock, and are stored in
+users, each with their own token) of the type `write`. A lock of a file has the depth `0`. A lock of a folder has the
+depth `infinity`, unless the client asks for `0`: it then covers everything below the folder along `OWNS` relations,
+also what is added later. Locks have a timeout of at most one hour, which clients extend by refreshing the lock, and are stored in
 Redis, so they are lost, and released, when Redis is flushed.
 
 Everybody can read a locked element. A WebDAV request which changes it has to be made by the user who holds a lock, and
 has to name the token of that lock in the header `If`, e.g. `If: (<opaquelocktoken:PIPeJGUt7c00ENn8a5uDlc>)`; otherwise it is
-answered with `423 Locked`. The header is only searched for lock tokens: conditions with entity tags or `Not` are not
-evaluated, use `If-Match` for those. Tokens are secrets, `PROPFIND` only shows them to the user of a lock and to users
+answered with `423 Locked`. Tokens are secrets, `PROPFIND` only shows them to the user of a lock and to users
 with the [capability](/reference/roles-and-capabilities) `lock.unlock`, who can remove the locks of others.
 
 Locks protect elements on every endpoint of the API, not only over WebDAV. Elements of the types `File` and `Folder`
@@ -199,20 +212,45 @@ locked element with `423 Locked`, also for the user who holds the lock. Uploads 
 taken are stopped, they end in the state `failed`. Over WebDAV:
 
 - **Files** need the token to be replaced with `PUT`, deleted with `DELETE` or targeted by `PROPPATCH`.
-- **Folders** protect their members: creating files and folders in a locked folder with `PUT`, `MKCOL` and `LOCK`, and
+- **Folders** with depth `0` protect their members: creating files and folders in a locked folder with `PUT`, `MKCOL` and `LOCK`, and
   deleting its files and folders, needs the token of the folder. This includes
   [`DELETE /<uuid>`](/api/delete-element) of a member, or of the `OWNS` relation to it, which is refused while the
   folder is locked, and creating an `OWNS` relation from it with `POST /`. Existing files and folders in it are not part of the lock, they have locks of their own.
 - A request may name at most 10 lock tokens in the header `If`, more are refused with 400.
 - **Moving and renaming** need the token of every locked element which they change, see
   [moving and renaming](#moving-and-renaming).
-- **Children are independent of locks on their parents.** Deleting a folder does not check the locks of the elements
-  below it.
+- **Folders with depth `infinity`** protect everything below them, on every endpoint: each change there needs the token
+  of the folder. An element which another folder owns as well is protected on that path too. `PROPFIND` lists such a
+  lock on every element it covers; in a listing of a folder which does not lie below the locked one, it only shows with
+  `Depth: 0` on the element itself.
+- **Locks below a folder** count when it is deleted or moved, their tokens are needed; on
+  `DELETE /<uuid>` they answer 423. A folder can't be locked with depth `infinity` while
+  something below it has a conflicting lock.
 - Checking a lock and writing are not one atomic step. A lock which is taken at the very moment of a write request may
   not stop that one request.
 
+### The header `If`
+
+Every WebDAV request with the header `If` is only executed if the header is true (RFC 4918, section 10.4), otherwise it
+is answered with `412 Precondition Failed`, and a malformed header with `400 Bad Request`. It is a list of conditions on
+lock tokens and entity tags, `(<token> ["etag"]) (Not <token>)`, optionally tagged with the URL they apply to,
+`<url> (<token>)`. Every token in it is submitted. The server is more lenient than the RFC, so that common clients keep
+working: a token of the parent folder counts, one of the destination of `MOVE` and `COPY` counts for a list without URL,
+and a token stays true for the URL which was locked, also after the element was moved away from it.
+
 A `LOCK` on a path which does not exist creates an empty file, which clients write to afterwards. Deleting a locked
 file with its token removes the lock as well.
+
+## Compliance
+
+The server announces `DAV: 1, 2, 3` and is tested with [litmus](https://github.com/notroj/litmus). It differs from
+RFC 4918 on purpose:
+
+- **Shared elements stay.** `COPY` and `MOVE` with `Overwrite: T` onto a folder only remove it from that path if it has
+  [other owners](#replacing-a-folder).
+- **Locks belong to elements**, not to URLs: they move with the element.
+- **No dead properties** are stored, see [changing properties](#changing-properties).
+- Errors are problem details instead of the XML of section 16.
 
 ## Caching
 

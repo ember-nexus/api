@@ -13,6 +13,9 @@ const { headers, id } = Astro.props;
 <div class="request-header-card">
     <CardTitle title="Request Header" id={id}></CardTitle>
     <div class="api-card divide-y divide-hairline">
+        {headers.length === 0 && (
+            <p class="px-4 py-3 text-sm text-gray-400">No request headers are expected.</p>
+        )}
         {headers.map((header) => (
             <HeaderRow
                 name={header.header}

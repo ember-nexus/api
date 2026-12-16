@@ -2,6 +2,6 @@
   "type": "http://api/error/423/locked",
   "title": "Locked",
   "status": 423,
-  "instance": "urn:uuid:02IiNrMWTmZdEvvfcGvq8vlCaoNDhD88hy5z3",
-  "detail": "The element is already locked, an exclusive lock needs an element without locks and a shared lock one without an exclusive lock."
+  "instance": "urn:uuid:02IiNrISADtcJXYjOMfAmMaZXsdytQuh6Wf9F",
+  "detail": "The element is already locked, an exclusive lock needs an element without locks and a shared lock one without an exclusive lock. Locks of depth infinity also count the elements below."
 }

@@ -59,7 +59,7 @@ services:
 
   ember-nexus-redis:
     container_name: ember-nexus-redis
-    image: redis:7-alpine
+    image: redis:8-alpine
     ports:
       - "6379:6379"
     command: redis-server --save 20 1 --loglevel warning --requirepass redis-password

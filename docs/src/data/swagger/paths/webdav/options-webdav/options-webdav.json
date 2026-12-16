@@ -1,0 +1,43 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "options": {
+        "summary": "WebDAV options",
+        "description": "Announces the WebDAV compliance classes and the methods of the WebDAV endpoints. Neither the token nor the path are looked at, the answer is the same for every path.",
+        "operationId": "options-webdav",
+        "tags": [
+          "WebDAV"
+        ],
+        "security": [
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/example-lock.txt"
+            },
+            "description": "Id of the element used as root, followed by the names of its descendants, separated by `/` and URL encoded."
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "OPTIONS",
+              "url": "https://api.example.com/webdav/02IiNr0GQ0YXwRhzkqqZ1fADcu61xsjK8F9KK/",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

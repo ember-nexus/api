@@ -3,7 +3,7 @@
     "/webdav/{path}": {
       "lock": {
         "summary": "Lock WebDAV",
-        "description": "Takes an exclusive or shared write lock of depth 0 on the file or folder a WebDAV path leads to, creating an empty file if the path does not exist. Without a body, the lock whose token is in the header `If` is refreshed.",
+        "description": "Takes an exclusive or shared write lock on the file or folder a WebDAV path leads to, creating an empty file if the path does not exist. Without a body, the lock whose token is in the header `If` is refreshed.",
         "operationId": "lock-webdav",
         "tags": [
           "WebDAV"
@@ -41,7 +41,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "`0` or `infinity`; locks always have depth 0."
+            "description": "`0` or `infinity`, the default. Only locks of folders can have depth infinity, locks of files have depth 0."
           },
           {
             "name": "If",

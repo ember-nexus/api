@@ -15,6 +15,7 @@ use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Security\AuthProvider;
 use App\Service\EtagService;
 use App\Service\Lock\LockTokenService;
+use App\Service\WebDav\WebDavIfHeaderEvaluator;
 use App\Service\WebDav\WebDavPathService;
 use App\Type\AccessType;
 use App\Type\WebDav\WebDavNodeKind;
@@ -37,6 +38,7 @@ class WebDavPathControllerEventListener
         private WebDavPathService $webDavPathService,
         private AuthProvider $authProvider,
         private LockTokenService $lockTokenService,
+        private WebDavIfHeaderEvaluator $webDavIfHeaderEvaluator,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
@@ -65,6 +67,7 @@ class WebDavPathControllerEventListener
             throw $this->client409ConflictExceptionFactory->createFromDetail(sprintf('The parent collection of the %s does not exist.', $isMkcol ? 'folder' : 'file'));
         }
         $request->attributes->set(self::ATTRIBUTE_PATH, $path);
+        $this->webDavIfHeaderEvaluator->assertHolds($request, $path, $this->authProvider->getUserId());
 
         $element = $path->getLastElement();
         if ($path->isNew() || $path->isCollection() || null === $element) {

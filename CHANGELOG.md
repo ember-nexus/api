@@ -5,7 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+- WebDAV `COPY` and `MOVE` with `Overwrite: T` replace folders, and folders replace files. A destination with other owners
+  is only removed from that folder.
+- Element locks are found through expiring indexes, so that their cost no longer grows with the number of locks on the
+  server. This needs Redis 7.4 or newer.
+- WebDAV folder listings show locks which a member gets through another folder which owns it.
 ### Added
+- WebDAV `OPTIONS` is its own, documented endpoint ([#601](https://github.com/ember-nexus/api/issues/601)). It is also
+  answered for `/webdav` and `/webdav/`, with `Allow: OPTIONS`; other methods on these two URLs are now answered with
+  `405` instead of `404`. Preflight requests of browsers don't carry the `DAV` header anymore.
+- WebDAV announces compliance class 3 (`DAV: 1, 2, 3`). Folders can be locked with depth `infinity`, which is now the
+  default: the lock covers everything below them, and locks below a folder count when it is deleted or moved. The header
+  `If` is evaluated as a condition, requests with a false one are answered with `412`. The compliance suite litmus runs
+  in CI.
 - WebDAV `COPY` on `/webdav/…` paths ([#96](https://github.com/ember-nexus/api/issues/96)), which copies the files and
   folders which the user sees over WebDAV. Copies onto an existing file replace only its content. Large copies are
   answered with `202` and finished by the new command `cron:copy-descendants`; the limits are configured with

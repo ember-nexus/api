@@ -23,8 +23,8 @@ class LockTokenService
     private const string TOKEN_PATTERN = '[0-9A-Za-z-]{8,64}';
 
     /**
-     * The tokens of the `If` header (RFC 4918, section 10.4). The header is not evaluated as a condition: every lock
-     * token in it is submitted, also in a `Not` condition, and entity tags are ignored.
+     * The tokens of the `If` header (RFC 4918, section 10.4.1): every lock token in it is submitted, also one in a `Not`
+     * condition. Whether the header is true as a condition is decided by WebDavIfHeaderEvaluator.
      *
      * @return list<string>
      *

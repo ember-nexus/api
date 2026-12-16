@@ -69,6 +69,8 @@ class ElementLockControllerEventListener
         if (AccessType::DELETE === $accessType) {
             // a locked folder keeps its members
             $this->elementLockGuardService->assertCanBeRemoved($elementId, $this->elementLockParentService->getFolderIds($elementId));
+            // what only this element owns is deleted with it
+            $this->elementLockGuardService->assertNoDescendantLocked($elementId);
         }
         if ($attribute->isOnlyForExplicitElements() && !in_array($this->elementTypeService->resolveNodeLabel($elementId), self::EXPLICIT_TYPES, true)) {
             return;

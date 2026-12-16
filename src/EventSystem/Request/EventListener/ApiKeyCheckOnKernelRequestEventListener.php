@@ -45,6 +45,11 @@ class ApiKeyCheckOnKernelRequestEventListener
             return;
         }
 
+        // `OPTIONS` never looks at the token: clients ask before they authenticate, or with another authentication scheme
+        if ($event->getRequest()->isMethod(Request::METHOD_OPTIONS)) {
+            return;
+        }
+
         if (!$event->getRequest()->headers->has('Authorization')) {
             return;
         }

@@ -7,11 +7,15 @@ namespace App\Type\Lock;
 use App\Type\Uuid;
 
 /**
- * A write lock on one element, depth 0: it protects the element itself (and its file), not its descendants.
+ * A write lock on one element. With depth 0 it protects the element itself (and its file), with depth infinity also
+ * everything below it along `OWNS` relations.
  *
  * @param string      $token     `opaquelocktoken:…`, the secret which clients send in the `If` header to write
  * @param string|null $owner     free text which the client sent to describe the lock, shown to everyone who sees the lock
  * @param int         $expiresAt unix timestamp
+ * @param bool        $infinite  depth infinity
+ * @param string|null $root      URL path which was locked (`DAV:lockroot`)
+ * @param Uuid|null   $elementId the locked element, not stored: it is the key under which the lock is stored
  */
 final readonly class ElementLock
 {
@@ -24,6 +28,9 @@ final readonly class ElementLock
         public ?string $owner,
         public int $timeoutInSeconds,
         public int $expiresAt,
+        public bool $infinite = false,
+        public ?string $root = null,
+        public ?Uuid $elementId = null,
     ) {
     }
 
@@ -38,7 +45,7 @@ final readonly class ElementLock
     }
 
     /**
-     * @return array{token: string, userId: string, scope: string, owner: string|null, timeout: int, expiresAt: int}
+     * @return array{token: string, userId: string, scope: string, owner: string|null, timeout: int, expiresAt: int, infinite: bool, root: string|null}
      */
     public function toArray(): array
     {
@@ -49,12 +56,19 @@ final readonly class ElementLock
             'owner' => $this->owner,
             'timeout' => $this->timeoutInSeconds,
             'expiresAt' => $this->expiresAt,
+            'infinite' => $this->infinite,
+            'root' => $this->root,
         ];
     }
 
     public function withExpiration(int $timeoutInSeconds, int $expiresAt): self
     {
-        return new self($this->token, $this->userId, $this->scope, $this->owner, $timeoutInSeconds, $expiresAt);
+        return new self($this->token, $this->userId, $this->scope, $this->owner, $timeoutInSeconds, $expiresAt, $this->infinite, $this->root, $this->elementId);
+    }
+
+    public function withoutRoot(): self
+    {
+        return new self($this->token, $this->userId, $this->scope, $this->owner, $this->timeoutInSeconds, $this->expiresAt, $this->infinite, null, $this->elementId);
     }
 
     /**
@@ -62,7 +76,7 @@ final readonly class ElementLock
      *
      * @psalm-suppress MixedAssignment
      */
-    public static function tryFromArray(array $data): ?self
+    public static function tryFromArray(array $data, ?Uuid $elementId = null): ?self
     {
         $token = $data['token'] ?? null;
         $userId = $data['userId'] ?? null;
@@ -75,6 +89,8 @@ final readonly class ElementLock
             return null;
         }
 
-        return new self($token, Uuid::fromString($userId), $scope, $owner, $timeout, $expiresAt);
+        $root = $data['root'] ?? null;
+
+        return new self($token, Uuid::fromString($userId), $scope, $owner, $timeout, $expiresAt, true === ($data['infinite'] ?? false), is_string($root) ? $root : null, $elementId);
     }
 }

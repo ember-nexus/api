@@ -15,7 +15,7 @@ the access it needs.
 | Header        | Value                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------ |
 | `Destination` | Required, the new path of the element.                                                                  |
-| `Overwrite`   | `T` (default) replaces a file at the destination, `F` answers with `412 Precondition Failed` instead.  |
+| `Overwrite`   | `T` (default) replaces the destination, `F` answers with `412 Precondition Failed` instead.  |
 | `If`          | The [lock](/reference/webdav#locking) tokens of the locked elements which the request changes, at most 10. |
 | `Depth`       | Only `infinity`, which is the default, for folders.                                                     |
 

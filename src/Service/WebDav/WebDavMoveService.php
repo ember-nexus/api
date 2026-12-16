@@ -54,6 +54,7 @@ class WebDavMoveService
         private TypeWriteLockService $typeWriteLockService,
         private OriginalTimestampWriteService $originalTimestampWriteService,
         private EventDispatcherInterface $eventDispatcher,
+        private WebDavOverwriteService $webDavOverwriteService,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
@@ -65,6 +66,9 @@ class WebDavMoveService
      */
     public function move(WebDavMovePlan $plan): void
     {
+        if (null !== $plan->removed) {
+            $this->webDavOverwriteService->remove($plan->removed, $plan->targetParentId);
+        }
         $this->typeWriteLockService->assertNotLocked('OWNS');
         if (WebDavMoveMode::BINARY === $plan->mode) {
             $this->replaceBinary($plan);

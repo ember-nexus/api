@@ -1,0 +1,10 @@
+Access-Control-Allow-Headers: Authorization, Content-Type
+Access-Control-Allow-Methods: COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: DAV
+Access-Control-Max-Age: 3600
+Allow: COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
+Cache-Control: no-cache, private
+Date: Wed, 16 Dec 2026 22:43:02 GMT
+Dav: 1, 2, 3
+X-Powered-By: Ember Nexus API
