@@ -83,6 +83,16 @@ test_move() {
     assert_eq "$id" "$(api_child_by_name "$folder" moved.txt)"
 }
 
+test_copy_within_server() {
+    local id folder
+    mount_sandbox
+    id=$(api_create_file "$SANDBOX_ID" copy.txt x)
+    folder=$(api_create "$SANDBOX_ID" Folder copy-target)
+    dav copy "$DAV_URL/copy.txt" "$DAV_URL/copy-target/copied.txt"
+    assert_eq x "$(api_content "$(api_child_by_name "$folder" copied.txt)")"
+    assert_eq x "$(api_content "$id")"
+}
+
 test_delete_file() {
     local id
     mount_sandbox
@@ -99,5 +109,6 @@ it "list and info (dav)" test_list_mounted
 it "copy creates and replaces a file (dav)" test_upload_creates_and_replaces
 it "mkdir (dav)" test_mkdir
 it "move (dav)" test_move
+it "copy within the server (dav)" test_copy_within_server
 it "remove (dav)" test_delete_file
 finish

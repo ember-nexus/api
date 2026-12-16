@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\WebDav;
 
-use App\Exception\Client404NotFoundException;
+use App\Controller\WebDav\MoveWebDavController;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
@@ -25,7 +25,6 @@ use App\Type\WebDav\WebDavNodeKind;
 use App\Type\WebDav\WebDavPathElement;
 use App\Type\WebDav\WebDavResolvedPath;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -42,19 +41,19 @@ class WebDavMovePlanner
     public const int MAX_TAKEN_OVER_RELATIONS = 1000;
 
     public function __construct(
-        private WebDavPathService $webDavPathService,
+        private WebDavDestinationResolver $destinationResolver,
         private WebDavNameService $webDavNameService,
         private WebDavMoveRepository $repository,
         private ElementManager $elementManager,
         private ElementService $elementService,
         private AccessChecker $accessChecker,
+        private WebDavCycleGuardService $cycleGuardService,
         private ElementAccessGuardService $elementAccessGuardService,
         private AccessGrantingRelationGuardService $accessGrantingRelationGuardService,
         private ElementLockGuardService $elementLockGuardService,
         private WebDavTakeoverService $takeoverService,
         private DescendantDeletionService $descendantDeletionService,
         private EmberNexusConfiguration $emberNexusConfiguration,
-        private LoggerInterface $logger,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
@@ -90,15 +89,8 @@ class WebDavMovePlanner
 
     private function resolveDestination(WebDavResolvedPath $sourcePath, WebDavPathElement $source, WebDavDestination $destination, Uuid $userId): WebDavMovePlan
     {
-        try {
-            $path = $this->webDavPathService->resolvePath($destination->path, $userId, true);
-        } catch (Client404NotFoundException) {
-            throw $this->client409ConflictExceptionFactory->createFromDetail('The parent collection of the destination does not exist.');
-        }
+        $path = $this->destinationResolver->resolve($destination, $userId);
         $replaced = $path->isNew() ? null : $path->getLastElement();
-        if (!$path->isNew() && null === $replaced) {
-            throw $this->client403ForbiddenExceptionFactory->createFromTemplate("The root of a WebDAV path can't be replaced.");
-        }
         $sourceParentId = $sourcePath->getParentIdOfLastElement();
         $targetParentId = $path->isNew() ? $path->getLastId() : $path->getParentIdOfLastElement();
 
@@ -170,13 +162,7 @@ class WebDavMovePlanner
         if ($segment === $source->segment || $segment === $source->requestedSegment) {
             return null;
         }
-        $suffixed = $this->webDavNameService->parseSuffixedSegment($segment);
-        if (null !== $suffixed) {
-            $id = $source->id->toString();
-            if ($suffixed['full'] ? $suffixed['fragment'] === $id : str_ends_with($id, $suffixed['fragment'])) {
-                $segment = $suffixed['name'];
-            }
-        }
+        $segment = $this->webDavNameService->removeGeneratedSuffix($segment, $source->id);
 
         return $segment === $this->getName($source->id) ? null : $segment;
     }
@@ -229,18 +215,7 @@ class WebDavMovePlanner
         if (null === $path) {
             return;
         }
-        $chain = implode(' -> ', $path);
-        $this->logger->warning(sprintf('WebDAV: a MOVE was refused, it would have created a cycle of OWNS relations along %s.', $chain), [
-            'sourceId' => $plan->source->id->toString(),
-            'targetParentId' => $plan->targetParentId->toString(),
-            'userId' => $userId->toString(),
-        ]);
-        $detail = "The destination is at or below the source, an element can't be moved into itself.";
-        $ids = array_map(Uuid::fromString(...), $path);
-        if (count($this->accessChecker->checkUserAccessToMultipleElements($userId, $ids)) === count($ids)) {
-            $detail .= sprintf(' Chain of OWNS relations: %s.', $chain);
-        }
-        throw $this->client409ConflictExceptionFactory->createFromDetail($detail);
+        $this->cycleGuardService->refuse($path, MoveWebDavController::METHOD, 'moved', $userId);
     }
 
     /**

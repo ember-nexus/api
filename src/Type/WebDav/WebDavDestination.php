@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Type\WebDav;
 
 /**
- * The headers of a `MOVE` request.
+ * The headers of a `MOVE` or `COPY` request.
  */
 final readonly class WebDavDestination
 {

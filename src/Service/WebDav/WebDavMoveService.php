@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service\WebDav;
 
 use App\Contract\NodeElementInterface;
-use App\Contract\RelationElementInterface;
 use App\EventSystem\ElementFileReplace\Event\ElementFileReplaceEvent;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
@@ -17,9 +16,7 @@ use App\Service\FileNameService;
 use App\Service\Lock\ElementLockService;
 use App\Service\OriginalTimestampWriteService;
 use App\Service\S3Service;
-use App\Service\Schema\SchemaFileRuleService;
 use App\Service\Schema\TypeWriteLockService;
-use App\Service\StorageService;
 use App\Service\UpdateElementFromRawDataService;
 use App\Service\UploadService;
 use App\Type\RelationElement;
@@ -27,7 +24,6 @@ use App\Type\S3\FileOperation;
 use App\Type\Uuid;
 use App\Type\WebDav\WebDavMoveMode;
 use App\Type\WebDav\WebDavMovePlan;
-use EmberNexusBundle\Service\EmberNexusConfiguration;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -53,13 +49,11 @@ class WebDavMoveService
         private ElementLockService $elementLockService,
         private UploadService $uploadService,
         private S3Service $s3Service,
-        private StorageService $storageService,
         private FileNameService $fileNameService,
-        private SchemaFileRuleService $schemaFileRuleService,
+        private WebDavFileService $fileService,
         private TypeWriteLockService $typeWriteLockService,
         private OriginalTimestampWriteService $originalTimestampWriteService,
         private EventDispatcherInterface $eventDispatcher,
-        private EmberNexusConfiguration $emberNexusConfiguration,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
@@ -83,7 +77,7 @@ class WebDavMoveService
         $removedIds = $plan->changesParent() || WebDavMoveMode::MOVE !== $plan->mode
             ? $this->repository->getOwnsRelationIds($plan->sourceParentId, $sourceId)
             : [];
-        $previousFile = $this->elementService->hasFile($element) ? $this->getFileOperation($element) : null;
+        $previousFile = $this->elementService->hasFile($element) ? $this->fileService->getFileOperation($element) : null;
 
         // everything which can be refused happens before the first write
         $changed = false;
@@ -154,42 +148,16 @@ class WebDavMoveService
         }
         $sourceId = $plan->source->id;
         $targetId = $plan->replaced->id;
-        $source = $this->getNode($sourceId);
-        $target = $this->getNode($targetId);
-        $file = $source->getProperty('file');
-        if (!is_array($file)) {
-            throw $this->server500LogicErrorExceptionFactory->createFromTemplate('Expected the element to have a file.');
-        }
-        $extension = $this->fileNameService->getExtensionFromFileName($plan->replaced->segment);
-        if ('' === $extension) {
-            $extension = $this->elementService->getFileNameExtension($this->elementService->hasFile($target) ? $target : $source);
-        }
-        $file['extension'] = $extension;
-
-        $this->schemaFileRuleService->assertFilesEnabled($target);
-        $this->assertFileAllowed($target, $file);
-
-        $sourceFile = $this->getFileOperation($source);
-        $previousFile = $this->elementService->hasFile($target) ? $this->getFileOperation($target) : null;
-        $newFile = $this->createFileOperation($targetId, $extension);
         $removedIds = $this->repository->getOwnsRelationIds($plan->sourceParentId, $sourceId);
         // an element which is only removed from the folder has to stay reachable through another owner
         if (!$plan->deletesSource && 1 >= count($this->repository->getOwnerIds($sourceId))) {
             throw $this->client409ConflictExceptionFactory->createFromDetail("The file has properties or relations which would be lost, and no other folder which keeps it, so it can't replace the binary of the destination.");
         }
 
-        $this->uploadService->failUnfinishedUploadsTargeting($sourceId, self::UPLOAD_ERROR);
-        $this->uploadService->failUnfinishedUploadsTargeting($targetId, self::UPLOAD_ERROR);
-        $this->s3Service->copyFile($sourceFile, $newFile);
-
-        $target->addProperty('file', $file);
-        $target->addProperty('hasFile', true);
-        $this->elementManager->merge($target);
-        $this->elementManager->flush();
-        if (null !== $previousFile && $previousFile->getKey() !== $newFile->getKey()) {
-            $this->elementFileDeletionService->deleteFile($previousFile, $targetId);
-        }
-        $this->eventDispatcher->dispatch(new ElementFileReplaceEvent($targetId));
+        $this->fileService->replaceBinary($sourceId, $targetId, $plan->replaced->segment, function () use ($sourceId, $targetId): void {
+            $this->uploadService->failUnfinishedUploadsTargeting($sourceId, self::UPLOAD_ERROR);
+            $this->uploadService->failUnfinishedUploadsTargeting($targetId, self::UPLOAD_ERROR);
+        });
 
         if ($plan->deletesSource) {
             $this->descendantDeletionService->deleteElement($this->getNode($sourceId));
@@ -239,38 +207,10 @@ class WebDavMoveService
             return null;
         }
         $file['extension'] = $extension;
-        $this->assertFileAllowed($element, $file);
+        $this->fileService->assertFileAllowed($element, $file);
         $element->addProperty('file', $file);
 
-        return $this->createFileOperation($this->elementService->getElementId($element), $extension);
-    }
-
-    /**
-     * @param array<array-key, mixed> $file
-     */
-    private function assertFileAllowed(NodeElementInterface|RelationElementInterface $element, array $file): void
-    {
-        /** @var array{contentLength?: int, mimeType?: string, extension?: string, hash?: array{sha256?: string}} $file */
-        $size = $file['contentLength'] ?? 0;
-        $mimeType = $file['mimeType'] ?? 'application/octet-stream';
-        $extension = $file['extension'] ?? '';
-        $hash = $file['hash']['sha256'] ?? '';
-        $this->schemaFileRuleService->assertSizeAllowed($element, $size);
-        $this->schemaFileRuleService->assertMimeTypeAllowed($element, $mimeType);
-        $this->schemaFileRuleService->assertRulesAllowFile($element, $size, $mimeType, $extension, $hash);
-    }
-
-    private function getFileOperation(NodeElementInterface $element): FileOperation
-    {
-        return $this->createFileOperation($this->elementService->getElementId($element), $this->elementService->getFileNameExtension($element));
-    }
-
-    private function createFileOperation(Uuid $elementId, string $extension): FileOperation
-    {
-        return new FileOperation(
-            $this->emberNexusConfiguration->getFileS3StorageBucket(),
-            $this->storageService->getStorageBucketKey($elementId, $extension)
-        );
+        return $this->fileService->createFileOperation($this->elementService->getElementId($element), $extension);
     }
 
     private function getNode(Uuid $id): NodeElementInterface

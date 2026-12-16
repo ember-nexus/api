@@ -152,6 +152,18 @@ ember_nexus:
     # How WebDAV writes to implicit files and folders, i.e. elements which are not of the type File or Folder, but appear as such because they have a file or own one. "binaryOnly": deleting removes only the binary, the element stays. "readOnly": all WebDAV write operations on implicit elements are answered with 403. Recursive deletes follow the same setting.
     implicitElements: binaryOnly # One of "binaryOnly"; "readOnly"
 
+    # Limits of the WebDAV method COPY.
+    copy:
+
+      # Maximum number of files and folders which one request may copy, larger ones are refused with 409.
+      maxElements: 2500
+
+      # Copies of up to this many files and folders are done within the request, larger ones by cron:copy-descendants.
+      maxSynchronousElements: 25
+
+      # Copies whose files are larger than this in total are done by cron:copy-descendants.
+      maxSynchronousBytes: 536870912
+
   # Configures token settings.
   token:
 

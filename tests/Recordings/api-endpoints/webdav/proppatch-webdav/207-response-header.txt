@@ -1,7 +1,7 @@
 Access-Control-Allow-Headers: Authorization, Content-Type, If
-Access-Control-Allow-Methods: DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
+Access-Control-Allow-Methods: COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Access-Control-Allow-Origin: *
-Allow: DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
+Allow: COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Cache-Control: no-cache, private
 Content-Type: application/xml; charset=utf-8
 Date: Tue, 15 Dec 2026 22:32:07 GMT

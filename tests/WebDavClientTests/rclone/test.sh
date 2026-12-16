@@ -51,6 +51,15 @@ test_move() {
     assert_eq "$id" "$(api_child_by_name "$folder" moved.txt)"
 }
 
+test_copy_within_server() {
+    local id folder
+    id=$(api_create_file "$SANDBOX_ID" copy.txt x)
+    folder=$(api_create "$SANDBOX_ID" Folder copy-target)
+    dav "$SANDBOX_URL/" copyto :webdav:copy.txt :webdav:copy-target/copied.txt
+    assert_eq x "$(api_content "$(api_child_by_name "$folder" copied.txt)")"
+    assert_eq x "$(api_content "$id")"
+}
+
 test_delete_file() {
     local id
     id=$(api_create_file "$SANDBOX_ID" delete.txt x)
@@ -84,6 +93,7 @@ it "cat with a bearer token" test_cat_with_token
 it "copyto creates and replaces a file" test_upload_creates_and_replaces
 it "mkdir creates folders" test_mkdir
 it "moveto renames and moves" test_move
+it "copyto within the server" test_copy_within_server
 it "deletefile" test_delete_file
 it "purge of a folder" test_delete_folder_with_content
 finish

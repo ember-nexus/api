@@ -87,4 +87,21 @@ class ElementLockGuardService
 
         throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("The element with id '%s' is locked. Submit the lock token of your lock in the header 'If' to change it, or wait until the lock expires.", $elementId->toString()));
     }
+
+    /**
+     * Like assertCanModify() for work which is done after its request: only the hashes of the submitted tokens are left.
+     *
+     * @param list<string> $tokenHashes SHA-256 hashes of the lock tokens which the request submitted
+     */
+    public function canStillModify(Uuid $userId, Uuid $elementId, array $tokenHashes): bool
+    {
+        $locks = $this->elementLockService->getLocks($elementId);
+        foreach ($locks as $lock) {
+            if ($lock->userId->toString() === $userId->toString() && in_array(hash('sha256', $lock->token), $tokenHashes, true)) {
+                return true;
+            }
+        }
+
+        return [] === $locks;
+    }
 }

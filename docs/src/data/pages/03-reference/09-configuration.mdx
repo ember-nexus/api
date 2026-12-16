@@ -51,7 +51,7 @@ attached to its queue for most of the 3 minutes between two runs, so completed u
 arrive), [`cron:delete-expired-uploads`](/command/cron-delete-expired-uploads),
 [`cron:expire-tokens`](/command/cron-expire-tokens),
 [`cron:delete-descendants`](/command/cron-delete-descendants) (stays attached to its queue like
-`cron:finalize-uploads`), [`index:ensure`](/command/index-ensure),
+`cron:finalize-uploads`), [`cron:copy-descendants`](/command/cron-copy-descendants) (likewise), [`index:ensure`](/command/index-ensure),
 [`schema:sync`](/command/schema-sync), [`migration:listen`](/command/migration-listen) (stays attached to its queue
 like `cron:finalize-uploads`, so queued migrations start right away), [`migration:run`](/command/migration-run) and
 [`mphf:build`](/command/mphf-build)
@@ -210,6 +210,23 @@ ember_nexus:
 ```
 
 The setting only affects WebDAV, the element and file API are not restricted by it.
+
+The limits of [copying over WebDAV](/reference/webdav#copying):
+
+```yaml
+ember_nexus:
+  webdav:
+    copy:
+      maxElements: 2500
+      maxSynchronousElements: 25
+      maxSynchronousBytes: 536870912
+```
+
+| Setting                  | Default   | Meaning                                                                             |
+| ------------------------ | --------- | ----------------------------------------------------------------------------------- |
+| `maxElements`            | 2500      | Files and folders which one request may copy, more are refused with 409.            |
+| `maxSynchronousElements` | 25        | Copies of more files and folders are finished in the background and answered `202`. |
+| `maxSynchronousBytes`    | 536870912 | The same for copies whose files are larger than this in total (512 MiB).            |
 
 ## YML configuration
 

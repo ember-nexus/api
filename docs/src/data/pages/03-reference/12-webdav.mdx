@@ -16,15 +16,15 @@ Requests are authenticated like all other requests, with a [token](/reference/el
 </Info>
 
 Browsing and the basic file operations are implemented: listing folders with `PROPFIND`, reading, writing and deleting
-files, creating folders with `MKCOL`, renaming and moving with `MOVE`, and locking with `LOCK` and `UNLOCK`. `PROPPATCH`
-is answered, but can't change anything yet, see [properties](#properties). `COPY` is not implemented; the server
+files, creating folders with `MKCOL`, renaming and moving with `MOVE`, copying with `COPY`, and locking with `LOCK` and `UNLOCK`. `PROPPATCH`
+is answered, but can't change anything yet, see [properties](#properties). The server
 announces the compliance classes `1` and `2` (`DAV: 1, 2`) in the response to `OPTIONS`.
 
 ## Operations
 
 The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](/api/put-webdav),
 [`DELETE`](/api/delete-webdav), [`MKCOL`](/api/mkcol-webdav), [`PROPFIND`](/api/propfind-webdav),
-[`PROPPATCH`](/api/proppatch-webdav), [`MOVE`](/api/move-webdav), [`LOCK`](/api/lock-webdav) and
+[`PROPPATCH`](/api/proppatch-webdav), [`MOVE`](/api/move-webdav), [`COPY`](/api/copy-webdav), [`LOCK`](/api/lock-webdav) and
 [`UNLOCK /webdav/<path>`](/api/unlock-webdav).
 
 - **`PROPFIND`** lists a file or folder and, with `Depth: 1`, the readable children of a folder. `Depth: infinity` is
@@ -42,6 +42,7 @@ The endpoints are [`GET`](/api/get-webdav), [`HEAD`](/api/head-webdav), [`PUT`](
   415.
 - **`DELETE`** removes a file or a folder and answers 204. The root of a path, i.e. `/webdav/<id>`, can't be deleted.
 - **`MOVE`** renames or moves a file or folder, see [moving and renaming](#moving-and-renaming).
+- **`COPY`** copies a file or folder, see [copying](#copying).
 - **`LOCK`** and **`UNLOCK`** take and release write locks, see [locking](#locking).
 
 `OPTIONS` answers the same `Allow` list for every path: it names the methods of the WebDAV endpoints, without looking at
@@ -96,6 +97,41 @@ access to the element.
 Locked elements which the request changes need their token in the header `If`: the moved and the replaced element, both
 folders, and, if a name changes or a file is replaced, the other folders which own these elements. Locks belong to
 elements: a moved element keeps its locks, unlike RFC 4918 describes it, and locks of deleted elements are gone.
+
+## Copying
+
+`COPY` creates new elements and leaves the source as it is.
+
+- **What is copied** is what the user sees over WebDAV: the file or folder and, with `Depth: infinity`, the readable
+  files and folders below it which are connected by `OWNS` relations. Elements without a file which own none are not
+  copied, neither are elements which the user can't read. An element which is reachable more than once inside the folder
+  is copied once.
+- **A copy is a new element** with its own id, `createdAt` and `createdBy`. It keeps the type, the custom properties and
+  the file. `OWNS` relations inside the copied folder keep their custom properties. No other relations are copied: grants
+  like `HAS_READ_ACCESS`, `HAS_STATE`, locks and relations of your domain stay with the source.
+- **[Implicit elements](#implicit-elements)** are copied as plain `File` or `Folder` elements with their name and file.
+  Their properties are not duplicated.
+- **Onto an existing file** only the content is replaced, like with `PUT`: the destination keeps its id, properties and
+  relations. This needs update access to it.
+- **Folders can't replace anything**, and nothing replaces them: delete the destination first. A folder can't be copied
+  to or below itself, by any chain of `OWNS` relations.
+- A new copy needs create access to the destination folder, and reading the source. Locked elements which the request
+  changes, i.e. the destination folder or the replaced file, need their token in the header `If`.
+- More than 2500 files and folders are refused with 409, see [limits of copying](/reference/configuration#webdav).
+
+### Large copies
+
+Copies of more than 25 files and folders, or of more than 512 MiB of files, are answered with `202 Accepted` and finished
+by [`cron:copy-descendants`](/command/cron-copy-descendants). The destination exists right away, the content of a folder
+appears over the next minutes. A large file is created without content, which follows; if something is written to it in
+the meantime, that stays. A file whose content is replaced by a large copy keeps its old content until then.
+
+- A large copy is not atomic: it can end up incomplete, and there is no way to ask for its state.
+- Access and [locks](#locking) are checked again while the copy runs. Elements which are deleted or which the user can't
+  read anymore are left out, as is everything which would change a folder or file which has been locked since. The same
+  happens to elements which the schema of their type refuses, which is logged.
+- The copy waits while a schema change or migration locks a type which it writes.
+- Deleting the destination stops the copy.
 
 ## Properties
 

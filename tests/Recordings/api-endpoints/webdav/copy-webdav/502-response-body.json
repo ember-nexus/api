@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/502/bad-gateway",
+  "title": "Bad Gateway",
+  "status": 502,
+  "instance": "urn:uuid:02IiNrfMlo8zyVieKKnpUDZ7ugHBCsrkn52nB",
+  "detail": "Header 'Destination' points to another server, elements can only be copied within this one."
+}

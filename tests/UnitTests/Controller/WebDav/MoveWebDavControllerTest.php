@@ -17,6 +17,7 @@ use App\Service\WebDav\WebDavDestinationParser;
 use App\Service\WebDav\WebDavMoveLockService;
 use App\Service\WebDav\WebDavMovePlanner;
 use App\Service\WebDav\WebDavMoveService;
+use App\Service\WebDav\WebDavRequestLockService;
 use App\Type\Uuid;
 use App\Type\WebDav\WebDavDestination;
 use App\Type\WebDav\WebDavMoveMode;
@@ -76,9 +77,7 @@ class MoveWebDavControllerTest extends TestCase
             $planner->reveal(),
             $moveService->reveal(),
             $moveLock->reveal(),
-            $this->prophesize(WebDavCreationLockService::class)->reveal(),
-            $requestLock->reveal(),
-            $fileLock->reveal(),
+            new WebDavRequestLockService($requestLock->reveal(), $fileLock->reveal(), $this->prophesize(WebDavCreationLockService::class)->reveal()),
             $deletionService->reveal(),
             new Client409ConflictExceptionFactory($urlGenerator->reveal()),
         );

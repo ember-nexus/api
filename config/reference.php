@@ -1087,6 +1087,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     webdav?: array{ // Configures the WebDAV endpoints.
  *         implicitElements?: "binaryOnly"|"readOnly"|Param, // How WebDAV writes to implicit files and folders, i.e. elements which are not of the type File or Folder, but appear as such because they have a file or own one. "binaryOnly": deleting removes only the binary, the element stays. "readOnly": all WebDAV write operations on implicit elements are answered with 403. Recursive deletes follow the same setting. // Default: "binaryOnly"
+ *         copy?: array{ // Limits of the WebDAV method COPY.
+ *             maxElements?: int|Param, // Maximum number of files and folders which one request may copy, larger ones are refused with 409. // Default: 2500
+ *             maxSynchronousElements?: int|Param, // Copies of up to this many files and folders are done within the request, larger ones by cron:copy-descendants. // Default: 25
+ *             maxSynchronousBytes?: int|Param, // Copies whose files are larger than this in total are done by cron:copy-descendants. // Default: 536870912
+ *         },
  *     },
  *     token?: array{ // Configures token settings.
  *         minLifetimeInSeconds?: int|Param, // Minimum lifetime of created tokens. // Default: 1800

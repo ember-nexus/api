@@ -12,14 +12,12 @@ use App\Exception\Client409ConflictException;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Security\AuthProvider;
 use App\Service\DescendantDeletionService;
-use App\Service\ElementRequestLockService;
-use App\Service\FileCreationLockService;
-use App\Service\WebDav\WebDavCreationLockService;
 use App\Service\WebDav\WebDavDestinationParser;
 use App\Service\WebDav\WebDavMoveLockService;
 use App\Service\WebDav\WebDavMovePlanner;
 use App\Service\WebDav\WebDavMoveService;
 use App\Service\WebDav\WebDavPathService;
+use App\Service\WebDav\WebDavRequestLockService;
 use App\Type\EtagType;
 use App\Type\Response\CreatedResponse;
 use App\Type\Response\NoContentResponse;
@@ -46,9 +44,7 @@ class MoveWebDavController extends AbstractController
         private WebDavMovePlanner $webDavMovePlanner,
         private WebDavMoveService $webDavMoveService,
         private WebDavMoveLockService $webDavMoveLockService,
-        private WebDavCreationLockService $webDavCreationLockService,
-        private ElementRequestLockService $elementRequestLockService,
-        private FileCreationLockService $fileCreationLockService,
+        private WebDavRequestLockService $webDavRequestLockService,
         private DescendantDeletionService $descendantDeletionService,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
@@ -94,24 +90,7 @@ class MoveWebDavController extends AbstractController
             // a folder which is still empty can get its first child from a concurrent move, so it counts as well
             $ownsOthers = $plan->source->kind->isCollection();
             foreach ($elementIds as $elementId) {
-                $token = $this->elementRequestLockService->acquire($elementId);
-                if (null === $token) {
-                    throw $busy();
-                }
-                $releases[] = function () use ($elementId, $token): void {
-                    $this->elementRequestLockService->release($elementId, $token);
-                };
-                // no upload may write a file of the element while it is moved or replaced
-                $fileToken = $this->fileCreationLockService->acquire($elementId);
-                if (null === $fileToken) {
-                    throw $busy();
-                }
-                $releases[] = function () use ($elementId, $fileToken): void {
-                    $this->fileCreationLockService->release($elementId, $fileToken);
-                };
-                if ($this->fileCreationLockService->hasRunningReplacement($elementId)) {
-                    throw $busy();
-                }
+                $releases[] = $this->webDavRequestLockService->lockElement($elementId) ?? throw $busy();
                 $ownsOthers = $ownsOthers || [] !== $this->descendantDeletionService->getChildIds($elementId);
             }
             if ($ownsOthers) {
@@ -124,15 +103,7 @@ class MoveWebDavController extends AbstractController
                 };
             }
             if ($plan->destination->isNew()) {
-                $parentId = $plan->targetParentId;
-                $name = (string) $plan->destination->newName;
-                $token = $this->webDavCreationLockService->acquire($parentId, $name);
-                if (null === $token) {
-                    throw $busy();
-                }
-                $releases[] = function () use ($parentId, $name, $token): void {
-                    $this->webDavCreationLockService->release($parentId, $name, $token);
-                };
+                $releases[] = $this->webDavRequestLockService->lockName($plan->targetParentId, (string) $plan->destination->newName) ?? throw $busy();
             }
 
             // checked again, now that nothing of it can change anymore

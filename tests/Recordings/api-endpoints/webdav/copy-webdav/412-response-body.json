@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/412/precondition-failed",
+  "title": "Precondition Failed",
+  "status": 412,
+  "instance": "urn:uuid:02IiNr8cmBanhNU0xPCAe2pcIqxnft1VmIXso",
+  "detail": "The destination exists already and the header 'Overwrite' is 'F'."
+}

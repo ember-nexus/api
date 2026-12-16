@@ -1,0 +1,24 @@
+---
+endpoint: copy-webdav
+group: webdav
+method: copy
+name: Copy WebDAV
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+Copies a file or folder to the path of the header `Destination`, an absolute URL or path below `/webdav/`; it may start
+at another root than the request. See [copying](/reference/webdav#copying) for what is copied and for the access it
+needs.
+
+| Header        | Value                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| `Destination` | Required, the path of the copy.                                                                           |
+| `Overwrite`   | `T` (default) replaces the content of a file at the destination, `F` answers with `412` instead.          |
+| `Depth`       | For folders: `infinity` (default) copies the content too, `0` only the folder.                            |
+| `If`          | The [lock](/reference/webdav#locking) tokens of the locked elements which the request changes, at most 10. |
+
+The response is `201 Created`, `204 No Content` if the content of a file was replaced, or `202 Accepted` if the copy is
+large and finished in the background. `201` and `202` carry a `Location` header.
+
+As a write operation it is not available to anonymous users if `ANONYMOUS_USER_READONLY` is set.
