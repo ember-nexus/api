@@ -44,6 +44,24 @@ class MaintenanceLockServiceTest extends TestCase
         $this->assertNull($service->claim(MaintenanceLockType::MPHF));
     }
 
+    public function testClaimWhenFreeWaitsForTheHolder(): void
+    {
+        $redis = $this->prophesize(Client::class);
+        $redis->set(self::KEY, Argument::cetera())->shouldBeCalledTimes(2)->willReturn(null, 'OK');
+        $service = new MaintenanceLockService($redis->reveal(), new RedisKeyFactory(), 100);
+
+        $this->assertNotNull($service->claimWhenFree(MaintenanceLockType::MPHF));
+    }
+
+    public function testClaimWhenFreeGivesUpAfterTheTimeout(): void
+    {
+        $redis = $this->prophesize(Client::class);
+        $redis->set(self::KEY, Argument::cetera())->willReturn(null);
+        $service = new MaintenanceLockService($redis->reveal(), new RedisKeyFactory(), 100);
+
+        $this->assertNull($service->claimWhenFree(MaintenanceLockType::MPHF, 0));
+    }
+
     public function testReleaseReportsOwnership(): void
     {
         $redis = $this->prophesize(Client::class);

@@ -17,6 +17,8 @@ use Predis\Client as RedisClient;
  */
 class MaintenanceLockService
 {
+    private const int DEFAULT_WAIT_IN_SECONDS = 300;
+    private const int RETRY_INTERVAL_IN_MICROSECONDS = 250000;
     private const string RELEASE_SCRIPT = "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end";
     private const string REFRESH_SCRIPT = "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('EXPIRE', KEYS[1], ARGV[2]) else return 0 end";
 
@@ -44,6 +46,21 @@ class MaintenanceLockService
         }
         $lock = new MaintenanceLock($type, $token);
         $this->held[$type->value] = $lock;
+
+        return $lock;
+    }
+
+    /**
+     * Like claim(), but waits for the current holder to finish, e.g. a type index build which the scheduler has started.
+     *
+     * @return MaintenanceLock|null null if the lock is still held after the timeout
+     */
+    public function claimWhenFree(MaintenanceLockType $type, int $timeoutInSeconds = self::DEFAULT_WAIT_IN_SECONDS): ?MaintenanceLock
+    {
+        $deadline = microtime(true) + (float) $timeoutInSeconds;
+        while (null === ($lock = $this->claim($type)) && microtime(true) < $deadline) {
+            usleep(self::RETRY_INTERVAL_IN_MICROSECONDS);
+        }
 
         return $lock;
     }

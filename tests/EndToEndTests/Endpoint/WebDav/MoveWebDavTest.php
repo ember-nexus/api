@@ -121,7 +121,8 @@ class MoveWebDavTest extends BaseWebDavTestCase
         $this->relate('OWNS', $otherId, $fileId);
         $tagRelationId = $this->relate('HAS_TAG', $fileId, $tagId);
 
-        $response = $this->move($this->webDavPath($sourceId, 'a.txt'), 'http://api'.$this->webDavPath($targetId, 'a.txt'));
+        // an absolute destination has to name the server which the request is sent to, whatever that is called
+        $response = $this->move($this->webDavPath($sourceId, 'a.txt'), rtrim($_ENV['API_DOMAIN'], '/').$this->webDavPath($targetId, 'a.txt'));
 
         $this->assertSame(201, $response->getStatusCode(), (string) $response->getBody());
         $this->assertSame([], $this->getChildIds(self::TOKEN, $sourceId));

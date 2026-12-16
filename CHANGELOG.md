@@ -47,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in CI as `WebDAV Client Test`.
 
 ### Changed
+- `database:drop` and `backup:load` wait up to five minutes for a running type index build or index creation instead of
+  failing right away, e.g. for a build which the scheduler started while the stack came up.
 - **`backup:create` writes NDJSON by default**, `--format=json` writes one file per element as before. `--pretty`
   requires `--format=json`. Older API versions can not load NDJSON backups: they load none of their nodes and
   relations.
