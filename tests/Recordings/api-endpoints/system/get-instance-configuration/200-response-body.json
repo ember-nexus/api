@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "pageSize": {
     "min": 5,
     "default": 25,
