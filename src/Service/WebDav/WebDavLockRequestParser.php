@@ -53,7 +53,7 @@ class WebDavLockRequestParser
                     throw $this->client400BadContentExceptionFactory->createFromDetail("The lock type of a LOCK request must be 'DAV:write'.");
                 }
             } elseif ($this->webDavXmlBodyReader->isDav($child, 'owner') && null === $owner) {
-                /** @psalm-suppress PossiblyInvalidCast */
+                /** @psalm-suppress RedundantCastGivenDocblockType */
                 $owner = trim((string) preg_replace('/\s+/u', ' ', $child->textContent));
                 $owner = '' === $owner ? null : mb_substr($owner, 0, ElementLockService::MAX_OWNER_LENGTH);
             } else {

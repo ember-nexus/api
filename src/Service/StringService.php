@@ -18,6 +18,9 @@ class StringService
     public function enforceUtf8Encoding(string $string): string
     {
         $string = \Safe\mb_convert_encoding($string, 'UTF-8', 'UTF-8');
+        /**
+         * @phpstan-ignore-next-line
+         */
         if (!is_string($string)) {
             throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected mb_convert_encoding to return string, got %s.', get_debug_type($string))); // @codeCoverageIgnore
         }
@@ -29,6 +32,8 @@ class StringService
     {
         $string = \Safe\preg_replace('/[^\x20-\x7E]/', '', $string);
         /**
+         * @psalm-suppress DocblockTypeContradiction
+         *
          * @phpstan-ignore-next-line
          */
         if (!is_string($string)) {

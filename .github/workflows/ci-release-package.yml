@@ -23,7 +23,7 @@ jobs:
     name: 'Actionlint'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
@@ -36,7 +36,7 @@ jobs:
     name: 'YML lint'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
@@ -49,7 +49,7 @@ jobs:
     name: 'Markdown lint'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
@@ -62,7 +62,7 @@ jobs:
     name: 'Caddyfile format check'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
@@ -75,7 +75,7 @@ jobs:
     name: 'Changelog verify'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Login to Docker Hub
         uses: docker/login-action@v4
@@ -117,7 +117,7 @@ jobs:
       - changelog-verify
     steps:
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Login to Docker Hub
         uses: docker/login-action@v4
@@ -175,13 +175,13 @@ jobs:
           cd /tmp/ci-env/
           tar -czf /tmp/ci-env.tar.gz .
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: bumped-repo
           path: /tmp/bumped-repo.tar.gz
           retention-days: 7
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: ci-env
           path: /tmp/ci-env.tar.gz
@@ -199,7 +199,7 @@ jobs:
     outputs:
       digest: ${{ steps.production.outputs.digest }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/download-release-artifacts
       # Set up once and shared by both calls below: creating a second Buildx builder in between (e.g. by
       # letting the build-docker-image-release action set one up per call) would hand the development build a
@@ -239,7 +239,7 @@ jobs:
     outputs:
       digest: ${{ steps.production.outputs.digest }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/download-release-artifacts
       - name: Login to Docker Hub
         uses: docker/login-action@v4
@@ -272,7 +272,7 @@ jobs:
     timeout-minutes: 15
     needs: checkout-repo-and-bump-version
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
@@ -297,7 +297,7 @@ jobs:
         run: ./docker/docs/check-basemap-serving.sh docs/dist
       - name: Archive dist
         run: tar -czf docs-dist.tar.gz -C docs dist
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: docs-dist-release
           path: docs-dist.tar.gz
@@ -311,7 +311,7 @@ jobs:
     outputs:
       digest: ${{ steps.build.outputs.digest }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: build
         uses: ./.github/actions/build-push-docs-image
         with:
@@ -334,7 +334,7 @@ jobs:
     outputs:
       digest: ${{ steps.build.outputs.digest }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: build
         uses: ./.github/actions/build-push-docs-image
         with:
@@ -358,7 +358,7 @@ jobs:
       - build-docs-image-amd
       - build-docs-image-arm
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
@@ -382,7 +382,7 @@ jobs:
     needs:
       - build-docker-image-amd
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/download-release-artifacts
       - uses: ./.github/actions/load-docker-image
         with:
@@ -421,7 +421,7 @@ jobs:
     needs:
       - build-docker-image-arm
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/download-release-artifacts
       - uses: ./.github/actions/load-docker-image
         with:
@@ -463,7 +463,7 @@ jobs:
       - push-docs-multiarch-ghcr
     steps:
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/download-release-artifacts
 

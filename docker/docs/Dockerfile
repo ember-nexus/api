@@ -1,9 +1,9 @@
 # Go builds the Expr engine of the playground (lib/Expr/cmd/expr-wasm) as WebAssembly, see
 # docs/scripts/build-expr-wasm.mjs; same version as the Go binaries of the API image
-ARG GO_VERSION='1.27.4'
+ARG GO_VERSION='1.27.5'
 FROM golang:${GO_VERSION}-alpine AS golang
 
-FROM alpine:3.24 AS docs
+FROM alpine:3.25 AS docs
 
 COPY --from=golang /usr/local/go /usr/local/go
 ENV PATH="/usr/local/go/bin:${PATH}"

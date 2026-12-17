@@ -129,7 +129,7 @@ final class StorageLayout
         if (null === $configured && is_string($value) && strlen($value) > self::LONG_STRING_LENGTH && StorageBackend::NEO4J === $storage) {
             $storage = StorageBackend::MONGODB;
         }
-        $search = is_bool($definition['search'] ?? null) ? (bool) $definition['search'] : $this->search;
+        $search = is_bool($definition['search'] ?? null) ? $definition['search'] : $this->search;
 
         return new PropertyPlacement($storage, $search, null !== $configured);
     }

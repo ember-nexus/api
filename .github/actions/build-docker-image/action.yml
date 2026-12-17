@@ -131,7 +131,7 @@ runs:
         docker save "$TAG" | gzip > "/tmp/docker/$TARBALL"
         echo "TARBALL_PATH=/tmp/docker/$TARBALL" >> "$GITHUB_ENV"
 
-    - uses: actions/upload-artifact@v6
+    - uses: actions/upload-artifact@v7
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ env.TARBALL_PATH }}

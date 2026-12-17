@@ -53,7 +53,7 @@ class StorageService
         if ($chunkIndex < 0) {
             throw $this->server500LogicErrorExceptionFactory->createFromTemplate('Chunk index can not be less than 0.');
         }
-        $maxIndex = (10 ** $digits) - 1;
+        $maxIndex = (int) (10 ** $digits) - 1;
         if ($chunkIndex > $maxIndex) {
             throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Chunk index can not be longer than %d digits, i.e. bigger than %d.', $digits, $maxIndex));
         }

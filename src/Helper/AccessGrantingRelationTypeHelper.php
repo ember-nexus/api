@@ -23,6 +23,7 @@ class AccessGrantingRelationTypeHelper
             // ownership and group membership pass on everything
             return AccessType::cases();
         }
+        /** @psalm-suppress RedundantCondition */
         if (1 === preg_match('/^HAS_([A-Z]+)_ACCESS$/', $relationType, $matches) && isset($matches[1])) {
             $accessType = AccessType::tryFrom($matches[1]);
 

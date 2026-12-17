@@ -4,8 +4,8 @@ tasks:
 
   caddy:fmt:
     cmds:
-      - docker run --rm -v $(pwd)/docker/api:/data -w /data caddy:2.11.6-alpine caddy fmt --overwrite Caddyfile
-      - docker run --rm -v $(pwd)/docker/api:/data -w /data caddy:2.11.6-alpine caddy fmt --overwrite Caddyfile.dev
+      - docker run --rm -v $(pwd)/docker/api:/data -w /data caddy:2.11.9-alpine caddy fmt --overwrite Caddyfile
+      - docker run --rm -v $(pwd)/docker/api:/data -w /data caddy:2.11.9-alpine caddy fmt --overwrite Caddyfile.dev
 
   dev:build:
     cmds:

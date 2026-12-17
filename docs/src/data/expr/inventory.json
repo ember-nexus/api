@@ -1,5 +1,5 @@
 {
-  "exprVersion": "v1.17.8",
+  "exprVersion": "v1.18.2",
   "builtins": [
     {
       "name": "abs",
@@ -158,6 +158,10 @@
       "predicate": false
     },
     {
+      "name": "log2",
+      "predicate": false
+    },
+    {
       "name": "lower",
       "predicate": false
     },
@@ -175,6 +179,10 @@
     },
     {
       "name": "median",
+      "predicate": false
+    },
+    {
+      "name": "merge",
       "predicate": false
     },
     {

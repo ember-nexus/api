@@ -471,7 +471,7 @@ class BackupConvertCommand extends Command
 
             return;
         }
-        $newId = is_string($mapped['id'] ?? null) ? (string) $mapped['id'] : '';
+        $newId = is_string($mapped['id'] ?? null) ? $mapped['id'] : '';
         if (!$changed) {
             $this->copy($path, $path);
 
