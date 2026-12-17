@@ -6,6 +6,7 @@ namespace App\EventSystem\Request\EventListener;
 
 use App\Factory\Exception\Client401UnauthorizedExceptionFactory;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
+use App\Security\AuthorizationHeaderParser;
 use App\Security\AuthProvider;
 use App\Security\TokenGenerator;
 use App\Service\ElementManager;
@@ -23,12 +24,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
 
-use function str_starts_with;
-
 class ApiKeyCheckOnKernelRequestEventListener
 {
     public function __construct(
         private TokenGenerator $tokenGenerator,
+        private AuthorizationHeaderParser $authorizationHeaderParser,
         private CypherEntityManager $cypherEntityManager,
         private RedisClient $redisClient,
         private AuthProvider $authProvider,
@@ -192,12 +192,8 @@ class ApiKeyCheckOnKernelRequestEventListener
 
     private function extractTokenFromRequest(Request $request): string
     {
-        $tokenParts = explode(' ', $request->headers->get('Authorization') ?? '', 2);
-        if (2 !== count($tokenParts)) {
-            throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
-        }
-        $token = $tokenParts[1];
-        if (!str_starts_with($token, 'secret-token:')) {
+        $token = $this->authorizationHeaderParser->extractToken($request->headers->get('Authorization') ?? '');
+        if (null === $token) {
             throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
         }
 

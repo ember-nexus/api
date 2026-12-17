@@ -201,6 +201,7 @@
  *    DELETE → red-600     destructive — unambiguous danger red
  *    HEAD   → violet-600  metadata / secondary — solid purple
  *    other  → violet-600  unknown verbs share HEAD's purple (secondary feel)
+ *    WebDAV → all WebDAV verbs and OPTIONS use "other" (the same purple)
  *
  *  Dark mode: one step brighter (−600 → −500) for legibility on near-black.
  *  Light mode: one step darker (−600 → −700) for AA contrast on white.

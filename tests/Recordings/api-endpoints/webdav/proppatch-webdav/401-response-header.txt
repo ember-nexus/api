@@ -1,10 +1,12 @@
 Access-Control-Allow-Headers: Authorization, Content-Type, If
 Access-Control-Allow-Methods: COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: WWW-Authenticate
 Allow: COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Cache-Control: no-store, private
 Content-Length: 374
 Content-Type: application/problem+json; charset=utf-8
 Date: Tue, 15 Dec 2026 22:32:08 GMT
 Vary: Authorization
+Www-Authenticate: Basic realm="Ember Nexus API", charset="UTF-8"
 X-Powered-By: Ember Nexus API

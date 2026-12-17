@@ -158,6 +158,7 @@ class PutWebDavTest extends BaseWebDavTestCase
     {
         $response = $this->runUploadRequest('PUT', $this->webDavPath(self::ROOT, 'existing.txt'), 'x');
 
-        $this->assertIsProblemResponse($response, 403);
+        // denied anonymous users are challenged, so that WebDAV clients ask for credentials
+        $this->assertIsProblemResponse($response, 401);
     }
 }

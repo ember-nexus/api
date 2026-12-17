@@ -223,8 +223,11 @@ class PropfindWebDavTest extends BaseWebDavTestCase
     public function testAnonymousUserIsNotRefusedButSeesNothingPrivate(): void
     {
         // PROPFIND is a safe method, so `ANONYMOUS_USER_READONLY` lets it pass; what the anonymous user may read is
-        // decided by the access check alone, and the private tree does not exist for them
-        $this->assertIsProblemResponse($this->runUploadRequest('PROPFIND', $this->webDavPath(self::ROOT), '', null, ['Depth' => '1']), 404);
+        // decided by the access check alone, and the private tree does not exist for them: the root can't be read, which
+        // is answered with a challenge so that clients ask for credentials
+        $response = $this->runUploadRequest('PROPFIND', $this->webDavPath(self::ROOT), '', null, ['Depth' => '1']);
+        $this->assertIsProblemResponse($response, 401);
+        $this->assertSame(['Basic realm="Ember Nexus API", charset="UTF-8"'], $response->getHeader('WWW-Authenticate'));
     }
 
     public function testReaderOnlySeesWhatTheyMayRead(): void

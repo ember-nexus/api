@@ -20,6 +20,11 @@ test_cat_with_token() {
     assert_eq "Hello from an explicit file." "$(dav "$API_URL/webdav/$READ_ROOT_ID/" --webdav-bearer-token "$READ_TOKEN" cat :webdav:hello.txt)"
 }
 
+test_cat_with_basic_authentication() {
+    # the token is the password, the username is ignored; rclone wants the password obscured
+    assert_eq "Hello from an explicit file." "$(dav "$API_URL/webdav/$READ_ROOT_ID/" --webdav-user webdav --webdav-pass "$(rclone obscure "$READ_TOKEN")" cat :webdav:hello.txt)"
+}
+
 test_upload_creates_and_replaces() {
     local id
     echo "first" >"$WORK_DIR/rclone.txt"
@@ -90,6 +95,7 @@ sub/" "$(dav "$SANDBOX_URL/list-folder/" lsf :webdav: | sort)"
 it "cat of explicit and implicit files" test_cat
 it "lsf and lsjson list a folder" test_list
 it "cat with a bearer token" test_cat_with_token
+it "cat with basic authentication" test_cat_with_basic_authentication
 it "copyto creates and replaces a file" test_upload_creates_and_replaces
 it "mkdir creates folders" test_mkdir
 it "moveto renames and moves" test_move
