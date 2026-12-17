@@ -11,6 +11,7 @@ use App\Controller\WebDav\MkcolWebDavController;
 use App\Controller\WebDav\MoveWebDavController;
 use App\Exception\Client404NotFoundException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
+use App\Factory\Exception\Client401UnauthorizedExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Security\AuthProvider;
 use App\Service\EtagService;
@@ -29,6 +30,7 @@ use Symfony\Component\HttpKernel\Event\ControllerEvent;
  * representation.
  *
  * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+ * @SuppressWarnings("PHPMD.NPathComplexity")
  */
 class WebDavPathControllerEventListener
 {
@@ -40,6 +42,7 @@ class WebDavPathControllerEventListener
         private LockTokenService $lockTokenService,
         private WebDavIfHeaderEvaluator $webDavIfHeaderEvaluator,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
+        private Client401UnauthorizedExceptionFactory $client401UnauthorizedExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
     }
@@ -60,6 +63,10 @@ class WebDavPathControllerEventListener
         try {
             $path = $this->webDavPathService->resolve($request, $this->authProvider->getUserId(), $createsElement);
         } catch (Client404NotFoundException $exception) {
+            if ($this->authProvider->isAnonymous() && !$this->webDavPathService->canReadRoot($request, $this->authProvider->getUserId())) {
+                // the anonymous user is denied: 401 makes clients ask for credentials, see WebDavAuthenticationChallengeExceptionEventListener
+                throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
+            }
             if (!$createsElement) {
                 throw $exception;
             }

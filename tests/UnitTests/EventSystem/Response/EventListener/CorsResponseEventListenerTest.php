@@ -23,9 +23,9 @@ class CorsResponseEventListenerTest extends TestCase
 {
     use ProphecyTrait;
 
-    private function handle(?array $allowedOrigins, Request $request, int $requestType = HttpKernelInterface::MAIN_REQUEST): Response
+    private function handle(?array $allowedOrigins, Request $request, int $requestType = HttpKernelInterface::MAIN_REQUEST, ?Response $response = null): Response
     {
-        $response = new Response();
+        $response ??= new Response();
         $event = new ResponseEvent(
             $this->prophesize(HttpKernelInterface::class)->reveal(),
             $request,
@@ -90,6 +90,26 @@ class CorsResponseEventListenerTest extends TestCase
         $this->assertSame('Authorization, Content-Type, If-Match, If-None-Match, Prefer', $response->headers->get('Access-Control-Allow-Headers'));
         $this->assertSame('ETag, Preference-Applied', $response->headers->get('Access-Control-Expose-Headers'));
         $this->assertFalse($response->headers->has('Access-Control-Max-Age'));
+    }
+
+    public function testChallengeIsExposed(): void
+    {
+        $challenge = new Response('', 401, ['WWW-Authenticate' => 'Basic realm="Ember Nexus API"']);
+
+        $response = $this->handle(null, Request::create('/does-not-exist'), response: $challenge);
+
+        $this->assertSame('WWW-Authenticate', $response->headers->get('Access-Control-Expose-Headers'));
+    }
+
+    public function testChallengeIsExposedOnceNextToTheHeadersOfTheController(): void
+    {
+        $request = Request::create('/');
+        $request->attributes->set('_controller', GetElementController::class.'::getElement');
+        $challenge = new Response('', 401, ['WWW-Authenticate' => 'Basic realm="Ember Nexus API"']);
+
+        $response = $this->handle(null, $request, response: $challenge);
+
+        $this->assertSame('ETag, Preference-Applied, WWW-Authenticate', $response->headers->get('Access-Control-Expose-Headers'));
     }
 
     public function testRequestWithoutRouteOnlyGetsBaseHeaders(): void

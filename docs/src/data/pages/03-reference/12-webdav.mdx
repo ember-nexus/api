@@ -6,8 +6,8 @@ title: WebDAV
 The element tree can be used as a file system over WebDAV, below the path `/webdav/<id>/…`: `<id>` is the element which
 is used as root, the following segments are names of its descendants, separated by `/` and URL encoded. Names are
 compared after the Unicode normalization to NFC, see [text normalization](/reference/limits#text-normalization).
-Requests are authenticated like all other requests, with a [token](/reference/elements); the
-[access model](/reference/access-model) applies, elements which a user can't read don't exist for them.
+Requests are authenticated like all other requests, with a [token](/reference/elements), see
+[authentication](#authentication); the [access model](/reference/access-model) applies, elements which a user can't read don't exist for them.
 
 <Info>
     WebDAV exists for file managers and other WebDAV clients. The regular [file endpoints](/reference/endpoints#file-and-upload)
@@ -19,6 +19,18 @@ Browsing and the basic file operations are implemented: listing folders with `PR
 files, creating folders with `MKCOL`, renaming and moving with `MOVE`, copying with `COPY`, and locking with `LOCK` and `UNLOCK`. `PROPPATCH`
 is answered, but can't change anything yet, see [properties](#properties). The server
 announces the [compliance classes](#compliance) `1`, `2` and `3` (`DAV: 1, 2, 3`) in the response to [`OPTIONS`](/api/options-webdav).
+
+## Supported clients
+
+These WebDAV clients are supported and tested against every build of the API, see `tests/WebDavClientTests` in the
+repository:
+
+- [curl](https://curl.se/)
+- [rclone](https://rclone.org/) (WebDAV backend, vendor `other`)
+- [gio](https://gitlab.gnome.org/GNOME/gvfs) (GVfs, `dav://` and `http://` locations)
+- [kioclient](https://invent.kde.org/plasma/kde-cli-tools) (KDE KIO, `webdav://` locations)
+
+Other WebDAV clients may work as well, but are not tested and not supported officially.
 
 ## Operations
 
@@ -252,6 +264,38 @@ RFC 4918 on purpose:
 - **No dead properties** are stored, see [changing properties](#changing-properties).
 - Errors are problem details instead of the XML of section 16.
 
+## Authentication
+
+Most WebDAV clients can't send a bearer token, they ask for a username and a password. Therefore these endpoints accept
+[basic authentication](/reference/security#authenticating-a-request) next to the bearer token: the **password is the
+token**, including its prefix `secret-token:`; the **username is ignored**, it may be any value. Some clients refuse an
+empty username, use any value like `webdav`.
+
+```bash
+curl \
+  -u webdav:secret-token:M3WHIDj4q62EY0XiZFMLnv \
+  https://api.example.com/webdav/02IiNr0FNRCkxSjnvFl7jAKs44BjVKXVi0PHh/hello.txt
+```
+
+A WebDAV client is long-lived and nobody is there to renew its token, so create one for it with a lifetime of up to
+13 months, see [`POST /token`](/api/post-token) (`lifetimeInSeconds`) and the
+[token lifecycle](/reference/security#token-lifecycle). Revoke it when the client is retired: it acts as the user.
+
+Basic authentication is no more secure than bearer authentication, the token is sent with every request: always use
+HTTPS.
+
+Many clients, e.g. file managers and operating systems, only send credentials after the server asked for them. Therefore
+on the WebDAV endpoints, and only there:
+
+- a `401` carries the header `WWW-Authenticate: Basic realm="Ember Nexus API", charset="UTF-8"`;
+- an [anonymous](/reference/access-model/anonymous-user) request which is denied is answered with `401` instead of
+  `403`, or instead of `404` if the root folder of the path (the `<id>` in the URL) can't be read, so that the client
+  asks for credentials. It is the same answer for roots which exist and which don't, nothing is revealed. A file which
+  is missing below a root which the anonymous user can read stays a `404`, clients rely on it before they upload. A
+  request with a token is not changed: it gets `403` or `404` as before.
+
+`OPTIONS` is never challenged.
+
 ## Caching
 
 All WebDAV responses are `Cache-Control: no-cache, private` (errors `no-store, private`): shared caches don't store them,
@@ -261,18 +305,6 @@ errors included. `Accept-Encoding` is not part of `Vary`, files are never compre
 files either: `If-None-Match` for a file which the token can't read is answered with 404, never 304. `PROPFIND`
 responses can't be cached at all. See [caches and proxies](/reference/security#caches-and-proxies-in-front-of-the-api)
 for what to configure if a cache is put in front of the API.
-
-## Supported clients
-
-These WebDAV clients are supported and tested against every build of the API, see `tests/WebDavClientTests` in the
-repository:
-
-- [curl](https://curl.se/)
-- [rclone](https://rclone.org/) (WebDAV backend, vendor `other`)
-- [gio](https://gitlab.gnome.org/GNOME/gvfs) (GVfs, `dav://` and `http://` locations)
-- [kioclient](https://invent.kde.org/plasma/kde-cli-tools) (KDE KIO, `webdav://` locations)
-
-Other WebDAV clients may work as well, but are not tested and not supported officially.
 
 ## Upload limit
 

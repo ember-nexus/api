@@ -1,10 +1,11 @@
 Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Range, If-Range
 Access-Control-Allow-Methods: COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Accept-Ranges, Content-Disposition, Content-Range, Repr-Digest
+Access-Control-Expose-Headers: ETag, Accept-Ranges, Content-Disposition, Content-Range, Repr-Digest, WWW-Authenticate
 Allow: COPY, DELETE, GET, HEAD, LOCK, MKCOL, MOVE, OPTIONS, PROPFIND, PROPPATCH, PUT, UNLOCK
 Cache-Control: no-store, private
 Content-Type: application/problem+json; charset=utf-8
 Date: Tue, 15 Dec 2026 22:32:06 GMT
 Vary: Authorization
+Www-Authenticate: Basic realm="Ember Nexus API", charset="UTF-8"
 X-Powered-By: Ember Nexus API

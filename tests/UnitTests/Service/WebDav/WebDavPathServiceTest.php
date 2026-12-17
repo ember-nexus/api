@@ -181,6 +181,26 @@ class WebDavPathServiceTest extends TestCase
         $this->assertSame($root->toString().'/a.txt', $custom->getPath());
     }
 
+    public function testCanReadRoot(): void
+    {
+        $root = $this->folder(null, 'root');
+        $service = $this->service();
+        $request = Request::create('/webdav/'.$root->toString().'/missing/a.txt');
+
+        $this->assertTrue($service->canReadRoot($request, $this->userId));
+
+        $this->hidden[$root->toString()] = true;
+        $this->assertFalse($this->service()->canReadRoot($request, $this->userId));
+        $this->assertFalse($this->service()->canReadRoot(Request::create('/dav/'.$root->toString().'/'), $this->userId, '/dav'));
+    }
+
+    public function testCanReadRootOfAnInvalidPathIsABadRequest(): void
+    {
+        $this->expectException(Client400BadContentException::class);
+
+        $this->service()->canReadRoot(Request::create('/webdav/not-a-uuid'), $this->userId);
+    }
+
     public function testInvalidRootIsABadRequest(): void
     {
         foreach (['/webdav', '/webdav/', '/webdav/not-a-uuid', '/other/'.Uuid::generate()->toString(), '/webdav/'.Uuid::generate()->toHex(), '/webdav/'.str_repeat('a', 37)] as $path) {

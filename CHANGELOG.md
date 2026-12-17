@@ -5,85 +5,76 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
-- WebDAV `COPY` and `MOVE` with `Overwrite: T` replace folders, and folders replace files. A destination with other owners
-  is only removed from that folder.
-- Element locks are found through expiring indexes, so that their cost no longer grows with the number of locks on the
-  server. This needs Redis 7.4 or newer.
-- WebDAV folder listings show locks which a member gets through another folder which owns it.
 ### Added
-- WebDAV `OPTIONS` is its own, documented endpoint ([#601](https://github.com/ember-nexus/api/issues/601)). It is also
-  answered for `/webdav` and `/webdav/`, with `Allow: OPTIONS`; other methods on these two URLs are now answered with
-  `405` instead of `404`. Preflight requests of browsers don't carry the `DAV` header anymore.
-- WebDAV announces compliance class 3 (`DAV: 1, 2, 3`). Folders can be locked with depth `infinity`, which is now the
-  default: the lock covers everything below them, and locks below a folder count when it is deleted or moved. The header
-  `If` is evaluated as a condition, requests with a false one are answered with `412`. The compliance suite litmus runs
-  in CI.
-- WebDAV `COPY` on `/webdav/…` paths ([#96](https://github.com/ember-nexus/api/issues/96)), which copies the files and
-  folders which the user sees over WebDAV. Copies onto an existing file replace only its content. Large copies are
-  answered with `202` and finished by the new command `cron:copy-descendants`; the limits are configured with
-  `webdav.copy`.
-- WebDAV `MOVE` on `/webdav/…` paths ([#100](https://github.com/ember-nexus/api/issues/100)), which renames and moves
-  files and folders: only the `OWNS` relation of the folder in the source path is replaced. A `File` which replaces a
-  `File` takes over its relations and custom properties; replacing an implicit file only replaces its content. Moves
-  which would create a cycle of `OWNS` relations are refused, unfinished uploads to moved elements are stopped, and a
-  request may submit at most 10 lock tokens. New problem type `502 bad gateway` for destinations on another server.
-- Backups can store nodes and relations as NDJSON, grouped by type with up to 500 elements or 512 MiB per file
-  ([#212](https://github.com/ember-nexus/api/issues/212)). `backup:load` reads `.ndjson` and `.json` files, the new
-  option `--format` of `backup:create` and `backup:convert` chooses between `ndjson` and `json`.
-- WebDAV `GET`, `HEAD`, `PUT` and `DELETE` on `/webdav/…` paths
-  ([#594](https://github.com/ember-nexus/api/issues/594)). Explicit and implicit files can be downloaded, created,
-  replaced and deleted.
-- WebDAV `PROPFIND` on `/webdav/…` paths ([#101](https://github.com/ember-nexus/api/issues/101)), so that WebDAV clients
-  can list folders: `Depth` 0 and 1, `allprop`, `propname` and `prop`, the live properties of files and folders, and
-  `DAV: 1` in the response to `OPTIONS`. Anonymous users with `ANONYMOUS_USER_READONLY` may use it. The documentation
-  lists the clients which are tested.
-- WebDAV `PROPPATCH` on `/webdav/…` paths ([#102](https://github.com/ember-nexus/api/issues/102)). The server stores no
-  properties and its live properties are derived from the element, so nothing can be changed: the request is answered
-  with a `207 Multi-Status` which lists every property, protected ones as `403` with the precondition
-  `cannot-modify-protected-property`, so that clients which send it, e.g. to set modification dates after an upload,
-  get a response they understand. Dates and users stay controlled by the API.
-- WebDAV `MKCOL` on `/webdav/…` paths ([#99](https://github.com/ember-nexus/api/issues/99)), which creates an element of
-  the type `Folder` in an existing folder and needs create access to it. It answers `201`, `405` if the path exists
-  already, `409` if the parent is missing and `415` for requests with a body, which is a new problem type
-  (`/error/415/unsupported-media-type`).
-- WebDAV `LOCK` and `UNLOCK` on `/webdav/…` paths ([#98](https://github.com/ember-nexus/api/issues/98)): exclusive and
-  shared write locks with depth 0 and a timeout of at most one hour, stored in Redis, announced as `DAV: 1, 2`.
-  Changing a locked element over WebDAV (`PUT`, `DELETE`, `MKCOL`, `PROPPATCH`) needs the lock token in the header
-  `If`, otherwise `423 Locked` is returned; the element and file endpoints refuse every change of a locked element with `423 Locked`, a locked
-  folder keeps its members, unfinished
-  uploads to it are stopped. `LOCK` on a new path
-  creates an empty file, `PROPFIND` shows `supportedlock` and `lockdiscovery`. New capability `lock.unlock`, which lets
-  users remove locks of other users (`*` includes it).
-- Command `cron:delete-descendants`, which every API instance schedules, to delete the content of deleted elements.
-- Preference `Prefer: orphans=reject` for `DELETE /<uuid>`, which rejects a deletion with `409 Conflict` if it would
-  leave other elements without an owner.
-- Setting `webdav.implicitElements` (`binaryOnly`, the default, or `readOnly`), which decides what WebDAV clients may
-  do with implicit elements.
-- End-to-end tests with the WebDAV clients curl, rclone, gio and kioclient, and Hurl suites for recorded requests, run
-  in CI as `WebDAV Client Test`.
+- **Basic authentication** ([#605](https://github.com/ember-nexus/api/issues/605)) on all endpoints, next to bearer
+  tokens: `Authorization: Basic base64(<username>:<token>)`, the password is the token and the username is ignored, so
+  that WebDAV clients which can't send bearer tokens work. On `/webdav/…` a `401` carries
+  `WWW-Authenticate: Basic`, and anonymous requests which are denied (the root of the path can't be read, or `403`)
+  are answered with `401` instead, so that clients ask for credentials.
+- **WebDAV** on `/webdav/…` paths, announced as compliance class 3 (`DAV: 1, 2, 3`) and tested with curl, rclone, gio,
+  kioclient, Hurl suites for recorded requests and the compliance suite litmus (CI job `WebDAV Client Test`). The
+  documentation lists the supported clients.
+  - `GET`, `HEAD`, `PUT`, `DELETE` ([#594](https://github.com/ember-nexus/api/issues/594)): explicit and implicit files
+    can be downloaded, created, replaced and deleted. The setting `webdav.implicitElements` (`binaryOnly`, the default,
+    or `readOnly`) decides what clients may do with implicit elements.
+  - `PROPFIND` ([#101](https://github.com/ember-nexus/api/issues/101)): `Depth` 0 and 1, `allprop`, `propname` and
+    `prop`, the live properties of files and folders. Anonymous users with `ANONYMOUS_USER_READONLY` may use it.
+  - `PROPPATCH` ([#102](https://github.com/ember-nexus/api/issues/102)): nothing can be changed, as properties are
+    derived from the element. The request is answered with a `207 Multi-Status` which lists every property, protected
+    ones as `403` with the precondition `cannot-modify-protected-property`, so that clients which e.g. set modification
+    dates after an upload get a response they understand.
+  - `MKCOL` ([#99](https://github.com/ember-nexus/api/issues/99)): creates a `Folder` in an existing folder. Answers
+    `201`, `405` if the path exists, `409` if the parent is missing and `415` for a body (new problem type
+    `/error/415/unsupported-media-type`).
+  - `MOVE` ([#100](https://github.com/ember-nexus/api/issues/100)): renames and moves files and folders by replacing
+    the `OWNS` relation of the folder in the source path. A `File` which replaces a `File` takes over its relations and
+    custom properties. Moves which would create a cycle of `OWNS` relations are refused and unfinished uploads to moved
+    elements are stopped. New problem type `502 bad gateway` for destinations on another server.
+  - `COPY` ([#96](https://github.com/ember-nexus/api/issues/96)): copies the files and folders which the user sees over
+    WebDAV; copies onto an existing file replace only its content. Large copies are answered with `202` and finished by
+    the new command `cron:copy-descendants`, the limits are configured with `webdav.copy`.
+  - `MOVE` and `COPY` with `Overwrite: T` replace folders, and folders replace files. A destination with other owners
+    is only removed from that folder.
+  - `LOCK` and `UNLOCK` ([#98](https://github.com/ember-nexus/api/issues/98)): exclusive and shared write locks,
+    depth `infinity` by default (the lock covers everything below the folder, and locks below a folder count when it
+    is deleted or moved), timeout of at most one hour, stored in Redis. Changing a locked element needs its token in the
+    header `If`, otherwise `423 Locked` is returned; the element and file endpoints refuse every change of a locked
+    element too. `LOCK` on a new path creates an empty file. `PROPFIND` shows `supportedlock` and `lockdiscovery`,
+    also for locks which a member gets through another folder. A request may submit at most 10 lock tokens. New
+    capability `lock.unlock`, which lets users remove locks of other users (`*` includes it).
+  - `OPTIONS` ([#601](https://github.com/ember-nexus/api/issues/601)) is its own, documented endpoint, also answered
+    for `/webdav` and `/webdav/` (`Allow: OPTIONS`; other methods there are answered with `405` instead of `404`).
+    Preflight requests of browsers don't carry the `DAV` header anymore.
+- Backups can be stored as NDJSON, grouped by type with up to 500 elements or 512 MiB per file
+  ([#212](https://github.com/ember-nexus/api/issues/212)). `backup:load` reads `.ndjson` and `.json`, the new option
+  `--format` of `backup:create` and `backup:convert` chooses the format.
+- Command `cron:delete-descendants`, which every API instance schedules, deletes the content of deleted elements.
+- Preference `Prefer: orphans=reject` for `DELETE /<uuid>` rejects a deletion with `409 Conflict` if it would leave
+  other elements without an owner.
 
 ### Changed
-- `database:drop` and `backup:load` wait up to five minutes for a running type index build or index creation instead of
-  failing right away, e.g. for a build which the scheduler started while the stack came up.
-- **`backup:create` writes NDJSON by default**, `--format=json` writes one file per element as before. `--pretty`
+- **Redis 7.4 or newer is required.** Element locks are found through expiring indexes, so that the cost of finding
+  them no longer grows with the number of locks on the server.
+- **`backup:create` writes NDJSON by default**, `--format=json` writes one file per element as before; `--pretty`
   requires `--format=json`. Older API versions can not load NDJSON backups: they load none of their nodes and
   relations.
-- `backup:load` is many times faster, it writes elements in batches instead of one by one. `backup:create` is faster as
-  well.
-- The production image reports healthy as soon as it answers, instead of after 30 seconds at the earliest.
-- Update the reference dataset from 0.2.2 to 0.2.3, which adds the WebDAV scenarios.
-- Files are answered with `Content-Disposition: inline` instead of `attachment`, so browsers show them instead of
-  downloading them. Files are sent with `Content-Security-Policy: sandbox`, so that uploaded files can't run scripts
-  on the origin of the API.
-- File downloads carry a `Last-Modified` header.
-- `DELETE /<uuid>` also deletes everything which no user or group owns anymore afterwards, asynchronously, instead of
-  leaving it behind without an owner. This includes deleting the last `OWNS` relation to a node. Elements which have
-  children need delete access without any condition. **This affects groups too:** deleting a group deletes what only
-  the group owned.
-- The download name of a file does not get the extension a second time if the `name` of the element already ends with
-  it.
+- **`DELETE /<uuid>` also deletes everything which no user or group owns anymore afterwards**, asynchronously, instead
+  of leaving it behind without an owner. This includes deleting the last `OWNS` relation to a node. Elements which
+  have children need delete access without any condition. **This affects groups too:** deleting a group deletes what
+  only the group owned.
+- **Authorization headers with an unknown scheme are rejected** with `401`; before, any scheme was accepted as long as
+  the value was a token.
 - Strings which are written to elements and the text of schema definitions (e.g. enum values) are converted from
   decomposed Unicode (NFD) to composed Unicode (NFC) by default.
+- Files are answered with `Content-Disposition: inline` instead of `attachment`, so browsers show them instead of
+  downloading them, and with `Content-Security-Policy: sandbox`, so that uploaded files can't run scripts on the origin
+  of the API. Downloads carry `Last-Modified`, and the download name does not get the extension a second time if the
+  `name` of the element already ends with it.
+- `backup:load` is many times faster, as it writes elements in batches; `backup:create` is faster as well. Both
+  `database:drop` and `backup:load` wait up to five minutes for a running type index build or index creation instead
+  of failing right away.
+- The production image reports healthy as soon as it answers, instead of after 30 seconds at the earliest.
+- The reference dataset is updated from 0.2.2 to 0.2.3, which adds the WebDAV scenarios.
 
 ## 0.3.0 - 2026-12-06
 ### Added

@@ -59,13 +59,31 @@ class WebDavPathService
      */
     public function resolve(Request $request, Uuid $userId, bool $allowNewTarget = false, string $urlPrefix = self::DEFAULT_URL_PREFIX): WebDavResolvedPath
     {
+        return $this->resolvePath($this->getInternalPath($request, $urlPrefix), $userId, $allowNewTarget);
+    }
+
+    /**
+     * Whether the user may read the root element of the path of the request. Without it every path below it does not
+     * exist for the user, which is a denial, while a missing element below a readable root is an ordinary 404.
+     *
+     * @throws Client400BadContentException
+     */
+    public function canReadRoot(Request $request, Uuid $userId, string $urlPrefix = self::DEFAULT_URL_PREFIX): bool
+    {
+        [$rootId] = $this->parsePath($this->getInternalPath($request, $urlPrefix));
+
+        return $this->accessChecker->hasAccessToElement($userId, $rootId, AccessType::READ);
+    }
+
+    private function getInternalPath(Request $request, string $urlPrefix): string
+    {
         // raw (still percent-encoded) path without base URL and query string, in contrast to the decoded one of the router
         $path = $request->getPathInfo();
         if (str_starts_with($path, $urlPrefix.'/')) {
             $path = substr($path, strlen($urlPrefix) + 1);
         }
 
-        return $this->resolvePath($path, $userId, $allowNewTarget);
+        return $path;
     }
 
     /**

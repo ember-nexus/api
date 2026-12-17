@@ -15,6 +15,16 @@ The `Authorization` header carries a bearer token, e.g.:
 Authorization: Bearer secret-token:M3WHIDj4q62EY0XiZFMLnv
 ```
 
+Clients which can only send a username and a password use basic authentication instead: the password is the token, the
+username is ignored and can be any value, e.g. `token` or `webdav`. This is what [WebDAV](/reference/webdav) clients
+need, but it works on every endpoint:
+
+```bash
+curl \
+  -u token:secret-token:M3WHIDj4q62EY0XiZFMLnv \
+  https://api.example.com/me
+```
+
 ## How to get a token
 
 Tokens can be created in three ways:

@@ -123,8 +123,9 @@ class ProppatchWebDavTest extends BaseWebDavTestCase
 
         $this->assertIsProblemResponse($this->proppatch($this->webDavPath(self::ROOT, 'unknown.txt'), $body), 404);
         $this->assertIsProblemResponse($this->proppatch($this->webDavPath(self::ROOT), $body, 'thisTokenDoesNotExist'), 401);
-        // PROPPATCH is not a safe method: with `ANONYMOUS_USER_READONLY` (the default) the anonymous user is refused
-        $this->assertContains($this->proppatch($this->webDavPath(self::ROOT), $body, null)->getStatusCode(), [403, 404]);
+        // PROPPATCH is not a safe method: with `ANONYMOUS_USER_READONLY` (the default) the anonymous user is refused, with
+        // the challenge so that WebDAV clients ask for credentials
+        $this->assertContains($this->proppatch($this->webDavPath(self::ROOT), $body, null)->getStatusCode(), [401, 403, 404]);
     }
 
     public function testOptionsAnnouncesProppatch(): void

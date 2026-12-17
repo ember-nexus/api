@@ -41,11 +41,25 @@ a random 16-byte value already has enough entropy that brute-forcing the hash is
 Every request is evaluated as one of the following:
 
 - **No `Authorization` header**: the request is treated as coming from the anonymous user.
-- **A well-formed `secret-token:...` bearer token**: the API hashes the token and looks it up, first in a Redis cache,
-  then - on a cache miss - in the graph database, where the cache is refilled for subsequent requests.
-- **A malformed, unknown, expired or revoked token**: the request is rejected with `401 Unauthorized`. An invalid
-  token is never silently downgraded to an anonymous request - if a request supplies a token, it only ever executes in
-  that token's context, or fails outright.
+- **A well-formed `secret-token:...` token**, as `Authorization: Bearer <token>` or as basic authentication
+  (`Authorization: Basic base64(<username>:<token>)`, the token is the password): the API hashes the token and looks it
+  up, first in a Redis cache, then - on a cache miss - in the graph database, where the cache is refilled for subsequent
+  requests.
+- **A malformed, unknown, expired or revoked token**, an unknown scheme, or basic credentials which are not
+  base64, have no colon or have a password which is not a token: the request is rejected with `401 Unauthorized`. An
+  invalid token is never silently downgraded to an anonymous request - if a request supplies a token, it only ever
+  executes in that token's context, or fails outright.
+
+With basic authentication only the first colon separates the username from the password, as the token contains a colon
+itself. The username is ignored: it is not looked up, not logged and may be empty. It is not an identity, the token alone
+decides who the request is executed as. Passwords which are not tokens, e.g. the password of a user, are never accepted
+here, they are only used for `POST /token`.
+
+Only the [WebDAV endpoints](/reference/webdav#authentication) challenge a client with `WWW-Authenticate`: other
+endpoints are used by scripts, and a browser would open its own login dialog for every `401` of one.
+
+The header `Authorization` is redacted in the access log of the web server (`"Authorization": ["REDACTED"]`), the
+application never logs it.
 
 ## Token lifecycle
 

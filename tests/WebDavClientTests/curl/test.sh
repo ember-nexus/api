@@ -17,6 +17,13 @@ test_get_with_token() {
     assert_eq "Hello from an explicit file." "$(dav --oauth2-bearer "$READ_TOKEN" "$API_URL/webdav/$READ_ROOT_ID/hello.txt")"
 }
 
+test_get_with_basic_authentication() {
+    assert_eq "Hello from an explicit file." "$(dav --user "webdav:$READ_TOKEN" "$API_URL/webdav/$READ_ROOT_ID/hello.txt")"
+    # without credentials the server challenges, a client which waits for it (--anyauth) sends them afterwards
+    assert_eq "401" "$(api_status "/webdav/$READ_ROOT_ID/hello.txt")"
+    assert_eq "Hello from an explicit file." "$(dav --anyauth --user "webdav:$READ_TOKEN" "$API_URL/webdav/$READ_ROOT_ID/hello.txt")"
+}
+
 test_head() {
     local headers
     headers=$(dav --head "$API_URL/webdav/$TREE_ID/head/hello.txt" | tr -d '\r')
@@ -190,6 +197,7 @@ test_options_announces_webdav() {
 
 it "GET of explicit and implicit files" test_get_explicit_and_implicit_files
 it "GET with a bearer token" test_get_with_token
+it "GET with basic authentication" test_get_with_basic_authentication
 it "PROPFIND lists children" test_propfind_lists_children
 it "PROPFIND needs a finite depth" test_propfind_depth_zero_and_missing_depth
 it "PROPPATCH changes nothing" test_proppatch_changes_nothing

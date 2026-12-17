@@ -38,6 +38,14 @@ const HTTP_METHODS = [
   "PATCH",
   "HEAD",
   "OPTIONS",
+  // WebDAV
+  "PROPFIND",
+  "PROPPATCH",
+  "MKCOL",
+  "MOVE",
+  "COPY",
+  "LOCK",
+  "UNLOCK",
 ];
 
 function walk(node: Node, parent: Node | null): void {
