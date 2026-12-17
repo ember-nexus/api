@@ -148,6 +148,7 @@ test_propfind_depth_zero_and_missing_depth() {
     local body
     body=$(propfind 0 "$SANDBOX_URL/")
     assert_eq 1 "$(grep -o '<D:response>' <<<"$body" | wc -l)"
+    # a missing Depth header means infinity, which is refused with 403 (propfind-finite-depth), no matter who asks
     assert_eq 403 "$(api --output /dev/null --write-out '%{http_code}' --request PROPFIND "$SANDBOX_URL/")"
 }
 

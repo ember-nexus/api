@@ -121,6 +121,9 @@ class MoveWebDavTest extends BaseWebDavTestCase
         $this->relate('OWNS', $otherId, $fileId);
         $tagRelationId = $this->relate('HAS_TAG', $fileId, $tagId);
 
+        // timestamps have a resolution of one second, the moved relation has to be created at a later one
+        sleep(1);
+
         // an absolute destination has to name the server which the request is sent to, whatever that is called
         $response = $this->move($this->webDavPath($sourceId, 'a.txt'), rtrim($_ENV['API_DOMAIN'], '/').$this->webDavPath($targetId, 'a.txt'));
 

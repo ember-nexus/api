@@ -22,9 +22,9 @@ HTTP 204
 GET {{api_url}}/{{file_id}}
 HTTP 404
 
-# the root of a path can't be deleted
+# the root of a path can't be deleted; as the client is anonymous, the refusal is a 401 which asks for credentials
 DELETE {{api_url}}/webdav/{{folder_id}}/
-HTTP 403
+HTTP 401
 
 # a name which does not exist
 DELETE {{api_url}}/webdav/{{tree_id}}/{{newUuid}}
