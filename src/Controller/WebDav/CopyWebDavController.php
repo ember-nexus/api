@@ -16,6 +16,7 @@ use App\Service\WebDav\WebDavCopyPlanner;
 use App\Service\WebDav\WebDavCopyService;
 use App\Service\WebDav\WebDavDestinationParser;
 use App\Service\WebDav\WebDavDestinationResolver;
+use App\Service\WebDav\WebDavOverwriteService;
 use App\Service\WebDav\WebDavPathService;
 use App\Service\WebDav\WebDavRequestLockService;
 use App\Type\EtagType;
@@ -46,6 +47,7 @@ class CopyWebDavController extends AbstractController
         private WebDavDestinationResolver $webDavDestinationResolver,
         private WebDavRequestLockService $webDavRequestLockService,
         private QueueService $queueService,
+        private WebDavOverwriteService $webDavOverwriteService,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
     }
@@ -75,25 +77,29 @@ class CopyWebDavController extends AbstractController
             return new AcceptedResponse($location);
         }
 
-        return null === $plan->job->replacedId ? new CreatedResponse($location) : new NoContentResponse();
+        return null === $plan->job->replacedId && null === $plan->removed ? new CreatedResponse($location) : new NoContentResponse();
     }
 
     private function copyExclusively(WebDavCopyPlan $plan, WebDavDestination $destination): void
     {
         $job = $plan->job;
         $busy = fn (): Client409ConflictException => $this->client409ConflictExceptionFactory->createFromDetail('Another request is currently modifying the destination, please retry once it has finished.');
-        $release = null === $job->replacedId
-            ? $this->webDavRequestLockService->lockName($job->parentId, $job->segment)
-            : $this->webDavRequestLockService->lockElement($job->replacedId);
-        if (null === $release) {
-            throw $busy();
-        }
+        $releases = [];
         try {
+            $releases[] = (null === $job->replacedId
+                ? $this->webDavRequestLockService->lockName($job->parentId, $job->segment)
+                : $this->webDavRequestLockService->lockElement($job->replacedId)) ?? throw $busy();
+            if (null !== $plan->removed) {
+                $releases[] = $this->webDavRequestLockService->lockElement($plan->removed->id) ?? throw $busy();
+            }
             // another request may have created or replaced the destination before it was locked
             $current = $this->webDavDestinationResolver->resolve($destination, $job->userId);
             $replacedId = $current->isNew() ? null : $current->getLastElement()?->id;
-            if ($replacedId?->toString() !== $job->replacedId?->toString()) {
+            if ($replacedId?->toString() !== ($job->replacedId ?? $plan->removed?->id)?->toString()) {
                 throw $busy();
+            }
+            if (null !== $plan->removed) {
+                $this->webDavOverwriteService->remove($plan->removed, $job->parentId);
             }
             if ($plan->synchronous) {
                 $this->webDavCopyService->copy($job);
@@ -105,7 +111,9 @@ class CopyWebDavController extends AbstractController
             }
             $this->queueService->publishEvent(RabbitMQQueueType::WEBDAV_COPY_QUEUE, $job->toMessage());
         } finally {
-            $release();
+            foreach (array_reverse($releases) as $release) {
+                $release();
+            }
         }
     }
 }

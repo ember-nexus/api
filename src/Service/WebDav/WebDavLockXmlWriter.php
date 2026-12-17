@@ -49,7 +49,7 @@ class WebDavLockXmlWriter
             $writer->startElementNs('D', 'lockscope', null);
             $writer->writeElementNs('D', $lock->scope->value, null);
             $writer->endElement();
-            $writer->writeElementNs('D', 'depth', null, '0');
+            $writer->writeElementNs('D', 'depth', null, $lock->infinite ? 'infinity' : '0');
             if (null !== $lock->owner) {
                 $writer->writeElementNs('D', 'owner', null, $this->sanitize($lock->owner));
             }
@@ -60,7 +60,7 @@ class WebDavLockXmlWriter
                 $writer->endElement();
             }
             $writer->startElementNs('D', 'lockroot', null);
-            $writer->writeElementNs('D', 'href', null, $this->sanitize($href));
+            $writer->writeElementNs('D', 'href', null, $this->sanitize($lock->root ?? $href));
             $writer->endElement();
             $writer->endElement();
         }

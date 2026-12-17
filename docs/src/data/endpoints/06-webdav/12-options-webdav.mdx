@@ -1,0 +1,29 @@
+---
+endpoint: options-webdav
+group: webdav
+method: options
+name: WebDAV options
+endpointUrl: /webdav/<path>
+swaggerUrl: /webdav/{path}
+---
+
+WebDAV clients send `OPTIONS` to find out whether a URL is a [WebDAV](/reference/webdav) resource and what they can do
+with it. The response is `204 No Content`, with the answer in two headers:
+
+- `DAV: 1, 2, 3` announces the [compliance classes](/reference/webdav#compliance) of RFC 4918: `1` for the basic
+  methods, `2` for [locking](/reference/webdav#locking) and `3` for RFC 4918 itself.
+- `Allow` lists the methods of the WebDAV endpoints.
+
+**The answer is static.** It is the same for every path below `/webdav/`, whether a file, a folder or nothing is behind
+it. So it also lists methods which don't work on a particular element, e.g. `MKCOL` for a file, or `GET` for a folder;
+a request with such a method is rejected by its endpoint.
+
+**No authentication is needed.** The header `Authorization` is ignored, even if its token is invalid or uses another
+scheme, so clients can ask before they authenticate. As neither the token nor the path are looked at, nothing about the
+existence of elements is revealed. This includes anonymous users with `ANONYMOUS_USER_READONLY`.
+
+`/webdav` and `/webdav/` are no resources, the paths of the WebDAV tree start with the id of an element. Both answer
+`OPTIONS` with `DAV: 1, 2, 3` and `Allow: OPTIONS`, and every other method with `405 Method Not Allowed`.
+
+[CORS preflight requests](/reference/configuration#cors) of browsers also use the method `OPTIONS`. They are recognized by the header
+`Access-Control-Request-Method` and answered like preflight requests of every other endpoint, without the header `DAV`.

@@ -70,7 +70,7 @@ class MoveWebDavController extends AbstractController
         $plan = $this->webDavMovePlanner->plan($path, $destination, $userId, $request);
         $plan = $this->moveExclusively($plan, $path, $destination, $userId, $request);
 
-        if (WebDavMoveMode::MOVE !== $plan->mode) {
+        if (WebDavMoveMode::MOVE !== $plan->mode || null !== $plan->removed) {
             return new NoContentResponse();
         }
         $location = '/'.ltrim(WebDavPathService::DEFAULT_URL_PREFIX, '/').'/'.$plan->destination->getCanonicalPath();
@@ -84,8 +84,10 @@ class MoveWebDavController extends AbstractController
         $busy = fn (): Client409ConflictException => $this->client409ConflictExceptionFactory->createFromDetail('Another request is currently modifying the source or the destination, please retry once it has finished.');
         try {
             $elementIds = [$plan->source->id];
-            if (null !== $plan->replaced) {
-                $elementIds[] = $plan->replaced->id;
+            foreach ([$plan->replaced, $plan->removed] as $element) {
+                if (null !== $element) {
+                    $elementIds[] = $element->id;
+                }
             }
             // a folder which is still empty can get its first child from a concurrent move, so it counts as well
             $ownsOthers = $plan->source->kind->isCollection();
@@ -102,13 +104,16 @@ class MoveWebDavController extends AbstractController
                     $this->webDavMoveLockService->release($token);
                 };
             }
-            if ($plan->destination->isNew()) {
-                $releases[] = $this->webDavRequestLockService->lockName($plan->targetParentId, (string) $plan->destination->newName) ?? throw $busy();
+            // the name is free for a moment if a destination is removed, it must not be taken then
+            $newSegment = $plan->removed->segment ?? $plan->destination->newName;
+            if (null !== $newSegment) {
+                $releases[] = $this->webDavRequestLockService->lockName($plan->targetParentId, $newSegment) ?? throw $busy();
             }
 
             // checked again, now that nothing of it can change anymore
             $current = $this->webDavMovePlanner->plan($path, $destination, $userId, $request);
-            if ($current->mode !== $plan->mode || $current->replaced?->id->toString() !== $plan->replaced?->id->toString()) {
+            if ($current->mode !== $plan->mode || $current->replaced?->id->toString() !== $plan->replaced?->id->toString()
+                || $current->removed?->id->toString() !== $plan->removed?->id->toString()) {
                 throw $busy();
             }
             $this->webDavMoveService->move($current);

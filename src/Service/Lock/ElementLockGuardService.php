@@ -30,7 +30,7 @@ class ElementLockGuardService
      */
     public function assertNotLocked(Uuid $elementId): void
     {
-        if ([] === $this->elementLockService->getLocks($elementId)) {
+        if ([] === $this->elementLockService->getEffectiveLocks($elementId)) {
             return;
         }
 
@@ -48,7 +48,7 @@ class ElementLockGuardService
     public function assertCanBeRemoved(Uuid $elementId, array $folderIds): void
     {
         foreach ($folderIds as $folderId) {
-            if ([] !== $this->elementLockService->getLocks($folderId)) {
+            if ([] !== $this->elementLockService->getEffectiveLocks($folderId)) {
                 throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("The element with id '%s' is part of a locked folder, wait until it is unlocked or the lock expires.", $elementId->toString()));
             }
         }
@@ -74,7 +74,7 @@ class ElementLockGuardService
      */
     public function assertCanModify(Uuid $userId, Uuid $elementId, Request $request): void
     {
-        $locks = $this->elementLockService->getLocks($elementId);
+        $locks = $this->elementLockService->getEffectiveLocks($elementId);
         if ([] === $locks) {
             return;
         }
@@ -89,13 +89,47 @@ class ElementLockGuardService
     }
 
     /**
+     * Deleting or moving a folder affects everything below it, so locks there count, too (RFC 4918, sections 9.6.1 and
+     * 9.9.3). The ids of the locked elements are not part of the answer, the user may not be able to see them.
+     *
+     * @throws Client423LockedException
+     */
+    public function assertCanModifyDescendants(Uuid $userId, Uuid $elementId, Request $request): void
+    {
+        $submitted = $this->lockTokenService->getSubmittedTokens($request);
+        foreach ($this->elementLockService->getDescendantLocks($elementId) as $locks) {
+            foreach ($locks as $lock) {
+                if ($lock->userId->toString() === $userId->toString() && in_array($lock->token, $submitted, true)) {
+                    continue 2;
+                }
+            }
+
+            throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("An element below the element with id '%s' is locked. Submit the lock token of your lock in the header 'If', or wait until the lock expires.", $elementId->toString()));
+        }
+    }
+
+    /**
+     * Like assertCanModifyDescendants() for endpoints without a way to submit a lock token.
+     *
+     * @throws Client423LockedException
+     */
+    public function assertNoDescendantLocked(Uuid $elementId): void
+    {
+        if ([] === $this->elementLockService->getDescendantLocks($elementId)) {
+            return;
+        }
+
+        throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("An element below the element with id '%s' is locked, wait until it is unlocked or the lock expires.", $elementId->toString()));
+    }
+
+    /**
      * Like assertCanModify() for work which is done after its request: only the hashes of the submitted tokens are left.
      *
      * @param list<string> $tokenHashes SHA-256 hashes of the lock tokens which the request submitted
      */
     public function canStillModify(Uuid $userId, Uuid $elementId, array $tokenHashes): bool
     {
-        $locks = $this->elementLockService->getLocks($elementId);
+        $locks = $this->elementLockService->getEffectiveLocks($elementId);
         foreach ($locks as $lock) {
             if ($lock->userId->toString() === $userId->toString() && in_array(hash('sha256', $lock->token), $tokenHashes, true)) {
                 return true;

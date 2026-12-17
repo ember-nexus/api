@@ -64,7 +64,8 @@ class UnlockWebDavController extends AbstractController
         $elementId = $path->getLastId();
         // users who lost write access may still release their locks, reading is enough
         $this->elementAccessGuardService->assertHasAccessToElement($this->authProvider->getUserId(), $elementId, AccessType::READ);
-        foreach ($this->elementLockService->getLocks($elementId) as $lock) {
+        // RFC 4918, section 9.11: any URL within the scope of a lock may be used to remove it
+        foreach ($this->elementLockService->getEffectiveLocks($elementId) as $lock) {
             if ($lock->token !== $token) {
                 continue;
             }
@@ -72,7 +73,7 @@ class UnlockWebDavController extends AbstractController
             if (!$isOwner && !$this->capabilityService->hasEffectiveCapability(EmberNexusConfiguration::CAPABILITY_LOCK_UNLOCK)) {
                 throw $this->client403ForbiddenExceptionFactory->createFromTemplate('The lock belongs to another user. Only they, or users with the capability lock.unlock, can remove it.');
             }
-            $this->elementLockService->remove($elementId, $token);
+            $this->elementLockService->remove($lock->elementId ?? $elementId, $token);
 
             return new NoContentResponse();
         }

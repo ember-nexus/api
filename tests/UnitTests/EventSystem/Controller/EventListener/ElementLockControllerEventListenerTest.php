@@ -105,6 +105,7 @@ class ElementLockControllerEventListenerTest extends TestCase
     {
         $listener = $this->createListener();
         $this->guard->assertCanBeRemoved(Argument::type(Uuid::class), [])->shouldBeCalledOnce();
+        $this->guard->assertNoDescendantLocked(Argument::type(Uuid::class))->shouldBeCalledOnce();
         $this->guard->assertNotLocked(Argument::cetera())->shouldBeCalledOnce();
 
         $listener->onKernelController($this->event(#[EndpointRespectsElementLock] fn () => true, 'DELETE'));

@@ -1,0 +1,108 @@
+{
+  "paths": {
+    "/webdav/{path}": {
+      "options": {
+        "responses": {
+          "204": {
+            "description": "The WebDAV capabilities are in the headers.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/options-webdav/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Access-Control-Max-Age": {
+                "description": "How long browsers may cache the answer of a preflight request, in seconds.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/options-webdav/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Max-Age",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Max-Age",
+                    "name": "MDN"
+                  }
+                ],
+                "required": true
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the path.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/options-webdav/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "DAV": {
+                "description": "WebDAV compliance classes: `1` for the basic methods, `2` for locking, `3` for RFC 4918.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/webdav/options-webdav/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "DAV",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://www.rfc-editor.org/rfc/rfc4918#section-10.1",
+                    "name": "RFC 4918"
+                  }
+                ],
+                "required": true
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/204",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/204",
+                "name": "HTTP.dev"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -53,6 +53,8 @@ class WebDavCopyPlanner
         private ElementLockGuardService $elementLockGuardService,
         private LockTokenService $lockTokenService,
         private EmberNexusConfiguration $emberNexusConfiguration,
+        private WebDavOverwriteService $webDavOverwriteService,
+        private WebDavNameService $webDavNameService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
@@ -85,15 +87,29 @@ class WebDavCopyPlanner
         $parentId = $path->isNew() ? $path->getLastId() : $path->getParentIdOfLastElement();
         $segment = $path->isNew() ? (string) $path->newName : (string) $replaced?->segment;
 
+        $removed = null;
         if (null !== $replaced) {
-            $this->assertMayBeReplaced($source, $replaced, $destination);
-        } elseif ($source->kind->isCollection()) {
+            $this->assertMayBeOverwritten($source, $replaced, $destination);
+            if ($source->kind->isCollection() || $replaced->kind->isCollection()) {
+                // the destination is removed first, then it is a copy to a new path
+                $removed = $replaced;
+                $replaced = null;
+                // a generated suffix of the removed element does not become part of the name of the copy
+                $segment = $this->webDavNameService->removeGeneratedSuffix($removed->requestedSegment, $removed->id);
+            } else {
+                $this->assertMayBeReplaced($source, $replaced);
+            }
+        }
+        if (null === $replaced && $source->kind->isCollection()) {
             $chain = $this->repository->findOwnershipPath($source->id, $parentId);
             if (null !== $chain && [] !== $chain) {
                 $this->cycleGuardService->refuse($chain, CopyWebDavController::METHOD, 'copied', $userId);
             }
         }
         $this->assertAccessAndLocks($replaced, $parentId, $userId, $request);
+        if (null !== $removed) {
+            $this->webDavOverwriteService->assertCanBeRemoved($removed, $parentId, $source->id, $userId, $request);
+        }
 
         $items = $this->collectItems($source, $recursive, $userId);
 
@@ -106,10 +122,10 @@ class WebDavCopyPlanner
         $tokenHashes = array_map(WebDavCopyJob::hashLockToken(...), $this->lockTokenService->getSubmittedTokens($request));
         $job = new WebDavCopyJob($userId, $parentId, $segment, $replaced?->id, $items, $rootFilePending, $tokenHashes);
 
-        return new WebDavCopyPlan($job, $path, $synchronous);
+        return new WebDavCopyPlan($job, $path, $synchronous, $removed);
     }
 
-    private function assertMayBeReplaced(WebDavPathElement $source, WebDavPathElement $replaced, WebDavDestination $destination): void
+    private function assertMayBeOverwritten(WebDavPathElement $source, WebDavPathElement $replaced, WebDavDestination $destination): void
     {
         if ($replaced->id->toString() === $source->id->toString()) {
             throw $this->client403ForbiddenExceptionFactory->createFromTemplate('Source and destination are the same.');
@@ -117,9 +133,10 @@ class WebDavCopyPlanner
         if (!$destination->overwrite) {
             throw $this->client412PreconditionFailedExceptionFactory->createFromTemplate("The destination exists already and the header 'Overwrite' is 'F'.");
         }
-        if ($source->kind->isCollection() || $replaced->kind->isCollection()) {
-            throw $this->client409ConflictExceptionFactory->createFromDetail("Folders can't replace or be replaced by a copy, delete the destination first.");
-        }
+    }
+
+    private function assertMayBeReplaced(WebDavPathElement $source, WebDavPathElement $replaced): void
+    {
         if (WebDavNodeKind::IMPLICIT_FILE === $replaced->kind && $this->emberNexusConfiguration->areWebDavImplicitElementsReadOnly()) {
             throw $this->client403ForbiddenExceptionFactory->createFromTemplate('Implicit files and folders are read only in WebDAV.');
         }

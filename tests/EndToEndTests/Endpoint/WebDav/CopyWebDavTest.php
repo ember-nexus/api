@@ -169,11 +169,44 @@ class CopyWebDavTest extends BaseWebDavTestCase
         $this->assertIsProblemResponse($this->copy($source, $this->webDavPath($folderId, 'missing', 'copy')), 409);
         $this->assertIsProblemResponse($this->copy($source, $this->webDavPath($folderId, 'sub', 'copy')), 409);
         $this->assertIsProblemResponse($this->copy($this->webDavPath($folderId, 'missing'), $destination), 404);
-        // folders replace nothing
-        $this->createChild(self::TOKEN, $folderId, 'Folder', 'other');
-        $this->assertIsProblemResponse($this->copy($source, $this->webDavPath($folderId, 'other')), 409);
-        $this->assertCount(2, $this->getChildIds(self::TOKEN, $folderId));
         $this->assertContains($subId, $this->getChildIds(self::TOKEN, $folderId));
+    }
+
+    public function testFolderReplacesAndIsReplaced(): void
+    {
+        $folderId = $this->createFolder();
+        $subId = $this->createChild(self::TOKEN, $folderId, 'Folder', 'sub');
+        $this->createChildWithFile(self::TOKEN, $subId, 'File', 'a.txt', 'a');
+        $otherId = $this->createChild(self::TOKEN, $folderId, 'Folder', 'other');
+        $fileId = $this->createChildWithFile(self::TOKEN, $folderId, 'File', 'b.txt', 'b');
+        $source = $this->webDavPath($folderId, 'sub');
+
+        $this->assertIsProblemResponse($this->copy($source, $this->webDavPath($folderId, 'other'), ['Overwrite' => 'F']), 412);
+        $this->assertSame(204, $this->copy($source, $this->webDavPath($folderId, 'other'))->getStatusCode());
+        $this->assertElementDoesNotExist(self::TOKEN, $otherId);
+        $this->assertSame(200, $this->runRequest('GET', $this->webDavPath($folderId, 'other', 'a.txt'), self::TOKEN)->getStatusCode());
+
+        $this->assertSame(204, $this->copy($source, $this->webDavPath($folderId, 'b.txt'))->getStatusCode());
+        $this->assertElementDoesNotExist(self::TOKEN, $fileId);
+        $this->assertSame(200, $this->runRequest('GET', $this->webDavPath($folderId, 'b.txt', 'a.txt'), self::TOKEN)->getStatusCode());
+        $this->assertSame(['b.txt', 'other', 'sub'], array_keys($this->getChildrenByName($folderId)));
+    }
+
+    public function testDestinationFolderWithOtherOwnersIsOnlyRemovedFromThisOne(): void
+    {
+        $folderId = $this->createFolder();
+        $elsewhereId = $this->createFolder();
+        $sharedId = $this->createChild(self::TOKEN, $folderId, 'Folder', 'shared');
+        $keptId = $this->createChildWithFile(self::TOKEN, $sharedId, 'File', 'kept.txt', 'kept');
+        $this->assertIsCreatedResponse($this->runPostRequest('/', self::TOKEN, ['type' => 'OWNS', 'start' => $elsewhereId, 'end' => $sharedId]));
+        $this->createChildWithFile(self::TOKEN, $folderId, 'File', 'a.txt', 'a');
+
+        $response = $this->copy($this->webDavPath($folderId, 'a.txt'), $this->webDavPath($folderId, 'shared'));
+
+        $this->assertSame(204, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertSame([$sharedId], $this->getChildIds(self::TOKEN, $elsewhereId));
+        $this->assertSame([$keptId], $this->getChildIds(self::TOKEN, $sharedId));
+        $this->assertNotContains($sharedId, $this->getChildIds(self::TOKEN, $folderId));
     }
 
     public function testReaderCanOnlyCopyIntoItsOwnFolders(): void

@@ -32,7 +32,7 @@ class ElementLockGuardServiceTest extends TestCase
     private function guard(Uuid $elementId, array $locks): ElementLockGuardService
     {
         $service = $this->prophesize(ElementLockService::class);
-        $service->getLocks($elementId)->willReturn($locks);
+        $service->getEffectiveLocks($elementId)->willReturn($locks);
         $urlGenerator = $this->prophesize(UrlGeneratorInterface::class);
         $urlGenerator->generate(Argument::cetera())->willReturn('http://example.com/error');
 

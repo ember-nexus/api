@@ -4,7 +4,7 @@
       "copy": {
         "responses": {
           "204": {
-            "description": "The content of the file at the destination was replaced.",
+            "description": "The destination was replaced: the content of a file, or a folder which was removed first.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

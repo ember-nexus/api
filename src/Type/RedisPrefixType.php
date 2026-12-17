@@ -27,6 +27,10 @@ enum RedisPrefixType: string
     case LOCK_WEBDAV_CREATION = 'lock:webdav-creation:';
     case LOCK_WEBDAV_MOVE = 'lock:webdav-move';
     case ELEMENT_LOCK = 'lock:element:';
+    case ELEMENT_LOCK_TOKEN = 'lock:element-token:';
+    case ELEMENT_LOCK_INDEX = 'lock:element-index';
+    case ELEMENT_LOCK_INFINITE_INDEX = 'lock:element-index-infinite';
+    case LOCK_ELEMENT_LOCK_CREATION = 'lock:element-lock-creation';
     case CRON_DELETE_EXPIRED_UPLOAD = 'cron:delete-expired-upload:';
     case MPHF_VERSION = 'mphf-version';
     case MPHF_NEXT_BUILD = 'mphf-next-build';

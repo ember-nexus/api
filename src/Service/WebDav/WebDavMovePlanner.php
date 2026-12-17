@@ -54,6 +54,7 @@ class WebDavMovePlanner
         private WebDavTakeoverService $takeoverService,
         private DescendantDeletionService $descendantDeletionService,
         private EmberNexusConfiguration $emberNexusConfiguration,
+        private WebDavOverwriteService $webDavOverwriteService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
@@ -79,6 +80,9 @@ class WebDavMovePlanner
         $this->assertNoCycle($plan, $userId);
         $this->assertAccess($plan, $userId);
         $this->assertNotLocked($plan, $userId, $request);
+        if (null !== $plan->removed) {
+            $this->webDavOverwriteService->assertCanBeRemoved($plan->removed, $plan->targetParentId, $source->id, $userId, $request);
+        }
         if (WebDavMoveMode::TAKEOVER === $plan->mode && null !== $plan->replaced
             && count($this->repository->getRelationIds($plan->replaced->id, self::MAX_TAKEN_OVER_RELATIONS + 1)) > self::MAX_TAKEN_OVER_RELATIONS) {
             throw $this->client409ConflictExceptionFactory->createFromDetail(sprintf('The file at the destination has more than %d relations, it can\'t be replaced by a move.', self::MAX_TAKEN_OVER_RELATIONS));
@@ -95,6 +99,7 @@ class WebDavMovePlanner
         $targetParentId = $path->isNew() ? $path->getLastId() : $path->getParentIdOfLastElement();
 
         $mode = WebDavMoveMode::MOVE;
+        $removed = null;
         if (null !== $replaced) {
             $isSource = $replaced->id->toString() === $source->id->toString();
             if ($isSource && $targetParentId->toString() === $sourceParentId->toString()) {
@@ -106,20 +111,25 @@ class WebDavMovePlanner
             if ($isSource) {
                 $mode = WebDavMoveMode::UNLINK;
                 $replaced = null;
+            } elseif ($source->kind->isCollection() || $replaced->kind->isCollection()) {
+                // the destination is removed first, then it is a move to a new path
+                $removed = $replaced;
+                $replaced = null;
             } else {
                 $mode = $this->getOverwriteMode($source, $replaced);
             }
         }
 
+        /** @psalm-suppress PossiblyNullArgument a takeover always has a replaced element */
         $newName = match ($mode) {
-            WebDavMoveMode::MOVE => $this->getNewName($source, (string) $path->newName),
-            WebDavMoveMode::TAKEOVER => $this->getTakenOverName($source, $replaced ?? $source),
+            WebDavMoveMode::MOVE => $this->getNewName($source, $removed->requestedSegment ?? (string) $path->newName, $removed),
+            WebDavMoveMode::TAKEOVER => $this->getTakenOverName($source, $replaced),
             default => null,
         };
 
         $deletesSource = WebDavMoveMode::BINARY === $mode && $this->isDisposable($source, $sourceParentId);
 
-        return new WebDavMovePlan($mode, $source, $sourceParentId, $targetParentId, $replaced, $newName, $path, $deletesSource);
+        return new WebDavMovePlan($mode, $source, $sourceParentId, $targetParentId, $replaced, $newName, $path, $deletesSource, $removed);
     }
 
     /**
@@ -137,9 +147,6 @@ class WebDavMovePlanner
 
     private function getOverwriteMode(WebDavPathElement $source, WebDavPathElement $replaced): WebDavMoveMode
     {
-        if ($source->kind->isCollection() || $replaced->kind->isCollection()) {
-            throw $this->client409ConflictExceptionFactory->createFromDetail("Folders can't replace or be replaced by a move, delete the destination first.");
-        }
         if (WebDavNodeKind::FILE !== $source->kind) {
             throw $this->client409ConflictExceptionFactory->createFromDetail("Implicit files can't replace other elements.");
         }
@@ -157,10 +164,14 @@ class WebDavMovePlanner
      * The name of the element for a destination which does not exist yet; null if it keeps its name. Segments which the
      * tree generated, e.g. `report (1a2b3c4d).txt`, do not become the name of the element.
      */
-    private function getNewName(WebDavPathElement $source, string $segment): ?string
+    private function getNewName(WebDavPathElement $source, string $segment, ?WebDavPathElement $removed = null): ?string
     {
         if ($segment === $source->segment || $segment === $source->requestedSegment) {
             return null;
+        }
+        // a generated suffix of the removed element does not become part of the name either
+        if (null !== $removed) {
+            $segment = $this->webDavNameService->removeGeneratedSuffix($segment, $removed->id);
         }
         $segment = $this->webDavNameService->removeGeneratedSuffix($segment, $source->id);
 
@@ -191,7 +202,7 @@ class WebDavMovePlanner
         if (!$this->emberNexusConfiguration->areWebDavImplicitElementsReadOnly()) {
             return;
         }
-        foreach ([$plan->source, $plan->replaced] as $element) {
+        foreach ([$plan->source, $plan->replaced, $plan->removed] as $element) {
             if (WebDavNodeKind::IMPLICIT_FILE === $element?->kind || WebDavNodeKind::IMPLICIT_FOLDER === $element?->kind) {
                 throw $this->client403ForbiddenExceptionFactory->createFromTemplate('Implicit files and folders are read only in WebDAV.');
             }
@@ -271,6 +282,9 @@ class WebDavMovePlanner
         }
         foreach ($elements as $elementId) {
             $this->elementLockGuardService->assertCanModify($userId, $elementId, $request);
+        }
+        if ($plan->source->kind->isCollection()) {
+            $this->elementLockGuardService->assertCanModifyDescendants($userId, $plan->source->id, $request);
         }
         // a new name or a replaced element also changes the members of the other folders which own them
         $changed = [];

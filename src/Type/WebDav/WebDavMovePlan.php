@@ -15,6 +15,7 @@ final readonly class WebDavMovePlan
      * @param WebDavPathElement|null $replaced      the element at the destination which is replaced
      * @param string|null            $newName       the new `name` of the moved element, null if it keeps its name
      * @param bool                   $deletesSource whether the source element is deleted, only its content is moved
+     * @param WebDavPathElement|null $removed       the element at the destination which is removed before the move
      */
     public function __construct(
         public WebDavMoveMode $mode,
@@ -25,6 +26,7 @@ final readonly class WebDavMovePlan
         public ?string $newName,
         public WebDavResolvedPath $destination,
         public bool $deletesSource = false,
+        public ?WebDavPathElement $removed = null,
     ) {
     }
 

@@ -249,6 +249,23 @@ class LockWebDavTest extends BaseWebDavTestCase
         $this->assertSame(0, $this->propfindXpath($uri, self::OWNER)->query('//D:lockdiscovery/D:activelock')->length);
     }
 
+    public function testShortLockDoesNotShortenALongerLockOfTheSameElement(): void
+    {
+        $folderId = $this->createChild(self::OWNER, self::ROOT, 'Folder', 'lock-short-'.bin2hex(random_bytes(4)));
+        $this->createChildWithFile(self::OWNER, $folderId, 'File', 'a.txt', 'content');
+        $uri = '/webdav/'.$folderId.'/';
+        $fileUri = $this->webDavPath($folderId, 'a.txt');
+        $longToken = $this->getLockToken($this->lock($uri, scope: 'shared', headers: ['Timeout' => 'Second-600']));
+        $this->getLockToken($this->lock($uri, scope: 'shared', headers: ['Timeout' => 'Second-1']));
+
+        sleep(2);
+
+        // the short lock is gone, the long one still protects the folder and the files below
+        $this->assertIsProblemResponse($this->putWebDav(self::OWNER, $fileUri, 'x'), 423);
+        $this->assertIsProblemResponse($this->runRequest('DELETE', $fileUri, self::OWNER), 423);
+        $this->assertSame(204, $this->putWebDav(self::OWNER, $fileUri, 'x', $this->ifHeader($longToken))->getStatusCode());
+    }
+
     public function testRefreshLock(): void
     {
         [, , $uri] = $this->createFileInRoot('a.txt');
@@ -308,7 +325,7 @@ class LockWebDavTest extends BaseWebDavTestCase
         $folderId = $this->createChild(self::OWNER, self::ROOT, 'Folder', 'lock-folder');
         $fileId = $this->createChildWithFile(self::OWNER, $folderId, 'File', 'a.txt', 'content');
         $uri = '/webdav/'.$folderId.'/';
-        $lockToken = $this->getLockToken($this->lock($uri));
+        $lockToken = $this->getLockToken($this->lock($uri, headers: ['Depth' => '0']));
 
         // new members and removed members change the folder
         $this->assertIsProblemResponse($this->putWebDav(self::OWNER, $this->webDavPath($folderId, 'new.txt'), 'x'), 423);
@@ -323,17 +340,107 @@ class LockWebDavTest extends BaseWebDavTestCase
         $this->assertSame(204, $this->runRequest('DELETE', $this->webDavPath($folderId, 'a.txt'), self::OWNER, headers: $this->ifHeader($lockToken))->getStatusCode());
     }
 
-    public function testInfiniteDepthGivesDepthZeroForFolders(): void
+    public function testFoldersAreLockedWithDepthInfinityByDefault(): void
     {
-        $folderId = $this->createChild(self::OWNER, self::ROOT, 'Folder', 'lock-depth');
+        $folderId = $this->createChild(self::OWNER, self::ROOT, 'Folder', 'lock-depth-'.bin2hex(random_bytes(4)));
+        $uri = '/webdav/'.$folderId.'/';
 
-        $response = $this->lock('/webdav/'.$folderId.'/', headers: ['Depth' => 'infinity']);
-        $this->assertSame(200, $response->getStatusCode());
+        foreach ([[], ['Depth' => 'infinity']] as $headers) {
+            $response = $this->lock($uri, headers: $headers);
+            $this->assertStringContainsString('<D:depth>infinity</D:depth>', (string) $response->getBody());
+            $this->assertSame(204, $this->unlock($uri, $this->getLockToken($response))->getStatusCode());
+        }
+        $response = $this->lock($uri, headers: ['Depth' => '0']);
         $this->assertStringContainsString('<D:depth>0</D:depth>', (string) $response->getBody());
-        $this->unlock('/webdav/'.$folderId.'/', $this->getLockToken($response));
-        $this->assertIsProblemResponse($this->lock('/webdav/'.$folderId.'/', headers: ['Depth' => '1']), 400);
-        // no header: depth 0
-        $this->assertSame(200, $this->lock('/webdav/'.$folderId.'/')->getStatusCode());
+        $this->assertIsProblemResponse($this->lock($uri, headers: ['Depth' => '1']), 400);
+    }
+
+    public function testFolderListingShowsLocksOfOtherOwners(): void
+    {
+        $lockedId = $this->createChild(self::OWNER, self::ROOT, 'Folder', 'lock-owner-'.bin2hex(random_bytes(4)));
+        $listedId = $this->createChild(self::OWNER, self::ROOT, 'Folder', 'lock-listed-'.bin2hex(random_bytes(4)));
+        $fileId = $this->createChildWithFile(self::OWNER, $lockedId, 'File', 'a.txt', 'content');
+        $this->assertIsCreatedResponse($this->runPostRequest('/', self::OWNER, ['type' => 'OWNS', 'start' => $listedId, 'end' => $fileId]));
+        $lockToken = $this->getLockToken($this->lock('/webdav/'.$lockedId.'/'));
+
+        $xpath = $this->propfindXpath('/webdav/'.$listedId.'/', self::OWNER, '1');
+        $this->assertSame($lockToken, $xpath->evaluate('string(//D:response[2]//D:activelock/D:locktoken/D:href)'));
+        $this->assertSame(0, $xpath->query('//D:response[1]//D:lockdiscovery/D:activelock')->length);
+        $this->assertIsProblemResponse($this->putWebDav(self::OWNER, $this->webDavPath($listedId, 'a.txt'), 'x'), 423);
+    }
+
+    public function testInfiniteLockProtectsEverythingBelow(): void
+    {
+        $folderId = $this->createChild(self::OWNER, self::ROOT, 'Folder', 'lock-tree-'.bin2hex(random_bytes(4)));
+        $subId = $this->createChild(self::OWNER, $folderId, 'Folder', 'sub');
+        $fileId = $this->createChildWithFile(self::OWNER, $subId, 'File', 'a.txt', 'content');
+        $uri = '/webdav/'.$folderId.'/';
+        $fileUri = $this->webDavPath($folderId, 'sub', 'a.txt');
+        $lockToken = $this->getLockToken($this->lock($uri));
+
+        $this->assertIsProblemResponse($this->putWebDav(self::OWNER, $fileUri, 'x'), 423);
+        $this->assertIsProblemResponse($this->sendFile(self::OWNER, 'PUT', $fileId, 'x'), 423);
+        $this->assertIsProblemResponse($this->runRequest('PATCH', sprintf('/%s', $fileId), self::OWNER, ['data' => ['note' => 'x']]), 423);
+        $this->assertIsProblemResponse($this->runRequest('MKCOL', $this->webDavPath($folderId, 'sub', 'new'), self::OWNER), 423);
+        $this->assertIsProblemResponse($this->lock($fileUri), 423);
+        $xpath = $this->propfindXpath($fileUri, self::OWNER);
+        $this->assertSame($lockToken, $xpath->evaluate('string(//D:activelock/D:locktoken/D:href)'));
+        $this->assertSame($uri, $xpath->evaluate('string(//D:activelock/D:lockroot/D:href)'));
+
+        $this->assertSame(204, $this->putWebDav(self::OWNER, $fileUri, 'changed', $this->ifHeader($lockToken))->getStatusCode());
+        // a member is within the scope of the lock: it can be refreshed and removed there
+        $this->assertSame(200, $this->runRequest('LOCK', $fileUri, self::OWNER, headers: $this->ifHeader($lockToken))->getStatusCode());
+        $this->assertSame(204, $this->unlock($fileUri, $lockToken)->getStatusCode());
+        $this->assertSame(204, $this->putWebDav(self::OWNER, $fileUri, 'free')->getStatusCode());
+    }
+
+    public function testLocksBelowAFolderCount(): void
+    {
+        $folderId = $this->createChild(self::OWNER, self::ROOT, 'Folder', 'lock-below-'.bin2hex(random_bytes(4)));
+        $subId = $this->createChild(self::OWNER, $folderId, 'Folder', 'sub');
+        $this->createChildWithFile(self::OWNER, $subId, 'File', 'a.txt', 'content');
+        $lockToken = $this->getLockToken($this->lock($this->webDavPath($folderId, 'sub', 'a.txt')));
+        $subUri = $this->webDavPath($folderId, 'sub').'/';
+
+        $this->assertIsProblemResponse($this->lock($subUri), 423);
+        $this->assertIsProblemResponse($this->runDeleteRequest($subUri, self::OWNER), 423);
+        $this->assertIsProblemResponse($this->runRequest('MOVE', $subUri, self::OWNER, headers: ['Destination' => $this->webDavPath($folderId, 'moved')]), 423);
+        $this->assertIsProblemResponse($this->runDeleteRequest(sprintf('/%s', $subId), self::OWNER), 423);
+
+        // the token of a lock further below has to name its file
+        $tagged = ['If' => '<'.$this->webDavPath($folderId, 'sub', 'a.txt').'> (<'.$lockToken.'>)'];
+        $this->assertSame(204, $this->runRequest('DELETE', $subUri, self::OWNER, headers: $tagged)->getStatusCode());
+    }
+
+    public function testIfHeaderIsACondition(): void
+    {
+        [, , $uri] = $this->createFileInRoot('a.txt');
+        $etag = $this->runRequest('HEAD', $uri, self::OWNER)->getHeaderLine('ETag');
+        $unknown = 'opaquelocktoken:x1234567';
+
+        // neither the token nor the entity tag may be wrong
+        foreach (['(<'.$unknown.'>)', '(["wrong"])', '(<DAV:no-lock>)'] as $condition) {
+            $this->assertIsProblemResponse($this->putWebDav(self::OWNER, $uri, 'x', ['If' => $condition]), 412);
+        }
+        $this->assertIsProblemResponse($this->putWebDav(self::OWNER, $uri, 'x', ['If' => 'nonsense']), 400);
+        $this->assertSame(204, $this->putWebDav(self::OWNER, $uri, 'one', ['If' => '(['.$etag.'])'])->getStatusCode());
+        $this->assertSame(204, $this->putWebDav(self::OWNER, $uri, 'two', ['If' => '(<'.$unknown.'>) (Not <DAV:no-lock>)'])->getStatusCode());
+        $lockToken = $this->getLockToken($this->lock($uri));
+        $this->assertSame(204, $this->putWebDav(self::OWNER, $uri, 'three', ['If' => '<'.$uri.'> (<'.$lockToken.'>)'])->getStatusCode());
+    }
+
+    public function testTokenStaysValidForTheLockedPathAfterAMove(): void
+    {
+        [$folderId, , $uri] = $this->createFileInRoot('a.txt');
+        $lockToken = $this->getLockToken($this->lock($uri));
+        $ifHeader = $this->ifHeader($lockToken);
+        $backup = $this->webDavPath($folderId, 'a.bak');
+
+        // editors move the locked file away and write a new one to its path
+        $this->assertSame(201, $this->runRequest('MOVE', $uri, self::OWNER, headers: ['Destination' => $backup] + $ifHeader)->getStatusCode());
+        $this->assertSame(201, $this->putWebDav(self::OWNER, $uri, 'new', $ifHeader)->getStatusCode());
+        // the lock stayed with the element
+        $this->assertIsProblemResponse($this->putWebDav(self::OWNER, $backup, 'x'), 423);
     }
 
     public function testInvalidBodies(): void
@@ -368,7 +475,7 @@ class LockWebDavTest extends BaseWebDavTestCase
 
         $response = $this->runRequest('OPTIONS', $uri, self::OWNER);
 
-        $this->assertSame('1, 2', $response->getHeaderLine('DAV'));
+        $this->assertSame('1, 2, 3', $response->getHeaderLine('DAV'));
         $this->assertStringContainsString('LOCK', $response->getHeaderLine('Allow'));
         $this->assertStringContainsString('UNLOCK', $response->getHeaderLine('Allow'));
     }
@@ -377,7 +484,7 @@ class LockWebDavTest extends BaseWebDavTestCase
     {
         [$folderId, $fileId, $uri] = $this->createFileInRoot('a.txt');
         $lockToken = $this->getLockToken($this->lock($uri));
-        $this->getLockToken($this->lock('/webdav/'.$folderId.'/'));
+        $this->getLockToken($this->lock('/webdav/'.$folderId.'/', headers: ['Depth' => '0']));
 
         // the header `If` belongs to WebDAV, the other endpoints ignore it: even the owner of the lock is refused
         foreach ([[], $this->ifHeader($lockToken)] as $headers) {
@@ -400,7 +507,7 @@ class LockWebDavTest extends BaseWebDavTestCase
     public function testLockedFolderKeepsItsMembersOnTheElementEndpoints(): void
     {
         [$folderId, $fileId] = $this->createFileInRoot('a.txt');
-        $lockToken = $this->getLockToken($this->lock('/webdav/'.$folderId.'/'));
+        $lockToken = $this->getLockToken($this->lock('/webdav/'.$folderId.'/', headers: ['Depth' => '0']));
         $related = $this->getBody($this->runGetRequest(sprintf('/%s/related', $fileId), self::OWNER));
         $ownerships = array_values(array_filter($related['relations'], static fn (array $relation): bool => 'OWNS' === $relation['type'] && $relation['end'] === $fileId));
         $this->assertCount(1, $ownerships);
@@ -420,7 +527,7 @@ class LockWebDavTest extends BaseWebDavTestCase
         [$folderId] = $this->createFileInRoot('a.txt');
         $otherId = $this->createChild(self::OWNER, self::ROOT, 'Data', 'lock-member-'.bin2hex(random_bytes(4)));
         $relation = ['type' => 'OWNS', 'start' => $folderId, 'end' => $otherId];
-        $lockToken = $this->getLockToken($this->lock('/webdav/'.$folderId.'/'));
+        $lockToken = $this->getLockToken($this->lock('/webdav/'.$folderId.'/', headers: ['Depth' => '0']));
 
         $this->assertIsProblemResponse($this->runPostRequest('/', self::OWNER, $relation), 423);
 

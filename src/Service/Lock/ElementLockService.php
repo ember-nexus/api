@@ -21,17 +21,25 @@ use function Safe\json_encode;
  * the lock token to the lock, and expire on their own. They are lost if Redis is flushed, which releases them.
  *
  * Changes are serialized with the request lock of the element, so that two requests can't both take an exclusive lock.
+ * New locks are serialized globally on top, as a lock of depth infinity conflicts with locks of other elements.
+ *
+ * The ids of locked elements are indexed in a hash, whose fields expire with the locks (Redis 7.4), and so is the
+ * element of every token. Without locks of depth infinity, checking a write costs one Redis command on top of reading
+ * the locks of the element; with them, the ancestors of the element are looked up in the index, whatever its size.
  */
 class ElementLockService
 {
     public const int MAX_TIMEOUT_IN_SECONDS = 3600;
     public const int DEFAULT_TIMEOUT_IN_SECONDS = 3600;
     public const int MAX_OWNER_LENGTH = 1024;
+    private const int CREATION_LOCK_IN_MILLISECONDS = 10000;
+    private const int LOOKUP_BATCH_SIZE = 1000;
 
     public function __construct(
         private RedisClient $redisClient,
         private RedisKeyFactory $redisKeyFactory,
         private ElementRequestLockService $elementRequestLockService,
+        private ElementLockTreeService $elementLockTreeService,
     ) {
     }
 
@@ -45,7 +53,89 @@ class ElementLockService
         /** @var array<string, string> $entries */
         $entries = $this->redisClient->hgetall($key);
 
-        return $this->parseEntries($key, $entries);
+        return $this->parseEntries($key, $entries, $elementId);
+    }
+
+    /**
+     * @return list<ElementLock> the locks which protect the element: its own ones and those of depth infinity of its
+     *                           ancestors
+     */
+    public function getEffectiveLocks(Uuid $elementId): array
+    {
+        return [...$this->getLocks($elementId), ...$this->getInheritedLocks($elementId)];
+    }
+
+    /**
+     * @return list<ElementLock> the locks of depth infinity of the ancestors of the element
+     */
+    public function getInheritedLocks(Uuid $elementId): array
+    {
+        if (!$this->hasIndexedElements(true)) {
+            return [];
+        }
+        $locks = $this->getIndexedLocks($this->elementLockTreeService->getAncestorIds($elementId), true);
+
+        return array_merge(...array_values($locks));
+    }
+
+    /**
+     * @return array<string, list<ElementLock>> the locks of depth infinity which the children of an element get through
+     *                                          their other owners, by child id
+     */
+    public function getLocksOfOtherOwners(Uuid $parentId): array
+    {
+        if (!$this->hasIndexedElements(true)) {
+            return [];
+        }
+        $ancestorsByChild = $this->elementLockTreeService->getOtherAncestorIdsOfChildren($parentId);
+        $locks = $this->getIndexedLocks(array_values(array_unique(array_merge(...array_values($ancestorsByChild)))), true);
+        $locksByChild = [];
+        foreach ($ancestorsByChild as $childId => $ancestorIds) {
+            $inherited = array_merge(...array_values(array_intersect_key($locks, array_flip($ancestorIds))));
+            if ([] !== $inherited) {
+                $locksByChild[$childId] = $inherited;
+            }
+        }
+
+        return $locksByChild;
+    }
+
+    /**
+     * @return array<string, list<ElementLock>> locks of the elements below the element, by element id
+     */
+    public function getDescendantLocks(Uuid $elementId): array
+    {
+        $indexKey = (string) $this->redisKeyFactory->getElementLockIndexRedisKey(false);
+        $size = $this->redisClient->hlen($indexKey);
+        if (0 === $size) {
+            return [];
+        }
+        $candidates = null;
+        if ($size <= self::LOOKUP_BATCH_SIZE) {
+            /** @var list<string> $candidates */
+            $candidates = $this->redisClient->hkeys($indexKey);
+        }
+
+        return $this->getIndexedLocks($this->elementLockTreeService->getDescendantIds($elementId, $candidates), false);
+    }
+
+    /**
+     * @return ElementLock|null the lock of the user with this token which was taken on this URL path, whatever element
+     *                          is behind it now
+     */
+    public function findLockByRoot(Uuid $userId, string $token, string $root): ?ElementLock
+    {
+        $elementId = $this->redisClient->get((string) $this->redisKeyFactory->getElementLockTokenRedisKey($token));
+        if (null === $elementId) {
+            return null;
+        }
+        foreach ($this->getLocks(Uuid::fromString($elementId)) as $lock) {
+            if ($lock->token === $token && $lock->userId->toString() === $userId->toString() && null !== $lock->root && rtrim($lock->root, '/') === rtrim($root, '/')) {
+                return $lock;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -67,7 +157,7 @@ class ElementLockService
         });
         $locks = [];
         foreach ($elementIds as $index => $elementId) {
-            $active = $this->parseEntries($keys[$index], $results[$index]);
+            $active = $this->parseEntries($keys[$index], $results[$index], $elementId);
             if ([] !== $active) {
                 $locks[$elementId->toString()] = $active;
             }
@@ -78,32 +168,54 @@ class ElementLockService
 
     /**
      * Takes a lock, unless it conflicts with an existing one: an exclusive lock needs an element without locks, a
-     * shared lock one without exclusive lock.
+     * shared lock one without exclusive lock. This covers inherited locks, and for depth infinity those below.
      *
      * @return ElementLock|null null if the lock conflicts with an existing lock
      */
-    public function create(Uuid $elementId, Uuid $userId, LockScope $scope, ?string $owner, int $timeoutInSeconds): ?ElementLock
+    public function create(Uuid $elementId, Uuid $userId, LockScope $scope, ?string $owner, int $timeoutInSeconds, bool $infinite = false, ?string $root = null): ?ElementLock
     {
         $timeoutInSeconds = $this->clampTimeout($timeoutInSeconds);
-
-        return $this->whileLocked($elementId, function () use ($elementId, $userId, $scope, $owner, $timeoutInSeconds): ?ElementLock {
-            foreach ($this->getLocks($elementId) as $existing) {
-                if (LockScope::EXCLUSIVE === $scope || LockScope::EXCLUSIVE === $existing->scope) {
-                    return null;
-                }
+        $creationKey = (string) $this->redisKeyFactory->getElementLockCreationRedisKey();
+        for ($attempt = 0; $attempt < 50; ++$attempt) {
+            if (null !== $this->redisClient->set($creationKey, '1', 'PX', self::CREATION_LOCK_IN_MILLISECONDS, 'NX')) {
+                break;
             }
-            $lock = new ElementLock(
-                ElementLock::TOKEN_PREFIX.self::generateTokenValue(),
-                $userId,
-                $scope,
-                null === $owner ? null : mb_substr($owner, 0, self::MAX_OWNER_LENGTH),
-                $timeoutInSeconds,
-                time() + $timeoutInSeconds,
-            );
-            $this->store($elementId, $lock);
+            usleep(20000);
+        }
+        if (50 === $attempt) {
+            return null;
+        }
+        try {
+            return $this->whileLocked($elementId, function () use ($elementId, $userId, $scope, $owner, $timeoutInSeconds, $infinite, $root): ?ElementLock {
+                $existingLocks = $this->getEffectiveLocks($elementId);
+                if ($infinite) {
+                    foreach ($this->getDescendantLocks($elementId) as $locks) {
+                        $existingLocks = [...$existingLocks, ...$locks];
+                    }
+                }
+                foreach ($existingLocks as $existing) {
+                    if (LockScope::EXCLUSIVE === $scope || LockScope::EXCLUSIVE === $existing->scope) {
+                        return null;
+                    }
+                }
+                $lock = new ElementLock(
+                    ElementLock::TOKEN_PREFIX.self::generateTokenValue(),
+                    $userId,
+                    $scope,
+                    null === $owner ? null : mb_substr($owner, 0, self::MAX_OWNER_LENGTH),
+                    $timeoutInSeconds,
+                    time() + $timeoutInSeconds,
+                    $infinite,
+                    $root,
+                    $elementId,
+                );
+                $this->store($elementId, $lock);
 
-            return $lock;
-        });
+                return $lock;
+            });
+        } finally {
+            $this->redisClient->del([$creationKey]);
+        }
     }
 
     /**
@@ -131,12 +243,27 @@ class ElementLockService
 
     public function remove(Uuid $elementId, string $token): void
     {
-        $this->redisClient->hdel((string) $this->redisKeyFactory->getElementLockRedisKey($elementId), [$token]);
+        $this->whileLocked($elementId, function () use ($elementId, $token): void {
+            $this->redisClient->hdel((string) $this->redisKeyFactory->getElementLockRedisKey($elementId), [$token]);
+            $this->redisClient->del([(string) $this->redisKeyFactory->getElementLockTokenRedisKey($token)]);
+            $locks = $this->getLocks($elementId);
+            if ([] === $locks) {
+                $this->removeFromIndex($elementId, false);
+            }
+            if ([] === array_filter($locks, static fn (ElementLock $lock): bool => $lock->infinite)) {
+                $this->removeFromIndex($elementId, true);
+            }
+        });
     }
 
+    /**
+     * For deleted elements. The keys of their tokens expire on their own.
+     */
     public function removeAll(Uuid $elementId): void
     {
         $this->redisClient->del([(string) $this->redisKeyFactory->getElementLockRedisKey($elementId)]);
+        $this->removeFromIndex($elementId, false);
+        $this->removeFromIndex($elementId, true);
     }
 
     public function clampTimeout(int $timeoutInSeconds): int
@@ -156,8 +283,57 @@ class ElementLockService
     {
         $key = (string) $this->redisKeyFactory->getElementLockRedisKey($elementId);
         $this->redisClient->hset($key, $lock->token, json_encode($lock->toArray()));
-        // the hash outlives its longest lock; expired locks are dropped when it is read
-        $this->redisClient->expire($key, self::MAX_TIMEOUT_IN_SECONDS + 60);
+        // fields expire one by one, the hash disappears with its last field
+        $this->redisClient->hexpire($key, $lock->timeoutInSeconds, [$lock->token]);
+        $this->redisClient->set((string) $this->redisKeyFactory->getElementLockTokenRedisKey($lock->token), $elementId->toString(), 'EX', $lock->timeoutInSeconds);
+        foreach ($lock->infinite ? [false, true] : [false] as $onlyInfinite) {
+            $indexKey = (string) $this->redisKeyFactory->getElementLockIndexRedisKey($onlyInfinite);
+            $field = $elementId->toString();
+            // HSET on an existing field would clear its expiration, HSETNX leaves it alone
+            $this->redisClient->hsetnx($indexKey, $field, '1');
+            // the entry lives as long as the longest lock of the element: set it, then only ever extend it
+            $this->redisClient->hexpire($indexKey, $lock->timeoutInSeconds, [$field], 'NX');
+            $this->redisClient->hexpire($indexKey, $lock->timeoutInSeconds, [$field], 'GT');
+        }
+    }
+
+    private function hasIndexedElements(bool $onlyInfinite): bool
+    {
+        return $this->redisClient->hlen((string) $this->redisKeyFactory->getElementLockIndexRedisKey($onlyInfinite)) > 0;
+    }
+
+    private function removeFromIndex(Uuid $elementId, bool $onlyInfinite): void
+    {
+        $this->redisClient->hdel((string) $this->redisKeyFactory->getElementLockIndexRedisKey($onlyInfinite), [$elementId->toString()]);
+    }
+
+    /**
+     * @param list<string> $elementIds
+     *
+     * @return array<string, list<ElementLock>> active locks of those of the elements which are in the index, by element id
+     */
+    private function getIndexedLocks(array $elementIds, bool $onlyInfinite): array
+    {
+        $indexKey = (string) $this->redisKeyFactory->getElementLockIndexRedisKey($onlyInfinite);
+        $indexed = [];
+        foreach (array_chunk($elementIds, self::LOOKUP_BATCH_SIZE) as $batch) {
+            /** @var list<string|null> $values */
+            $values = $this->redisClient->hmget($indexKey, $batch);
+            foreach ($batch as $position => $elementId) {
+                if (null !== ($values[$position] ?? null)) {
+                    $indexed[] = Uuid::fromString($elementId);
+                }
+            }
+        }
+        $locks = $this->getLocksMany($indexed);
+        if ($onlyInfinite) {
+            $locks = array_filter(array_map(
+                static fn (array $elementLocks): array => array_values(array_filter($elementLocks, static fn (ElementLock $lock): bool => $lock->infinite)),
+                $locks
+            ));
+        }
+
+        return $locks;
     }
 
     /**
@@ -167,13 +343,13 @@ class ElementLockService
      *
      * @psalm-suppress MixedAssignment
      */
-    private function parseEntries(string $key, array $entries): array
+    private function parseEntries(string $key, array $entries, Uuid $elementId): array
     {
         $now = time();
         $locks = [];
         foreach ($entries as $token => $json) {
             $data = json_decode($json, true);
-            $lock = is_array($data) ? ElementLock::tryFromArray($data) : null;
+            $lock = is_array($data) ? ElementLock::tryFromArray($data, $elementId) : null;
             if (null === $lock || $lock->isExpired($now)) {
                 $this->redisClient->hdel($key, [$token]);
                 continue;

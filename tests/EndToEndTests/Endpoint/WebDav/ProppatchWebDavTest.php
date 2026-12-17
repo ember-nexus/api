@@ -131,7 +131,7 @@ class ProppatchWebDavTest extends BaseWebDavTestCase
     {
         $response = $this->runOptionsRequest($this->webDavPath(self::ROOT), self::TOKEN);
 
-        $this->assertSame('1, 2', $response->getHeaderLine('DAV'));
+        $this->assertSame('1, 2, 3', $response->getHeaderLine('DAV'));
         $this->assertContains('PROPPATCH', array_map('trim', explode(',', $response->getHeaderLine('Allow'))));
     }
 }

@@ -4,6 +4,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends bash ca-certifi
 
 FROM base AS curl
 
+# litmus, the compliance test suite of the neon library, built from the source tarball of the project: the Debian package
+# is version 0.13, the tests of newer versions are stricter. Changing the version or the checksum invalidates the build
+# layer, nothing else does, which is what the layer cache of the CI builder relies on.
+FROM base AS litmus-build
+ARG LITMUS_VERSION=0.18
+ARG LITMUS_SHA256=efb3a1b91472760f66f2fcb4ca2b58af19c024fb0263ca725f1f1b44182fd8ca
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential libxml2-dev libssl-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL "https://notroj.github.io/litmus/litmus-${LITMUS_VERSION}.tar.gz" -o /tmp/litmus.tar.gz \
+    && echo "${LITMUS_SHA256}  /tmp/litmus.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/litmus.tar.gz -C /tmp \
+    && cd "/tmp/litmus-${LITMUS_VERSION}" \
+    && ./configure --prefix=/opt/litmus \
+    && make -j"$(nproc)" \
+    && make install
+
+FROM base AS litmus
+RUN apt-get update && apt-get install -y --no-install-recommends libxml2 libssl3t64 && rm -rf /var/lib/apt/lists/*
+COPY --from=litmus-build /opt/litmus /opt/litmus
+ENV PATH="/opt/litmus/bin:${PATH}"
+
 FROM rclone/rclone:1.76.1 AS rclone-binary
 
 FROM base AS rclone

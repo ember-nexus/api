@@ -4,7 +4,7 @@
       "move": {
         "responses": {
           "409": {
-            "description": "The parent of the destination does not exist, the move would create a cycle, the elements can not replace each other, or another request is changing them.",
+            "description": "The parent of the destination does not exist, the move would create a cycle, the destination folder contains the source or can not be replaced, or another request is changing them.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

@@ -4,7 +4,7 @@
       "copy": {
         "responses": {
           "409": {
-            "description": "The parent of the destination does not exist, a folder would be copied into itself, the elements can not replace each other, too much would be copied, or another request is changing the destination.",
+            "description": "The parent of the destination does not exist, a folder would be copied into itself, the destination folder contains the source or can not be replaced, too much would be copied, or another request is changing the destination.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

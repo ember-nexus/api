@@ -39,9 +39,37 @@ class WebDavDeletionService
     }
 
     /**
+     * Everything delete() refuses, without changing anything.
+     */
+    public function assertCanBeDeleted(Uuid $elementId, WebDavNodeKind $kind): void
+    {
+        $this->getChildIdsToDelete($elementId, $kind);
+    }
+
+    /**
      * Access to the element itself has to be checked by the caller.
      */
     public function delete(Uuid $elementId, WebDavNodeKind $kind): void
+    {
+        $isImplicit = WebDavNodeKind::IMPLICIT_FILE === $kind || WebDavNodeKind::IMPLICIT_FOLDER === $kind;
+        $childIds = $this->getChildIdsToDelete($elementId, $kind);
+
+        $element = $this->elementManager->getElementOrFail($elementId);
+        if (!$isImplicit) {
+            $this->descendantDeletionService->deleteElement($element);
+        } elseif ($this->elementService->hasFile($element)) {
+            $this->typeWriteLockService->assertNotLocked($this->elementTypeService->resolveNodeLabel($elementId) ?? '');
+            $this->elementFileRemovalService->removeFile($element);
+        }
+
+        // only after the element was deleted: if that fails, its content must stay untouched
+        $this->descendantDeletionService->scheduleDeletion($elementId, !$isImplicit, $childIds);
+    }
+
+    /**
+     * @return list<string> the children which are looked at once the element is deleted
+     */
+    private function getChildIdsToDelete(Uuid $elementId, WebDavNodeKind $kind): array
     {
         $isImplicit = WebDavNodeKind::IMPLICIT_FILE === $kind || WebDavNodeKind::IMPLICIT_FOLDER === $kind;
         if ($isImplicit && $this->emberNexusConfiguration->areWebDavImplicitElementsReadOnly()) {
@@ -57,16 +85,7 @@ class WebDavDeletionService
             $this->assertContentCanBeDeleted($elementId);
         }
 
-        $element = $this->elementManager->getElementOrFail($elementId);
-        if (!$isImplicit) {
-            $this->descendantDeletionService->deleteElement($element);
-        } elseif ($this->elementService->hasFile($element)) {
-            $this->typeWriteLockService->assertNotLocked($this->elementTypeService->resolveNodeLabel($elementId) ?? '');
-            $this->elementFileRemovalService->removeFile($element);
-        }
-
-        // only after the element was deleted: if that fails, its content must stay untouched
-        $this->descendantDeletionService->scheduleDeletion($elementId, !$isImplicit, $childIds);
+        return $childIds;
     }
 
     private function assertContentCanBeDeleted(Uuid $elementId): void
