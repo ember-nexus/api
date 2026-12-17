@@ -61,6 +61,7 @@ class LockTokenService
     public function getRequestedTimeout(Request $request): int
     {
         $header = (string) $request->headers->get('Timeout');
+        /** @psalm-suppress RedundantCondition */
         if (1 === preg_match('/Second-(\d{1,9})/i', $header, $matches) && isset($matches[1])) {
             return (int) $matches[1];
         }

@@ -66,6 +66,7 @@ class WebDavNameService
             return false;
         }
 
+        /** @psalm-suppress RedundantCondition, TypeDoesNotContainType */
         return Uuid::isValid($matches[1] ?? '');
     }
 

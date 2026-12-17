@@ -108,18 +108,14 @@ class DeactivatableTraceableEventDispatcherTest extends TestCase
         $eventName = 'testEvent';
 
         $dispatcher = $this->prophesize(EventDispatcherInterface::class);
+        // since Symfony 8.2 the traceable dispatcher calls the listeners itself instead of delegating dispatch()
         $dispatcher
-            ->dispatch(Argument::is($event), Argument::is($eventName))
-            ->shouldBeCalledOnce()
-            ->willReturn($event);
+            ->dispatch(Argument::cetera())
+            ->shouldNotBeCalled();
         $dispatcher
             ->hasListeners(Argument::is($eventName))
             ->shouldBeCalledOnce()
             ->willReturn(false);
-        $dispatcher
-            ->getListeners(Argument::is($eventName))
-            ->shouldBeCalledOnce()
-            ->willReturn([]);
         $stopwatch = new Stopwatch();
         $logger = $this->prophesize(LoggerInterface::class)->reveal();
 

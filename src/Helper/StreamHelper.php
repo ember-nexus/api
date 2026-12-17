@@ -14,6 +14,7 @@ class StreamHelper
     public static function getSize(mixed $stream): int
     {
         $size = \Safe\fstat($stream)['size'];
+        /** @phpstan-ignore-next-line */
         if (!is_int($size)) {
             throw new LogicException(sprintf('Expected fstat() to report the stream size as int, got %s.', get_debug_type($size)));
         }

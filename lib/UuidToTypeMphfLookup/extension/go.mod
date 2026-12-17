@@ -3,7 +3,7 @@ module github.com/ember-nexus/api/lib/UuidToTypeMphfLookup/extension
 go 1.27.0
 
 require (
-	github.com/dunglas/frankenphp v1.13.5
+	github.com/dunglas/frankenphp v1.14.1
 	github.com/ember-nexus/api/lib/UuidToTypeMphfLookup v0.0.0
 )
 

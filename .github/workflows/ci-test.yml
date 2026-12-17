@@ -10,7 +10,7 @@ jobs:
     name: 'Actionlint'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/lint-actions
 
   yml-lint:
@@ -18,7 +18,7 @@ jobs:
     name: 'YML lint'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/lint-yml
 
   markdown-lint:
@@ -26,7 +26,7 @@ jobs:
     name: 'Markdown lint'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/lint-markdown
 
   caddyfile-fmt-check:
@@ -34,7 +34,7 @@ jobs:
     name: 'Caddyfile format check'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/check-caddyfile-fmt
 
   no-stray-markdown-files:
@@ -42,7 +42,7 @@ jobs:
     name: 'No stray markdown files in the repository root'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: 'Check the repository root for markdown files'
         run: |
           stray=$(find . -maxdepth 1 -type f -name '*.md' ! -name 'CHANGELOG.md' ! -name 'CLAUDE.md' ! -name 'README.md' | sort)
@@ -57,7 +57,7 @@ jobs:
     name: 'Docs: swagger.json up to date'
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Regenerate swagger.json from its fragments and recordings, compare against the committed version
         run: |
           beforeHash="$(sha256sum docs/src/data/swagger.json | awk '{print $1}')"
@@ -82,7 +82,7 @@ jobs:
       - no-stray-markdown-files
       - docs-swagger-up-to-date
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: version
         run: echo "version=$(cat composer.json | jq -r .version)" >> "$GITHUB_OUTPUT"
       # Set up once and shared by both builds below: development reuses production's ancestor stages, so both targets
@@ -131,7 +131,7 @@ jobs:
       - no-stray-markdown-files
       - docs-swagger-up-to-date
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/build-docker-image-docs
         with:
           blacksmith-cache-key: docs-amd
@@ -147,7 +147,7 @@ jobs:
     needs:
       - docs-build-docker-image
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/run-docs-pnpm-command
         with:
           artifact-name: docker-image-docs-dev-amd
@@ -160,7 +160,7 @@ jobs:
     needs:
       - docs-build-docker-image
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/run-docs-pnpm-command
         with:
           artifact-name: docker-image-docs-dev-amd
@@ -173,7 +173,7 @@ jobs:
     needs:
       - docs-build-docker-image
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/prepare-docs-basemap
       - uses: ./.github/actions/cache-docs-og-images
       # The one build of the site which the tests use, without the compression of the built files. The quality and
@@ -187,7 +187,7 @@ jobs:
         run: ./docker/docs/check-basemap-serving.sh docs/dist
       - name: Archive dist
         run: tar -czf docs-dist.tar.gz -C docs dist
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: docs-dist-test
           path: docs-dist.tar.gz
@@ -201,7 +201,7 @@ jobs:
       - docs-build-docker-image
       - docs-build
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/prepare-docs-basemap
       - uses: ./.github/actions/load-docs-dist
       - uses: ./.github/actions/run-docs-pnpm-command
@@ -217,7 +217,7 @@ jobs:
       - docs-build-docker-image
       - docs-build
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image-docs
         with:
           artifact-name: docker-image-docs-dev-amd
@@ -267,7 +267,7 @@ jobs:
     needs:
       - build-docker-image
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image
         with:
           artifact-name: docker-image-api-dev-amd
@@ -283,7 +283,7 @@ jobs:
     needs:
       - build-docker-image
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image
         with:
           artifact-name: docker-image-api-dev-amd
@@ -299,7 +299,7 @@ jobs:
     needs:
       - build-docker-image
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image
         with:
           artifact-name: docker-image-api-dev-amd
@@ -315,7 +315,7 @@ jobs:
     needs:
       - build-docker-image
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image
         with:
           artifact-name: docker-image-api-dev-amd
@@ -331,8 +331,8 @@ jobs:
     needs:
       - build-docker-image
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: lib/UuidToTypeMphfLookup/go.mod
           # the module has no dependencies (no go.sum), so there is nothing to cache
@@ -354,8 +354,8 @@ jobs:
     needs:
       - build-docker-image
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: lib/Expr/go.mod
           cache-dependency-path: lib/Expr/go.sum
@@ -381,7 +381,7 @@ jobs:
     needs:
       - build-docker-image
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image
         with:
           artifact-name: docker-image-api-dev-amd
@@ -398,7 +398,7 @@ jobs:
       - build-docker-image
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image
         with:
           artifact-name: docker-image-api-dev-amd
@@ -427,7 +427,7 @@ jobs:
           - "neo4j-5.20-seaweedfs"
           - "neo4j-latest-versitygw"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image
         with:
           artifact-name: docker-image-api-dev-amd
@@ -494,7 +494,7 @@ jobs:
           - "hurl"
           - "litmus"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image
         with:
           artifact-name: docker-image-api-dev-amd
@@ -547,7 +547,7 @@ jobs:
       - cs-lint
       - test-mess-detector
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image
         with:
           artifact-name: docker-image-api-dev-amd
@@ -601,7 +601,7 @@ jobs:
       - cs-lint
       - test-mess-detector
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/run-command-example-generation
         with:
           part: 1
@@ -622,7 +622,7 @@ jobs:
       - cs-lint
       - test-mess-detector
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/run-command-example-generation
         with:
           part: 2
@@ -643,7 +643,7 @@ jobs:
       - cs-lint
       - test-mess-detector
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image
         with:
           artifact-name: docker-image-api-dev-amd

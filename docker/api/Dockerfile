@@ -12,21 +12,21 @@
 # Helper scripts in ./php-embed/ (docker-php-source, docker-php-ext-*, docker-php-entrypoint) are copied
 # verbatim from docker-library/php, unmodified.
 
-ARG ALPINE_VERSION='3.24'
-ARG PHP_VERSION='8.5.13'
+ARG ALPINE_VERSION='3.25'
+ARG PHP_VERSION='8.5.14'
 # see https://github.com/dunglas/frankenphp/releases
-ARG FRANKENPHP_VERSION='1.13.5'
+ARG FRANKENPHP_VERSION='1.14.1'
 # pinned to a full patch version (not just "1.26") so `golang:${GO_VERSION}-alpine` resolves to the exact
 # same toolchain on every rebuild, matching the Go version FrankenPHP v1.12.7 itself builds with.
-ARG GO_VERSION='1.27.4'
+ARG GO_VERSION='1.27.5'
 # composer is only needed while building (dev image, `composer install` of the production image); it is never part of the production image
 ARG COMPOSER_VERSION='2'
 # expr-cli is an independent, statically linked Go binary (see ./lib/Expr/cmd/expr-cli) and does not share FrankenPHP's
 # toolchain pin above; it is built with the latest Go release, pinned to a full patch version for reproducibility.
-ARG EXPR_CLI_GO_VERSION='1.27.4'
+ARG EXPR_CLI_GO_VERSION='1.27.5'
 # same for mphf-builder, the independent, statically linked Go binary that builds the `.mphf` id -> type lookup files
 # (see ./lib/UuidToTypeMphfLookup). The FrankenPHP extension of the same module is compiled with FrankenPHP's toolchain.
-ARG MPHF_BUILDER_GO_VERSION='1.27.4'
+ARG MPHF_BUILDER_GO_VERSION='1.27.5'
 # pinned to a full patch version; used both for the xcaddy/caddy-builder image (which supplies the xcaddy build
 # tool) and passed to `xcaddy build` as the embedded Caddy core version, so the binary's Caddy version is known at
 # build time. It is exposed at runtime as the CADDY_VERSION environment variable, which the healthcheck reads.
@@ -87,8 +87,8 @@ ENV PHPIZE_DEPS="\
     PHP_VERSION="${PHP_VERSION}" \
     PHP_URL="https://www.php.net/distributions/php-${PHP_VERSION}.tar.xz" \
     PHP_ASC_URL="https://www.php.net/distributions/php-${PHP_VERSION}.tar.xz.asc" \
-# pinned to PHP_VERSION 8.5.13; bump together when bumping the ARG above, see https://github.com/docker-library/php
-    PHP_SHA256="607602acaf0c3061818e9916ec44a058e8b3d43959a83862b9cd3ec7bf5b785f"
+# pinned to PHP_VERSION 8.5.14; bump together when bumping the ARG above, see https://github.com/docker-library/php
+    PHP_SHA256="1aa2b57cb65747377cb76c54c21780b6fb5b1906af431f8e2812e5ab3435e17e"
 
 # persistent / runtime deps; curl, tar and xz are only needed while building and are not installed permanently
 RUN apk add --no-cache ca-certificates

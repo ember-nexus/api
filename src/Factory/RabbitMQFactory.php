@@ -24,6 +24,7 @@ class RabbitMQFactory
     {
         $parsed = parse_url($this->rabbitMQAuth);
 
+        /** @phpstan-ignore-next-line */
         if (!is_array($parsed)) {
             throw $this->server500LogicErrorExceptionFactory->createFromTemplate('Unable to correctly parse RabbitMQ DSN.');
         }

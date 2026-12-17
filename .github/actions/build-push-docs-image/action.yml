@@ -108,7 +108,7 @@ runs:
           gzip -c "$RAW_TAR" > "${{ inputs.tarball-filename }}"
         fi
 
-    - uses: actions/upload-artifact@v6
+    - uses: actions/upload-artifact@v7
       if: inputs.save-tarball == 'true'
       with:
         name: ${{ inputs.tarball-artifact-name }}

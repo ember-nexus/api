@@ -8,7 +8,7 @@ jobs:
     name: 'Build Docker Image - AMD'
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: version
         run: echo "version=$(cat composer.json | jq -r .version)" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/build-docker-image
@@ -38,7 +38,7 @@ jobs:
     name: 'Build Docker Image - ARM'
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: version
         run: echo "version=$(cat composer.json | jq -r .version)" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/build-docker-image
