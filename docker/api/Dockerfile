@@ -31,6 +31,13 @@ ARG MPHF_BUILDER_GO_VERSION='1.27.5'
 # tool) and passed to `xcaddy build` as the embedded Caddy core version, so the binary's Caddy version is known at
 # build time. It is exposed at runtime as the CADDY_VERSION environment variable, which the healthcheck reads.
 ARG CADDY_VERSION='2.11.9'
+# the ANTLR tooling of the development image is built in an own stage on a Maven image, so it neither depends on nor is
+# invalidated by the Alpine or PHP version; a rebuild of it hits Maven Central (which answers CI runners with HTTP 429
+# when they are rate limited), see the retry in the `antlr_tools` stage
+ARG MAVEN_IMAGE_VERSION='3.10.3-eclipse-temurin-21-alpine'
+ARG ANTLR_VERSION='4.13.2'
+# no tags exist, this is the latest commit of https://github.com/bkiers/rrd-antlr4 (2023-06-21)
+ARG RRD_ANTLR4_COMMIT='af15d7d9151ce30a9b26bc8782a16643c93e3d6d'
 
 
 FROM caddy:${CADDY_VERSION}-builder-alpine AS caddy_builder
@@ -40,6 +47,32 @@ FROM golang:${GO_VERSION}-alpine AS golang_base
 
 
 FROM composer:${COMPOSER_VERSION} AS composer_bin
+
+# ANTLR tool and railroad diagram generator (rrd-antlr4) for bin/build-antlr.sh, only copied into the development image
+FROM maven:${MAVEN_IMAGE_VERSION} AS antlr_tools
+ARG ANTLR_VERSION
+ARG RRD_ANTLR4_COMMIT
+RUN apk add --no-cache git wget \
+    && wget -q "https://www.antlr.org/download/antlr-${ANTLR_VERSION}-complete.jar" -O "/antlr-${ANTLR_VERSION}-complete.jar" \
+    && git clone https://github.com/bkiers/rrd-antlr4.git /rrd-antlr4 \
+    && git -C /rrd-antlr4 checkout "${RRD_ANTLR4_COMMIT}"
+WORKDIR /rrd-antlr4
+# This stage does not depend on any other stage, so BuildKit runs it next to the long FrankenPHP stages from the first
+# second on: a failure shows up within minutes instead of at the end, and patient retries cost no wall clock time. The
+# resolver retries each download (HTTP 429 included) with growing waits, `-U` makes the outer retries ignore failures
+# which Maven cached from the previous attempt.
+RUN for attempt in 1 2 3 4; do \
+        mvn -B -q -U clean package \
+            -Daether.transport.http.retryHandler.count=8 \
+            -Daether.transport.http.retryHandler.interval=15000 \
+            -Daether.transport.http.retryHandler.intervalMax=120000 \
+            -Daether.transport.http.retryHandler.serviceUnavailable=429,503 \
+        && break; \
+        if [ "$attempt" = 4 ]; then exit 1; fi; \
+        echo "mvn failed (attempt $attempt), retrying in $((attempt * 60)) seconds"; \
+        sleep $((attempt * 60)); \
+    done \
+    && mv target/rrd-antlr4-0.1.2.jar /rrd-antlr4-0.1.2.jar
 
 
 FROM alpine:${ALPINE_VERSION} AS frankenphp_source
@@ -568,16 +601,11 @@ RUN apk add --no-cache --virtual .build-deps $PHPIZE_DEPS judy-dev bsd-compat-he
     && pecl install xdebug-3.5.3 \
     && docker-php-ext-enable xdebug \
     && apk del --no-network .build-deps \
-    && apk add --no-cache judy aha git openssh openjdk21-jdk maven wget bash \
-    && wget https://www.antlr.org/download/antlr-4.13.2-complete.jar -O /usr/local/lib/antlr-4.13.2-complete.jar
+    && apk add --no-cache judy aha git openssh openjdk21-jdk bash
 
-RUN mkdir /tmp/rrd-antlr4-build && \
-    cd /tmp/rrd-antlr4-build && \
-    git clone https://github.com/bkiers/rrd-antlr4.git . && \
-    mvn clean package && \
-    mv target/rrd-antlr4-0.1.2.jar /usr/local/lib/rrd-antlr4-0.1.2.jar && \
-    cd / && \
-    rm -rf /tmp/rrd-antlr4-build
+ARG ANTLR_VERSION
+COPY --from=antlr_tools /antlr-${ANTLR_VERSION}-complete.jar /usr/local/lib/antlr-${ANTLR_VERSION}-complete.jar
+COPY --from=antlr_tools /rrd-antlr4-0.1.2.jar /usr/local/lib/rrd-antlr4-0.1.2.jar
 
 # `php` becomes FrankenPHP's CLI emulation (compiled-in `EmberNexus\Mphf` extension), after the last build step that
 # needs the plain php binary (pecl). The plain binary stays as php-plain for invocations FrankenPHP's emulation can't
@@ -591,6 +619,6 @@ EXPOSE 80
 
 USER worker
 
-ENV CLASSPATH=".:/usr/local/lib/antlr-4.13.2-complete.jar:/usr/local/lib/rrd-antlr4-0.1.2.jar:$CLASSPATH"
+ENV CLASSPATH=".:/usr/local/lib/antlr-${ANTLR_VERSION}-complete.jar:/usr/local/lib/rrd-antlr4-0.1.2.jar:$CLASSPATH"
 
 HEALTHCHECK NONE
