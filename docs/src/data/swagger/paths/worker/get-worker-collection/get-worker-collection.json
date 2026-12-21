@@ -1,0 +1,38 @@
+{
+  "paths": {
+    "/worker": {
+      "get": {
+        "summary": "Get worker collection",
+        "description": "Lists workers. Requires the capability `worker.define`.",
+        "operationId": "get-worker-collection",
+        "tags": [
+          "Worker"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/worker",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

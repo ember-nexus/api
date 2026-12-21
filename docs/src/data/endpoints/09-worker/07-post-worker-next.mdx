@@ -1,0 +1,10 @@
+---
+endpoint: post-worker-next
+group: worker
+method: post
+name: Post worker next
+endpointUrl: /worker/<id|name>/next
+swaggerUrl: /worker/{idOrName}/next
+---
+
+Hands out the next job of the worker. Only the user which the worker runs as can call it, with a regular token or the token of a job; everybody else, including the anonymous user, is answered with `403 Forbidden`. The job is the response (`200 OK`); without a job the answer is `204 No Content`, there is no long polling. The `token` of the job is the JWT for all further requests, see [workers](/reference/workers#fetching-jobs).

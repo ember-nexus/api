@@ -52,7 +52,7 @@ class IfMatchControllerEventListener
                 throw $this->client412PreconditionFailedExceptionFactory->createFromTemplate();
             }
             // a schema which does not exist yet (PUT /schema/<type>) has no representation either
-            if (EtagType::SCHEMA === $attribute->getEtagType()) {
+            if (EtagType::SCHEMA === $attribute->getEtagType() || EtagType::WORKER === $attribute->getEtagType()) {
                 throw $this->client412PreconditionFailedExceptionFactory->createFromTemplate();
             }
 

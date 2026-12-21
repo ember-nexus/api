@@ -1097,6 +1097,174 @@
                         },
                         "description": "Configures the WebDAV endpoints."
                     },
+                    "workers": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "matchInRequest": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Whether workers are matched during the write request. If false, the matching is done in the background; clients may also ask for that per request."
+                            },
+                            "tokenTtlInSeconds": {
+                                "$ref": "#/$defs/types/integer",
+                                "minimum": 1,
+                                "default": 1800,
+                                "description": "Lifetime of the JWT of a job; heartbeats issue a new one."
+                            },
+                            "maxJobDurationInSeconds": {
+                                "$ref": "#/$defs/types/integer",
+                                "minimum": 1,
+                                "default": 86400,
+                                "description": "Hard limit of the duration of a job, including heartbeats."
+                            },
+                            "startWindowInSeconds": {
+                                "$ref": "#/$defs/types/integer",
+                                "minimum": 1,
+                                "default": 1209600,
+                                "description": "Jobs which were not handed out to a worker within this time are dropped."
+                            },
+                            "maxAttempts": {
+                                "$ref": "#/$defs/types/integer",
+                                "minimum": 1,
+                                "default": 5,
+                                "description": "Number of attempts of a job before it is dead lettered or passed to the next candidate."
+                            },
+                            "backoffInSeconds": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "$ref": "#/$defs/types/integer",
+                                            "minimum": 0
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/integer",
+                                            "minimum": 0
+                                        }
+                                    }
+                                ],
+                                "default": [
+                                    180,
+                                    600,
+                                    3600
+                                ],
+                                "description": "Delay before attempt 2, 3 and all following ones. The effective delay is rounded up to the next timeout check."
+                            },
+                            "deadLetterReplayInSeconds": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "$ref": "#/$defs/types/integer",
+                                            "minimum": 1
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/integer",
+                                            "minimum": 1
+                                        }
+                                    }
+                                ],
+                                "default": [
+                                    3600,
+                                    21600,
+                                    86400
+                                ],
+                                "description": "Delays of the automatic replays of dead letters; after the last one the job stays dead."
+                            },
+                            "priorityWeights": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "high": {
+                                        "$ref": "#/$defs/types/integer",
+                                        "minimum": 1,
+                                        "default": 6
+                                    },
+                                    "normal": {
+                                        "$ref": "#/$defs/types/integer",
+                                        "minimum": 1,
+                                        "default": 3
+                                    },
+                                    "low": {
+                                        "$ref": "#/$defs/types/integer",
+                                        "minimum": 1,
+                                        "default": 1
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "high": 6,
+                                    "normal": 3,
+                                    "low": 1
+                                },
+                                "description": "Relative frequency in which the endpoint next takes jobs of the priorities."
+                            },
+                            "timeoutCheckIntervalInSeconds": {
+                                "$ref": "#/$defs/types/integer",
+                                "minimum": 1,
+                                "default": 180,
+                                "description": "Time until the reminder of a job is checked. Crashed jobs are detected this long (plus the start delay of the background job) after their deadline."
+                            },
+                            "enqueueAllPauseThreshold": {
+                                "$ref": "#/$defs/types/integer",
+                                "minimum": 1,
+                                "default": 1000,
+                                "description": "worker:run --all pauses while the low priority queue of the worker holds more jobs than this."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "matchInRequest": true,
+                            "tokenTtlInSeconds": 1800,
+                            "maxJobDurationInSeconds": 86400,
+                            "startWindowInSeconds": 1209600,
+                            "maxAttempts": 5,
+                            "backoffInSeconds": [
+                                180,
+                                600,
+                                3600
+                            ],
+                            "deadLetterReplayInSeconds": [
+                                3600,
+                                21600,
+                                86400
+                            ],
+                            "priorityWeights": {
+                                "high": 6,
+                                "normal": 3,
+                                "low": 1
+                            },
+                            "timeoutCheckIntervalInSeconds": 180,
+                            "enqueueAllPauseThreshold": 1000
+                        },
+                        "description": "Configures workers, which process elements in the background, and their jobs."
+                    },
+                    "jwt": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "signingKid": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "kid of the key in the JWT key folder which signs new JWTs. Without it, no JWTs are issued. Every key of the folder verifies."
+                            },
+                            "issuer": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "ember-nexus",
+                                "description": "Value of the iss claim of issued JWTs, which is also required when verifying them."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "signingKid": null,
+                            "issuer": "ember-nexus"
+                        },
+                        "description": "Configures the JWTs which the API issues, e.g. for the jobs of workers."
+                    },
                     "token": {
                         "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {

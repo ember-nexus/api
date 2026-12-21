@@ -1,0 +1,7 @@
+{
+  "type": "http://localhost/error/404/not-found",
+  "title": "Not found",
+  "status": 404,
+  "instance": "urn:uuid:02IiNrSdLdtStX9bFwFlPBiWGm0KVkPZ4VDWP",
+  "detail": "Requested element was not found."
+}

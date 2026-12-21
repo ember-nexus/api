@@ -1,0 +1,116 @@
+{
+  "paths": {
+    "/worker/{idOrName}": {
+      "put": {
+        "summary": "Put worker",
+        "description": "Creates or replaces a worker. Requires the capability `worker.define`.",
+        "operationId": "put-worker",
+        "tags": [
+          "Worker"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idOrName",
+            "in": "path",
+            "required": true,
+            "description": "Id or name of the worker.",
+            "schema": {
+              "type": "string",
+              "pattern": "^([0-9A-Za-z]{37}|[0-9a-fA-F]{8}-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}-[0-9a-fA-F]{14}|[0-9a-fA-F]{54}|[A-Za-z0-9][A-Za-z0-9._-]{0,35})$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Unique name, 1 to 36 characters; has to be the name of the path if that is a name."
+                  },
+                  "description": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "priority": {
+                    "type": "integer"
+                  },
+                  "exclusiveKey": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "events": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "postCreate",
+                        "postUpdate",
+                        "postDelete"
+                      ]
+                    }
+                  },
+                  "types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Type patterns, `*` matches any characters."
+                  },
+                  "rule": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Expr expression which has to return `true`."
+                  },
+                  "user": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Id of the user which the worker runs as."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "PUT",
+              "url": "https://api.example.com/worker/thumbnails",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"name\": \"thumbnails\", \"events\": [\"postCreate\", \"postUpdate\"], \"types\": [\"Image*\"], \"rule\": \"file != nil\", \"user\": \"02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS\"}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

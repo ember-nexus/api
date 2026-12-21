@@ -1,0 +1,19 @@
+---
+command: worker:run
+name: worker:run
+helpCommand: php bin/console worker:run --help
+helpOutput: worker-run-help.html
+exampleCommand: php bin/console worker:run thumbnails --all
+exampleOutput: worker-run.html
+---
+
+Creates jobs for a [worker](/reference/workers) without a lifecycle event, e.g. to process elements which existed before
+the worker was defined.
+
+- `--element <id>` creates one job for the element, with the priority `normal` by default. Merging applies: an element
+  which already has a waiting job gets no second one.
+- `--all` creates jobs for all elements whose type matches the worker and whose rule is satisfied, with the priority
+  `low` by default. It pauses while the queue of its priority holds more than `workers.enqueueAllPauseThreshold` jobs.
+- `--priority high|normal|low` overrides the priority.
+
+The event of these jobs has the type `manual`. Workers which are disabled or have no user can't be run.

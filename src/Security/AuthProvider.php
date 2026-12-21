@@ -7,6 +7,7 @@ namespace App\Security;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Type\RedisPrefixType;
 use App\Type\Uuid;
+use App\Type\Worker\JobScope;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 class AuthProvider
@@ -15,6 +16,7 @@ class AuthProvider
     private Uuid $userId;
     private ?Uuid $tokenId = null;
     private ?string $hashedToken = null;
+    private ?JobScope $jobScope = null;
     /**
      * @var list<string>
      */
@@ -64,6 +66,24 @@ class AuthProvider
         $this->tokenCapabilities = $tokenCapabilities;
 
         return $this;
+    }
+
+    /**
+     * Marks the request as made with the JWT of a job, see {@see JobScope}.
+     */
+    public function setJobScope(?JobScope $jobScope): static
+    {
+        $this->jobScope = $jobScope;
+
+        return $this;
+    }
+
+    /**
+     * The job of the request, null for requests which were not authenticated with the JWT of a job.
+     */
+    public function getJobScope(): ?JobScope
+    {
+        return $this->jobScope;
     }
 
     public function isAnonymous(): bool

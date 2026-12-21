@@ -26,6 +26,7 @@ class SchemaElementPropertyChangeEventListener
         if (!in_array($event->getLabelOrType(), BuiltInSchemaProvider::MANAGED_TYPES, true)) {
             return;
         }
-        throw $this->client403ForbiddenExceptionFactory->createFromTemplate(sprintf("Elements of the type '%s' can't be changed with the generic element endpoints, use the schema endpoints.", $event->getLabelOrType()));
+        $endpoints = BuiltInSchemaProvider::WORKER_LABEL === $event->getLabelOrType() ? 'worker' : 'schema';
+        throw $this->client403ForbiddenExceptionFactory->createFromTemplate(sprintf("Elements of the type '%s' can't be changed with the generic element endpoints, use the %s endpoints.", $event->getLabelOrType(), $endpoints));
     }
 }

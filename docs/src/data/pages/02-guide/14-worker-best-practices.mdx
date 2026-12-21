@@ -1,0 +1,51 @@
+---
+type: guide
+title: Writing reliable workers
+---
+
+Workers run in a distributed system: jobs can be delivered twice, merged or delayed. These practices keep them correct.
+See [workers](/reference/workers) for the mechanics.
+
+## Avoid loops
+
+The API does not protect against loops. A worker which listens to `postUpdate` and writes to the element it handles
+triggers its own job again. Prevent it with the rule of the definition or with the worker itself:
+
+- Check for the result first: a thumbnail worker skips elements which have a thumbnail for the current hash of the file.
+- Let the rule look at what changed, e.g. `"file" in keys(changes)`, so that other writes do not trigger the worker.
+- Write results to elements or properties which the definition does not listen to.
+
+## File events
+
+Files are uploaded after an element is created, so listen to `postCreate` **and** `postUpdate`. Check that the element has
+a file, and that it is new or changed: on `postCreate` the file may be missing, on `postUpdate` `file` is part of
+`changes` when the content changed. The hash of the file in the job is the key for your results.
+
+## Idempotency
+
+A job can run twice (a worker crashed after finishing but before `complete`, Redis lost the state of the job). Write
+results so that doing the work again changes nothing: derive ids from the element and the hash of its file, or check for
+existing results first.
+
+## Merged jobs
+
+While a job of a worker for an element waits, further changes of the element do not create jobs. The worker sees the
+latest state when the job starts. Never use jobs to count changes or to process every intermediate state; use the
+`event.changes` as a hint only.
+
+## Error messages without secrets
+
+The `error` of `fail` is written to logs of the API. Put the kind of problem in `title` and technical detail which helps
+debugging in `detail`, but no tokens, passwords, file contents or personal data.
+
+## Key rotation
+
+Job tokens are signed with the key `jwt.signingKid` of the key folder. To rotate without interrupting workers:
+
+1. Add the new key pair (`<kid>.private.pem`, `<kid>.public.pem`) to the folder and restart all API containers one after
+   the other, so every container can verify tokens of the new key.
+2. Set `jwt.signingKid` to the new key and restart again.
+3. After the longest lifetime of a token (`workers.maxJobDurationInSeconds` plus `workers.tokenTtlInSeconds`), remove the
+   old key.
+
+To revoke tokens immediately, set the Redis key `jwt:kill:kid:<kid>` or `jwt:kill:all` instead of rotating.

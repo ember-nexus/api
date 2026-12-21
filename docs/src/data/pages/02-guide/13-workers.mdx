@@ -1,0 +1,53 @@
+---
+type: guide
+title: Workers
+---
+
+Workers let programs outside of the API react to changes: a worker creates previews for images, another one extracts text
+from PDFs. This guide shows the parts and the loop of a worker, the [reference](/reference/workers) has the details.
+
+## Concepts
+
+- A **worker definition** is an element which says *what* a worker handles: events (`postCreate`, `postUpdate`,
+  `postDelete`), types and an optional rule.
+- A **worker instance** is your program. It runs as the user of the definition (`RUNS_AS`) and may exist several times.
+- A **job** is one element which needs handling, with an **attempt** counter. It waits in a queue until an instance
+  fetches it.
+- Workers with the same **exclusive key** do the same work, e.g. a generic and a specialized converter: the one with the
+  highest priority gets the job, and passes it on when it declines or fails.
+
+## Defining a worker
+
+An administrator with the capability `worker.define` creates a user for the worker and the definition:
+
+```bash
+curl -X PUT \
+  -H 'Authorization: Bearer secret-token:QKTDyqBQrfYjKF1oTxBihQ' \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "name": "thumbnails",
+        "events": [
+          "postCreate",
+          "postUpdate"
+        ],
+        "types": [
+          "File"
+        ],
+        "rule": "file != nil",
+        "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS"
+      }' \
+  https://api.example.com/worker/thumbnails
+```
+
+## The loop of a worker
+
+1. `POST /worker/thumbnails/next` with the token of the worker user. Without a job, wait and ask again; there is no long
+   polling.
+2. Use the `token` of the job (`Authorization: Bearer <jwt>`) for everything else: read the element and its file, write
+   results. The job token reaches the element of the job even if the worker user has no access to it.
+3. For long work send `POST /job/<id>/heartbeat` before `expiresAt` and continue with the new token.
+4. Finish with `complete`; report errors with `fail` (`retryable` decides whether the API tries again) and use `decline`
+   for elements the worker can't handle.
+
+The worker user needs its own token, create it like any other. Give it only the access it needs: the job token adds the
+element of the job, everything else is limited to the user.

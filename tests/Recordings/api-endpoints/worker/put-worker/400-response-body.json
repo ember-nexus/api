@@ -1,0 +1,7 @@
+{
+  "type": "http://localhost/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrRdmu231kNiPfzes1P3sgkZMAkzQwOFJ",
+  "detail": "Endpoint expects property 'events' to be list of postCreate, postUpdate or postDelete, got array with one element."
+}

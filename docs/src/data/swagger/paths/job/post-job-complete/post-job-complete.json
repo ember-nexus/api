@@ -1,0 +1,50 @@
+{
+  "paths": {
+    "/job/{jobId}/complete": {
+      "post": {
+        "summary": "Complete a job",
+        "description": "Finishes a job.",
+        "operationId": "post-job-complete",
+        "tags": [
+          "Job"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "description": "Id of the job.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z]{37}$"
+            }
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/job/02IiNr0GQHNJQGyGtCkJWmKv7gwrgTZsdHM7A/complete",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer eyJhbGciOiJFZDI1NTE5Ii..."
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

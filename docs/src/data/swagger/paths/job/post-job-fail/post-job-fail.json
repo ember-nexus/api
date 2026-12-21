@@ -1,0 +1,84 @@
+{
+  "paths": {
+    "/job/{jobId}/fail": {
+      "post": {
+        "summary": "Fail a job",
+        "description": "Reports that a job failed.",
+        "operationId": "post-job-fail",
+        "tags": [
+          "Job"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "description": "Id of the job.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z]{37}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "retryable": {
+                    "type": "boolean"
+                  },
+                  "error": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "detail": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/job/02IiNr0GQHNJQGyGtCkJWmKv7gwrgTZsdHM7A/fail",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer eyJhbGciOiJFZDI1NTE5Ii..."
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"retryable\": true, \"error\": {\"title\": \"Decoder crashed\", \"detail\": \"out of memory\"}}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

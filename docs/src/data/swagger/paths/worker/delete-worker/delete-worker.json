@@ -1,0 +1,50 @@
+{
+  "paths": {
+    "/worker/{idOrName}": {
+      "delete": {
+        "summary": "Delete worker",
+        "description": "Deletes a worker. Requires the capability `worker.define`.",
+        "operationId": "delete-worker",
+        "tags": [
+          "Worker"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idOrName",
+            "in": "path",
+            "required": true,
+            "description": "Id or name of the worker.",
+            "schema": {
+              "type": "string",
+              "pattern": "^([0-9A-Za-z]{37}|[0-9a-fA-F]{8}-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}-[0-9a-fA-F]{14}|[0-9a-fA-F]{54}|[A-Za-z0-9][A-Za-z0-9._-]{0,35})$"
+            }
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "DELETE",
+              "url": "https://api.example.com/worker/thumbnails",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

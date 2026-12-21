@@ -1,0 +1,28 @@
+{
+  "type": "_Job",
+  "id": "02IiNr0GQKP9LSlIXOpKsc3a0xuzlleO6SLGq",
+  "worker": "02IiNr0GQKP9KKgunuYR51RxTmUPivYLgcW6I",
+  "attempt": 1,
+  "priority": "normal",
+  "definedAt": "2026-12-22T12:46:23Z",
+  "startedAt": "2026-12-22T12:46:23Z",
+  "expiresAt": "2026-12-22T12:47:23Z",
+  "event": {
+    "type": "postCreate",
+    "changes": [
+      "name"
+    ]
+  },
+  "element": {
+    "type": "ExampleDocument",
+    "id": "02IiNr0GQKP9Kxdg0rIdbdmZvUmMWFbZscGfs",
+    "data": {
+      "name": "Quarterly report",
+      "createdAt": "2026-12-22T12:46:23+00:00",
+      "createdBy": "02IiNr0GQHMsdhVOm6I0atqkXswSARndqDicr",
+      "updatedAt": "2026-12-22T12:46:23+00:00",
+      "updatedBy": "02IiNr0GQHMsdhVOm6I0atqkXswSARndqDicr"
+    }
+  },
+  "token": "eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiSldUIiwia2lkIjoidGVzdC1hIn0.eyJpc3MiOiJlbWJlci1uZXh1cyIsInN1YiI6IjAySWlOcjBHUUhNc2RqNVFrR2FxQXFmTzhOaDA4VlBXVWpualMiLCJ3b3JrZXIiOiIwMklpTnIwR1FLUDlLS2d1bnVZUjUxUnhUbVVQaXZZTGdjVzZJIiwiam9iIjoiMDJJaU5yMEdRS1A5TFNsSVhPcEtzYzNhMHh1emxsZU82U0xHcSIsImF0dGVtcHQiOjEsInNjb3BlIjp7ImVsZW1lbnRzIjpbIjAySWlOcjBHUUtQOUt4ZGcwcklkYmRtWnZVbU1XRmJac2NHZnMiXX0sImlhdCI6MTc5Nzk0MzU4MywiZXhwIjoxNzk3OTQzNjQzfQ.Jo81-G8VYhKZbKq7MzNp9cPFjBGcDDOauGU9UUz4cSxe879oTZKDOysXTso7IeiQhlRFrmldqPFPr2OMIMJoAw"
+}

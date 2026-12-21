@@ -1,0 +1,6 @@
+{
+  "type": "_FailResponse",
+  "next": "retry",
+  "attempt": 2,
+  "retryAt": "2026-12-21T13:17:06Z"
+}

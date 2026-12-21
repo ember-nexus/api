@@ -1,0 +1,7 @@
+{
+  "type": "http://localhost/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNrZSrLe0S5eVLy25YC3w20TEedpIKJ5EL",
+  "detail": "Only the user which the worker runs as can ask for its jobs."
+}

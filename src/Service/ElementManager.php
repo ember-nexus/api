@@ -13,6 +13,7 @@ use App\EventSystem\EntityManager\Event\ElementPreCreateEvent;
 use App\EventSystem\EntityManager\Event\ElementPreDeleteEvent;
 use App\EventSystem\EntityManager\Event\ElementPreMergeEvent;
 use App\EventSystem\EntityManager\Event\ElementsCreatedEvent;
+use App\EventSystem\EntityManager\Event\ElementsFlushedEvent;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Helper\CypherHelper;
@@ -96,6 +97,7 @@ class ElementManager
 
     /**
      * @SuppressWarnings("PHPMD.NPathComplexity")
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
      */
     public function flush(): static
     {
@@ -111,6 +113,8 @@ class ElementManager
             $this->pendingSearchDocumentService->hold($element->getId()?->toString() ?? '', $elasticDocument);
         }
 
+        /** @var array<string, true> $filesChanged */
+        $filesChanged = [];
         foreach ($this->mergeQueue as $element) {
             $this->eventDispatcher->dispatch(new ElementPreMergeEvent($element));
             // merging creates the element if it does not exist yet; the type is registered in any case, as the lookup
@@ -118,6 +122,9 @@ class ElementManager
             $this->registerElementType($element);
             $fragmentGroup = $this->elementFragmentizeService->fragmentize($element);
             $storedMongoDocument = $this->getStoredMongoDocument($fragmentGroup);
+            if ($this->hasDifferentFile($element, $storedMongoDocument)) {
+                $filesChanged[$element->getId()?->toString() ?? ''] = true;
+            }
             $this->logIfMongoDocumentMissing($element, $storedMongoDocument, 'updated');
             $this->clearPropertiesWhichChangedTheirStore($fragmentGroup, $storedMongoDocument);
             $this->cypherEntityManager->merge($fragmentGroup->getCypherFragment());
@@ -182,6 +189,7 @@ class ElementManager
             }
         }
 
+        $flushed = new ElementsFlushedEvent(array_values($this->createQueue), array_values($this->mergeQueue), array_values($this->deleteQueue), $filesChanged);
         $this->createQueue = [];
         $this->mergeQueue = [];
         $this->deleteQueue = [];
@@ -189,6 +197,10 @@ class ElementManager
         if ([] !== $createdTypes) {
             // dispatched with empty queues, listeners may write elements themselves
             $this->eventDispatcher->dispatch(new ElementsCreatedEvent($createdTypes));
+        }
+        if ([] !== $flushed->getCreated() || [] !== $flushed->getMerged() || [] !== $flushed->getDeleted()) {
+            // dispatched with empty queues, like the event above
+            $this->eventDispatcher->dispatch($flushed);
         }
 
         return $this;
@@ -209,6 +221,32 @@ class ElementManager
         $this->pendingSearchDocumentService->reset();
 
         return $this;
+    }
+
+    /**
+     * Whether the file of the element differs from the stored one (or is new), which makes the write a file change for
+     * lifecycle events. Compared by the hash of the file; elements without a stored document have no stored file.
+     */
+    private function hasDifferentFile(NodeElementInterface|RelationElementInterface $element, ?DocumentInterface $storedMongoDocument): bool
+    {
+        $file = $element->hasProperty('file') ? $element->getProperty('file') : null;
+        if (!is_array($file)) {
+            return false;
+        }
+        /** @psalm-suppress MixedAssignment */
+        $stored = $storedMongoDocument?->getProperties()['file'] ?? null;
+        if (null === $stored) {
+            return true;
+        }
+        // stored values can be BSON types, which are not arrays but encode to the same JSON
+        /** @psalm-suppress MixedAssignment */
+        $stored = \Safe\json_decode(\Safe\json_encode($stored), true);
+        /** @psalm-suppress MixedAssignment, MixedArrayAccess */
+        $storedHash = is_array($stored) && is_array($stored['hash'] ?? null) ? ($stored['hash']['sha256'] ?? null) : null;
+        /** @psalm-suppress MixedAssignment, MixedArrayAccess */
+        $hash = is_array($file['hash'] ?? null) ? ($file['hash']['sha256'] ?? null) : null;
+
+        return null === $hash || $hash !== $storedHash;
     }
 
     private function getTypeOfElement(NodeElementInterface|RelationElementInterface $element): ?string

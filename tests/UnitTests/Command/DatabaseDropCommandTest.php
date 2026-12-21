@@ -9,6 +9,7 @@ use App\Service\Index\IndexEnsurer;
 use App\Service\MaintenanceLockService;
 use App\Service\Mphf\SystemBucketService;
 use App\Service\Schema\SchemaCacheService;
+use App\Service\Worker\WorkerQueueService;
 use App\Type\MaintenanceLock;
 use App\Type\MaintenanceLockType;
 use App\Type\RabbitMQQueueType;
@@ -98,6 +99,9 @@ class DatabaseDropCommandTest extends TestCase
         foreach (RabbitMQQueueType::cases() as $queue) {
             $this->amqpChannel->queue_delete($queue->value)->shouldBeCalledTimes($expectedCalls);
         }
+        // the reminders of the jobs of workers
+        $this->amqpChannel->queue_delete(WorkerQueueService::JOB_TIMEOUT_QUEUE)->shouldBeCalledTimes($expectedCalls);
+        $this->amqpChannel->queue_delete(WorkerQueueService::JOB_TIMEOUT_EXPIRED_QUEUE)->shouldBeCalledTimes($expectedCalls);
         $this->amqpChannel->close()->shouldBeCalledTimes($expectedCalls);
         $amqpConnection = $this->prophesize(AMQPStreamConnection::class);
         $amqpConnection->channel()->willReturn($this->amqpChannel->reveal());

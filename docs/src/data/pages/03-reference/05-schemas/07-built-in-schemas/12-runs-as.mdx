@@ -1,0 +1,16 @@
+---
+type: reference
+title: RUNS_AS
+---
+
+import schema from '../../../../../../../tests/Recordings/built-in-schemas/RUNS_AS.json';
+
+`RUNS_AS` is the built-in relation type which connects a [worker](/reference/workers) with the user it runs as. It is
+part of the worker: `user` of the `/worker` endpoints is the end of this relation. It is written with `PUT` and `PATCH`
+of the worker, which needs the capability `worker.define`; the generic element endpoints can't create, change or delete
+it.
+
+The definition below is generated from the code of the API. Schemas of built-in types can extend it, but never overrule
+it, see [built-in schemas](/reference/schemas/built-in-schemas).
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(schema, null, 2)} />

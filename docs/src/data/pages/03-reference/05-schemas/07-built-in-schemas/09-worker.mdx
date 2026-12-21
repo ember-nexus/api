@@ -1,0 +1,16 @@
+---
+type: reference
+title: Worker
+---
+
+import schema from '../../../../../../../tests/Recordings/built-in-schemas/Worker.json';
+
+`Worker` is the built-in node label of workers, see [workers](/reference/workers). Workers are defined and changed with
+the `/worker` endpoints and need the capability `worker.define`; the generic element endpoints can't create, change or
+delete them. `rulePrevious` is internal: it remembers whether the `rule` uses the variable `previous`, which decides
+whether the worker is matched while the request runs.
+
+The definition below is generated from the code of the API. Schemas of built-in types can extend it, but never overrule
+it, see [built-in schemas](/reference/schemas/built-in-schemas).
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(schema, null, 2)} />

@@ -1,0 +1,7 @@
+{
+  "type": "http://localhost/error/409/conflict",
+  "title": "Conflict",
+  "status": 409,
+  "instance": "urn:uuid:02IiNrNDb03al4PMBXK2fGX2oWlPCllSIsHjY",
+  "detail": "The job '02IiNr0GQHR239SNyV7dxBYEfl8TYILeo7u7m' is not in progress in attempt 1."
+}

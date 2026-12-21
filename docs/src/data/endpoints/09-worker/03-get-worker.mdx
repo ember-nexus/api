@@ -1,0 +1,10 @@
+---
+endpoint: get-worker
+group: worker
+method: get
+name: Get worker
+endpointUrl: /worker/<id|name>
+swaggerUrl: /worker/{idOrName}
+---
+
+Returns the definition of the worker, with the id of the user it runs as in `user`. Requires the capability `worker.define`. The response has an `ETag`.

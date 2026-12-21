@@ -1,0 +1,10 @@
+---
+endpoint: get-worker-queue
+group: worker
+method: get
+name: Get worker queue
+endpointUrl: /worker/<id|name>/queue
+swaggerUrl: /worker/{idOrName}/queue
+---
+
+Returns the state of the queues of the worker: the waiting jobs by priority (`queued`), the jobs in progress, the dead letters and the counters of the outcomes of jobs. The numbers are approximate. Requires the capability `worker.define`, see [workers](/reference/workers#queue-and-metrics).

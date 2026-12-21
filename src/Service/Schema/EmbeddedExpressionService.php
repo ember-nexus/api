@@ -65,6 +65,39 @@ class EmbeddedExpressionService
     }
 
     /**
+     * Compiles the rules of workers, with sample variables of the shape which they get: the ones of schema rules and
+     * `event`. Like {@see findCompileErrors()}, only compile errors count.
+     *
+     * @param list<string> $expressions
+     *
+     * @return array<int, string> the error message of every expression which does not compile, by its index; empty if
+     *                            the extension is not available
+     */
+    public function findWorkerRuleCompileErrors(array $expressions): array
+    {
+        if ([] === $expressions || !$this->canEvaluate()) {
+            return [];
+        }
+        $errors = [];
+        foreach ($this->evaluate($expressions, [
+            'operation' => 'update',
+            'elementType' => 'Sample',
+            'document' => new stdClass(),
+            'previous' => new stdClass(),
+            'changes' => new stdClass(),
+            'user' => ['id' => '00000000000000000000000000000'],
+            'file' => null,
+            'event' => ['type' => 'postUpdate'],
+        ]) as $index => $result) {
+            if ($result->isFailure() && 'compile' === $result->getKind()) {
+                $errors[$index] = (string) $result->getError();
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
      * Compiles the sources of embeddings, by evaluating them once with sample variables of the shape which they get
      * (`elementType` and `document`). Like {@see findCompileErrors()}, only compile errors count.
      *
