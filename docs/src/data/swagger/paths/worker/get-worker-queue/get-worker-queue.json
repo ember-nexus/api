@@ -3,7 +3,7 @@
     "/worker/{idOrName}/queue": {
       "get": {
         "summary": "Get the queue of a worker",
-        "description": "Returns the waiting jobs by priority, the dead letters, the jobs in progress and the counters of the outcomes of jobs of a worker. The numbers are approximate. Requires the capability `worker.define`.",
+        "description": "Returns the waiting jobs by priority, the dead letters, the jobs in progress or waiting for a lock and the running totals of job outcomes of a worker, counted since `countedSince`. The numbers are approximate. Requires the capability `worker.define`.",
         "operationId": "get-worker-queue",
         "tags": [
           "Worker"

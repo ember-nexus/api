@@ -16,6 +16,7 @@ use App\EventSystem\Etag\Event\SchemaCollectionEtagEvent;
 use App\EventSystem\Etag\Event\SchemaRevisionsCollectionEtagEvent;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Security\AuthProvider;
+use App\Service\Rendition\RenditionService;
 use App\Service\Schema\BuiltInSchemaProvider;
 use App\Service\Schema\SchemaService;
 use App\Service\Worker\WorkerService;
@@ -62,6 +63,8 @@ class EtagService
         private ElementTypeService $elementTypeService,
         private CapabilityService $capabilityService,
         private WorkerService $workerService,
+        private RenditionService $renditionService,
+        private ElementManager $elementManager,
         private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
     ) {
     }
@@ -79,6 +82,11 @@ class EtagService
         $label = null;
         if ($request->attributes->getBoolean(self::ATTRIBUTE_WITHOUT_REPRESENTATION)) {
             $this->currentRequestEtag = null;
+
+            return $this;
+        }
+        if (EtagType::RENDITION === $etagType) {
+            $this->currentRequestEtag = $this->getRenditionEtag($request);
 
             return $this;
         }
@@ -168,6 +176,23 @@ class EtagService
     }
 
     /**
+     * The hash of the rendition is its ETag; the user needs read access to the element, like the controller.
+     */
+    private function getRenditionEtag(Request $request): ?Etag
+    {
+        $elementId = Uuid::fromString($request->attributes->getString('id'));
+        $this->elementAccessGuardService->assertHasAccessToElement($this->authProvider->getUserId(), $elementId, AccessType::READ);
+        $element = $this->elementManager->getElement($elementId);
+        if (null === $element) {
+            return null;
+        }
+        /** @psalm-suppress MixedAssignment */
+        $hash = $this->renditionService->getRenditionMetadata($element, $request->attributes->getString('name'))['hash'] ?? null;
+
+        return is_string($hash) && '' !== $hash ? new Etag($hash) : null;
+    }
+
+    /**
      * Calculates the ETag of the request again, e.g. after the controller changed the element and answers with its new
      * representation.
      */
@@ -217,7 +242,7 @@ class EtagService
 
         return match ($etagType) {
             EtagType::ELEMENT, EtagType::SCHEMA, EtagType::MIGRATION => 'DELETE' === $request->getMethod() ? AccessType::DELETE : AccessType::UPDATE,
-            EtagType::FILE => AccessType::UPDATE,
+            EtagType::FILE, EtagType::RENDITION => AccessType::UPDATE,
             EtagType::WORKER => 'DELETE' === $request->getMethod() ? AccessType::DELETE : AccessType::UPDATE,
             EtagType::CHILDREN_COLLECTION, EtagType::PARENTS_COLLECTION, EtagType::RELATED_COLLECTION, EtagType::INDEX_COLLECTION, EtagType::SCHEMA_COLLECTION, EtagType::SCHEMA_REVISIONS_COLLECTION, EtagType::MIGRATION_COLLECTION => throw new Exception(sprintf('Etag type %s does not support non-safe HTTP methods.', $etagType->value)),
         };

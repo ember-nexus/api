@@ -1,0 +1,39 @@
+{
+  "type": "_RenditionDefinitionCollection",
+  "id": "/rendition",
+  "totalRenditionDefinitions": 2,
+  "links": {
+    "first": "/rendition",
+    "previous": null,
+    "next": null,
+    "last": "/rendition"
+  },
+  "renditionDefinitions": [
+    {
+      "type": "_RenditionDefinition",
+      "name": "thumbnail",
+      "description": "Square preview image of the file, 384 x 384 px, WebP",
+      "maxSize": 1048576,
+      "config": {
+        "width": 384,
+        "height": 384,
+        "format": "webp",
+        "stripMetadata": true,
+        "fit": "cover"
+      }
+    },
+    {
+      "type": "_RenditionDefinition",
+      "name": "thumbnail-small",
+      "description": "Small square preview image of the file, 128 x 128 px, WebP",
+      "maxSize": 262144,
+      "config": {
+        "width": 128,
+        "height": 128,
+        "format": "webp",
+        "stripMetadata": true,
+        "fit": "cover"
+      }
+    }
+  ]
+}

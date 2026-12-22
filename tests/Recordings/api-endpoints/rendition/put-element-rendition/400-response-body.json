@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrd2qDOopmx63fIMmugPOzTfM5DaDkxv5",
+  "detail": "The rendition 'thumbnail-small' has to be at most 262144 bytes long, got 262145."
+}

@@ -9,7 +9,6 @@ use App\Contract\RelationElementInterface;
 use App\Contract\Request\ResumableUploadRequestInterface;
 use App\Contract\S3\UploadFileOperationInterface;
 use App\EventSystem\ElementFileReplace\Event\ElementFileReplaceEvent;
-use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Factory\Type\Request\ResumableUploadRequestFactory;
 use App\Factory\Type\Response\NoContentResponseFactory;
@@ -64,7 +63,6 @@ class UploadCreationService
         private SchemaFileRuleService $schemaFileRuleService,
         private MimeTypeService $mimeTypeService,
         private FileCreationLockService $fileCreationLockService,
-        private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
     }
@@ -192,7 +190,7 @@ class UploadCreationService
         $this->schemaFileRuleService->assertMimeTypeAllowed($element, $uploadFileOperation->getMimeType());
 
         foreach ($requestDigestHeaderValues as $headerName => $requestDigestHeaderValue) {
-            $this->verifyRequestDigest($headerName, $requestDigestHeaderValue, $hash);
+            $this->digestService->assertDigestMatches($headerName, $requestDigestHeaderValue, $hash);
         }
         $this->schemaFileRuleService->assertRulesAllowFile($element, $contentLength ?? StreamHelper::getSize($resource), $uploadFileOperation->getMimeType(), $resumableUploadRequest->getExtension(), $hash);
 
@@ -232,17 +230,6 @@ class UploadCreationService
         $this->schemaFileRuleService->assertMimeTypeAllowed($element, $this->mimeTypeService->getMimeTypeFromResource($resource));
         if (stream_get_meta_data($resource)['seekable']) {
             rewind($resource);
-        }
-    }
-
-    private function verifyRequestDigest(string $headerName, string $requestDigestHeaderValue, string $actualHash): void
-    {
-        $expectedHash = $this->digestService->parseSha256HexFromHeaderValue($requestDigestHeaderValue);
-        if (null === $expectedHash) {
-            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("Could not verify upload: '%s' header '%s' does not declare a supported digest algorithm; only 'sha-256' is supported.", $headerName, $requestDigestHeaderValue));
-        }
-        if ($expectedHash !== $actualHash) {
-            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf('Could not verify upload: the digest declared in \'%s\' does not match the uploaded file\'s actual content.', $headerName));
         }
     }
 

@@ -63,8 +63,8 @@ schedule yourself instead.
 
 ## File storage buckets
 
-Ember Nexus uses three S3-compatible buckets: the system bucket (see [element type index](#element-type-index)) and two
-for uploaded files: `file.S3UploadBucket` holds chunks of resumable uploads still in progress, and
+Ember Nexus uses four S3-compatible buckets: the system bucket (see [element type index](#element-type-index)),
+`file.S3RenditionBucket` for [renditions](/reference/renditions) and two for uploaded files: `file.S3UploadBucket` holds chunks of resumable uploads still in progress, and
 `file.S3StorageBucket` holds files that have been fully attached to an element - see
 [Chunk storage](/reference/elements/upload#chunk-storage) for how a file moves from one to the other. Ember Nexus
 already cleans up expired uploads itself (see [Expiry](/reference/elements/upload#expiry) and the
@@ -82,7 +82,7 @@ this policy - it must be set up on the bucket itself, outside of this repository
 The storage bucket holds permanently retained files and should not have such a policy applied to it.
 
 Ember Nexus does not create these buckets itself - they must already exist on the S3-compatible storage before the API
-starts, named exactly as configured (`api-storage`, `api-upload` and `ember-nexus-system` by default). The
+starts, named exactly as configured (`api-storage`, `api-upload`, `api-renditions` and `ember-nexus-system` by default). The
 [Docker Compose example](/getting-started/installation#what-the-files-contain) includes a `minio-init` container that creates
 the buckets (including the system bucket, see [element type index](#element-type-index)) on a fresh MinIO instance;
 without it (or an equivalent manual `mc mb` / console step) the [`healthcheck`](/command/healthcheck) command fails and
@@ -232,6 +232,12 @@ ember_nexus:
 
 The settings `workers` and `jwt`, and the folder with the signing keys, are described in
 [workers](/reference/workers#configuration).
+
+## Renditions
+
+The setting `renditions` holds `retryAfter` (seconds in the `Retry-After` header of `202` answers, default 360) and
+`definitions`, see the reference of renditions. The renditions are stored in their own bucket, `S3RenditionBucket`
+(default `api-renditions`), which has to differ from the other buckets.
 
 ## YML configuration
 

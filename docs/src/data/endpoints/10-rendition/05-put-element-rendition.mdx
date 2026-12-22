@@ -1,0 +1,10 @@
+---
+endpoint: put-element-rendition
+group: rendition
+method: put
+name: Put element rendition
+endpointUrl: /<uuid>/rendition/<name>
+swaggerUrl: /{uuid}/rendition/{name}
+---
+
+Creates or replaces a rendition with a direct upload; resumable uploads are not supported. Needs update access to the element and the capability `rendition.write` or `rendition.write.<name>`, see [roles and capabilities](/reference/roles-and-capabilities), or a job token of a job for the element. Answers `423` while the element is [locked](/reference/webdav#locking).

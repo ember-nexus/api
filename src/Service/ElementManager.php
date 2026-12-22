@@ -53,6 +53,10 @@ class ElementManager
     /**
      * @var array<NodeElementInterface|RelationElementInterface>
      */
+    private array $silentMergeQueue = [];
+    /**
+     * @var array<NodeElementInterface|RelationElementInterface>
+     */
     private array $deleteQueue = [];
 
     public function __construct(
@@ -84,6 +88,18 @@ class ElementManager
     public function merge(NodeElementInterface|RelationElementInterface $element): static
     {
         $this->mergeQueue[] = $element;
+
+        return $this;
+    }
+
+    /**
+     * Writes the element like merge(), but without lifecycle events: the pre write listeners (updatedAt, updatedBy,
+     * worker matching, embeddings, ...) do not run and the element keeps its updatedAt and ETag. Used for data which
+     * is not part of the curated element, e.g. renditions.
+     */
+    public function mergeSilently(NodeElementInterface|RelationElementInterface $element): static
+    {
+        $this->silentMergeQueue[] = $element;
 
         return $this;
     }
@@ -130,6 +146,14 @@ class ElementManager
             $this->cypherEntityManager->merge($fragmentGroup->getCypherFragment());
             $this->logIfElasticDocumentMissing($element, $fragmentGroup, 'updated');
             // merging into Mongo/Elasticsearch upserts, so a missing document is created rather than left absent
+            $this->mongoEntityManager->merge($fragmentGroup->getMongoFragment());
+            $this->elasticEntityManager->merge($fragmentGroup->getElasticFragment());
+        }
+
+        foreach ($this->silentMergeQueue as $element) {
+            $fragmentGroup = $this->elementFragmentizeService->fragmentize($element);
+            $this->clearPropertiesWhichChangedTheirStore($fragmentGroup, $this->getStoredMongoDocument($fragmentGroup));
+            $this->cypherEntityManager->merge($fragmentGroup->getCypherFragment());
             $this->mongoEntityManager->merge($fragmentGroup->getMongoFragment());
             $this->elasticEntityManager->merge($fragmentGroup->getElasticFragment());
         }
@@ -192,6 +216,7 @@ class ElementManager
         $flushed = new ElementsFlushedEvent(array_values($this->createQueue), array_values($this->mergeQueue), array_values($this->deleteQueue), $filesChanged);
         $this->createQueue = [];
         $this->mergeQueue = [];
+        $this->silentMergeQueue = [];
         $this->deleteQueue = [];
 
         if ([] !== $createdTypes) {
@@ -214,6 +239,7 @@ class ElementManager
     {
         $this->createQueue = [];
         $this->mergeQueue = [];
+        $this->silentMergeQueue = [];
         $this->deleteQueue = [];
         $this->cypherEntityManager->clear();
         $this->mongoEntityManager->clear();

@@ -11,12 +11,15 @@ use App\Factory\Exception\Server503ServiceUnavailableExceptionFactory;
 use App\Service\ElementManager;
 use App\Service\ElementToRawService;
 use App\Service\Jwt\JwtService;
+use App\Service\Lock\ElementLockService;
 use App\Service\Worker\WorkerEngineService;
 use App\Service\Worker\WorkerJobEnqueueService;
 use App\Service\Worker\WorkerJobService;
 use App\Service\Worker\WorkerMetricsService;
 use App\Service\Worker\WorkerQueueService;
 use App\Service\Worker\WorkerService;
+use App\Type\Lock\ElementLock;
+use App\Type\Lock\LockScope;
 use App\Type\RedisPrefixType;
 use App\Type\Uuid;
 use App\Type\Worker\JobScope;
@@ -57,6 +60,7 @@ class WorkerJobServiceTest extends TestCase
     private ObjectProphecy $workers;
     private ObjectProphecy $elements;
     private ObjectProphecy $jwt;
+    private ObjectProphecy $locks;
 
     protected function setUp(): void
     {
@@ -68,6 +72,8 @@ class WorkerJobServiceTest extends TestCase
         $this->workers = $this->prophesize(WorkerService::class);
         $this->elements = $this->prophesize(ElementManager::class);
         $this->jwt = $this->prophesize(JwtService::class);
+        $this->locks = $this->prophesize(ElementLockService::class);
+        $this->locks->getEffectiveLocks(Argument::any())->willReturn([]);
     }
 
     private function createService(): WorkerJobService
@@ -84,6 +90,7 @@ class WorkerJobServiceTest extends TestCase
             $this->workers->reveal(),
             $this->elements->reveal(),
             $this->prophesize(ElementToRawService::class)->reveal(),
+            $this->locks->reveal(),
             $this->jwt->reveal(),
             new EmberNexusConfiguration(),
             new NullLogger(),
@@ -242,5 +249,63 @@ class WorkerJobServiceTest extends TestCase
         $this->redis->del(RedisPrefixType::WORKERS_JOB->value.'job-1')->shouldBeCalled();
 
         $this->createService()->handleReminder(['jobId' => 'job-1', 'attempt' => 1]);
+    }
+
+    private function lock(): ElementLock
+    {
+        return new ElementLock('token', Uuid::fromString(self::USER_ID), LockScope::EXCLUSIVE, null, 60, time() + 60);
+    }
+
+    public function testAJobOfALockedElementIsHeldBackAndKeepsItsPendingKey(): void
+    {
+        $message = $this->createMessage([], $channel);
+        $this->provideQueuedMessage($message);
+        // after the held back job the queue is empty
+        $this->engine->pickPriority(Argument::cetera())->willReturn('normal', null);
+        $this->locks->getEffectiveLocks(Argument::any())->willReturn([$this->lock()]);
+        $this->redis->eval(Argument::cetera())->shouldNotBeCalled();
+        $this->redis->hmset(RedisPrefixType::WORKERS_JOB->value.'job-1', Argument::that(static fn (array $fields): bool => WorkerJobService::STATE_LOCKED === $fields['state']))->shouldBeCalled();
+        $this->redis->expire(Argument::cetera())->shouldBeCalled();
+        $this->queue->publishReminder('job-1', 1)->shouldBeCalled();
+        $this->redis->sadd(RedisPrefixType::WORKERS_LOCKED->value.self::WORKER_ID, ['job-1'])->shouldBeCalled();
+        $channel->basic_ack(1)->shouldBeCalled();
+        $channel->close()->shouldBeCalled();
+
+        $this->assertNull($this->createService()->next($this->createWorker()));
+    }
+
+    public function testRemindersKeepWaitingWhileTheElementIsLocked(): void
+    {
+        $this->provideHeldBackJob();
+        $this->locks->getEffectiveLocks(Argument::any())->willReturn([$this->lock()]);
+        $this->queue->publishReminder('job-1', 1)->shouldBeCalled();
+        $this->queue->publishJob(Argument::cetera())->shouldNotBeCalled();
+
+        $this->createService()->handleReminder(['jobId' => 'job-1', 'attempt' => 1]);
+    }
+
+    public function testAHeldBackJobIsQueuedOnceUnlockedWithoutCountingAnAttempt(): void
+    {
+        $this->provideHeldBackJob();
+        $this->locks->getEffectiveLocks(Argument::any())->willReturn([]);
+        $this->redis->eval(Argument::cetera())->willReturn(1);
+        $this->queue->publishJob(self::WORKER_ID, 'normal', Argument::that(static fn (array $message): bool => 1 === $message['attempt']))->shouldBeCalled();
+        $this->redis->srem(RedisPrefixType::WORKERS_LOCKED->value.self::WORKER_ID, ['job-1'])->shouldBeCalled();
+
+        $this->createService()->handleReminder(['jobId' => 'job-1', 'attempt' => 1]);
+    }
+
+    private function provideHeldBackJob(): void
+    {
+        $this->redis->hgetall(RedisPrefixType::WORKERS_JOB->value.'job-1')->willReturn([
+            'state' => WorkerJobService::STATE_LOCKED,
+            'worker' => self::WORKER_ID,
+            'element' => self::ELEMENT_ID,
+            'priority' => 'normal',
+            'attempt' => '1',
+            'definedAt' => (string) time(),
+            'message' => '{"jobId":"job-1","attempt":1}',
+        ]);
+        $this->workers->find(self::WORKER_ID)->willReturn($this->createWorker());
     }
 }

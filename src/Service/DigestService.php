@@ -28,6 +28,20 @@ class DigestService
     }
 
     /**
+     * @throws \App\Exception\Client400BadContentException if the header does not declare sha-256 or declares another hash
+     */
+    public function assertDigestMatches(string $headerName, string $headerValue, string $actualHexHash): void
+    {
+        $expectedHash = $this->parseSha256HexFromHeaderValue($headerValue);
+        if (null === $expectedHash) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("Could not verify upload: '%s' header '%s' does not declare a supported digest algorithm; only 'sha-256' is supported.", $headerName, $headerValue));
+        }
+        if ($expectedHash !== $actualHexHash) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf('Could not verify upload: the digest declared in \'%s\' does not match the uploaded file\'s actual content.', $headerName));
+        }
+    }
+
+    /**
      * Returns the hex-encoded sha-256 hash declared in the header, or null if no supported algorithm is declared
      * (other, unsupported algorithms may still be present and are ignored). Throws if the header can not be parsed
      * as an RFC 8941 Dictionary of `algorithm=:base64:` members, if an algorithm is declared more than once, or if

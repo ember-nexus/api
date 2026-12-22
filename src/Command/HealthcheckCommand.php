@@ -137,6 +137,11 @@ class HealthcheckCommand extends Command
             throw new Exception(sprintf('Unable to connect to bucket %s.', $this->emberNexusConfiguration->getFileS3UploadBucket()));
         }
 
+        $renditionBucketResult = $this->s3Client->bucketExists(['Bucket' => $this->emberNexusConfiguration->getFileS3RenditionBucket()]);
+        if (!$renditionBucketResult->isSuccess()) {
+            throw new Exception(sprintf('Unable to connect to bucket %s.', $this->emberNexusConfiguration->getFileS3RenditionBucket()));
+        }
+
         return S3ProviderNameHelper::normalize($this->getS3ServerHeader($storageBucketResult));
     }
 

@@ -23,10 +23,12 @@ use App\Service\Index\IndexEnsurer;
 use App\Service\MaintenanceLockService;
 use App\Service\Mphf\MphfBuildService;
 use App\Service\RawToElementService;
+use App\Service\Rendition\RenditionService;
 use App\Service\S3Service;
 use App\Service\Schema\MigrationService;
 use App\Service\Schema\SchemaImmediateApplyService;
 use App\Service\Schema\SchemaService;
+use App\Service\StorageService;
 use App\Service\UserRoleService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
@@ -75,6 +77,7 @@ class BackupLoadCommand extends Command
     private int $nodeCount = 0;
     private int $pageSize = 500;
     private bool $skipVerify = false;
+    private bool $loadRenditions = true;
     private int $futureTimestampCount = 0;
 
     /**
@@ -113,6 +116,8 @@ class BackupLoadCommand extends Command
         private S3OperationFactory $s3OperationFactory,
         private FileSizeLimitService $fileSizeLimitService,
         private FileHashService $fileHashService,
+        private RenditionService $renditionService,
+        private StorageService $storageService,
         private LoggerInterface $logger,
         private MaintenanceLockService $maintenanceLockService,
         private IndexEnsurer $indexEnsurer,
@@ -133,6 +138,7 @@ class BackupLoadCommand extends Command
     {
         $this->addArgument('name', InputArgument::REQUIRED, 'Name of the backup');
         $this->addOption('skip-mphf-build', null, InputOption::VALUE_NONE, 'Do not build the element type index after loading; run mphf:build afterwards instead');
+        $this->addOption('renditions', null, InputOption::VALUE_NEGATABLE, 'Load the renditions (thumbnails, ...) and the `_renditions` metadata of the elements. With --no-renditions both are left out, renditions are generated again on demand. Default: load.');
         $this->addOption('skip-verify', null, InputOption::VALUE_NONE, "Skip verifying file contents against their stored 'file.hash' values");
     }
 
@@ -156,6 +162,7 @@ class BackupLoadCommand extends Command
 
         $this->backupName = $this->checkBackupName($this->getStringArgument($input, 'name'));
         $this->skipVerify = $this->isOptionActive($input, 'skip-verify');
+        $this->loadRenditions = false !== $input->getOption('renditions');
 
         $this->loadSummary();
         $this->readSchemas();
@@ -193,6 +200,7 @@ class BackupLoadCommand extends Command
             $this->loadRelations();
             $this->ensureIndicesIfUnknownStructure(false);
             $this->loadFiles();
+            $this->loadRenditionObjects();
             $this->afterBackupTasks();
             $this->syncSchemas();
             $this->replanMigrations();
@@ -548,6 +556,101 @@ class BackupLoadCommand extends Command
     }
 
     /**
+     * The objects of renditions are stored as `rendition/<folders>/<element id>/<name>.<extension>`; the metadata of the
+     * elements decides which rendition a file is. A problem with a single object is reported, so that one bad object does
+     * not abort the restore; `rendition:check` lists the renditions which are missing afterwards.
+     */
+    private function loadRenditionObjects(): void
+    {
+        $this->io->startSection('Loading Renditions');
+        if (!$this->loadRenditions) {
+            $this->io->stopSection('Rendition load skipped.');
+
+            return;
+        }
+        $loaded = 0;
+        $failed = 0;
+        foreach ($this->backupStorage->listContents($this->backupName.'/rendition/', true) as $file) {
+            if (!$file->isFile()) {
+                continue;
+            }
+            $path = $file->path();
+            $elementId = $this->parseElementIdFromRenditionPath($path);
+            if (false === $elementId) {
+                continue;
+            }
+            if ($this->loadRenditionObject($path, $elementId)) {
+                ++$loaded;
+            } else {
+                ++$failed;
+            }
+        }
+        $this->io->stopSection(0 === $failed
+            ? sprintf('Loaded <info>%d</info> renditions.', $loaded)
+            : sprintf('Loaded <info>%d</info> renditions, <comment>%d</comment> could not be loaded (see errors above).', $loaded, $failed));
+    }
+
+    private function parseElementIdFromRenditionPath(string $path): false|Uuid
+    {
+        $segments = explode('/', $path);
+        try {
+            return Uuid::fromString($segments[count($segments) - 2] ?? '');
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function loadRenditionObject(string $path, Uuid $elementId): bool
+    {
+        $element = $this->elementManager->getElement($elementId);
+        if (null === $element) {
+            $this->reportFileError(sprintf('Found rendition in backup without corresponding element; can not import rendition: %s', $path));
+
+            return false;
+        }
+        $fileName = basename($path);
+        foreach ($this->renditionService->getMetadata($element) as $name => $metadata) {
+            $extension = is_string($metadata['extension'] ?? null) ? $metadata['extension'] : '';
+            if ($fileName !== $this->storageService->appendExtension($name, '' === $extension ? 'bin' : $extension)) {
+                continue;
+            }
+            try {
+                $contentLength = $this->backupStorage->fileSize($path);
+                $resource = $this->backupStorage->readStream($path);
+                $hash = $this->hashResource($resource);
+                if (!$this->skipVerify && !hash_equals('sha256:'.$hash, is_string($metadata['hash'] ?? null) ? $metadata['hash'] : '')) {
+                    $this->reportFileError(sprintf('Rendition content does not match its stored hash; skipping rendition: %s', $path));
+
+                    return false;
+                }
+                $mimeType = is_string($metadata['mimeType'] ?? null) ? $metadata['mimeType'] : 'application/octet-stream';
+                $this->s3Service->uploadFile($this->s3OperationFactory->createRenditionUploadFileOperation($elementId, $name, $extension, $this->backupStorage->readStream($path), $contentLength, $mimeType));
+
+                return true;
+            } catch (Throwable $throwable) {
+                $this->reportFileError(sprintf('Failed to upload rendition %s: %s', $path, $throwable->getMessage()));
+
+                return false;
+            }
+        }
+        $this->reportFileError(sprintf('Found rendition in backup which is not part of the metadata of its element; skipping rendition: %s', $path));
+
+        return false;
+    }
+
+    /**
+     * @param resource $resource
+     */
+    private function hashResource(mixed $resource): string
+    {
+        $context = hash_init('sha256');
+        hash_update_stream($context, $resource);
+        \Safe\fclose($resource);
+
+        return hash_final($context);
+    }
+
+    /**
      * Nobody runs the migrations which were queued or running when the backup was created, and their locks do not exist
      * anymore. They are pending again and have to be requested again.
      */
@@ -608,7 +711,16 @@ class BackupLoadCommand extends Command
         }
 
         /** @var array<string, mixed> $data */
-        return $isElement ? self::renameLegacyDateProperties($data) : $data;
+        if (!$isElement) {
+            return $data;
+        }
+        if (!$this->loadRenditions && is_array($data['data'] ?? null)) {
+            // without the objects no metadata may point to them
+            unset($data['data'][RenditionService::PROPERTY]);
+        }
+
+        /** @var array<string, mixed> $data */
+        return self::renameLegacyDateProperties($data);
     }
 
     /**

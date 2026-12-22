@@ -34,6 +34,7 @@ final readonly class WorkerDefinition
         public ?Uuid $userId = null,
         public bool $ruleUsesPrevious = false,
         public array $serverData = [],
+        public bool $renditions = false,
     ) {
     }
 
@@ -71,6 +72,7 @@ final readonly class WorkerDefinition
             'events' => $this->events,
             'types' => $this->types,
             'rule' => $this->rule,
+            'renditions' => $this->renditions,
             'user' => $this->userId?->toString(),
         ];
     }

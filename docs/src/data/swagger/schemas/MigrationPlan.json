@@ -1,0 +1,84 @@
+{
+  "components": {
+    "schemas": {
+      "MigrationPlan": {
+        "type": "object",
+        "description": "A migration which is not stored, with the same names as a migration.",
+        "required": [
+          "type",
+          "schemaName",
+          "kind",
+          "schemaVersion",
+          "steps"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_MigrationPlan"
+            ],
+            "example": "_MigrationPlan",
+            "description": "A migration which is not stored, with the same names as a migration."
+          },
+          "schemaName": {
+            "type": "string",
+            "example": "Catalog"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "node",
+              "relation"
+            ]
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "description": "The version of the schema which the plan was made for."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "enum": [
+                    "neo4j",
+                    "mongodb",
+                    "elasticsearch"
+                  ]
+                },
+                "action": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "statement": {
+                  "description": "What the step executes: a Cypher statement for Neo4j, a JSON object (request) for MongoDB and Elasticsearch.",
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "The request."
+                    }
+                  ]
+                },
+                "blocking": {
+                  "type": "boolean",
+                  "description": "Steps which fail whatever is done before them are `true` and run first, all others are `false`."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

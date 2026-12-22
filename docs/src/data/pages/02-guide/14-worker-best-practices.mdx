@@ -11,7 +11,7 @@ See [workers](/reference/workers) for the mechanics.
 The API does not protect against loops. A worker which listens to `update` and writes to the element it handles
 triggers its own job again. Prevent it with the rule of the definition or with the worker itself:
 
-- Check for the result first: a thumbnail worker skips elements which have a thumbnail for the current hash of the file.
+- Check for the result first: a text extraction worker skips elements which already have the text of the current file.
 - Let the rule look at what changed, e.g. `file != nil && "file" in keys(changes)` for new and
   changed files, so that other writes do not trigger the worker.
 - Write results to elements or properties which the definition does not listen to.
@@ -21,6 +21,24 @@ triggers its own job again. Prevent it with the rule of the definition or with t
 Files are uploaded after an element is created, so listen to `create` **and** `update`. Check that the element has
 a file, and that it is new or changed: on `create` the file may be missing, on `update` `file` is part of
 `changes` when the content changed. The hash of the file in the job is the key for your results.
+
+## Rendition workers
+
+Thumbnails, previews and other derived versions of a file belong into [renditions](/reference/renditions), not into
+elements or properties of their own. Writing a rendition triggers no worker, so a rendition worker can not loop.
+
+1. Define the worker with `"renditions": true`, the events `create` and `update`, and a rule like
+   `file != nil && "file" in keys(changes)`. The flag lets the API create a job when a client asks for a rendition which
+   does not exist yet. Such a job has the event type `manual` and all properties in `changes`, so do not restrict the
+   rule to `event.type` `create` or `update`.
+2. Read [`GET /rendition`](/api/get-rendition-definition-collection) for the names, the size limits and `config`.
+3. A job does not name a rendition: produce all which the worker supports, ideally from one decoding of the file.
+4. Skip those which [`GET /<id>/rendition`](/api/get-element-rendition-collection) already lists with `stale: false`.
+5. Write each with [`PUT /<id>/rendition/<name>`](/api/put-element-rendition) and the job token, which needs no
+   capability for the element of its job.
+
+If the worker can't handle a file, narrow its rule, e.g. to mime types, instead of completing jobs without a result:
+every request for the missing rendition would create the next job.
 
 ## Idempotency
 

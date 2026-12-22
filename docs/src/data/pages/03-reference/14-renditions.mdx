@@ -1,0 +1,66 @@
+---
+type: reference
+title: Renditions
+---
+
+A rendition is a derived version of the file of an element, e.g. a thumbnail of an image. Renditions are made by
+[workers](/reference/workers), stored next to the file and served by the API. They never replace the file and are not
+part of the element: the property `_renditions` holds their metadata, is hidden in responses and is rejected in request
+bodies.
+
+## Definitions
+
+Which renditions exist is configured in the `renditions` section of the configuration, see
+[configuration](/reference/configuration). By default `thumbnail` (384 px) and `thumbnail-small` (128 px, WebP) are
+defined. A definition has a `name` (at most 64 characters, `a-z 0-9 . _ -`, never shaped like an element id), a
+`description`, a `maxSize` in bytes (at most 100 MB) and a free `config` object, which is handed to the workers.
+
+- [`GET /rendition`](/api/get-rendition-definition-collection) lists the definitions,
+  [`GET /rendition/<name>`](/api/get-rendition-definition) returns one.
+
+The API stores and serves bytes, it does not look into them: size, format and metadata of a thumbnail are a convention
+between administrators and workers. Workers for the default definitions should write square WebP images of 384 and
+128 pixels without embedded metadata like camera data, and follow `config.fit`: `cover` fills the square and crops the
+overflow, `contain` fits the image into it and pads with transparency. Clients must not rely on a definition to exist,
+administrators can change them.
+
+## Reading
+
+- [`GET /<id>/rendition`](/api/get-element-rendition-collection) lists the renditions which exist for the element,
+  paginated like other collections. `stale` is `true` if a rendition was made from an earlier version of the file, which
+  is rare: renditions are deleted when the file changes.
+- [`GET`](/api/get-element-rendition) and `HEAD /<id>/rendition/<name>` return the bytes with `Content-Type`, `Range` support and an `ETag` which is
+  the hash of the rendition. Reading needs read access to the element.
+- If the rendition does not exist but the element has a file, the API creates a job for all enabled workers with the
+  flag `renditions` which match the element and answers `202` with `Retry-After`. Without such a worker the answer is
+  `404`. Requests while a job is waiting do not create further ones. A worker which matches but writes nothing gets a
+  new job for each later request, so narrow its `rule`, e.g. by mime type.
+
+## Writing
+
+- [`PUT /<id>/rendition/<name>`](/api/put-element-rendition) stores the rendition with a direct upload (no resumable uploads), at most the size of the
+  definition and 100 MB. It answers `201` or `204`. `Repr-Digest` and `Content-Digest` are verified. The element needs a
+  file, else the answer is `404`.
+- [`DELETE /<id>/rendition/<name>`](/api/delete-element-rendition) removes it.
+
+Writing needs update access to the element and either the capability `rendition.write` (all renditions) or
+`rendition.write.<name>` (one rendition), or a job token of a job for the element. Writing a rendition does not change
+`updatedAt` or the `ETag` of the element and emits no lifecycle event.
+
+While the element is [locked](/reference/webdav#locking), writing and deleting renditions answers `423`, like changes
+of its file.
+
+## Lifecycle
+
+- Replacing the file keeps the renditions if the hash of the file stays the same, otherwise they are deleted, as is
+  done when the file or the element is deleted.
+- Copies of elements do not copy `_renditions`.
+- Backups include renditions, `backup:create --no-renditions` and `backup:load --no-renditions` leave them out.
+
+## Commands
+
+| Command                                 | Meaning                                                                                  |
+| --------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [`rendition:check`](/command/rendition-check) `[--stale] [--orphaned]` | Reports stale renditions, metadata without object and objects without metadata.          |
+| [`rendition:regenerate`](/command/rendition-regenerate) `--stale` | Creates low priority jobs for elements with stale renditions.                            |
+| [`rendition:delete`](/command/rendition-delete) `--stale / --orphaned` | Deletes stale renditions or the leftovers. All commands accept `--name`.                 |

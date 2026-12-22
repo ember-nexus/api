@@ -50,7 +50,7 @@ class WorkerService
     public const int LOCK_TTL_IN_MILLISECONDS = 15000;
     public const int LOCK_WAIT_IN_MICROSECONDS = 5_000_000;
     private const array SERVER_PROPERTIES = ['createdAt', 'createdBy', 'updatedAt', 'updatedBy'];
-    private const array BODY_KEYS = ['name', 'description', 'enabled', 'priority', 'exclusiveKey', 'events', 'types', 'rule', 'user'];
+    private const array BODY_KEYS = ['name', 'description', 'enabled', 'priority', 'exclusiveKey', 'events', 'types', 'rule', 'renditions', 'user'];
 
     public function __construct(
         private CypherEntityManager $cypherEntityManager,
@@ -272,6 +272,9 @@ class WorkerService
 
     /**
      * @param array<string, mixed> $body
+     *
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     * @SuppressWarnings("PHPMD.NPathComplexity")
      */
     private function buildDefinition(Uuid $id, array $body, ?WorkerDefinition $existing): WorkerDefinition
     {
@@ -292,6 +295,10 @@ class WorkerService
         $priority = $body['priority'] ?? 0;
         if (!is_int($priority)) {
             throw $this->client400BadContentExceptionFactory->createFromTemplate('priority', 'integer', $priority);
+        }
+        $renditions = $body['renditions'] ?? false;
+        if (!is_bool($renditions)) {
+            throw $this->client400BadContentExceptionFactory->createFromTemplate('renditions', 'boolean', $renditions);
         }
         $events = $this->parseStringList($body, 'events');
         foreach ($events as $event) {
@@ -322,6 +329,7 @@ class WorkerService
             $rule,
             $existing?->userId,
             null !== $rule && self::ruleReferencesPrevious($rule),
+            renditions: $renditions,
         );
     }
 
@@ -429,6 +437,7 @@ class WorkerService
         $node->addProperty('types', $definition->types);
         $node->addProperty('rule', $definition->rule);
         $node->addProperty('rulePrevious', $definition->ruleUsesPrevious);
+        $node->addProperty('renditions', $definition->renditions);
         if (null === $existing) {
             $this->workerCleanupService->workerCreated($definition->id->toString());
             $this->elementManager->create($node);
@@ -556,6 +565,7 @@ class WorkerService
             $userId,
             true === ($properties['rulePrevious'] ?? false),
             array_intersect_key($data, array_flip(self::SERVER_PROPERTIES)),
+            true === ($properties['renditions'] ?? false),
         );
     }
 

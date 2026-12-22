@@ -154,6 +154,7 @@ class BuiltInSchemaProvider
                 'events' => [...$this->property('list', required: true), 'items' => ['type' => 'string', 'nullable' => false]],
                 'types' => [...$this->property('list', required: true), 'items' => ['type' => 'string', 'nullable' => false]],
                 'rule' => $this->property('string'),
+                'renditions' => $this->property('boolean'),
                 'rulePrevious' => $this->property('boolean', visibility: PropertyVisibility::INTERNAL),
             ]),
             new SchemaDefinition(ElementKind::RELATION, self::HAS_REVISION_TYPE, builtIn: true),

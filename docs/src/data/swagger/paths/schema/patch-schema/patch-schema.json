@@ -49,7 +49,9 @@
                     "type": "object",
                     "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `keyword`, `string`, `text`, `datetime`, `object`, `list` or `vector`) and optionally `required`, nested `properties` and `additionalProperties` (object), `items` (list, its definition can set `nullable`), vector settings (`dimensions`, `elementType`, `similarity`), `index` (an intent: `exact`, `fulltext` or `vector`, a list of intents, or an object which sets them per database) and raw `elasticsearch` settings.",
                     "additionalProperties": {
-                      "type": "object"
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "Definition of one property, see above."
                     }
                   },
                   "files": {

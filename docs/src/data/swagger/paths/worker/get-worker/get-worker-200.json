@@ -76,7 +76,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Worker"
                 },
                 "examples": {
                   "default": {

@@ -1,0 +1,106 @@
+{
+  "components": {
+    "schemas": {
+      "WorkerQueue": {
+        "type": "object",
+        "description": "State of the queue of a worker. The numbers are approximate.",
+        "required": [
+          "type",
+          "worker",
+          "queued",
+          "inProgress",
+          "locked",
+          "dead",
+          "jobs",
+          "countedSince"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_WorkerQueue"
+            ],
+            "example": "_WorkerQueue"
+          },
+          "worker": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "queued": {
+            "type": "object",
+            "description": "Waiting jobs by priority.",
+            "required": [
+              "high",
+              "normal",
+              "low"
+            ],
+            "properties": {
+              "high": {
+                "type": "integer"
+              },
+              "normal": {
+                "type": "integer"
+              },
+              "low": {
+                "type": "integer"
+              }
+            }
+          },
+          "inProgress": {
+            "type": "integer",
+            "description": "Jobs which are being worked on."
+          },
+          "locked": {
+            "type": "integer",
+            "description": "Jobs which wait for their element to be unlocked."
+          },
+          "dead": {
+            "type": "integer",
+            "description": "Jobs in the dead letter queue."
+          },
+          "jobs": {
+            "type": "object",
+            "description": "Running totals of job outcomes, counted since `countedSince`.",
+            "required": [
+              "completed",
+              "failed",
+              "declined",
+              "expired",
+              "dropped",
+              "dead",
+              "merged"
+            ],
+            "properties": {
+              "completed": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              },
+              "declined": {
+                "type": "integer"
+              },
+              "expired": {
+                "type": "integer"
+              },
+              "dropped": {
+                "type": "integer"
+              },
+              "dead": {
+                "type": "integer"
+              },
+              "merged": {
+                "type": "integer"
+              }
+            }
+          },
+          "countedSince": {
+            "type": "string",
+            "description": "Start of the running totals, `null` before the first outcome.",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      }
+    }
+  }
+}

@@ -192,7 +192,7 @@ services:
     environment:
       - AWS_ACCESS_KEY_ID=accessKey
       - AWS_SECRET_ACCESS_KEY=secretKey
-      - S3_BUCKET=api-storage,api-upload,ember-nexus-system
+      - S3_BUCKET=api-storage,api-upload,api-renditions,ember-nexus-system
     command: ["mini", "-dir=/data", "-s3.port=9000"]
 
 volumes:

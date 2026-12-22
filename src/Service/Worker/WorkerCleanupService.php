@@ -97,6 +97,6 @@ class WorkerCleanupService
                 $this->redisClient->del($keys);
             }
         } while ('0' !== $cursor);
-        $this->redisClient->del([RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, RedisPrefixType::WORKERS_METRICS_JOBS->value.$workerId]);
+        $this->redisClient->del([RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, RedisPrefixType::WORKERS_LOCKED->value.$workerId, RedisPrefixType::WORKERS_METRICS_JOBS->value.$workerId]);
     }
 }

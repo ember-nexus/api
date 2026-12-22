@@ -206,7 +206,7 @@ services:
     image: busybox
     volumes:
       - versitygw-data:/data
-    command: sh -c "mkdir -p /data/api-storage /data/api-upload /data/ember-nexus-system"
+    command: sh -c "mkdir -p /data/api-storage /data/api-upload /data/api-renditions /data/ember-nexus-system"
 
 volumes:
   versitygw-data:

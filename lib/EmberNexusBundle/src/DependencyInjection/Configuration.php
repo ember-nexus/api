@@ -7,6 +7,7 @@ namespace EmberNexusBundle\DependencyInjection;
 use EmberNexusBundle\Service\EmbeddingProviderConfiguration;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use EmberNexusBundle\Service\JwtConfiguration;
+use EmberNexusBundle\Service\RenditionsConfiguration;
 use EmberNexusBundle\Service\WorkersConfiguration;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
@@ -337,6 +338,51 @@ class Configuration implements ConfigurationInterface
                 ->end()
             ->end()
 
+            ->arrayNode(EmberNexusConfiguration::RENDITIONS)
+                ->info('Configures renditions, i.e. machine-made derivatives of the file of an element (thumbnails, previews, ...), which are written by workers.')
+                ->addDefaultsIfNotSet()
+                ->children()
+                    ->integerNode(EmberNexusConfiguration::RENDITIONS_RETRY_AFTER)
+                        ->info('Seconds sent as Retry-After when a rendition does not exist yet and its generation was requested. This is a guess, not a measured value.')
+                        ->min(0)
+                        ->defaultValue(360)
+                    ->end()
+                    ->arrayNode(EmberNexusConfiguration::RENDITIONS_DEFINITIONS)
+                        ->info('Rendition definitions by name. The name must match [a-z0-9][a-z0-9._-]* with at most 64 characters and must not be a valid element id. The API only knows name, description and size limit; "config" is passed to workers as it is. Defining any entry replaces the defaults.')
+                        ->useAttributeAsKey('name')
+                        ->arrayPrototype()
+                            ->children()
+                                ->scalarNode(EmberNexusConfiguration::RENDITIONS_DEFINITION_DESCRIPTION)->defaultValue('')->end()
+                                ->integerNode(EmberNexusConfiguration::RENDITIONS_DEFINITION_MAX_SIZE)
+                                    ->info('Maximum size of the rendition in bytes, also capped by the global upload limit and 100 MB.')
+                                    ->min(1)
+                                    ->max(RenditionsConfiguration::MAX_SIZE_LIMIT)
+                                    ->defaultValue(1048576)
+                                ->end()
+                                ->variableNode(EmberNexusConfiguration::RENDITIONS_DEFINITION_CONFIG)
+                                    ->info('Opaque configuration for workers, e.g. width, height and format.')
+                                    ->defaultValue([])
+                                    ->validate()
+                                        ->ifTrue(static fn (mixed $value): bool => !is_array($value))
+                                        ->thenInvalid('"config" must be a map.')
+                                    ->end()
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->defaultValue(RenditionsConfiguration::DEFAULT_DEFINITIONS)
+                        ->validate()
+                            ->always(static function (array $definitions): array {
+                                foreach (array_keys($definitions) as $name) {
+                                    RenditionsConfiguration::assertValidName((string) $name);
+                                }
+
+                                return $definitions;
+                            })
+                        ->end()
+                    ->end()
+                ->end()
+            ->end()
+
             ->arrayNode(EmberNexusConfiguration::WORKERS)
                 ->info('Configures workers, which process elements in the background, and their jobs.')
                 ->addDefaultsIfNotSet()
@@ -498,6 +544,10 @@ class Configuration implements ConfigurationInterface
                         ->info('Name of the S3 bucket used for temporary storage of uploads. Must be hosted on the same S3 provider/instance as the storage bucket, and must not share its name.')
                         ->defaultValue('api-upload')
                     ->end()
+                    ->scalarNode(EmberNexusConfiguration::FILE_S3_RENDITION_BUCKET)
+                        ->info('Name of the S3 bucket used for renditions (thumbnails, previews, ...). Must be hosted on the same S3 provider/instance as the storage bucket, and must not share its name with the storage or upload bucket. Uses the same folder levels as the storage bucket.')
+                        ->defaultValue('api-renditions')
+                    ->end()
                     ->integerNode(EmberNexusConfiguration::FILE_S3_STORAGE_BUCKET_LEVELS)
                         ->info('Number of levels (folders) used within the S3 storage bucket.')
                         ->min(1)
@@ -527,6 +577,10 @@ class Configuration implements ConfigurationInterface
                 ->validate()
                     ->ifTrue(static fn (array $file): bool => $file[EmberNexusConfiguration::FILE_S3_STORAGE_BUCKET] === $file[EmberNexusConfiguration::FILE_S3_UPLOAD_BUCKET])
                     ->thenInvalid(sprintf('"%s" and "%s" must not be the same bucket name.', EmberNexusConfiguration::FILE_S3_STORAGE_BUCKET, EmberNexusConfiguration::FILE_S3_UPLOAD_BUCKET))
+                ->end()
+                ->validate()
+                    ->ifTrue(static fn (array $file): bool => $file[EmberNexusConfiguration::FILE_S3_RENDITION_BUCKET] === $file[EmberNexusConfiguration::FILE_S3_UPLOAD_BUCKET] || $file[EmberNexusConfiguration::FILE_S3_RENDITION_BUCKET] === $file[EmberNexusConfiguration::FILE_S3_STORAGE_BUCKET])
+                    ->thenInvalid(sprintf('"%s" must not share its name with "%s" or "%s".', EmberNexusConfiguration::FILE_S3_RENDITION_BUCKET, EmberNexusConfiguration::FILE_S3_STORAGE_BUCKET, EmberNexusConfiguration::FILE_S3_UPLOAD_BUCKET))
                 ->end()
             ->end()
 
@@ -600,7 +654,7 @@ class Configuration implements ConfigurationInterface
             }
             /** @psalm-suppress MixedAssignment */
             foreach ($role[EmberNexusConfiguration::ROLES_CAPABILITIES] as $capability) {
-                if (EmberNexusConfiguration::CAPABILITY_WILDCARD !== $capability && !in_array($capability, EmberNexusConfiguration::BUILT_IN_CAPABILITIES, true)) {
+                if (EmberNexusConfiguration::CAPABILITY_WILDCARD !== $capability && !(is_string($capability) && EmberNexusConfiguration::isBuiltInCapability($capability))) {
                     throw new InvalidConfigurationException(sprintf("Role '%s' references the unknown capability '%s'; known capabilities are %s and the wildcard '%s'.", $roleName, is_string($capability) ? $capability : get_debug_type($capability), implode(', ', EmberNexusConfiguration::BUILT_IN_CAPABILITIES), EmberNexusConfiguration::CAPABILITY_WILDCARD));
                 }
             }

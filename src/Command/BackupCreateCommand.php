@@ -12,6 +12,7 @@ use App\Service\Backup\ElementIdPageService;
 use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Service\ElementToRawService;
+use App\Service\Rendition\RenditionService;
 use App\Service\S3Service;
 use App\Service\Schema\BuiltInSchemaProvider;
 use App\Service\Schema\MigrationService;
@@ -58,6 +59,8 @@ class BackupCreateCommand extends Command
     private BackupFormat $format = BackupFormat::NDJSON;
     private bool $prettyPrint = false;
     private bool $exportFiles = true;
+    private bool $exportRenditions = true;
+    private int $renditionCount = 0;
 
     private EmberNexusStyle $io;
 
@@ -68,6 +71,7 @@ class BackupCreateCommand extends Command
         private FilesystemOperator $backupStorage,
         private ElementToRawService $elementToRawService,
         private ElementService $elementService,
+        private RenditionService $renditionService,
         private ParameterBagInterface $bag,
         private StorageService $storageService,
         private S3Service $s3Service,
@@ -107,6 +111,12 @@ class BackupCreateCommand extends Command
             InputOption::VALUE_NEGATABLE,
             'Disable file export.'
         );
+        $this->addOption(
+            'renditions',
+            null,
+            InputOption::VALUE_NEGATABLE,
+            'Include the renditions (thumbnails, ...): their objects and the `_renditions` metadata of elements. With --no-renditions both are left out, so that no metadata points to a missing object; renditions are generated again on demand. Default: include.'
+        );
     }
 
     protected function createInvalidInputException(string $detail): Throwable
@@ -126,6 +136,7 @@ class BackupCreateCommand extends Command
             throw new LogicException("The option --pretty requires --format=json, lines of NDJSON files can't be pretty printed");
         }
         $this->exportFiles = !$this->isOptionActive($input, 'no-files');
+        $this->exportRenditions = false !== $input->getOption('renditions');
         $this->io->title('Backup Create');
         $this->createBackupFolders();
         $this->initCount();
@@ -134,6 +145,7 @@ class BackupCreateCommand extends Command
         $this->backupNodes();
         $this->backupRelations();
         $this->backupFiles();
+        $this->backupRenditions();
         $this->writeSummary();
 
         $this->io->finalMessage('Backup finished successfully.');
@@ -149,6 +161,7 @@ class BackupCreateCommand extends Command
             'schemaCount' => $this->schemaCount,
             'relationCount' => $this->relationCount - $this->skippedRelationCount,
             'fileCount' => $this->fileCount - $this->skippedFileCount,
+            'renditionCount' => $this->renditionCount,
             'hostname' => gethostname(),
             'version' => $this->bag->get('version'),
         ];
@@ -178,7 +191,7 @@ class BackupCreateCommand extends Command
                     if (!($node instanceof NodeElementInterface)) {
                         continue; // @codeCoverageIgnore
                     }
-                    $data = $this->elementToRawService->elementToRaw($node, false);
+                    $data = $this->withoutRenditionsIfExcluded($this->elementToRawService->elementToRaw($node, false));
                     if (BuiltInSchemaProvider::MIGRATION_LABEL === $node->getLabel()) {
                         $data = $this->withoutMigrationStatements($data);
                     }
@@ -234,6 +247,23 @@ class BackupCreateCommand extends Command
         return $raw;
     }
 
+    /**
+     * @param array<array-key, mixed> $raw
+     *
+     * @return array<array-key, mixed>
+     *
+     * @psalm-suppress MixedAssignment
+     */
+    private function withoutRenditionsIfExcluded(array $raw): array
+    {
+        if ($this->exportRenditions || !is_array($raw['data'] ?? null)) {
+            return $raw;
+        }
+        unset($raw['data'][RenditionService::PROPERTY]);
+
+        return $raw;
+    }
+
     private function backupRelations(): void
     {
         $this->io->startSection('Step 2 of 3: Backing up Relations');
@@ -249,7 +279,7 @@ class BackupCreateCommand extends Command
             $writer->expectElements($type, $this->elementIdPageService->countRelations($type));
             foreach ($this->elementIdPageService->getRelationIdPages($type) as $rawRelationIds) {
                 foreach ($this->elementManager->getElements(array_map(Uuid::fromString(...), array_keys($rawRelationIds))) as $relation) {
-                    $json = $this->encodeElement($this->elementToRawService->elementToRaw($relation, false));
+                    $json = $this->encodeElement($this->withoutRenditionsIfExcluded($this->elementToRawService->elementToRaw($relation, false)));
                     ++$written;
                     $relationId = $relation->getId();
                     if (BackupFormat::NDJSON === $this->format) {
@@ -356,6 +386,65 @@ class BackupCreateCommand extends Command
     }
 
     /**
+     * The objects of the renditions are stored as `rendition/<folders>/<element id>/<name>.<extension>`, the metadata is
+     * part of the elements.
+     */
+    private function backupRenditions(): void
+    {
+        $this->io->startSection('Backing up Renditions');
+        if (!$this->exportRenditions) {
+            $this->io->stopSection('Rendition backup skipped.');
+
+            return;
+        }
+        $rawElementIds = $this->cypherEntityManager->getClient()->runStatement(
+            Statement::create(
+                'MATCH (n) WHERE n.hasFile = true RETURN n.id AS `element.id` '.
+                'UNION ALL '.
+                'MATCH ()-[r]->() WHERE r.hasFile = true RETURN r.id AS `element.id`'
+            )
+        );
+        $elementIds = [];
+        foreach ($rawElementIds->toArray() as $row) {
+            $elementId = $row->get('element.id');
+            if (is_string($elementId)) {
+                $elementIds[] = Uuid::fromString($elementId);
+            }
+        }
+        $levels = count($elementIds) > 1 ? max(0, (int) ceil(log(count($elementIds), 256)) - 1) : 0;
+        foreach ($elementIds as $elementId) {
+            $element = $this->elementManager->getElement($elementId);
+            if (null === $element) {
+                continue;
+            }
+            foreach ($this->renditionService->getMetadata($element) as $name => $metadata) {
+                $extension = is_string($metadata['extension'] ?? null) ? $metadata['extension'] : '';
+                $fileOperation = $this->renditionService->createFileOperation($elementId, $name, $extension);
+                if (!$this->s3Service->existsFile($fileOperation)) {
+                    $this->logger->notice(sprintf("Rendition '%s' of element '%s' is missing in S3, skipping it in the backup.", $name, $elementId->toString()));
+                    continue;
+                }
+                $this->backupStorage->writeStream(
+                    $this->getRenditionPath($elementId, $name, $extension, $levels),
+                    $this->s3Service->getFileAsResource($fileOperation)
+                );
+                ++$this->renditionCount;
+            }
+        }
+        $this->io->stopSection(sprintf('Successfully backed up <info>%d</info> renditions.', $this->renditionCount));
+    }
+
+    private function getRenditionPath(Uuid $elementId, string $name, string $extension, int $levels): string
+    {
+        return sprintf(
+            '%s/rendition/%s/%s',
+            $this->backupName,
+            $this->storageService->uuidToNestedFolderStructure($elementId, $levels),
+            $this->storageService->appendExtension($name, '' === $extension ? 'bin' : $extension)
+        );
+    }
+
+    /**
      * @param array<array-key, mixed> $data
      */
     private function encodeElement(array $data): string
@@ -441,6 +530,7 @@ class BackupCreateCommand extends Command
         $this->backupStorage->createDirectory($this->backupName.'/node');
         $this->backupStorage->createDirectory($this->backupName.'/relation');
         $this->backupStorage->createDirectory($this->backupName.'/file');
+        $this->backupStorage->createDirectory($this->backupName.'/rendition');
     }
 
     /**

@@ -24,6 +24,7 @@ Workers are managed with the `/worker` endpoints, which need the capability `wor
 | `types`        | Type patterns, see [matching](#matching).                                                                         |
 | `rule`         | Optional [Expr](/reference/formats-and-languages/expr-lang) expression which has to return `true`.               |
 | `user`         | The user which the worker runs as, see below. `null` for none.                                                    |
+| `renditions`   | The worker produces [renditions](/reference/renditions): requests for missing ones create jobs. Default `false`.  |
 
 - [`PUT /worker/<id|name>`](/api/put-worker) creates or replaces a worker and answers 201 or 204. Properties which are
   not sent are reset. `user` is required: `null` removes the `RUNS_AS` relation, a different user replaces it, the same
@@ -49,6 +50,7 @@ bodies of `PUT` and `PATCH` are the properties alone. The collection is a `_Part
     "events": ["create", "update"],
     "types": ["File"],
     "rule": null,
+    "renditions": false,
     "user": "<user id>",
     "createdAt": "2026-12-20T13:30:00+00:00",
     "createdBy": "<user id>",
@@ -133,6 +135,13 @@ round robin over the non-empty queues (`workers.priorityWeights`). Jobs which wa
 (200). If there is none the answer is `204 No Content`; there is no long polling, the worker decides when to ask again.
 If job tokens can't be signed (see [keys](#keys-and-kill-switches)) the answer is `503` and the jobs stay queued.
 
+While the element of a job is [locked](/reference/webdav#locking), somebody is editing it: the job is not handed out.
+The API checks every `workers.timeoutCheckIntervalInSeconds` whether the element was unlocked or the lock expired, and
+queues the job again. Waiting counts as no attempt, further changes are merged into the waiting job, and
+`workers.startWindowInSeconds` still applies. This includes locks inherited from a folder; `delete` jobs never wait. A
+worker whose job had already started when the element was locked gets `423` on writes and can report a retryable
+failure.
+
 A job which can't be handed out, e.g. because its element can't be read, goes to the end of its queue. After 3 attempts
 it becomes a dead letter.
 
@@ -168,7 +177,7 @@ All job endpoints need the job token and answer 409 if the job is not in progres
 - [`POST /job/<id>/decline`](/api/post-job-decline) says that the worker can't handle the element. It is not a failure;
   the job goes to the next candidate or ends. If there is no candidate left the API logs a warning.
 
-States: `started`, `done`, `retrying`, `queued`, `declined`, `dead`. Workers can't see them directly.
+States: `started`, `done`, `retrying`, `queued`, `locked`, `declined`, `dead`. Workers can't see them directly.
 
 ### Failures, timeouts and dead letters
 
@@ -180,7 +189,7 @@ States: `started`, `done`, `retrying`, `queued`, `declined`, `dead`. Workers can
 | Deadline passed without heartbeat or outcome    | As a retryable failure.                                                                          |
 | Dead letter                                     | Replayed after each delay of `workers.deadLetterReplayInSeconds` (attempt reset), then dropped and logged. |
 
-Deadlines and retries are checked through reminder messages in the queue `ember-nexus.job-timeout`, whose messages
+Deadlines, retries and locks are checked through reminder messages in the queue `ember-nexus.job-timeout`, whose messages
 expire after `workers.timeoutCheckIntervalInSeconds` and come back through `ember-nexus.job-timeout.expired`. Losing the
 state of a job in Redis leads to a job which runs twice, never to a lost job. **Workers have to be
 [idempotent](/guide/worker-best-practices#idempotency).** If RabbitMQ does not take over the follow-up of a `fail` or
@@ -192,7 +201,9 @@ Messages about dropped, failed and dead jobs are logged in the channel `worker`.
 ### Queue and metrics
 
 [`GET /worker/<id|name>/queue`](/api/get-worker-queue) (capability `worker.define`) shows the state of a worker. The
-numbers are approximate; the counters of `jobs` start with the first job of the worker and are kept in Redis.
+numbers are approximate. `locked` counts the jobs which wait for a locked element. `jobs` holds running totals, not the
+numbers of an interval: they are counted from `countedSince` on (`null` before the first counted job) and are only reset
+when the worker is deleted, or if Redis loses its data. For rates, read them twice and compare.
 
 ```json
 {
@@ -200,8 +211,10 @@ numbers are approximate; the counters of `jobs` start with the first job of the 
   "worker": "<worker id>",
   "queued": { "high": 0, "normal": 118, "low": 48211 },
   "inProgress": 3,
+  "locked": 0,
   "dead": 0,
-  "jobs": { "completed": 912, "failed": 4, "declined": 0, "expired": 1, "dropped": 7, "dead": 0, "merged": 55 }
+  "jobs": { "completed": 912, "failed": 4, "declined": 0, "expired": 1, "dropped": 7, "dead": 0, "merged": 55 },
+  "countedSince": "2026-12-20T13:37:00+00:00"
 }
 ```
 

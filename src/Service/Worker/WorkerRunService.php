@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service\Worker;
 
+use App\Contract\NodeElementInterface;
+use App\Contract\RelationElementInterface;
 use App\Helper\CypherHelper;
 use App\Service\ElementManager;
 use App\Service\GraphStructureService;
@@ -51,12 +53,30 @@ class WorkerRunService
         if (null === $element) {
             throw new InvalidArgumentException(sprintf("The element '%s' does not exist.", $elementId->toString()));
         }
-        $type = $element instanceof \App\Contract\NodeElementInterface ? $element->getLabel() : $element->getType();
+        $type = $element instanceof NodeElementInterface ? $element->getLabel() : $element->getType();
         if (null === $type || !$this->matchesTypes($worker, $type)) {
             throw new InvalidArgumentException(sprintf("The type '%s' of the element is not one of the types of the worker.", $type ?? ''));
         }
 
         return null !== $this->enqueue($worker, $elementId->toString(), $type, $element->getProperties(), $priority);
+    }
+
+    /**
+     * Creates a job if the element matches the types and the rule of the worker, with the same merge check as
+     * {@see enqueueElement()}.
+     *
+     * @return bool|null null if the worker does not match the element, true if a job was created, false if it was merged
+     *                   with a waiting one
+     */
+    public function enqueueElementIfMatching(WorkerDefinition $worker, NodeElementInterface|RelationElementInterface $element, string $priority): ?bool
+    {
+        $id = $element->getId();
+        $type = $element instanceof NodeElementInterface ? $element->getLabel() : $element->getType();
+        if (null === $id || null === $type || !$this->matchesTypes($worker, $type) || !$this->satisfiesRule($worker, $type, $element->getProperties())) {
+            return null;
+        }
+
+        return null !== $this->enqueue($worker, $id->toString(), $type, $element->getProperties(), $priority);
     }
 
     /**

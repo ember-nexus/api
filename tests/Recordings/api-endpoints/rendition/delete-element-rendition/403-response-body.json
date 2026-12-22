@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNrUgz962gM3hOAtnJu7hvsjyvGlhoJM3z",
+  "detail": "Writing the rendition 'thumbnail' requires the capability 'rendition.write' or 'rendition.write.thumbnail'."
+}

@@ -64,6 +64,34 @@ class S3OperationFactory
         );
     }
 
+    public function createRenditionFileOperation(Uuid $elementId, string $renditionName, string $extension): FileOperationInterface
+    {
+        return new FileOperation(
+            $this->emberNexusConfiguration->getFileS3RenditionBucket(),
+            $this->storageService->getRenditionBucketKey($elementId, $renditionName, $extension)
+        );
+    }
+
+    /**
+     * Upload of a rendition: staged in the upload bucket under its own key, so that it can not collide with an upload of
+     * the file of the element, then copied into the rendition bucket.
+     *
+     * @param resource $resource
+     */
+    public function createRenditionUploadFileOperation(Uuid $elementId, string $renditionName, string $extension, mixed $resource, ?int $contentLength, string $mimeType): UploadFileOperationInterface
+    {
+        return new UploadFileOperation(
+            $this->emberNexusConfiguration->getFileS3UploadBucket(),
+            $this->storageService->getUploadBucketKey($elementId, 0, substr(hash('sha256', $renditionName), 0, 16)),
+            $this->emberNexusConfiguration->getFileS3RenditionBucket(),
+            null,
+            $this->storageService->getRenditionBucketKey($elementId, $renditionName, $extension),
+            $resource,
+            $contentLength,
+            $mimeType
+        );
+    }
+
     public function createUploadFileOperationFromResumableUploadRequest(ResumableUploadRequestInterface $resumableUploadRequest): UploadFileOperationInterface
     {
         if (false === $resumableUploadRequest->isUploadComplete()) {

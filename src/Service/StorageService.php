@@ -42,6 +42,35 @@ class StorageService
     }
 
     /**
+     * Key of a rendition: the folder structure of the storage bucket, then the folder of the element, then the rendition.
+     * The extension falls back to `bin`.
+     */
+    public function getRenditionBucketKey(Uuid $id, string $renditionName, string $extension): string
+    {
+        return sprintf(
+            '%s/%s',
+            $this->uuidToNestedFolderStructure(
+                $id,
+                $this->emberNexusConfiguration->getFileS3StorageBucketLevels(),
+                $this->emberNexusConfiguration->getFileS3StorageBucketLevelLength(),
+            ),
+            $this->appendExtension($renditionName, '' === $extension ? 'bin' : $extension)
+        );
+    }
+
+    /**
+     * Prefix shared by all renditions of an element, ends with a slash.
+     */
+    public function getRenditionBucketPrefix(Uuid $id): string
+    {
+        return $this->uuidToNestedFolderStructure(
+            $id,
+            $this->emberNexusConfiguration->getFileS3StorageBucketLevels(),
+            $this->emberNexusConfiguration->getFileS3StorageBucketLevelLength(),
+        ).'/';
+    }
+
+    /**
      * @param string|null $chunkId null for uploads which consist of a single object and have no chunk attempts
      */
     public function getUploadBucketKey(Uuid $id, int $chunkIndex, ?string $chunkId = null): string

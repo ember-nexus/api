@@ -1,0 +1,17 @@
+---
+command: rendition:check
+name: rendition:check
+helpCommand: php bin/console rendition:check --help
+helpOutput: rendition-check-help.html
+exampleCommand: php bin/console rendition:check
+exampleOutput: rendition-check.html
+---
+
+Reports problems of [renditions](/reference/renditions) and changes nothing:
+
+- **Stale** renditions, which were made from an earlier version of the file of their element.
+- **Missing objects**: metadata of a rendition without its object in the rendition bucket.
+- **Orphaned objects**: objects in the rendition bucket without metadata.
+
+`--stale` checks the first, `--orphaned` the other two; without either, everything is checked. `--name <name>` limits the
+check to one rendition. The exit code is non-zero if a problem was found.

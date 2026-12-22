@@ -1,0 +1,10 @@
+---
+endpoint: get-element-rendition
+group: rendition
+method: get
+name: Get element rendition
+endpointUrl: /<uuid>/rendition/<name>
+swaggerUrl: /{uuid}/rendition/{name}
+---
+
+Returns the bytes of a rendition and behaves like [`GET /<uuid>/file`](/api/get-element-file), including `Range` and conditional requests; the `ETag` is the hash of the rendition. If the rendition is missing but a rendition worker matches the element, the API creates a job and answers `202` with `Retry-After`. Needs read access to the element.

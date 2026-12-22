@@ -94,6 +94,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -130,6 +132,8 @@ class EtagServiceTest extends TestCase
                 $this->prophesize(ElementTypeService::class)->reveal(),
                 $this->prophesize(CapabilityService::class)->reveal(),
                 $this->prophesize(WorkerService::class)->reveal(),
+                $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+                $this->prophesize(\App\Service\ElementManager::class)->reveal(),
                 $this->createNotFoundFactory()
             );
             $etagService->setCurrentRequestEtagFromRequestAndEtagType(
@@ -165,6 +169,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -201,6 +207,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -233,6 +241,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -265,6 +275,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -297,6 +309,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -329,6 +343,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -363,6 +379,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -385,6 +403,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -419,6 +439,8 @@ class EtagServiceTest extends TestCase
                 $this->prophesize(ElementTypeService::class)->reveal(),
                 $this->prophesize(CapabilityService::class)->reveal(),
                 $this->prophesize(WorkerService::class)->reveal(),
+                $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+                $this->prophesize(\App\Service\ElementManager::class)->reveal(),
                 $this->createNotFoundFactory()
             );
 
@@ -451,6 +473,8 @@ class EtagServiceTest extends TestCase
             $elementTypeService ?? $this->prophesize(ElementTypeService::class)->reveal(),
             $capabilityService,
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
     }
@@ -523,6 +547,8 @@ class EtagServiceTest extends TestCase
                 $this->prophesize(ElementTypeService::class)->reveal(),
                 $this->createCapabilityService(false),
                 $this->prophesize(WorkerService::class)->reveal(),
+                $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+                $this->prophesize(\App\Service\ElementManager::class)->reveal(),
                 $this->createNotFoundFactory()
             );
 
@@ -574,6 +600,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->createCapabilityService(true),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -603,6 +631,8 @@ class EtagServiceTest extends TestCase
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->createCapabilityService(true),
             $this->prophesize(WorkerService::class)->reveal(),
+            $this->prophesize(\App\Service\Rendition\RenditionService::class)->reveal(),
+            $this->prophesize(\App\Service\ElementManager::class)->reveal(),
             $this->createNotFoundFactory()
         );
 

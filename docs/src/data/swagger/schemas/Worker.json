@@ -1,0 +1,111 @@
+{
+  "components": {
+    "schemas": {
+      "Worker": {
+        "type": "object",
+        "description": "Definition of a worker.",
+        "required": [
+          "type",
+          "id",
+          "data"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "Worker"
+            ],
+            "example": "Worker"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "name",
+              "description",
+              "enabled",
+              "priority",
+              "exclusiveKey",
+              "events",
+              "types",
+              "rule",
+              "renditions",
+              "user",
+              "createdAt",
+              "createdBy",
+              "updatedAt",
+              "updatedBy"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Unique name.",
+                "example": "thumbnails"
+              },
+              "description": {
+                "type": "string",
+                "nullable": true
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "priority": {
+                "type": "integer",
+                "description": "Order among workers with the same exclusive key."
+              },
+              "exclusiveKey": {
+                "type": "string",
+                "description": "Of the workers with the same key only one gets the job.",
+                "nullable": true
+              },
+              "events": {
+                "type": "array",
+                "description": "Events which create jobs.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "types": {
+                "type": "array",
+                "description": "Element types which create jobs.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rule": {
+                "type": "string",
+                "description": "Expr condition which an element has to satisfy.",
+                "nullable": true
+              },
+              "renditions": {
+                "type": "boolean",
+                "description": "True if the worker creates renditions."
+              },
+              "user": {
+                "type": "string",
+                "description": "Id of the user which runs the jobs.",
+                "nullable": true
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "createdBy": {
+                "$ref": "#/components/schemas/ElementId"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedBy": {
+                "$ref": "#/components/schemas/ElementId"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

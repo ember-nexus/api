@@ -12,6 +12,7 @@ use App\Contract\S3\UploadFileOperationInterface;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Helper\CypherHelper;
+use App\Service\Rendition\RenditionService;
 use App\Type\S3\FileOperation;
 use App\Type\Uuid;
 use Laudis\Neo4j\Databags\Statement;
@@ -35,6 +36,7 @@ class ElementFileDeletionService
         private S3Service $s3Service,
         private CypherEntityManager $cypherEntityManager,
         private ElementTypeService $elementTypeService,
+        private RenditionService $renditionService,
         private LoggerInterface $logger,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
@@ -62,6 +64,10 @@ class ElementFileDeletionService
                     'elementId' => $elementWithPossibleFile->getId(),
                     'operation' => $this->s3OperationFactory->createFileOperationFromElement($elementWithPossibleFile),
                 ];
+            }
+            // the renditions go with the element; they are no files of the element, so a missing object is not noteworthy
+            foreach ($this->renditionService->getFileOperations($elementWithPossibleFile) as $renditionOperation) {
+                $fileOperations[] = ['elementId' => null, 'operation' => $renditionOperation];
             }
         }
 

@@ -1,0 +1,42 @@
+{
+  "components": {
+    "schemas": {
+      "FailResponse": {
+        "type": "object",
+        "required": [
+          "type",
+          "next",
+          "attempt",
+          "retryAt"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_FailResponse"
+            ],
+            "example": "_FailResponse"
+          },
+          "next": {
+            "type": "string",
+            "description": "What happens with the job.",
+            "enum": [
+              "retry",
+              "candidate",
+              "deadLetter"
+            ]
+          },
+          "attempt": {
+            "type": "integer"
+          },
+          "retryAt": {
+            "type": "string",
+            "description": "Set if the job is retried.",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      }
+    }
+  }
+}

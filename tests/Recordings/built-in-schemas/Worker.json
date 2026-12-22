@@ -44,6 +44,10 @@
             "type": "string",
             "required": false
         },
+        "renditions": {
+            "type": "boolean",
+            "required": false
+        },
         "rulePrevious": {
             "type": "boolean",
             "required": false,

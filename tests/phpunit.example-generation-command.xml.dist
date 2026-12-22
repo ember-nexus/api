@@ -30,6 +30,7 @@
       <file>ExampleGenerationCommand/Cron/UpdateOwnershipTest.php</file>
       <file>ExampleGenerationCommand/Cron/WorkerJobsTest.php</file>
       <file>ExampleGenerationCommand/Worker/WorkerRunTest.php</file>
+            <file>ExampleGenerationCommand/Rendition/RenditionCommandTest.php</file>
       <file>ExampleGenerationCommand/Backup/BackupFilesRoundTripTest.php</file>
       <!-- everything from here on expects an empty database -->
       <file>ExampleGenerationCommand/Database/DatabaseDropTest.php</file>

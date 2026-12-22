@@ -78,7 +78,7 @@ class CapabilityService
             if (EmberNexusConfiguration::CAPABILITY_WILDCARD === $capability) {
                 throw $this->client400BadContentExceptionFactory->createFromDetail("The wildcard capability '*' can not be requested for tokens, every capability must be named explicitly.");
             }
-            if (!in_array($capability, EmberNexusConfiguration::BUILT_IN_CAPABILITIES, true)) {
+            if (!EmberNexusConfiguration::isBuiltInCapability($capability)) {
                 throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("Unknown capability '%s'.", $capability));
             }
             $capabilities[] = $capability;

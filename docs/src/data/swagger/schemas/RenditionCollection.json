@@ -1,0 +1,42 @@
+{
+  "components": {
+    "schemas": {
+      "RenditionCollection": {
+        "type": "object",
+        "description": "A page of the renditions of an element.",
+        "required": [
+          "type",
+          "id",
+          "totalRenditions",
+          "links",
+          "renditions"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_RenditionCollection"
+            ],
+            "example": "_RenditionCollection"
+          },
+          "id": {
+            "type": "string",
+            "description": "URL of the current collection page."
+          },
+          "totalRenditions": {
+            "type": "integer"
+          },
+          "links": {
+            "$ref": "#/components/schemas/CollectionLinks"
+          },
+          "renditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rendition"
+            }
+          }
+        }
+      }
+    }
+  }
+}

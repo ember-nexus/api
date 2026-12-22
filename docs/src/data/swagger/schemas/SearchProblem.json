@@ -16,7 +16,8 @@
                 "description": "Debug data of all search steps before the failed step, in the same format as the `debug` property of successful requests. Returned for failed steps independent of the `debug` request property, as long as failure explanations are enabled.",
                 "items": {
                   "type": "object",
-                  "additionalProperties": true
+                  "additionalProperties": true,
+                  "description": "Debug data of one step, depending on its type."
                 }
               },
               "failedStep": {
@@ -43,7 +44,10 @@
                   },
                   "code": {
                     "type": "string",
-                    "enum": ["invalid-query", "query-execution-failed"],
+                    "enum": [
+                      "invalid-query",
+                      "query-execution-failed"
+                    ],
                     "description": "Stable code of Ember Nexus."
                   },
                   "diagnostics": {
@@ -63,7 +67,10 @@
                   },
                   "code": {
                     "type": "string",
-                    "enum": ["invalid-query", "query-execution-failed"]
+                    "enum": [
+                      "invalid-query",
+                      "query-execution-failed"
+                    ]
                   },
                   "diagnostics": {
                     "type": "object",

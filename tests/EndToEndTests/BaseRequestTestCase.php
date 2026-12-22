@@ -559,7 +559,7 @@ abstract class BaseRequestTestCase extends TestCase
         $this->assertFalse($this->isFileInStorage($elementId), sprintf('Expected file of element %s to be removed from storage bucket.', $elementId));
     }
 
-    private function createS3ClientForAssertions(): S3Client
+    protected function createS3ClientForAssertions(): S3Client
     {
         return (new S3ClientFactory(
             $_ENV['S3_ENDPOINT'],

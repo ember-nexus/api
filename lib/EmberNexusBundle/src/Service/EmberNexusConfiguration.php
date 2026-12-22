@@ -24,6 +24,11 @@ class EmberNexusConfiguration
     public const string CAPABILITY_EMBEDDING_CREATE = 'embedding.create';
     public const string CAPABILITY_LOCK_UNLOCK = 'lock.unlock';
     public const string CAPABILITY_WORKER_DEFINE = 'worker.define';
+    public const string CAPABILITY_RENDITION_WRITE = 'rendition.write';
+    /**
+     * `rendition.write.<name>` allows writing one rendition, the names come from the rendition definitions.
+     */
+    public const string CAPABILITY_RENDITION_WRITE_PREFIX = 'rendition.write.';
     /**
      * Capabilities which are defined by the API itself; roles may only reference these and the wildcard.
      */
@@ -36,7 +41,22 @@ class EmberNexusConfiguration
         self::CAPABILITY_EMBEDDING_CREATE,
         self::CAPABILITY_LOCK_UNLOCK,
         self::CAPABILITY_WORKER_DEFINE,
+        self::CAPABILITY_RENDITION_WRITE,
     ];
+
+    /**
+     * Whether the capability is defined by the API: a built-in one or one for a single rendition.
+     */
+    public static function isBuiltInCapability(string $capability): bool
+    {
+        if (in_array($capability, self::BUILT_IN_CAPABILITIES, true)) {
+            return true;
+        }
+
+        return str_starts_with($capability, self::CAPABILITY_RENDITION_WRITE_PREFIX)
+            && RenditionsConfiguration::isValidName(substr($capability, strlen(self::CAPABILITY_RENDITION_WRITE_PREFIX)));
+    }
+
     public const string ROLE_NAME_REGEX = '/^[A-Za-z0-9][A-Za-z0-9_-]*$/';
 
     public const string DEFAULT_ADMIN_ROLE = 'admin';
@@ -104,6 +124,12 @@ class EmberNexusConfiguration
     public const string WEBDAV_COPY_MAX_SYNCHRONOUS_ELEMENTS = 'maxSynchronousElements';
     public const string WEBDAV_COPY_MAX_SYNCHRONOUS_BYTES = 'maxSynchronousBytes';
 
+    public const string RENDITIONS = 'renditions';
+    public const string RENDITIONS_RETRY_AFTER = 'retryAfter';
+    public const string RENDITIONS_DEFINITIONS = 'definitions';
+    public const string RENDITIONS_DEFINITION_DESCRIPTION = 'description';
+    public const string RENDITIONS_DEFINITION_MAX_SIZE = 'maxSize';
+    public const string RENDITIONS_DEFINITION_CONFIG = 'config';
     public const string WORKERS = 'workers';
     public const string WORKERS_MATCH_IN_REQUEST = 'matchInRequest';
     public const string WORKERS_TOKEN_TTL_IN_SECONDS = 'tokenTtlInSeconds';
@@ -139,6 +165,7 @@ class EmberNexusConfiguration
     public const string FILE_FINISHED_UPLOAD_RETENTION_IN_SECONDS = 'finishedUploadRetentionInSeconds';
     public const string FILE_S3_STORAGE_BUCKET = 'S3StorageBucket';
     public const string FILE_S3_UPLOAD_BUCKET = 'S3UploadBucket';
+    public const string FILE_S3_RENDITION_BUCKET = 'S3RenditionBucket';
     public const string FILE_S3_STORAGE_BUCKET_LEVELS = 'S3StorageBucketLevels';
     public const string FILE_S3_STORAGE_BUCKET_LEVEL_LENGTH = 'S3StorageBucketLevelLength';
     public const string FILE_S3_UPLOAD_BUCKET_LEVELS = 'S3UploadBucketLevels';
@@ -191,6 +218,8 @@ class EmberNexusConfiguration
     private string $webDavImplicitElements = self::WEBDAV_IMPLICIT_ELEMENTS_BINARY_ONLY;
 
     private ?WorkersConfiguration $workers = null;
+    private ?RenditionsConfiguration $renditions = null;
+    private string $fileS3RenditionBucket = 'api-renditions';
     private ?JwtConfiguration $jwt = null;
 
     private int $webDavCopyMaxElements = 2500;
@@ -239,6 +268,44 @@ class EmberNexusConfiguration
     private static function createInvalidTypeException(array $keyParts, string $expectedType, mixed $value): Exception
     {
         return new Exception(sprintf("Configuration key '%s' must be %s, got %s.", implode('.', $keyParts), $expectedType, get_debug_type($value)));
+    }
+
+    /**
+     * @param array<array-key, mixed> $configuration
+     */
+    private static function getRenditionsFromConfig(array $configuration): RenditionsConfiguration
+    {
+        $rawDefinitions = self::getValueFromConfig($configuration, [self::RENDITIONS, self::RENDITIONS_DEFINITIONS]);
+        if (!is_array($rawDefinitions)) {
+            throw self::createInvalidTypeException([self::RENDITIONS, self::RENDITIONS_DEFINITIONS], 'array', $rawDefinitions);
+        }
+        $definitions = [];
+        /** @psalm-suppress MixedAssignment */
+        foreach ($rawDefinitions as $name => $rawDefinition) {
+            $keys = [self::RENDITIONS, self::RENDITIONS_DEFINITIONS, (string) $name];
+            if (!is_array($rawDefinition)) {
+                throw self::createInvalidTypeException($keys, 'array', $rawDefinition);
+            }
+            $description = $rawDefinition[self::RENDITIONS_DEFINITION_DESCRIPTION] ?? '';
+            $maxSize = $rawDefinition[self::RENDITIONS_DEFINITION_MAX_SIZE] ?? null;
+            $definitionConfig = $rawDefinition[self::RENDITIONS_DEFINITION_CONFIG] ?? [];
+            if (!is_string($description)) {
+                throw self::createInvalidTypeException([...$keys, self::RENDITIONS_DEFINITION_DESCRIPTION], 'string', $description);
+            }
+            if (!is_int($maxSize)) {
+                throw self::createInvalidTypeException([...$keys, self::RENDITIONS_DEFINITION_MAX_SIZE], 'int', $maxSize);
+            }
+            if (!is_array($definitionConfig)) {
+                throw self::createInvalidTypeException([...$keys, self::RENDITIONS_DEFINITION_CONFIG], 'array', $definitionConfig);
+            }
+            /** @var array<string, mixed> $definitionConfig */
+            $definitions[(string) $name] = new RenditionDefinitionConfiguration((string) $name, $description, $maxSize, $definitionConfig);
+        }
+
+        return new RenditionsConfiguration(
+            retryAfterInSeconds: self::getIntValueFromConfig($configuration, [self::RENDITIONS, self::RENDITIONS_RETRY_AFTER]),
+            definitions: $definitions,
+        );
     }
 
     /**
@@ -541,6 +608,7 @@ class EmberNexusConfiguration
         $emberNexusConfiguration->setWebDavCopyMaxSynchronousBytes(self::getIntValueFromConfig($configuration, [self::WEBDAV, self::WEBDAV_COPY, self::WEBDAV_COPY_MAX_SYNCHRONOUS_BYTES]));
 
         $emberNexusConfiguration->setWorkers(self::getWorkersFromConfig($configuration));
+        $emberNexusConfiguration->setRenditions(self::getRenditionsFromConfig($configuration));
         $emberNexusConfiguration->setJwt(self::getJwtFromConfig($configuration));
 
         $emberNexusConfiguration->setTokenMinLifetimeInSeconds(self::getIntValueFromConfig(
@@ -684,6 +752,15 @@ class EmberNexusConfiguration
             ]
         );
         $emberNexusConfiguration->setFileS3UploadBucket($value);
+
+        $value = self::getStringValueFromConfig(
+            $configuration,
+            [
+                self::FILE,
+                self::FILE_S3_RENDITION_BUCKET,
+            ]
+        );
+        $emberNexusConfiguration->setFileS3RenditionBucket($value);
 
         $value = self::getIntValueFromConfig(
             $configuration,
@@ -1039,7 +1116,7 @@ class EmberNexusConfiguration
                 if (!is_string($capability)) {
                     throw self::createInvalidTypeException([self::ROLES, $roleName, self::ROLES_CAPABILITIES], 'list of strings', $capability);
                 }
-                if (self::CAPABILITY_WILDCARD !== $capability && !in_array($capability, self::BUILT_IN_CAPABILITIES, true)) {
+                if (self::CAPABILITY_WILDCARD !== $capability && !self::isBuiltInCapability($capability)) {
                     throw new Exception(sprintf("Role '%s' references the unknown capability '%s'; known capabilities are %s and the wildcard '%s'.", $roleName, $capability, implode(', ', self::BUILT_IN_CAPABILITIES), self::CAPABILITY_WILDCARD));
                 }
                 $capabilities[] = $capability;
@@ -1189,6 +1266,30 @@ class EmberNexusConfiguration
     public function setCorsAllowedOrigins(?array $corsAllowedOrigins): static
     {
         $this->corsAllowedOrigins = $corsAllowedOrigins;
+
+        return $this;
+    }
+
+    public function getFileS3RenditionBucket(): string
+    {
+        return $this->fileS3RenditionBucket;
+    }
+
+    public function setFileS3RenditionBucket(string $fileS3RenditionBucket): static
+    {
+        $this->fileS3RenditionBucket = $fileS3RenditionBucket;
+
+        return $this;
+    }
+
+    public function getRenditions(): RenditionsConfiguration
+    {
+        return $this->renditions ?? new RenditionsConfiguration();
+    }
+
+    public function setRenditions(RenditionsConfiguration $renditions): static
+    {
+        $this->renditions = $renditions;
 
         return $this;
     }

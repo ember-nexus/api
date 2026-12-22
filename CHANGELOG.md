@@ -8,11 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Breaking changes
 - **RabbitMQ 4.4 or newer is required.** Upgrade RabbitMQ before the API, and follow the upgrade path of RabbitMQ when
   coming from 3.x.
+- **A fourth S3 bucket is required**, `api-renditions` by default (`file.S3RenditionBucket`). Create it before the
+  upgrade, otherwise the health check fails.
 
 ### Added
 - **Workers and jobs** ([#587](https://github.com/ember-nexus/api/issues/587)): workers react to created, changed and
   deleted elements. They fetch jobs with `POST /worker/<id|name>/next` and work on them with short-lived Ed25519 job
   tokens. Signing them needs an Ed25519 key, see the installation page for the new setup script.
+- **Renditions** ([#588](https://github.com/ember-nexus/api/issues/588)): thumbnails, previews and other derived
+  versions of files. New endpoints under `/rendition` and `/<id>/rendition`, the worker flag `renditions`, the
+  capabilities `rendition.write` and `rendition.write.<name>` and the commands `rendition:check`,
+  `rendition:regenerate` and `rendition:delete`. `backup:create` and `backup:load` include renditions unless
+  `--no-renditions` is given.
 
 ### Changed
 - **Docker Compose examples:** secrets and passwords are read from `.env`, which the new `setup.sh` writes, database

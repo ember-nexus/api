@@ -65,6 +65,9 @@ use Throwable;
  */
 #[Small]
 #[CoversClass(BackupLoadCommand::class)]
+/**
+ * @SuppressWarnings("PHPMD.TooManyFields")
+ */
 class BackupLoadCommandTest extends TestCase
 {
     use ProphecyTrait;
@@ -77,6 +80,10 @@ class BackupLoadCommandTest extends TestCase
 
     /** @var array<string, NodeElement> */
     private array $elements = [];
+    /**
+     * @var array<string, array<string, array<string, mixed>>> element id => rendition name => metadata
+     */
+    private array $renditionMetadata = [];
 
     /** @var string[] ids of elements which were uploaded to S3 */
     private array $uploadedIds = [];
@@ -236,6 +243,21 @@ class BackupLoadCommandTest extends TestCase
             'text/plain'
         ));
 
+        $uploadFileOperationFactory->createRenditionUploadFileOperation(Argument::cetera())->will(fn (array $args) => new UploadFileOperation(
+            'upload',
+            'upload-key',
+            'renditions',
+            null,
+            $args[0]->toString().'/'.$args[1],
+            $args[3],
+            $args[4],
+            $args[5]
+        ));
+        $renditionService = $this->prophesize(\App\Service\Rendition\RenditionService::class);
+        $renditionService->getMetadata(Argument::any())->will(function (array $args) use ($test): array {
+            return $test->renditionMetadata[$args[0]->getId()->toString()] ?? [];
+        });
+
         $s3Service = $this->prophesize(S3Service::class);
         $s3Service->uploadFile(Argument::any())->will(function (array $args) use ($test) {
             $id = $args[0]->getStorageKey();
@@ -277,6 +299,8 @@ class BackupLoadCommandTest extends TestCase
                 $this->prophesize(Client400BadContentExceptionFactory::class)->reveal()
             ),
             new FileHashService(),
+            $renditionService->reveal(),
+            new StorageService($emberNexusConfiguration->reveal(), $this->prophesize(Server500LogicErrorExceptionFactory::class)->reveal()),
             new NullLogger(),
             $locks->reveal(),
             $indexEnsurer->reveal(),
@@ -339,6 +363,70 @@ class BackupLoadCommandTest extends TestCase
 
         $this->assertSame([$id], $this->uploadedIds);
         $this->assertStringContainsString('Loaded 1 files.', $tester->getDisplay());
+    }
+
+    /**
+     * @param array<string, mixed> $metadata
+     */
+    private function addBackupRendition(string $content, string $name, string $extension, array $metadata = []): string
+    {
+        $id = Uuid::generate();
+        $this->backupStorage->write(sprintf('%s/rendition/ab/%s/%s.%s', self::BACKUP_NAME, $id->toString(), $name, '' === $extension ? 'bin' : $extension), $content);
+        $element = new NodeElement();
+        $element->setId($id);
+        $this->elements[$id->toString()] = $element;
+        $this->renditionMetadata[$id->toString()] = [$name => ['extension' => $extension, 'hash' => 'sha256:'.hash('sha256', $content), 'mimeType' => 'image/webp', ...$metadata]];
+
+        return $id->toString();
+    }
+
+    public function testRenditionWithMatchingHashIsLoaded(): void
+    {
+        $id = $this->addBackupRendition('thumb', 'thumbnail', 'webp');
+
+        $tester = $this->runCommand();
+
+        $this->assertSame([$id.'/thumbnail'], $this->uploadedIds);
+        $this->assertStringContainsString('Loaded 1 renditions.', $tester->getDisplay());
+    }
+
+    public function testRenditionWithDotsInItsNameAndWithoutExtensionIsLoaded(): void
+    {
+        $id = $this->addBackupRendition('x', 'preview.v2', '');
+
+        $this->runCommand();
+
+        $this->assertSame([$id.'/preview.v2'], $this->uploadedIds);
+    }
+
+    public function testRenditionWithMismatchingHashIsSkipped(): void
+    {
+        $this->addBackupRendition('thumb', 'thumbnail', 'webp', ['hash' => 'sha256:'.str_repeat('0', 64)]);
+
+        $tester = $this->runCommand();
+
+        $this->assertSame([], $this->uploadedIds);
+        $this->assertStringContainsString('could not be loaded', $tester->getDisplay());
+    }
+
+    public function testRenditionWhichIsNotPartOfTheMetadataIsSkipped(): void
+    {
+        $id = $this->addBackupRendition('thumb', 'thumbnail', 'webp');
+        $this->renditionMetadata[$id] = [];
+
+        $this->runCommand();
+
+        $this->assertSame([], $this->uploadedIds);
+    }
+
+    public function testNoRenditionsOptionSkipsTheLoadOfRenditions(): void
+    {
+        $this->addBackupRendition('thumb', 'thumbnail', 'webp');
+
+        $tester = $this->runCommand(['--no-renditions' => true]);
+
+        $this->assertSame([], $this->uploadedIds);
+        $this->assertStringContainsString('Rendition load skipped.', $tester->getDisplay());
     }
 
     public function testFileWithMismatchingHashIsSkipped(): void

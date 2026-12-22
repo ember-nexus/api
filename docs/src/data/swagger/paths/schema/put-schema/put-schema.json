@@ -47,9 +47,11 @@
                   },
                   "properties": {
                     "type": "object",
-                    "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `string`, `datetime`, `elementId`, `point`, `linestring`, `polygon`, `multipoint`, `multilinestring`, `multipolygon`, `object`, `list` or `vector`) and optionally `required`, nested `properties` and `additionalProperties` (object), `items` (list, its definition can set `nullable`), `maxLength` and `enum` (string), vector settings (`dimensions`, `elementType`, `similarity`), `storage` (`neo4j` or `mongodb`) and `search` (placement), `index` (an intent: `exact`, `fulltext`, `vector` or `geo`, a list of intents, or an object which sets them per database; created by the database which stores the value, also for nested properties), raw `elasticsearch` settings and a raw `neo4j` index.",
+                    "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `string`, `datetime`, `elementId`, `point`, `linestring`, `polygon`, `multipoint`, `multilinestring`, `multipolygon`, `object`, `list` or `vector`) and optionally `required`, nested `properties` and `additionalProperties` (object), `items` (list, its definition can set `nullable`), `maxLength` and `enum` (string), vector settings (`dimensions`, `elementType`, `similarity`), `storage` (`graph` or `document`) and `search` (placement), `index` (an intent: `exact`, `fulltext`, `vector` or `geo`, a list of intents, or an object which sets them per database; created by the database which stores the value, also for nested properties), raw `elasticsearch` settings and a raw `neo4j` index.",
                     "additionalProperties": {
-                      "type": "object"
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "Definition of one property, see above."
                     }
                   },
                   "files": {
@@ -95,13 +97,89 @@
                   },
                   "placement": {
                     "type": "object",
-                    "nullable": true,
-                    "description": "Which primary database stores which role of properties, `{roles: {scalar|structured|vector|geo: neo4j|mongodb}, search: bool}`."
+                    "description": "Which primary database stores which role of properties.",
+                    "properties": {
+                      "roles": {
+                        "type": "object",
+                        "description": "The database per role of properties.",
+                        "properties": {
+                          "scalar": {
+                            "type": "string",
+                            "enum": [
+                              "graph",
+                              "document"
+                            ]
+                          },
+                          "structured": {
+                            "type": "string",
+                            "enum": [
+                              "document"
+                            ]
+                          },
+                          "vector": {
+                            "type": "string",
+                            "enum": [
+                              "graph",
+                              "document"
+                            ]
+                          },
+                          "geo": {
+                            "type": "string",
+                            "enum": [
+                              "document"
+                            ]
+                          }
+                        }
+                      },
+                      "search": {
+                        "type": "boolean"
+                      }
+                    },
+                    "nullable": true
                   },
                   "indices": {
                     "type": "object",
-                    "nullable": true,
-                    "description": "Raw indices which span several properties, `{neo4j: [{name, type: range|text|point|fulltext, properties, options?}]}`."
+                    "description": "Raw indices which span several properties.",
+                    "properties": {
+                      "neo4j": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "type",
+                            "properties"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "range",
+                                "text",
+                                "point",
+                                "fulltext"
+                              ]
+                            },
+                            "properties": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "options": {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Index options of Neo4j."
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "nullable": true
                   }
                 }
               }

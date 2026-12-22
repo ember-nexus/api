@@ -12,6 +12,7 @@ use App\Factory\Exception\Server503ServiceUnavailableExceptionFactory;
 use App\Service\ElementManager;
 use App\Service\ElementToRawService;
 use App\Service\Jwt\JwtService;
+use App\Service\Lock\ElementLockService;
 use App\Type\RedisPrefixType;
 use App\Type\Uuid;
 use App\Type\Worker\JobScope;
@@ -30,7 +31,8 @@ use function Safe\strtotime;
 
 /**
  * The life of a job after it was enqueued: handing it out (`next`), heartbeats, the outcome reported by the worker
- * (`complete`, `fail`, `decline`) and the follow up of timeouts, retries and dead letters. The state of a job is the
+ * (`complete`, `fail`, `decline`) and the follow up of timeouts, retries and dead letters. Jobs of locked elements are
+ * held back until the lock is gone. The state of a job is the
  * Redis hash `workers:job:{jobId}`; every transition is a compare-and-set on state and attempt, so concurrent requests
  * and reminders can not both win. Losing the state of a job leads to duplicate execution, never to a lost job.
  *
@@ -46,6 +48,8 @@ class WorkerJobService
     public const string STATE_RETRYING = 'retrying';
     public const string STATE_DECLINED = 'declined';
     public const string STATE_DEAD = 'dead';
+    /** not handed out yet, as the element is locked */
+    public const string STATE_LOCKED = 'locked';
     public const int STATE_MARGIN_IN_SECONDS = 86400;
     /** how often a job may fail to be handed out before it becomes a dead letter */
     public const int MAX_START_ATTEMPTS = 3;
@@ -76,6 +80,7 @@ class WorkerJobService
         private WorkerService $workerService,
         private ElementManager $elementManager,
         private ElementToRawService $elementToRawService,
+        private ElementLockService $elementLockService,
         private JwtService $jwtService,
         private EmberNexusConfiguration $emberNexusConfiguration,
         private LoggerInterface $logger,
@@ -223,6 +228,16 @@ class WorkerJobService
                 }
                 $this->requeue($jobId, $job);
                 break;
+            case self::STATE_LOCKED:
+                // an expired job is queued as well, handing it out drops it
+                $isExpired = (int) ($job['definedAt'] ?? 0) + $this->emberNexusConfiguration->getWorkers()->startWindowInSeconds < $now;
+                if (!$isExpired && $this->isLocked($job['element'] ?? '')) {
+                    $this->workerQueueService->publishReminder($jobId, $attempt);
+
+                    return;
+                }
+                $this->requeue($jobId, $job, self::STATE_LOCKED);
+                break;
             default:
                 break; // done, declined, dead, queued
         }
@@ -331,9 +346,17 @@ class WorkerJobService
         }
         $workerId = $worker->id->toString();
         $eventType = $event['type'];
+        $isExpired = $definedAt + $config->startWindowInSeconds < time();
+        // the pending key stays, so that further changes are merged into the job which waits
+        if (!$isExpired && WorkerDefinition::EVENT_DELETE !== $eventType && $this->isLocked($elementId)) {
+            $this->holdBack($workerId, $jobId, $elementId, $priority, $definedAt, $data);
+            $message->ack();
+
+            return null;
+        }
         // before the element is read: a write from now on creates a new job instead of being merged into this one
         $this->redisClient->eval(self::DELETE_IF_EQUAL, 1, WorkerJobEnqueueService::getPendingKey($workerId, $elementId, $eventType), $jobId);
-        if ($definedAt + $config->startWindowInSeconds < time()) {
+        if ($isExpired) {
             $this->logger->notice('A job was not started in time and is dropped.', ['job' => $jobId, 'worker' => $workerId, 'element' => $elementId]);
             $this->workerMetricsService->record($workerId, WorkerMetricsService::DROPPED);
             $message->ack();
@@ -524,7 +547,7 @@ class WorkerJobService
     /**
      * @param array<string, string> $job
      */
-    private function requeue(string $jobId, array $job): void
+    private function requeue(string $jobId, array $job, string $state = self::STATE_RETRYING): void
     {
         $attempt = (int) ($job['attempt'] ?? 1);
         $workerId = $job['worker'] ?? '';
@@ -532,17 +555,52 @@ class WorkerJobService
         if (!is_array($message)) {
             return;
         }
-        if (!$this->compareAndSet($jobId, self::STATE_RETRYING, $attempt, ['state' => self::STATE_QUEUED, 'attempt' => (string) ($attempt + 1)])) {
+        // waiting for a lock is no attempt
+        $nextAttempt = self::STATE_RETRYING === $state ? $attempt + 1 : $attempt;
+        if (!$this->compareAndSet($jobId, $state, $attempt, ['state' => self::STATE_QUEUED, 'attempt' => (string) $nextAttempt])) {
             return;
         }
-        $message['attempt'] = $attempt + 1;
+        $message['attempt'] = $nextAttempt;
         try {
             /** @var array<string, mixed> $message */
             $this->workerQueueService->publishJob($workerId, is_string($job['priority'] ?? null) ? $job['priority'] : WorkersConfiguration::PRIORITY_NORMAL, $message);
         } catch (Throwable $throwable) {
-            $this->redisClient->hmset(RedisPrefixType::WORKERS_JOB->value.$jobId, ['state' => self::STATE_RETRYING, 'attempt' => (string) $attempt]);
+            $this->redisClient->hmset(RedisPrefixType::WORKERS_JOB->value.$jobId, ['state' => $state, 'attempt' => (string) $attempt]);
             throw $throwable;
         }
+        if (self::STATE_LOCKED === $state) {
+            $this->redisClient->srem(RedisPrefixType::WORKERS_LOCKED->value.$workerId, [$jobId]);
+        }
+    }
+
+    private function isLocked(string $elementId): bool
+    {
+        return Uuid::isValid($elementId) && [] !== $this->elementLockService->getEffectiveLocks(Uuid::fromString($elementId));
+    }
+
+    /**
+     * Keeps a job of a locked element out of the queue; the reminders check whether the lock is gone, which covers
+     * `UNLOCK` and expiry alike.
+     *
+     * @param array<string, mixed> $message
+     */
+    private function holdBack(string $workerId, string $jobId, string $elementId, string $priority, int $definedAt, array $message): void
+    {
+        $attempt = is_int($message['attempt'] ?? null) ? $message['attempt'] : 1;
+        $key = RedisPrefixType::WORKERS_JOB->value.$jobId;
+        $this->redisClient->hmset($key, [
+            'state' => self::STATE_LOCKED,
+            'worker' => $workerId,
+            'element' => $elementId,
+            'priority' => $priority,
+            'attempt' => (string) $attempt,
+            'definedAt' => (string) $definedAt,
+            'message' => json_encode($message),
+        ]);
+        $this->redisClient->expire($key, $this->emberNexusConfiguration->getWorkers()->startWindowInSeconds + self::STATE_MARGIN_IN_SECONDS);
+        $this->redisClient->sadd(RedisPrefixType::WORKERS_LOCKED->value.$workerId, [$jobId]);
+        $this->workerQueueService->publishReminder($jobId, $attempt);
+        $this->logger->debug('A job waits until its element is unlocked.', ['job' => $jobId, 'worker' => $workerId, 'element' => $elementId]);
     }
 
     /**

@@ -914,6 +914,42 @@
         "example": "02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
         "description": "Global unique identifier for any element: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, made of a 4 byte encoding block, a 6 byte millisecond timestamp and a 16 byte random part (including the version and variant markers). The canonical form is base62sort, 37 characters of 0-9, A-Z and a-z. The same 27 bytes in base16 with dashes (60 characters in the groups 8-8-4-4-4-12-14, case-insensitive) are accepted as input as well."
       },
+      "FailResponse": {
+        "type": "object",
+        "required": [
+          "type",
+          "next",
+          "attempt",
+          "retryAt"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_FailResponse"
+            ],
+            "example": "_FailResponse"
+          },
+          "next": {
+            "type": "string",
+            "description": "What happens with the job.",
+            "enum": [
+              "retry",
+              "candidate",
+              "deadLetter"
+            ]
+          },
+          "attempt": {
+            "type": "integer"
+          },
+          "retryAt": {
+            "type": "string",
+            "description": "Set if the job is retried.",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
       "GraphStructure": {
         "type": "object",
         "description": "The node and relation types currently present in the graph.",
@@ -952,6 +988,32 @@
               "OWNS",
               "RELATED"
             ]
+          }
+        }
+      },
+      "HeartbeatResponse": {
+        "type": "object",
+        "required": [
+          "type",
+          "expiresAt",
+          "token"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_HeartbeatResponse"
+            ],
+            "example": "_HeartbeatResponse"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "New deadline of the job.",
+            "format": "date-time"
+          },
+          "token": {
+            "type": "string",
+            "description": "New token of the job, valid until the new deadline."
           }
         }
       },
@@ -1042,6 +1104,156 @@
           }
         }
       },
+      "Job": {
+        "type": "object",
+        "description": "A job which a worker has started.",
+        "required": [
+          "type",
+          "id",
+          "worker",
+          "attempt",
+          "priority",
+          "definedAt",
+          "startedAt",
+          "expiresAt",
+          "event",
+          "element",
+          "token"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_Job"
+            ],
+            "example": "_Job"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "worker": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "attempt": {
+            "type": "integer",
+            "example": 1
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "normal",
+              "low"
+            ]
+          },
+          "definedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Deadline of the job, a heartbeat extends it.",
+            "format": "date-time"
+          },
+          "event": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "example": "create"
+              },
+              "changes": {
+                "type": "array",
+                "description": "Names of the changed properties.",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "element": {
+            "type": "object",
+            "description": "The element as in [`Element`](/openapi-schema/element). Jobs of delete events only contain `type` and `id`.",
+            "required": [
+              "type",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "id": {
+                "$ref": "#/components/schemas/ElementId"
+              },
+              "data": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Properties of the element."
+              }
+            }
+          },
+          "token": {
+            "type": "string",
+            "description": "JWT which authorizes the requests of this job."
+          }
+        }
+      },
+      "JsonWebKeySet": {
+        "type": "object",
+        "description": "Public keys which verify the job tokens.",
+        "required": [
+          "keys"
+        ],
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kty",
+                "crv",
+                "alg",
+                "use",
+                "kid",
+                "x"
+              ],
+              "properties": {
+                "kty": {
+                  "type": "string",
+                  "example": "OKP"
+                },
+                "crv": {
+                  "type": "string",
+                  "example": "Ed25519"
+                },
+                "alg": {
+                  "type": "string",
+                  "example": "Ed25519"
+                },
+                "use": {
+                  "type": "string",
+                  "example": "sig"
+                },
+                "kid": {
+                  "type": "string",
+                  "description": "Id of the key."
+                },
+                "x": {
+                  "type": "string",
+                  "description": "The public key."
+                }
+              }
+            }
+          }
+        }
+      },
       "MeResponse": {
         "allOf": [
           {
@@ -1082,6 +1294,84 @@
             }
           }
         ]
+      },
+      "MigrationPlan": {
+        "type": "object",
+        "description": "A migration which is not stored, with the same names as a migration.",
+        "required": [
+          "type",
+          "schemaName",
+          "kind",
+          "schemaVersion",
+          "steps"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_MigrationPlan"
+            ],
+            "example": "_MigrationPlan",
+            "description": "A migration which is not stored, with the same names as a migration."
+          },
+          "schemaName": {
+            "type": "string",
+            "example": "Catalog"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "node",
+              "relation"
+            ]
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "description": "The version of the schema which the plan was made for."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "enum": [
+                    "neo4j",
+                    "mongodb",
+                    "elasticsearch"
+                  ]
+                },
+                "action": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "statement": {
+                  "description": "What the step executes: a Cypher statement for Neo4j, a JSON object (request) for MongoDB and Elasticsearch.",
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "The request."
+                    }
+                  ]
+                },
+                "blocking": {
+                  "type": "boolean",
+                  "description": "Steps which fail whatever is done before them are `true` and run first, all others are `false`."
+                }
+              }
+            }
+          }
+        }
       },
       "PartialCollection": {
         "type": "object",
@@ -1145,6 +1435,180 @@
             "type": "string",
             "format": "uri",
             "description": "URN uniquely identifying the request that produced this problem, as `urn:uuid:<uuid>`."
+          }
+        }
+      },
+      "Rendition": {
+        "type": "object",
+        "description": "Metadata of a rendition of an element.",
+        "required": [
+          "type",
+          "name",
+          "mimeType",
+          "extension",
+          "size",
+          "hash",
+          "stale",
+          "createdAt",
+          "updatedAt",
+          "createdBy",
+          "updatedBy"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_Rendition"
+            ],
+            "example": "_Rendition"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the rendition definition.",
+            "example": "thumbnail"
+          },
+          "mimeType": {
+            "type": "string",
+            "example": "image/webp"
+          },
+          "extension": {
+            "type": "string",
+            "example": "webp"
+          },
+          "size": {
+            "type": "integer",
+            "description": "Size in bytes."
+          },
+          "hash": {
+            "type": "string",
+            "description": "Hash of the content.",
+            "example": "sha256:5d45d69d4f6481d965547f76e3a864b30b998fa718b39604a4352bf1fa910672"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "True if the rendition was made from another file than the current one."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "updatedBy": {
+            "$ref": "#/components/schemas/ElementId"
+          }
+        }
+      },
+      "RenditionCollection": {
+        "type": "object",
+        "description": "A page of the renditions of an element.",
+        "required": [
+          "type",
+          "id",
+          "totalRenditions",
+          "links",
+          "renditions"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_RenditionCollection"
+            ],
+            "example": "_RenditionCollection"
+          },
+          "id": {
+            "type": "string",
+            "description": "URL of the current collection page."
+          },
+          "totalRenditions": {
+            "type": "integer"
+          },
+          "links": {
+            "$ref": "#/components/schemas/CollectionLinks"
+          },
+          "renditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rendition"
+            }
+          }
+        }
+      },
+      "RenditionDefinition": {
+        "type": "object",
+        "description": "A rendition which the instance defines.",
+        "required": [
+          "type",
+          "name",
+          "description",
+          "maxSize",
+          "config"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_RenditionDefinition"
+            ],
+            "example": "_RenditionDefinition"
+          },
+          "name": {
+            "type": "string",
+            "example": "thumbnail"
+          },
+          "description": {
+            "type": "string"
+          },
+          "maxSize": {
+            "type": "integer",
+            "description": "Maximum size of a rendition in bytes."
+          },
+          "config": {
+            "type": "object",
+            "description": "Free form instructions for the worker which creates the rendition.",
+            "additionalProperties": true
+          }
+        }
+      },
+      "RenditionDefinitionCollection": {
+        "type": "object",
+        "description": "A page of the rendition definitions of the instance.",
+        "required": [
+          "type",
+          "id",
+          "totalRenditionDefinitions",
+          "links",
+          "renditionDefinitions"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_RenditionDefinitionCollection"
+            ],
+            "example": "_RenditionDefinitionCollection"
+          },
+          "id": {
+            "type": "string",
+            "description": "URL of the current collection page."
+          },
+          "totalRenditionDefinitions": {
+            "type": "integer"
+          },
+          "links": {
+            "$ref": "#/components/schemas/CollectionLinks"
+          },
+          "renditionDefinitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RenditionDefinition"
+            }
           }
         }
       },
@@ -1250,7 +1714,8 @@
                 "description": "Debug data of all search steps before the failed step, in the same format as the `debug` property of successful requests. Returned for failed steps independent of the `debug` request property, as long as failure explanations are enabled.",
                 "items": {
                   "type": "object",
-                  "additionalProperties": true
+                  "additionalProperties": true,
+                  "description": "Debug data of one step, depending on its type."
                 }
               },
               "failedStep": {
@@ -1340,7 +1805,8 @@
               },
               {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": true,
+                "description": "Result of the last step, its properties depend on the type of the step."
               }
             ]
           },
@@ -1349,7 +1815,8 @@
             "description": "Only present if the request body's `debug` property was set to true. Contains one entry per executed search step, with step-specific timing and query information.",
             "items": {
               "type": "object",
-              "additionalProperties": true
+              "additionalProperties": true,
+              "description": "Debug data of one step, depending on its type."
             }
           }
         }
@@ -1576,6 +2043,211 @@
             "type": "string",
             "description": "The newly created token, in the RFC 8959 `secret-token:` scheme. It is only ever shown once; use `GET /token` or `GET /me` afterwards to inspect the resulting elements instead.",
             "example": "secret-token:PIPeJGUt7c00ENn8a5uDlc"
+          }
+        }
+      },
+      "Worker": {
+        "type": "object",
+        "description": "Definition of a worker.",
+        "required": [
+          "type",
+          "id",
+          "data"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "Worker"
+            ],
+            "example": "Worker"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "name",
+              "description",
+              "enabled",
+              "priority",
+              "exclusiveKey",
+              "events",
+              "types",
+              "rule",
+              "renditions",
+              "user",
+              "createdAt",
+              "createdBy",
+              "updatedAt",
+              "updatedBy"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Unique name.",
+                "example": "thumbnails"
+              },
+              "description": {
+                "type": "string",
+                "nullable": true
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "priority": {
+                "type": "integer",
+                "description": "Order among workers with the same exclusive key."
+              },
+              "exclusiveKey": {
+                "type": "string",
+                "description": "Of the workers with the same key only one gets the job.",
+                "nullable": true
+              },
+              "events": {
+                "type": "array",
+                "description": "Events which create jobs.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "types": {
+                "type": "array",
+                "description": "Element types which create jobs.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rule": {
+                "type": "string",
+                "description": "Expr condition which an element has to satisfy.",
+                "nullable": true
+              },
+              "renditions": {
+                "type": "boolean",
+                "description": "True if the worker creates renditions."
+              },
+              "user": {
+                "type": "string",
+                "description": "Id of the user which runs the jobs.",
+                "nullable": true
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "createdBy": {
+                "$ref": "#/components/schemas/ElementId"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedBy": {
+                "$ref": "#/components/schemas/ElementId"
+              }
+            }
+          }
+        }
+      },
+      "WorkerQueue": {
+        "type": "object",
+        "description": "State of the queue of a worker. The numbers are approximate.",
+        "required": [
+          "type",
+          "worker",
+          "queued",
+          "inProgress",
+          "locked",
+          "dead",
+          "jobs",
+          "countedSince"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_WorkerQueue"
+            ],
+            "example": "_WorkerQueue"
+          },
+          "worker": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "queued": {
+            "type": "object",
+            "description": "Waiting jobs by priority.",
+            "required": [
+              "high",
+              "normal",
+              "low"
+            ],
+            "properties": {
+              "high": {
+                "type": "integer"
+              },
+              "normal": {
+                "type": "integer"
+              },
+              "low": {
+                "type": "integer"
+              }
+            }
+          },
+          "inProgress": {
+            "type": "integer",
+            "description": "Jobs which are being worked on."
+          },
+          "locked": {
+            "type": "integer",
+            "description": "Jobs which wait for their element to be unlocked."
+          },
+          "dead": {
+            "type": "integer",
+            "description": "Jobs in the dead letter queue."
+          },
+          "jobs": {
+            "type": "object",
+            "description": "Running totals of job outcomes, counted since `countedSince`.",
+            "required": [
+              "completed",
+              "failed",
+              "declined",
+              "expired",
+              "dropped",
+              "dead",
+              "merged"
+            ],
+            "properties": {
+              "completed": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              },
+              "declined": {
+                "type": "integer"
+              },
+              "expired": {
+                "type": "integer"
+              },
+              "dropped": {
+                "type": "integer"
+              },
+              "dead": {
+                "type": "integer"
+              },
+              "merged": {
+                "type": "integer"
+              }
+            }
+          },
+          "countedSince": {
+            "type": "string",
+            "description": "Start of the running totals, `null` before the first outcome.",
+            "format": "date-time",
+            "nullable": true
           }
         }
       }
@@ -14901,7 +15573,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/FailResponse"
                 },
                 "examples": {
                   "default": {
@@ -15324,7 +15996,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HeartbeatResponse"
                 },
                 "examples": {
                   "default": {
@@ -17728,6 +18400,2549 @@
         }
       }
     },
+    "/{uuid}/rendition/{name}": {
+      "delete": {
+        "responses": {
+          "204": {
+            "description": "The rendition was deleted.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/204",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/204",
+                "name": "HTTP.dev"
+              }
+            ]
+          },
+          "401": {
+            "description": "The token is not valid.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/401",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/UnauthorizedProblemExample"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the capability.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/403",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/ForbiddenProblemExample"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such rendition.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/delete-element-rendition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/404",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/NotFoundProblemExample"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete element rendition",
+        "description": "Deletes a rendition.",
+        "operationId": "delete-element-rendition",
+        "tags": [
+          "Rendition"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "Id of the element.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Name of the rendition definition.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+            }
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "DELETE",
+              "url": "https://api.example.com/02IiNr0GOoKiPMM569f95VLLfjRVJ1JriLYcy/rendition/thumbnail",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The rendition.",
+            "headers": {
+              "Accept-Ranges": {
+                "$ref": "#/components/headers/Accept-Ranges"
+              },
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Content-Disposition": {
+                "$ref": "#/components/headers/Content-Disposition"
+              },
+              "Content-Security-Policy": {
+                "$ref": "#/components/headers/Content-Security-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Repr-Digest": {
+                "$ref": "#/components/headers/Repr-Digest"
+              },
+              "X-Content-Type-Options": {
+                "description": "Prevents clients from guessing another content type.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "X-Content-Type-Options",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/x-content-type-options",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "nosniff"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/200",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The rendition does not exist yet, it was requested from the rendition workers.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/202-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/202-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Retry-After": {
+                "description": "Seconds after which the client should ask again, `renditions.retryAfter` of the configuration.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/202-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Retry-After",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/retry-after",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "360"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/202",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/202",
+                "name": "HTTP.dev"
+              }
+            ]
+          },
+          "401": {
+            "description": "The token is not valid.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/401",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/UnauthorizedProblemExample"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown name, no file, no rendition worker, or the element is not accessible.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/404",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/NotFoundProblemExample"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get element rendition",
+        "description": "Returns the bytes of a rendition. A missing one is requested from the rendition workers.",
+        "operationId": "get-element-rendition",
+        "tags": [
+          "Rendition"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "Id of the element.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Name of the rendition definition.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/If-None-Match"
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/02IiNr0GOoKiPMM569f95VLLfjRVJ1JriLYcy/rendition/thumbnail",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      },
+      "put": {
+        "responses": {
+          "201": {
+            "description": "The rendition was created.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/201-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/201-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/201",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/201",
+                "name": "HTTP.dev"
+              }
+            ]
+          },
+          "204": {
+            "description": "The rendition was replaced.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/204-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/204",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/204",
+                "name": "HTTP.dev"
+              }
+            ]
+          },
+          "400": {
+            "description": "The content is larger than allowed or does not match its digest.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/400-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/400",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/400",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/BadContentProblemExample"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is not valid.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/401",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/UnauthorizedProblemExample"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the capability.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/403-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/403",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/ForbiddenProblemExample"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown name, no file, or the element is not accessible.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "DELETE, GET, HEAD, OPTIONS, PUT"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/put-element-rendition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/404",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/NotFoundProblemExample"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put element rendition",
+        "description": "Creates or replaces a rendition with a direct upload.",
+        "operationId": "put-element-rendition",
+        "tags": [
+          "Rendition"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "Id of the element.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Name of the rendition definition.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+            }
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "PUT",
+              "url": "https://api.example.com/02IiNr0GOoKiPMM569f95VLLfjRVJ1JriLYcy/rendition/thumbnail",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "image/webp"
+                },
+                {
+                  "name": "Content-Disposition",
+                  "value": "attachment; filename=\"thumbnail.webp\""
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "image/webp",
+                "text": "@thumbnail.webp"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{uuid}/rendition": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The renditions of the element.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition-collection/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition-collection/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition-collection/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/200",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenditionCollection"
+                },
+                "examples": {
+                  "default": {
+                    "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition-collection/200-response-body.json",
+                    "value": {
+                      "type": "_RenditionCollection",
+                      "id": "/02IiNr0GQd7UYV99HyJwV7aZSIZhE5DyrL9Ox/rendition",
+                      "totalRenditions": 1,
+                      "links": {
+                        "first": "/02IiNr0GQd7UYV99HyJwV7aZSIZhE5DyrL9Ox/rendition",
+                        "previous": null,
+                        "next": null,
+                        "last": "/02IiNr0GQd7UYV99HyJwV7aZSIZhE5DyrL9Ox/rendition"
+                      },
+                      "renditions": [
+                        {
+                          "type": "_Rendition",
+                          "name": "thumbnail",
+                          "mimeType": "image/webp",
+                          "extension": "webp",
+                          "size": 23,
+                          "hash": "sha256:5d45d69d4f6481d965547f76e3a864b30b998fa718b39604a4352bf1fa910672",
+                          "stale": false,
+                          "createdAt": "2026-12-28T16:48:59+00:00",
+                          "updatedAt": "2026-12-28T16:48:59+00:00",
+                          "createdBy": "02IiNr0GQKePnxQI3qouFpQfItXW1qBDc4lld",
+                          "updatedBy": "02IiNr0GQKePnxQI3qouFpQfItXW1qBDc4lld"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is not valid.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition-collection/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition-collection/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition-collection/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/401",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/UnauthorizedProblemExample"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The element does not exist or is not accessible.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition-collection/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition-collection/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-element-rendition-collection/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/404",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/NotFoundProblemExample"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get element rendition collection",
+        "description": "Lists the renditions which exist for the element, ordered by name.",
+        "operationId": "get-element-rendition-collection",
+        "tags": [
+          "Rendition"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "description": "Id of the element.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/02IiNr0GOoKiPMM569f95VLLfjRVJ1JriLYcy/rendition",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    },
+    "/rendition": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The definitions.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition-collection/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition-collection/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition-collection/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/200",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenditionDefinitionCollection"
+                },
+                "examples": {
+                  "default": {
+                    "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition-collection/200-response-body.json",
+                    "value": {
+                      "type": "_RenditionDefinitionCollection",
+                      "id": "/rendition",
+                      "totalRenditionDefinitions": 2,
+                      "links": {
+                        "first": "/rendition",
+                        "previous": null,
+                        "next": null,
+                        "last": "/rendition"
+                      },
+                      "renditionDefinitions": [
+                        {
+                          "type": "_RenditionDefinition",
+                          "name": "thumbnail",
+                          "description": "Square preview image of the file, 384 x 384 px, WebP",
+                          "maxSize": 1048576,
+                          "config": {
+                            "width": 384,
+                            "height": 384,
+                            "format": "webp",
+                            "stripMetadata": true,
+                            "fit": "cover"
+                          }
+                        },
+                        {
+                          "type": "_RenditionDefinition",
+                          "name": "thumbnail-small",
+                          "description": "Small square preview image of the file, 128 x 128 px, WebP",
+                          "maxSize": 262144,
+                          "config": {
+                            "width": 128,
+                            "height": 128,
+                            "format": "webp",
+                            "stripMetadata": true,
+                            "fit": "cover"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is not valid.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition-collection/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition-collection/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition-collection/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/401",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/UnauthorizedProblemExample"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get rendition definition collection",
+        "description": "Lists the rendition definitions of the configuration, ordered by name.",
+        "operationId": "get-rendition-definition-collection",
+        "tags": [
+          "Rendition"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/rendition",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    },
+    "/rendition/{name}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The definition.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition/200-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/200",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenditionDefinition"
+                },
+                "examples": {
+                  "default": {
+                    "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition/200-response-body.json",
+                    "value": {
+                      "type": "_RenditionDefinition",
+                      "name": "thumbnail",
+                      "description": "Square preview image of the file, 384 x 384 px, WebP",
+                      "maxSize": 1048576,
+                      "config": {
+                        "width": 384,
+                        "height": 384,
+                        "format": "webp",
+                        "stripMetadata": true,
+                        "fit": "cover"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is not valid.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition/401-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/401",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/UnauthorizedProblemExample"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no definition with this name.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Methods": {
+                "description": "Indicates which HTTP methods are permitted for cross-origin requests.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Access-Control-Allow-Methods",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Methods",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/access-control-allow-methods",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Allow": {
+                "description": "Lists the HTTP methods supported by the endpoint.",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Allow",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Allow",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/allow",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "GET, HEAD, OPTIONS"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Transfer-Encoding": {
+                "description": "Transfer-Encoding",
+                "schema": {
+                  "type": "string"
+                },
+                "x-ember-nexus-recording": "api-endpoints/rendition/get-rendition-definition/404-response-header.txt",
+                "x-ember-nexus-recording-header-name": "Transfer-Encoding",
+                "x-ember-nexus-links": [
+                  {
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Transfer-Encoding",
+                    "name": "MDN"
+                  },
+                  {
+                    "url": "https://http.dev/transfer-encoding",
+                    "name": "HTTP.dev"
+                  }
+                ],
+                "required": true,
+                "example": "chunked"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/404",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/NotFoundProblemExample"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get rendition definition",
+        "description": "Returns one rendition definition.",
+        "operationId": "get-rendition-definition",
+        "tags": [
+          "Rendition"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Name of the rendition definition.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+            }
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/rendition/thumbnail",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    },
     "/schema/{type}": {
       "delete": {
         "responses": {
@@ -19445,7 +22660,9 @@
                     "type": "object",
                     "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `keyword`, `string`, `text`, `datetime`, `object`, `list` or `vector`) and optionally `required`, nested `properties` and `additionalProperties` (object), `items` (list, its definition can set `nullable`), vector settings (`dimensions`, `elementType`, `similarity`), `index` (an intent: `exact`, `fulltext` or `vector`, a list of intents, or an object which sets them per database) and raw `elasticsearch` settings.",
                     "additionalProperties": {
-                      "type": "object"
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "Definition of one property, see above."
                     }
                   },
                   "files": {
@@ -20225,9 +23442,11 @@
                   },
                   "properties": {
                     "type": "object",
-                    "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `string`, `datetime`, `elementId`, `point`, `linestring`, `polygon`, `multipoint`, `multilinestring`, `multipolygon`, `object`, `list` or `vector`) and optionally `required`, nested `properties` and `additionalProperties` (object), `items` (list, its definition can set `nullable`), `maxLength` and `enum` (string), vector settings (`dimensions`, `elementType`, `similarity`), `storage` (`neo4j` or `mongodb`) and `search` (placement), `index` (an intent: `exact`, `fulltext`, `vector` or `geo`, a list of intents, or an object which sets them per database; created by the database which stores the value, also for nested properties), raw `elasticsearch` settings and a raw `neo4j` index.",
+                    "description": "Definitions of the properties by name. Each has a `type` (`boolean`, `integer`, `number`, `string`, `datetime`, `elementId`, `point`, `linestring`, `polygon`, `multipoint`, `multilinestring`, `multipolygon`, `object`, `list` or `vector`) and optionally `required`, nested `properties` and `additionalProperties` (object), `items` (list, its definition can set `nullable`), `maxLength` and `enum` (string), vector settings (`dimensions`, `elementType`, `similarity`), `storage` (`graph` or `document`) and `search` (placement), `index` (an intent: `exact`, `fulltext`, `vector` or `geo`, a list of intents, or an object which sets them per database; created by the database which stores the value, also for nested properties), raw `elasticsearch` settings and a raw `neo4j` index.",
                     "additionalProperties": {
-                      "type": "object"
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "Definition of one property, see above."
                     }
                   },
                   "files": {
@@ -20273,13 +23492,89 @@
                   },
                   "placement": {
                     "type": "object",
-                    "nullable": true,
-                    "description": "Which primary database stores which role of properties, `{roles: {scalar|structured|vector|geo: neo4j|mongodb}, search: bool}`."
+                    "description": "Which primary database stores which role of properties.",
+                    "properties": {
+                      "roles": {
+                        "type": "object",
+                        "description": "The database per role of properties.",
+                        "properties": {
+                          "scalar": {
+                            "type": "string",
+                            "enum": [
+                              "graph",
+                              "document"
+                            ]
+                          },
+                          "structured": {
+                            "type": "string",
+                            "enum": [
+                              "document"
+                            ]
+                          },
+                          "vector": {
+                            "type": "string",
+                            "enum": [
+                              "graph",
+                              "document"
+                            ]
+                          },
+                          "geo": {
+                            "type": "string",
+                            "enum": [
+                              "document"
+                            ]
+                          }
+                        }
+                      },
+                      "search": {
+                        "type": "boolean"
+                      }
+                    },
+                    "nullable": true
                   },
                   "indices": {
                     "type": "object",
-                    "nullable": true,
-                    "description": "Raw indices which span several properties, `{neo4j: [{name, type: range|text|point|fulltext, properties, options?}]}`."
+                    "description": "Raw indices which span several properties.",
+                    "properties": {
+                      "neo4j": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "type",
+                            "properties"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "range",
+                                "text",
+                                "point",
+                                "fulltext"
+                              ]
+                            },
+                            "properties": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "options": {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Index options of Neo4j."
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "nullable": true
                   }
                 }
               }
@@ -20828,69 +24123,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "example": "_MigrationPlan",
-                      "description": "A migration which is not stored, with the same names as a migration."
-                    },
-                    "schemaName": {
-                      "type": "string",
-                      "example": "Catalog"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "node",
-                        "relation"
-                      ]
-                    },
-                    "schemaVersion": {
-                      "type": "integer",
-                      "description": "The version of the schema which the plan was made for."
-                    },
-                    "steps": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "target": {
-                            "type": "string",
-                            "enum": [
-                              "neo4j",
-                              "mongodb",
-                              "elasticsearch"
-                            ]
-                          },
-                          "action": {
-                            "type": "string"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "description": {
-                            "type": "string"
-                          },
-                          "statement": {
-                            "description": "What the step executes: a Cypher statement for Neo4j, a JSON object (request) for MongoDB and Elasticsearch.",
-                            "oneOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "object"
-                              }
-                            ]
-                          },
-                          "blocking": {
-                            "type": "boolean",
-                            "description": "Steps which fail whatever is done before them are `true` and run first, all others are `false`."
-                          }
-                        }
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/MigrationPlan"
                 },
                 "examples": {
                   "default": {
@@ -24157,7 +27390,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/JsonWebKeySet"
                 },
                 "examples": {
                   "default": {
@@ -37258,7 +40491,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Worker"
                 },
                 "examples": {
                   "default": {
@@ -37279,6 +40512,7 @@
                           "ExampleDocument"
                         ],
                         "rule": null,
+                        "renditions": false,
                         "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS",
                         "createdAt": "2026-12-28T14:11:13+00:00",
                         "createdBy": "02IiNr0GQHMsdgSpajDmrOyzIYHJyfsHhdCKd",
@@ -38762,7 +41996,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/PartialCollection"
                 },
                 "examples": {
                   "default": {
@@ -38794,6 +42028,7 @@
                               "ExampleDocument"
                             ],
                             "rule": null,
+                            "renditions": false,
                             "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS",
                             "createdAt": "2026-12-28T14:11:13+00:00",
                             "createdBy": "02IiNr0GQHMsdgSpajDmrOyzIYHJyfsHhdCKd",
@@ -39081,7 +42316,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/WorkerQueue"
                 },
                 "examples": {
                   "default": {
@@ -39095,6 +42330,7 @@
                         "low": 0
                       },
                       "inProgress": 0,
+                      "locked": 0,
                       "dead": 0,
                       "jobs": {
                         "completed": 0,
@@ -39104,7 +42340,8 @@
                         "dropped": 0,
                         "dead": 0,
                         "merged": 0
-                      }
+                      },
+                      "countedSince": null
                     }
                   }
                 }
@@ -39359,7 +42596,7 @@
           }
         },
         "summary": "Get the queue of a worker",
-        "description": "Returns the waiting jobs by priority, the dead letters, the jobs in progress and the counters of the outcomes of jobs of a worker. The numbers are approximate. Requires the capability `worker.define`.",
+        "description": "Returns the waiting jobs by priority, the dead letters, the jobs in progress or waiting for a lock and the running totals of job outcomes of a worker, counted since `countedSince`. The numbers are approximate. Requires the capability `worker.define`.",
         "operationId": "get-worker-queue",
         "tags": [
           "Worker"
@@ -39477,7 +42714,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Job"
                 },
                 "examples": {
                   "default": {
