@@ -39,20 +39,22 @@ class BuiltInSchemaProvider
     public const string SCHEMA_LABEL = 'Schema';
     public const string SCHEMA_REVISION_LABEL = 'SchemaRevision';
     public const string MIGRATION_LABEL = 'Migration';
+    public const string WORKER_LABEL = 'Worker';
     public const string HAS_REVISION_TYPE = 'HAS_REVISION';
     public const string HAS_MIGRATION_TYPE = 'HAS_MIGRATION';
+    public const string RUNS_AS_TYPE = 'RUNS_AS';
 
     /**
      * Node labels which are managed by the schema feature itself. Clients can't create, change or delete them with the
      * generic element endpoints.
      */
-    public const array MANAGED_LABELS = [self::SCHEMA_LABEL, self::SCHEMA_REVISION_LABEL, self::MIGRATION_LABEL];
+    public const array MANAGED_LABELS = [self::SCHEMA_LABEL, self::SCHEMA_REVISION_LABEL, self::MIGRATION_LABEL, self::WORKER_LABEL];
 
     /**
      * The managed node labels and the relation types which connect them. Clients can neither create, change nor delete
      * elements of these types with the generic element endpoints.
      */
-    public const array MANAGED_TYPES = [...self::MANAGED_LABELS, self::HAS_REVISION_TYPE, self::HAS_MIGRATION_TYPE];
+    public const array MANAGED_TYPES = [...self::MANAGED_LABELS, self::HAS_REVISION_TYPE, self::HAS_MIGRATION_TYPE, self::RUNS_AS_TYPE];
 
     /**
      * The properties which the API sets on every node and relation, with their fixed definitions.
@@ -143,8 +145,20 @@ class BuiltInSchemaProvider
                 'finishedAt' => $this->property('string'),
                 'error' => $this->property('string'),
             ]),
+            $this->node(self::WORKER_LABEL, [
+                'name' => $this->property('string', required: true, index: 'exact'),
+                'description' => $this->property('string'),
+                'enabled' => $this->property('boolean', required: true),
+                'priority' => $this->property('integer', required: true),
+                'exclusiveKey' => $this->property('string'),
+                'events' => [...$this->property('list', required: true), 'items' => ['type' => 'string', 'nullable' => false]],
+                'types' => [...$this->property('list', required: true), 'items' => ['type' => 'string', 'nullable' => false]],
+                'rule' => $this->property('string'),
+                'rulePrevious' => $this->property('boolean', visibility: PropertyVisibility::INTERNAL),
+            ]),
             new SchemaDefinition(ElementKind::RELATION, self::HAS_REVISION_TYPE, builtIn: true),
             new SchemaDefinition(ElementKind::RELATION, self::HAS_MIGRATION_TYPE, builtIn: true),
+            new SchemaDefinition(ElementKind::RELATION, self::RUNS_AS_TYPE, builtIn: true),
         ];
         $this->definitions = [];
         foreach ($definitions as $definition) {

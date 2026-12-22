@@ -1,0 +1,10 @@
+---
+endpoint: patch-worker
+group: worker
+method: patch
+name: Patch worker
+endpointUrl: /worker/<id|name>
+swaggerUrl: /worker/{idOrName}
+---
+
+Changes the named properties of the worker as a JSON merge patch, `null` removes optional ones. Requires the capability `worker.define`, see [workers](/reference/workers#defining-workers). `If-Match` is supported with the `ETag` of [`GET /worker/<id|name>`](/api/get-worker).

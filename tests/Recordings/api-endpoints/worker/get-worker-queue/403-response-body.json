@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNrd5XMXzKJ6nH3lVkeaeucJAaGrsrXrjk",
+  "detail": "This endpoint requires the capability 'worker.define'."
+}

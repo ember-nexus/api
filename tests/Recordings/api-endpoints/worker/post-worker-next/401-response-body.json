@@ -1,0 +1,7 @@
+{
+  "type": "http://localhost/error/401/unauthorized",
+  "title": "Unauthorized",
+  "status": 401,
+  "instance": "urn:uuid:02IiNre9T09X76B7U9jsnTt03CTwcT6S9SWfK",
+  "detail": "Authorization for the request failed due to possible problems with the token (incorrect or expired), password (incorrect or changed), the user's unique identifier, or the user's status (e.g., missing, blocked, or deleted)."
+}

@@ -13,4 +13,6 @@ enum RabbitMQQueueType: string
     case EMBEDDING_QUEUE = 'EMBEDDING';
     case RECURSIVE_DELETION_QUEUE = 'RECURSIVE_DELETION';
     case WEBDAV_COPY_QUEUE = 'WEBDAV_COPY';
+    /** events which are matched against the workers in the background, see {@see \App\Service\Worker\WorkerMatchingService} */
+    case WORKER_MATCHING_QUEUE = 'ember-nexus.worker-matching';
 }

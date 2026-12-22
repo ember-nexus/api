@@ -1,0 +1,28 @@
+{
+  "paths": {
+    "/.well-known/jwks.json": {
+      "get": {
+        "summary": "Get JWKS",
+        "description": "Returns the public keys which verify job tokens.",
+        "operationId": "get-well-known-jwks",
+        "tags": [
+          "System"
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/.well-known/jwks.json",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

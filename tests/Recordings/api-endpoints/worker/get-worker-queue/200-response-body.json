@@ -1,0 +1,20 @@
+{
+  "type": "_WorkerQueue",
+  "worker": "02IiNr0GQKP8hGZ33OfGqnUQ0ac1opz5abEVR",
+  "queued": {
+    "high": 0,
+    "normal": 0,
+    "low": 0
+  },
+  "inProgress": 0,
+  "dead": 0,
+  "jobs": {
+    "completed": 0,
+    "failed": 0,
+    "declined": 0,
+    "expired": 0,
+    "dropped": 0,
+    "dead": 0,
+    "merged": 0
+  }
+}

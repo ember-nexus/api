@@ -1,0 +1,7 @@
+{
+  "type": "http://localhost/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNrWB9f5ZYIIBg5fZX0P0yal0Xy4vryZcM",
+  "detail": "This endpoint requires the capability 'worker.define'."
+}

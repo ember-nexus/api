@@ -18,6 +18,7 @@ use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Security\AuthProvider;
 use App\Service\Schema\BuiltInSchemaProvider;
 use App\Service\Schema\SchemaService;
+use App\Service\Worker\WorkerService;
 use App\Type\AccessType;
 use App\Type\Etag;
 use App\Type\EtagType;
@@ -60,6 +61,7 @@ class EtagService
         private ResponsePreferenceService $responsePreferenceService,
         private ElementTypeService $elementTypeService,
         private CapabilityService $capabilityService,
+        private WorkerService $workerService,
         private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
     ) {
     }
@@ -102,6 +104,15 @@ class EtagService
 
                     return $this;
                 }
+            } elseif (EtagType::WORKER === $etagType) {
+                // workers are guarded by the capability `worker.define` of their endpoints, not by element access; a
+                // worker which does not exist yet (PUT /worker/<id or name>) has no current representation
+                $requestId = $request->attributes->has('idOrName') ? $this->workerService->find($request->attributes->getString('idOrName'))?->id : null;
+                if (null === $requestId) {
+                    $this->currentRequestEtag = null;
+
+                    return $this;
+                }
             } elseif (EtagType::MIGRATION === $etagType) {
                 // migrations are guarded by the capability `schema.manage` of their endpoints, not by element access;
                 // other elements are not found, like the controllers answer
@@ -130,6 +141,7 @@ class EtagService
                 case EtagType::ELEMENT:
                 case EtagType::SCHEMA:
                 case EtagType::MIGRATION:
+                case EtagType::WORKER:
                     $event = new ElementEtagEvent($requestId);
                     break;
                 case EtagType::CHILDREN_COLLECTION:
@@ -206,6 +218,7 @@ class EtagService
         return match ($etagType) {
             EtagType::ELEMENT, EtagType::SCHEMA, EtagType::MIGRATION => 'DELETE' === $request->getMethod() ? AccessType::DELETE : AccessType::UPDATE,
             EtagType::FILE => AccessType::UPDATE,
+            EtagType::WORKER => 'DELETE' === $request->getMethod() ? AccessType::DELETE : AccessType::UPDATE,
             EtagType::CHILDREN_COLLECTION, EtagType::PARENTS_COLLECTION, EtagType::RELATED_COLLECTION, EtagType::INDEX_COLLECTION, EtagType::SCHEMA_COLLECTION, EtagType::SCHEMA_REVISIONS_COLLECTION, EtagType::MIGRATION_COLLECTION => throw new Exception(sprintf('Etag type %s does not support non-safe HTTP methods.', $etagType->value)),
         };
     }

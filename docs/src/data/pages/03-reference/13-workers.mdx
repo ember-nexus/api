@@ -1,0 +1,242 @@
+---
+type: reference
+title: Workers
+---
+
+Workers are external programs which react to changes of elements, e.g. create thumbnails for new images. The API does
+not run them: it decides **which element needs which worker**, keeps the resulting **jobs** in queues and lets workers
+fetch them. A worker is defined as an element of the type [`Worker`](/reference/schemas/built-in-schemas/worker); the
+user it acts as is the end of its `RUNS_AS` relation. For an introduction see the [guide](/guide/workers).
+
+## Defining workers
+
+Workers are managed with the `/worker` endpoints, which need the capability `worker.define`, see
+[roles and capabilities](/reference/roles-and-capabilities). A worker is addressed by its id or its name.
+
+| Property       | Meaning                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `name`         | Unique, 1 to 36 characters (`A-Z a-z 0-9 . _ -`, starting with a letter or digit). Never looks like an element id. |
+| `description`  | Free text.                                                                                                        |
+| `enabled`      | Disabled workers get no new jobs. Default `true`.                                                                 |
+| `priority`     | Integer, higher wins between workers with the same `exclusiveKey`. Default `0`.                                   |
+| `exclusiveKey` | Workers with the same key do the same work: only the one with the highest priority gets the job.                  |
+| `events`       | `postCreate`, `postUpdate` and/or `postDelete`.                                                                   |
+| `types`        | Type patterns, see [matching](#matching).                                                                         |
+| `rule`         | Optional [Expr](/reference/formats-and-languages/expr-lang) expression which has to return `true`.               |
+| `user`         | The user which the worker runs as, see below. `null` removes it.                                                  |
+
+- [`PUT /worker/<id|name>`](/api/put-worker) creates or replaces a worker and answers 201 or 204. Properties which are
+  not sent are reset. This includes `user`: a missing or `null` user removes the `RUNS_AS` relation, a different user
+  replaces it, the same user keeps it.
+- [`PATCH /worker/<id|name>`](/api/patch-worker) changes the named properties (JSON merge patch).
+- [`GET /worker/<id|name>`](/api/get-worker), [`GET /worker`](/api/get-worker-collection) and
+  [`DELETE /worker/<id|name>`](/api/delete-worker).
+
+Workers support ETags and `If-Match`, like schemas. Jobs which are queued when a worker is deleted stay in their queues.
+
+The generic element endpoints can neither create, change nor delete workers or their `RUNS_AS` relation, both are
+[managed types](/reference/schemas/built-in-schemas/runs-as). The user is part of the worker (`user`) and is written with
+`PUT` and `PATCH`, which needs `worker.define`. A worker has at most one `RUNS_AS` relation, its end has to be an
+existing user, which is not the anonymous user. **A worker without user is disabled.**
+
+## Lifecycle events
+
+Writes of nodes and relations which are persisted emit `postCreate`, `postUpdate` or `postDelete`:
+
+- The HTTP API and the background tasks which write elements (finalizing uploads, deleting and copying descendants)
+  emit events. Loading backups, migrations, `schema:sync`, `user:create` and `token:create` do not.
+- A finished file upload is a `postUpdate` with `file` in `changes`. Creating a file over WebDAV is a `postCreate`,
+  followed by a `postUpdate` for its content.
+- Writes which only touch internal properties (names starting with `_`, e.g. renditions) emit nothing.
+- Elements of the types `User`, `Token`, `Worker`, `RUNS_AS`, `Group`, `SavedSearch`, schema types and other internal
+  types are never matched by wildcards, they match only when a pattern names them exactly.
+- There is no protection against loops: a worker which changes elements it listens to triggers itself. See
+  [loop-safe workers](/guide/worker-best-practices#avoid-loops).
+
+## Matching
+
+For every event, every enabled worker with a user is checked:
+
+1. The event is one of its `events`.
+2. The type of the element matches one of its `types`: an exact type (`File`), a pattern with `*` anywhere
+   (`Image*`, `*Folder`), or `*` for all types. Patterns match nodes and relations.
+3. The `rule` returns `true`. It sees the variables of [schema rules](/reference/schemas/rules#variables) (`operation`,
+   `document`, `previous`, `changes`, `user`, `file`) and additionally `event.type`. A rule which fails to run does not
+   match and is logged. `previous` exists only while the write request runs; workers whose rule uses it are always
+   matched in the request, see [deferred matching](#deferred-matching).
+4. **Exclusive keys:** of the matching workers with the same key only the one with the highest priority gets a job, the
+   others are stored in the job as `candidates`. Workers without a key all get their own job. A disabled worker is never
+   selected, the next one takes over for new events.
+5. **Merging:** if a job of the worker for the same element waits already, no new job is created. The worker will see
+   the latest state of the element when the job starts, **not every change**. Workers can't be used to count changes.
+
+### Deferred matching
+
+By default matching happens during the write request (`workers.matchInRequest`). A client may ask to do it later with
+the header `Prefer: workers=deferred`; the response then has `Preference-Applied: workers=deferred`. The event goes to
+the queue `ember-nexus.worker-matching`, which the background task [`cron:worker-jobs`](/command/cron-worker-jobs)
+handles, typically within seconds and at most after about 6 minutes. The message has the id and type of the element, the
+event, the names of the changed properties and the hash, size and MIME type of a file, never values. Rules therefore see
+the stored element as `document` and `changes` with the current values, and no `previous`. If matching in the request
+fails, the event is queued in the same way.
+
+## Jobs
+
+A job is the task "handle this element for this worker". Its id is an element-style id. Messages live in RabbitMQ
+(quorum queues, FIFO): `ember-nexus.worker.<workerId>.high`, `.normal` and `.low`, and `.dead` for dead letters.
+Events use `normal`, [`worker:run`](/command/worker-run) `--all` uses `low`.
+
+### Fetching jobs
+
+[`POST /worker/<id|name>/next`](/api/post-worker-next) hands out one job. Only the user which the worker runs as may
+call it (with a normal token, or the token of a job); everyone else gets 403. The queue is chosen with smooth weighted
+round robin over the non-empty queues (`workers.priorityWeights`). Jobs which waited longer than
+`workers.startWindowInSeconds` and jobs whose element does not exist anymore are dropped. The job is the response
+(200). If there is none the answer is `204 No Content`; there is no long polling, the worker decides when to ask again.
+
+```json
+{
+  "type": "_Job",
+  "id": "<job id>",
+  "worker": "<worker id>",
+  "attempt": 1,
+  "priority": "normal",
+  "definedAt": "2026-12-20T13:37:00Z",
+  "startedAt": "2026-12-20T13:39:12Z",
+  "expiresAt": "2026-12-20T14:09:12Z",
+  "event": { "type": "postUpdate", "changes": ["file", "name"] },
+  "element": { "type": "File", "id": "<element id>", "data": {} },
+  "token": "<jwt>"
+}
+```
+
+`element` is the whole element. For `postDelete` it has only `type` and `id`. `event.type` is `manual` for jobs of the
+CLI.
+
+### Working on a job
+
+All job endpoints need the job token and answer 409 if the job is not in progress in the attempt of the token.
+
+- [`POST /job/<id>/heartbeat`](/api/post-job-heartbeat) extends the deadline by `workers.tokenTtlInSeconds`, but never
+  beyond `startedAt + workers.maxJobDurationInSeconds`, and answers a new token.
+- [`POST /job/<id>/complete`](/api/post-job-complete) finishes the job (204). The request has no body; workers keep
+  their own logs.
+- [`POST /job/<id>/fail`](/api/post-job-fail) reports a failure: `{"retryable": true, "error": {"title": "...",
+  "detail": "..."}}`. The answer names what happens next (`retry`, `candidate`, `deadLetter`).
+- [`POST /job/<id>/decline`](/api/post-job-decline) says that the worker can't handle the element. It is not a failure;
+  the job goes to the next candidate or ends. If there is no candidate left the API logs a warning.
+
+States: `started`, `done`, `retrying`, `queued`, `declined`, `dead`. Workers can't see them directly.
+
+### Failures, timeouts and dead letters
+
+| Outcome                                         | Result                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `decline`                                       | Next candidate, otherwise the job ends as declined.                                              |
+| `fail`, retryable, attempts left                | Retry after `workers.backoffInSeconds`, attempt + 1.                                             |
+| `fail`, not retryable or attempts used up       | Next candidate (attempt 1, new job id), otherwise the dead letter queue of the worker.           |
+| Deadline passed without heartbeat or outcome    | As a retryable failure.                                                                          |
+| Dead letter                                     | Replayed after each delay of `workers.deadLetterReplayInSeconds` (attempt reset), then dropped and logged. |
+
+Deadlines and retries are checked through reminder messages in the queue `ember-nexus.job-timeout`, whose messages
+expire after `workers.timeoutCheckIntervalInSeconds` and come back through `ember-nexus.job-timeout.expired`. Losing the
+state of a job in Redis leads to a job which runs twice, never to a lost job. **Workers have to be
+[idempotent](/guide/worker-best-practices#idempotency).**
+
+
+### Queue and metrics
+
+[`GET /worker/<id|name>/queue`](/api/get-worker-queue) (capability `worker.define`) shows the state of a worker. The
+numbers are approximate; the counters of `jobs` start with the first job of the worker and are kept in Redis.
+
+```json
+{
+  "type": "_WorkerQueue",
+  "worker": "<worker id>",
+  "queued": { "high": 0, "normal": 118, "low": 48211 },
+  "inProgress": 3,
+  "dead": 0,
+  "jobs": { "completed": 912, "failed": 4, "declined": 0, "expired": 1, "dropped": 7, "dead": 0, "merged": 55 }
+}
+```
+
+## Job tokens
+
+A job comes with a JWT signed with Ed25519 (header `{"alg":"Ed25519","typ":"JWT","kid":"..."}`; other algorithms,
+including `EdDSA`, `none` and `HS256`, are rejected). It is sent as `Authorization: Bearer <jwt>`.
+
+| Claim      | Meaning                                              |
+| ---------- | ---------------------------------------------------- |
+| `iss`      | `jwt.issuer`                                         |
+| `sub`      | The user of the worker.                              |
+| `worker`   | Id of the worker.                                    |
+| `job`      | Id of the job.                                       |
+| `attempt`  | Attempt which the token belongs to.                  |
+| `scope`    | `{"elements": ["<id>"]}`, the element of the job.    |
+| `iat`, `exp` | Issue and expiration time.                         |
+
+The token acts as the worker user, **without capabilities**, plus its scope:
+
+| Endpoint                                            | Allowed if                                                                 |
+| --------------------------------------------------- | -------------------------------------------------------------------------- |
+| `GET /<uuid>`                                       | The user has access, or the element is in scope.                           |
+| `GET /<uuid>/related`                               | Access of the user only, the scope adds no neighbors.                      |
+| `POST /search`                                      | Access of the user only.                                                   |
+| `POST /`, `POST /<uuid>`, `PUT`, `PATCH`, `DELETE`  | The user has access, or the element is in scope.                           |
+
+For endpoints other than the job endpoints the job has to be in progress in the attempt of the token, so a job which
+failed, timed out or finished can't write anymore. Elements which are created get the worker user as creator.
+
+Verification checks format, header, signature, `exp`, `iat` and claims, then the kill switches. The public keys are
+published at [`GET /.well-known/jwks.json`](/api/get-well-known-jwks), so that other services can verify tokens.
+
+### Keys and kill switches
+
+Keys are PEM files in the folder `/etc/ember-nexus/jwt` of the container (mount it as a volume): `<kid>.private.pem`
+(PKCS#8, may sign) and `<kid>.public.pem` (SubjectPublicKeyInfo, verifies). A `kid` has letters, digits, dots,
+underscores and dashes. Only the key `jwt.signingKid` signs, every public key verifies.
+
+Redis keys revoke immediately, they are read for every request: `jwt:kill:all` rejects all JWTs and stops minting them,
+`jwt:kill:kid:<kid>` rejects the tokens of one key. For [key rotation](/guide/worker-best-practices#key-rotation) see the
+guide.
+
+## Configuration
+
+```yaml
+ember_nexus:
+  workers:
+    matchInRequest: true
+    tokenTtlInSeconds: 1800
+    maxJobDurationInSeconds: 86400
+    startWindowInSeconds: 1209600
+    maxAttempts: 5
+    backoffInSeconds: [180, 600, 3600]
+    deadLetterReplayInSeconds: [3600, 21600, 86400]
+    priorityWeights: { high: 6, normal: 3, low: 1 }
+    timeoutCheckIntervalInSeconds: 180
+    enqueueAllPauseThreshold: 1000
+  jwt:
+    signingKid: null
+    issuer: ember-nexus
+```
+
+| Setting                         | Meaning                                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| `matchInRequest`                | Match during the write request. `false` always defers.                                       |
+| `tokenTtlInSeconds`             | Lifetime of a job token and extension of a heartbeat.                                        |
+| `maxJobDurationInSeconds`       | A job can't be extended beyond this time after its start.                                    |
+| `startWindowInSeconds`          | Jobs which are not started within this time are dropped. Also the lifetime of merge marks.   |
+| `maxAttempts`                   | Attempts per job and worker.                                                                 |
+| `backoffInSeconds`              | Delays before attempt 2, 3, ...; the last one applies to all later attempts.                 |
+| `deadLetterReplayInSeconds`     | Delays after which a dead letter is replayed, one entry per replay.                          |
+| `priorityWeights`               | Weights of `next` for the queues `high`, `normal` and `low`.                                 |
+| `timeoutCheckIntervalInSeconds` | Granularity of deadline and retry checks. Changing it needs a new reminder queue.            |
+| `enqueueAllPauseThreshold`      | `worker:run --all` pauses while the queue of its priority holds more jobs.                   |
+| `jwt.signingKid`                | The key which signs. Without it no job tokens can be issued.                                 |
+| `jwt.issuer`                    | The `iss` claim.                                                                             |
+
+## Command line
+
+[`worker:run <id|name> (--element <id> | --all) [--priority high|normal|low]`](/command/worker-run) creates jobs without
+an event: one for one element (merging applies), or for all elements with a matching type and a satisfied rule, page by
+page, pausing while the queue is longer than `enqueueAllPauseThreshold`.

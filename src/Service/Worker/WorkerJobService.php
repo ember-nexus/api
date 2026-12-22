@@ -1,0 +1,555 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Worker;
+
+use App\Contract\NodeElementInterface;
+use App\Exception\Client409ConflictException;
+use App\Factory\Exception\Client403ForbiddenExceptionFactory;
+use App\Factory\Exception\Client409ConflictExceptionFactory;
+use App\Service\ElementManager;
+use App\Service\ElementToRawService;
+use App\Service\Jwt\JwtService;
+use App\Type\RedisPrefixType;
+use App\Type\Uuid;
+use App\Type\Worker\JobScope;
+use App\Type\Worker\WorkerDefinition;
+use App\Type\Worker\WorkerQueueMessage;
+use EmberNexusBundle\Service\EmberNexusConfiguration;
+use EmberNexusBundle\Service\WorkersConfiguration;
+use Predis\Client as RedisClient;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+use function Safe\json_decode;
+use function Safe\json_encode;
+use function Safe\strtotime;
+
+/**
+ * The life of a job after it was enqueued: handing it out (`next`), heartbeats, the outcome reported by the worker
+ * (`complete`, `fail`, `decline`) and the follow up of timeouts, retries and dead letters. The state of a job is the
+ * Redis hash `workers:job:{jobId}`; every transition is a compare-and-set on state and attempt, so concurrent requests
+ * and reminders can not both win. Losing the state of a job leads to duplicate execution, never to a lost job.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
+ * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
+ */
+class WorkerJobService
+{
+    public const string STATE_QUEUED = 'queued';
+    public const string STATE_STARTED = 'started';
+    public const string STATE_DONE = 'done';
+    public const string STATE_RETRYING = 'retrying';
+    public const string STATE_DECLINED = 'declined';
+    public const string STATE_DEAD = 'dead';
+    public const int STATE_MARGIN_IN_SECONDS = 86400;
+
+    /**
+     * Sets the fields if state, attempt and (if given) deadline are as expected: KEYS[1] the job, ARGV[1] state,
+     * ARGV[2] attempt, ARGV[3] deadline or empty, then pairs of field and value.
+     */
+    private const string COMPARE_AND_SET = <<<'LUA'
+        if redis.call('HGET', KEYS[1], 'state') ~= ARGV[1] then return 0 end
+        if redis.call('HGET', KEYS[1], 'attempt') ~= ARGV[2] then return 0 end
+        if ARGV[3] ~= '' and redis.call('HGET', KEYS[1], 'deadline') ~= ARGV[3] then return 0 end
+        for i = 4, #ARGV, 2 do redis.call('HSET', KEYS[1], ARGV[i], ARGV[i + 1]) end
+        return 1
+        LUA;
+
+    private const string DELETE_IF_EQUAL = <<<'LUA'
+        if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
+        return 0
+        LUA;
+
+    public function __construct(
+        private RedisClient $redisClient,
+        private WorkerQueueService $workerQueueService,
+        private WorkerEngineService $workerEngineService,
+        private WorkerJobEnqueueService $workerJobEnqueueService,
+        private WorkerMetricsService $workerMetricsService,
+        private WorkerService $workerService,
+        private ElementManager $elementManager,
+        private ElementToRawService $elementToRawService,
+        private JwtService $jwtService,
+        private EmberNexusConfiguration $emberNexusConfiguration,
+        private LoggerInterface $logger,
+        private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
+        private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
+    ) {
+    }
+
+    /**
+     * Hands out the next job of the worker.
+     *
+     * @return array<string, mixed>|null the job, null if there is none
+     */
+    public function next(WorkerDefinition $worker): ?array
+    {
+        $workerId = $worker->id->toString();
+        $config = $this->emberNexusConfiguration->getWorkers();
+        if (!$worker->isActive() || null === $worker->userId) {
+            return null;
+        }
+        $nonEmpty = array_keys(array_filter($this->workerQueueService->countJobs($workerId), static fn (int $count): bool => $count > 0));
+        $job = null;
+        while (null === $job) {
+            $priority = $this->workerEngineService->pickPriority($workerId, WorkersConfiguration::PRIORITIES, $config->priorityWeights, $nonEmpty);
+            if (null === $priority) {
+                break;
+            }
+            $message = $this->workerQueueService->get(WorkerQueueService::getJobQueueName($workerId, $priority));
+            if (null === $message) {
+                $nonEmpty = array_values(array_diff($nonEmpty, [$priority]));
+                continue;
+            }
+            try {
+                $job = $this->start($worker, $message, $priority);
+            } catch (Throwable $throwable) {
+                $message->requeue();
+                throw $throwable;
+            }
+        }
+
+        return $job;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function heartbeat(JobScope $scope): array
+    {
+        $job = $this->getStartedJob($scope);
+        $config = $this->emberNexusConfiguration->getWorkers();
+        $now = time();
+        $deadline = (int) ($job['deadline'] ?? 0);
+        $newDeadline = max($deadline, min($now + $config->tokenTtlInSeconds, (int) ($job['startedAt'] ?? $now) + $config->maxJobDurationInSeconds));
+        if (!$this->compareAndSet($scope->jobId, self::STATE_STARTED, $scope->attempt, ['deadline' => (string) $newDeadline], $job['deadline'] ?? '')) {
+            throw $this->conflict($scope);
+        }
+        $this->workerQueueService->publishReminder($scope->jobId, $scope->attempt);
+
+        return [
+            'type' => '_HeartbeatResponse',
+            'expiresAt' => self::formatTime($newDeadline),
+            'token' => $this->signJobToken($scope->userId, $scope->workerId, $scope->jobId, $scope->attempt, $scope->elementIds, $newDeadline),
+        ];
+    }
+
+    public function complete(JobScope $scope): void
+    {
+        $this->getStartedJob($scope);
+        if (!$this->compareAndSet($scope->jobId, self::STATE_STARTED, $scope->attempt, ['state' => self::STATE_DONE])) {
+            throw $this->conflict($scope);
+        }
+        $this->redisClient->srem(RedisPrefixType::WORKERS_INPROGRESS->value.$scope->workerId, [$scope->jobId]);
+        $this->workerMetricsService->record($scope->workerId, WorkerMetricsService::COMPLETED);
+    }
+
+    /**
+     * @return array<string, mixed> the response of `fail`
+     */
+    public function fail(JobScope $scope, bool $retryable, ?string $title, ?string $detail): array
+    {
+        $job = $this->getStartedJob($scope);
+        $this->logger->notice('A worker reported a failed job.', ['job' => $scope->jobId, 'worker' => $scope->workerId, 'attempt' => $scope->attempt, 'retryable' => $retryable, 'title' => $title, 'detail' => $detail]);
+
+        return $this->failJob($scope->jobId, $job, $retryable, null);
+    }
+
+    public function decline(JobScope $scope, ?string $reason): void
+    {
+        $job = $this->getStartedJob($scope);
+        $this->logger->info('A worker declined a job.', ['job' => $scope->jobId, 'worker' => $scope->workerId, 'reason' => $reason]);
+        if (!$this->compareAndSet($scope->jobId, self::STATE_STARTED, $scope->attempt, ['state' => self::STATE_DECLINED])) {
+            throw $this->conflict($scope);
+        }
+        $this->redisClient->srem(RedisPrefixType::WORKERS_INPROGRESS->value.$scope->workerId, [$scope->jobId]);
+        $this->workerMetricsService->record($scope->workerId, WorkerMetricsService::DECLINED);
+        if (!$this->moveToCandidate($job)) {
+            $this->logger->warning('A job was declined and no other worker is available for it, it ends here.', ['job' => $scope->jobId, 'worker' => $scope->workerId, 'element' => $job['element'] ?? null]);
+        }
+    }
+
+    /**
+     * Handles a reminder `{jobId, attempt}` which came back from the queue of expired reminders.
+     *
+     * @param array<string, mixed> $reminder
+     */
+    public function handleReminder(array $reminder): void
+    {
+        $jobId = $reminder['jobId'] ?? null;
+        $attempt = $reminder['attempt'] ?? null;
+        if (!is_string($jobId) || !is_int($attempt)) {
+            return;
+        }
+        $job = $this->loadJob($jobId);
+        if ([] === $job || (int) ($job['attempt'] ?? 0) !== $attempt) {
+            return; // gone, or a newer attempt has its own reminders
+        }
+        $now = time();
+        switch ($job['state'] ?? '') {
+            case self::STATE_STARTED:
+                if ((int) ($job['deadline'] ?? 0) > $now) {
+                    $this->workerQueueService->publishReminder($jobId, $attempt);
+
+                    return;
+                }
+                $this->logger->notice('A job ran into its deadline.', ['job' => $jobId, 'worker' => $job['worker'] ?? '', 'attempt' => $attempt]);
+                $this->failJob($jobId, $job, true, $job['deadline'] ?? '', WorkerMetricsService::EXPIRED);
+                break;
+            case self::STATE_RETRYING:
+                if ((int) ($job['retryAt'] ?? 0) > $now) {
+                    $this->workerQueueService->publishReminder($jobId, $attempt);
+
+                    return;
+                }
+                $this->requeue($jobId, $job);
+                break;
+            default:
+                break; // done, declined, dead, queued
+        }
+    }
+
+    /**
+     * Replays the dead letters of the worker which are due; the others go to the end of the queue.
+     *
+     * @return int the number of replayed jobs
+     */
+    public function replayDeadLetters(string $workerId): int
+    {
+        $queue = WorkerQueueService::getDeadQueueName($workerId);
+        $delays = $this->emberNexusConfiguration->getWorkers()->deadLetterReplayInSeconds;
+        $replayed = 0;
+        for ($remaining = $this->workerQueueService->count($queue); $remaining > 0; --$remaining) {
+            $message = $this->workerQueueService->get($queue);
+            if (null === $message) {
+                break;
+            }
+            $replayed += $this->replayDeadLetter($workerId, $message, $delays) ? 1 : 0;
+        }
+
+        return $replayed;
+    }
+
+    /**
+     * @param list<int> $delays
+     */
+    private function replayDeadLetter(string $workerId, WorkerQueueMessage $message, array $delays): bool
+    {
+        $data = $message->data;
+        $replays = is_int($data['replays'] ?? null) ? $data['replays'] : 0;
+        $deadAt = is_int($data['deadAt'] ?? null) ? $data['deadAt'] : 0;
+        if ($replays >= count($delays)) {
+            $this->logger->error('A dead letter was replayed as often as configured and is dropped.', ['worker' => $workerId, 'job' => $data['jobId'] ?? null, 'element' => $data['elementId'] ?? null]);
+            $message->ack();
+
+            return false;
+        }
+        if ($deadAt + $delays[$replays] > time()) {
+            $this->workerQueueService->publishDead($workerId, $data); // to the end of the queue
+            $message->ack();
+
+            return false;
+        }
+        $priority = is_string($data['priority'] ?? null) ? $data['priority'] : WorkersConfiguration::PRIORITY_NORMAL;
+        unset($data['deadAt']);
+        $data['replays'] = $replays + 1;
+        $data['attempt'] = 1;
+        $this->workerQueueService->publishJob($workerId, $priority, $data);
+        $message->ack();
+
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>|null the job, null if it was dropped
+     *
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     * @SuppressWarnings("PHPMD.NPathComplexity")
+     */
+    private function start(WorkerDefinition $worker, WorkerQueueMessage $message, string $priority): ?array
+    {
+        $data = $message->data;
+        $config = $this->emberNexusConfiguration->getWorkers();
+        $jobId = $data['jobId'] ?? null;
+        $elementId = $data['elementId'] ?? null;
+        $elementType = $data['elementType'] ?? null;
+        $event = $data['event'] ?? null;
+        $definedAt = is_string($data['definedAt'] ?? null) ? self::parseTime($data['definedAt']) : 0;
+        if (!is_string($jobId) || !is_string($elementId) || !Uuid::isValid($elementId) || !is_string($elementType) || !is_array($event) || !is_string($event['type'] ?? null)) {
+            $this->logger->error('A job message is invalid and is dropped.', ['worker' => $worker->id->toString()]);
+            $message->ack();
+
+            return null;
+        }
+        $workerId = $worker->id->toString();
+        $eventType = $event['type'];
+        if ($definedAt + $config->startWindowInSeconds < time()) {
+            $this->logger->notice('A job was not started in time and is dropped.', ['job' => $jobId, 'worker' => $workerId, 'element' => $elementId]);
+            $this->workerMetricsService->record($workerId, WorkerMetricsService::DROPPED);
+            $this->redisClient->eval(self::DELETE_IF_EQUAL, 1, RedisPrefixType::WORKERS_PENDING->value.$workerId.':'.$elementId, $jobId);
+            $message->ack();
+
+            return null;
+        }
+        $element = null;
+        if (WorkerDefinition::EVENT_POST_DELETE !== $eventType) {
+            $element = $this->elementManager->getElement(Uuid::fromString($elementId));
+            if (null === $element) {
+                $this->logger->info('A job is obsolete, its element does not exist anymore.', ['job' => $jobId, 'worker' => $workerId, 'element' => $elementId]);
+                $this->workerMetricsService->record($workerId, WorkerMetricsService::DROPPED);
+                $this->redisClient->eval(self::DELETE_IF_EQUAL, 1, RedisPrefixType::WORKERS_PENDING->value.$workerId.':'.$elementId, $jobId);
+                $message->ack();
+
+                return null;
+            }
+        }
+        $attempt = is_int($data['attempt'] ?? null) ? $data['attempt'] : 1;
+        $now = time();
+        $deadline = $now + $config->tokenTtlInSeconds;
+        $userId = $worker->userId;
+        if (null === $userId) {
+            return null;
+        }
+        $token = $this->signJobToken($userId, $workerId, $jobId, $attempt, [$elementId], $deadline);
+        // everything which can fail is done before the job is stored and the message is acknowledged, so that `next`
+        // can put the message back; afterwards a failure is left to the deadline of the job
+        $payload = null === $element ? ['type' => $elementType, 'id' => $elementId] : $this->elementToRawService->elementToRaw($element);
+        if ($element instanceof NodeElementInterface || null === $element) {
+            unset($payload['start'], $payload['end']);
+        }
+
+        $key = RedisPrefixType::WORKERS_JOB->value.$jobId;
+        $this->redisClient->hmset($key, [
+            'state' => self::STATE_STARTED,
+            'worker' => $workerId,
+            'element' => $elementId,
+            'elementType' => $elementType,
+            'priority' => $priority,
+            'candidates' => json_encode($data['candidates'] ?? []),
+            'attempt' => (string) $attempt,
+            'definedAt' => (string) $definedAt,
+            'startedAt' => (string) $now,
+            'deadline' => (string) $deadline,
+            'retryAt' => '',
+            'message' => json_encode($data),
+        ]);
+        $this->redisClient->expire($key, $config->maxJobDurationInSeconds + self::STATE_MARGIN_IN_SECONDS);
+        $this->redisClient->sadd(RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, [$jobId]);
+        $this->workerQueueService->publishReminder($jobId, $attempt);
+        $message->ack();
+        $this->redisClient->eval(self::DELETE_IF_EQUAL, 1, RedisPrefixType::WORKERS_PENDING->value.$workerId.':'.$elementId, $jobId);
+
+        return [
+            'type' => '_Job',
+            'id' => $jobId,
+            'worker' => $workerId,
+            'attempt' => $attempt,
+            'priority' => $priority,
+            'definedAt' => self::formatTime($definedAt),
+            'startedAt' => self::formatTime($now),
+            'expiresAt' => self::formatTime($deadline),
+            'event' => $event,
+            'element' => $payload,
+            'token' => $token,
+        ];
+    }
+
+    /**
+     * Routes a failed job: retry with backoff, next candidate or dead letter.
+     *
+     * @param array<string, string> $job
+     * @param string|null           $expectedDeadline set if the failure was found by a reminder, so a heartbeat in between wins
+     * @param string                $metric           counted once the job has left the state `started`, so lost races are not counted
+     *
+     * @return array<string, mixed>
+     */
+    private function failJob(string $jobId, array $job, bool $retryable, ?string $expectedDeadline, string $metric = WorkerMetricsService::FAILED): array
+    {
+        $config = $this->emberNexusConfiguration->getWorkers();
+        $attempt = (int) ($job['attempt'] ?? 1);
+        $workerId = $job['worker'] ?? '';
+        if ($retryable && $attempt < $config->maxAttempts) {
+            $retryAt = time() + $config->getBackoffInSecondsForAttempt($attempt + 1);
+            if (!$this->compareAndSet($jobId, self::STATE_STARTED, $attempt, ['state' => self::STATE_RETRYING, 'retryAt' => (string) $retryAt], $expectedDeadline ?? '')) {
+                throw $this->conflict(null);
+            }
+            $this->workerMetricsService->record($workerId, $metric);
+            $this->redisClient->srem(RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, [$jobId]);
+            $this->workerQueueService->publishReminder($jobId, $attempt);
+
+            return ['type' => '_FailResponse', 'next' => 'retry', 'attempt' => $attempt + 1, 'retryAt' => self::formatTime($retryAt)];
+        }
+        if (!$this->compareAndSet($jobId, self::STATE_STARTED, $attempt, ['state' => self::STATE_DEAD], $expectedDeadline ?? '')) {
+            throw $this->conflict(null);
+        }
+        $this->workerMetricsService->record($workerId, $metric);
+        $this->redisClient->srem(RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, [$jobId]);
+        if ($this->moveToCandidate($job)) {
+            return ['type' => '_FailResponse', 'next' => 'candidate', 'attempt' => 1, 'retryAt' => null];
+        }
+        $this->deadLetter($job);
+
+        return ['type' => '_FailResponse', 'next' => 'deadLetter', 'attempt' => $attempt, 'retryAt' => null];
+    }
+
+    /**
+     * Enqueues the job for the first candidate which is still active.
+     *
+     * @param array<string, string> $job
+     */
+    private function moveToCandidate(array $job): bool
+    {
+        /** @var list<string> $candidates */
+        $candidates = json_decode($job['candidates'] ?? '[]', true);
+        $message = json_decode($job['message'] ?? '{}', true);
+        if (!is_array($message)) {
+            return false;
+        }
+        while ([] !== $candidates) {
+            $candidateId = array_shift($candidates);
+            $candidate = $this->workerService->find($candidateId);
+            if (null === $candidate || !$candidate->isActive()) {
+                continue;
+            }
+            $event = is_array($message['event'] ?? null) ? $message['event'] : [];
+            /** @var list<string> $changes */
+            $changes = is_array($event['changes'] ?? null) ? array_values(array_filter($event['changes'], is_string(...))) : [];
+            $this->workerJobEnqueueService->enqueueForWorker([
+                'elementId' => $job['element'] ?? '',
+                'elementType' => $job['elementType'] ?? '',
+                'event' => is_string($event['type'] ?? null) ? $event['type'] : WorkerDefinition::EVENT_POST_UPDATE,
+                'changes' => $changes,
+            ], $candidateId, $candidates, is_string($job['priority'] ?? null) ? $job['priority'] : WorkersConfiguration::PRIORITY_NORMAL, self::formatTime((int) ($job['definedAt'] ?? time())));
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string, string> $job
+     */
+    private function deadLetter(array $job): void
+    {
+        $message = json_decode($job['message'] ?? '{}', true);
+        if (!is_array($message)) {
+            return;
+        }
+        $workerId = $job['worker'] ?? '';
+        $this->workerMetricsService->record($workerId, WorkerMetricsService::DEAD);
+        $this->logger->error('A job is dead, it is replayed later.', ['job' => $message['jobId'] ?? null, 'worker' => $workerId, 'element' => $job['element'] ?? null]);
+        $message['deadAt'] = time();
+        $message['replays'] = is_int($message['replays'] ?? null) ? $message['replays'] : 0;
+        /** @var array<string, mixed> $message */
+        $this->workerQueueService->publishDead($workerId, $message);
+    }
+
+    /**
+     * @param array<string, string> $job
+     */
+    private function requeue(string $jobId, array $job): void
+    {
+        $attempt = (int) ($job['attempt'] ?? 1);
+        $workerId = $job['worker'] ?? '';
+        $message = json_decode($job['message'] ?? '{}', true);
+        if (!is_array($message)) {
+            return;
+        }
+        if (!$this->compareAndSet($jobId, self::STATE_RETRYING, $attempt, ['state' => self::STATE_QUEUED, 'attempt' => (string) ($attempt + 1)])) {
+            return;
+        }
+        $message['attempt'] = $attempt + 1;
+        try {
+            /** @var array<string, mixed> $message */
+            $this->workerQueueService->publishJob($workerId, is_string($job['priority'] ?? null) ? $job['priority'] : WorkersConfiguration::PRIORITY_NORMAL, $message);
+        } catch (Throwable $throwable) {
+            $this->redisClient->hmset(RedisPrefixType::WORKERS_JOB->value.$jobId, ['state' => self::STATE_RETRYING, 'attempt' => (string) $attempt]);
+            throw $throwable;
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function getStartedJob(JobScope $scope): array
+    {
+        $job = $this->loadJob($scope->jobId);
+        if ([] === $job || self::STATE_STARTED !== ($job['state'] ?? null) || (int) ($job['attempt'] ?? 0) !== $scope->attempt || ($job['worker'] ?? null) !== $scope->workerId) {
+            throw $this->conflict($scope);
+        }
+
+        return $job;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function loadJob(string $jobId): array
+    {
+        /** @var array<string, string> $job */
+        $job = $this->redisClient->hgetall(RedisPrefixType::WORKERS_JOB->value.$jobId);
+
+        return $job;
+    }
+
+    /**
+     * @param array<string, string> $set
+     */
+    private function compareAndSet(string $jobId, string $state, int $attempt, array $set, string $deadline = ''): bool
+    {
+        $arguments = [$state, (string) $attempt, $deadline];
+        foreach ($set as $field => $value) {
+            $arguments[] = $field;
+            $arguments[] = $value;
+        }
+
+        return 1 === $this->redisClient->eval(self::COMPARE_AND_SET, 1, RedisPrefixType::WORKERS_JOB->value.$jobId, ...$arguments);
+    }
+
+    /**
+     * @param list<string> $elementIds
+     */
+    private function signJobToken(Uuid $userId, string $workerId, string $jobId, int $attempt, array $elementIds, int $expires): string
+    {
+        return $this->jwtService->sign([
+            'sub' => $userId->toString(),
+            'worker' => $workerId,
+            'job' => $jobId,
+            'attempt' => $attempt,
+            'scope' => ['elements' => $elementIds],
+        ], $expires);
+    }
+
+    private function conflict(?JobScope $scope): Client409ConflictException
+    {
+        return $this->client409ConflictExceptionFactory->createFromDetail(null === $scope
+            ? 'The job changed in the meantime.'
+            : sprintf("The job '%s' is not in progress in attempt %d.", $scope->jobId, $scope->attempt));
+    }
+
+    public function assertJobScope(?JobScope $scope, string $jobId): JobScope
+    {
+        if (null === $scope || $scope->jobId !== $jobId) {
+            throw $this->client403ForbiddenExceptionFactory->createFromTemplate('This endpoint needs the token of the job.');
+        }
+
+        return $scope;
+    }
+
+    public static function parseTime(string $time): int
+    {
+        try {
+            return strtotime($time);
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    public static function formatTime(int $time): string
+    {
+        return gmdate('Y-m-d\TH:i:s\Z', $time);
+    }
+}

@@ -13,6 +13,8 @@ services:
       - ./volumes/well-known-security.txt:/well-known-security.txt
       # the configuration of the test instances: the role search and the embedding provider test
       - ../tests/EndToEndTests/configuration.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
+      # the keys of the tests of workers, key A signs and key B verifies
+      - ../tests/EndToEndTests/jwt:/etc/ember-nexus/jwt:ro
     ports:
       - "80:80"
 

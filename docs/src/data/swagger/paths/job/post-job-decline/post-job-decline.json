@@ -1,0 +1,73 @@
+{
+  "paths": {
+    "/job/{jobId}/decline": {
+      "post": {
+        "summary": "Decline a job",
+        "description": "Declines a job.",
+        "operationId": "post-job-decline",
+        "tags": [
+          "Job"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "description": "Id of the job.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z]{37}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/job/02IiNr0GQHNJQGyGtCkJWmKv7gwrgTZsdHM7A/decline",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer eyJhbGciOiJFZDI1NTE5Ii..."
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"reason\": \"Unsupported CAD variant\"}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

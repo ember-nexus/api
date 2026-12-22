@@ -1,0 +1,31 @@
+{
+  "type": "_WorkerCollection",
+  "id": "/worker",
+  "totalNodes": 1,
+  "links": {
+    "first": "/worker",
+    "previous": null,
+    "next": null,
+    "last": "/worker"
+  },
+  "nodes": [
+    {
+      "type": "_Worker",
+      "id": "02IiNr0GQKNvFhR4kGlj6912mRVTiUFHcHmK1",
+      "name": "example-collection",
+      "description": null,
+      "enabled": true,
+      "priority": 0,
+      "exclusiveKey": null,
+      "events": [
+        "postCreate"
+      ],
+      "types": [
+        "ExampleDocument"
+      ],
+      "rule": null,
+      "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS"
+    }
+  ],
+  "relations": []
+}

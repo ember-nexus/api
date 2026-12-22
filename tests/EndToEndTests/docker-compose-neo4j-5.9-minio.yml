@@ -41,6 +41,7 @@ services:
       - ./well-known-security.txt:/well-known-security.txt
       - container-log:/shared-logs:ro
       - ./configuration.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
+      - ./jwt:/etc/ember-nexus/jwt:ro
 
   api-prod:
     container_name: api-prod
@@ -59,6 +60,7 @@ services:
       # the repository is deliberately not mounted: the production image is tested as it is shipped
       - ./well-known-security.txt:/well-known-security.txt
       - ./configuration.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
+      - ./jwt:/etc/ember-nexus/jwt:ro
 
   # dedicated instance for the explicit ANONYMOUS_USER_READONLY=true end-to-end test scenario (as opposed to the
   # unset default fallback tested against api-prod above); also exercises the "TRUE" casing of the boolean parsing

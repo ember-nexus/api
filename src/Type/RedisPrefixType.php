@@ -41,4 +41,20 @@ enum RedisPrefixType: string
     case LOCK_SCHEMA = 'lock:schema:';
     case LOCK_MIGRATION = 'lock:migration:';
     case LOCK_TYPE_WRITE = 'lock:type-write:';
+
+    /** incremented whenever a worker or its RUNS_AS relation is written, see {@see \App\Service\Worker\WorkerVersionService} */
+    case WORKERS_RULES_VERSION = 'workers:rules:version';
+    case LOCK_WORKER_DEFINITION = 'lock:worker-definition';
+    /** `workers:pending:{workerId}:{elementId}`, the id of the job which waits for the element, see merging at enqueue */
+    case WORKERS_PENDING = 'workers:pending:';
+    /** `workers:job:{jobId}`, the state of a job which was handed out */
+    case WORKERS_JOB = 'workers:job:';
+    /** `workers:inprogress:{workerId}`, the ids of the jobs in progress, for monitoring only */
+    case WORKERS_INPROGRESS = 'workers:inprogress:';
+    /** `workers:metrics:jobs:{workerId}`, hash with the number of jobs by outcome */
+    case WORKERS_METRICS_JOBS = 'workers:metrics:jobs:';
+
+    /** set to reject all JWTs and to issue none, see {@see \App\Service\Jwt\JwtKillSwitchService} */
+    case JWT_KILL_ALL = 'jwt:kill:all';
+    case JWT_KILL_KID = 'jwt:kill:kid:';
 }

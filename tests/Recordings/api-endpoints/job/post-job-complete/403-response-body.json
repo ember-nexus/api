@@ -1,0 +1,7 @@
+{
+  "type": "http://localhost/error/403/forbidden",
+  "title": "Forbidden",
+  "status": 403,
+  "instance": "urn:uuid:02IiNr8tzUY6E7ziDuFlMpfUp0CNxko1fXb0A",
+  "detail": "This endpoint needs the token of the job."
+}

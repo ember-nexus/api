@@ -25,6 +25,7 @@ use App\Service\ElementTypeService;
 use App\Service\EtagService;
 use App\Service\ResponsePreferenceService;
 use App\Service\Schema\SchemaService;
+use App\Service\Worker\WorkerService;
 use App\Type\AccessType;
 use App\Type\ElementKind;
 use App\Type\Etag;
@@ -92,6 +93,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -127,6 +129,7 @@ class EtagServiceTest extends TestCase
                 new ResponsePreferenceService(),
                 $this->prophesize(ElementTypeService::class)->reveal(),
                 $this->prophesize(CapabilityService::class)->reveal(),
+                $this->prophesize(WorkerService::class)->reveal(),
                 $this->createNotFoundFactory()
             );
             $etagService->setCurrentRequestEtagFromRequestAndEtagType(
@@ -161,6 +164,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -196,6 +200,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -227,6 +232,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -258,6 +264,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -289,6 +296,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -320,6 +328,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -353,6 +362,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -374,6 +384,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->prophesize(CapabilityService::class)->reveal(),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -407,6 +418,7 @@ class EtagServiceTest extends TestCase
                 $responsePreferenceService,
                 $this->prophesize(ElementTypeService::class)->reveal(),
                 $this->prophesize(CapabilityService::class)->reveal(),
+                $this->prophesize(WorkerService::class)->reveal(),
                 $this->createNotFoundFactory()
             );
 
@@ -438,6 +450,7 @@ class EtagServiceTest extends TestCase
             $responsePreferenceService,
             $elementTypeService ?? $this->prophesize(ElementTypeService::class)->reveal(),
             $capabilityService,
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
     }
@@ -509,6 +522,7 @@ class EtagServiceTest extends TestCase
                 new ResponsePreferenceService(),
                 $this->prophesize(ElementTypeService::class)->reveal(),
                 $this->createCapabilityService(false),
+                $this->prophesize(WorkerService::class)->reveal(),
                 $this->createNotFoundFactory()
             );
 
@@ -559,6 +573,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->createCapabilityService(true),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 
@@ -587,6 +602,7 @@ class EtagServiceTest extends TestCase
             new ResponsePreferenceService(),
             $this->prophesize(ElementTypeService::class)->reveal(),
             $this->createCapabilityService(true),
+            $this->prophesize(WorkerService::class)->reveal(),
             $this->createNotFoundFactory()
         );
 

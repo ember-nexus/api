@@ -37,6 +37,7 @@ services:
       - ../../:/var/www/html
       - ./well-known-security.txt:/well-known-security.txt
       - ../EndToEndTests/configuration.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
+      - ../EndToEndTests/jwt:/etc/ember-nexus/jwt:ro
 
   api:
     container_name: api
@@ -55,6 +56,7 @@ services:
       # the repository is deliberately not mounted: the production image is tested as it is shipped
       - ./well-known-security.txt:/well-known-security.txt
       - ../EndToEndTests/configuration.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
+      - ../EndToEndTests/jwt:/etc/ember-nexus/jwt:ro
 
   # second API instance, only differs in its configuration file; targeted via API_DOMAIN=http://api-different-configuration-1
   api-different-configuration-1:

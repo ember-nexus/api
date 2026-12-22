@@ -1,0 +1,7 @@
+{
+  "type": "http://localhost/error/409/conflict",
+  "title": "Conflict",
+  "status": 409,
+  "instance": "urn:uuid:02IiNrNCVRj9iuybZACYPSStxT6uRVcqRlyNM",
+  "detail": "A worker with the name 'example-taken' exists already."
+}

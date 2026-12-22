@@ -14,6 +14,7 @@ use App\Type\AccessType;
 use App\Type\ElementKind;
 use App\Type\ResolvedType;
 use App\Type\Uuid;
+use App\Type\Worker\JobScope;
 use Laudis\Neo4j\Contracts\ClientInterface;
 use Laudis\Neo4j\Databags\Statement;
 use Laudis\Neo4j\Databags\SummarizedResult;
@@ -92,6 +93,7 @@ class AccessCheckerTest extends TestCase
         $tokenId = Uuid::generate();
 
         $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->getJobScope()->willReturn(null);
         $authProvider->isAnonymous()->willReturn(false);
         $authProvider->getTokenId()->willReturn($tokenId);
 
@@ -124,6 +126,7 @@ class AccessCheckerTest extends TestCase
         $elementId = Uuid::generate();
 
         $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->getJobScope()->willReturn(null);
 
         $logger = $this->prophesize(LoggerInterface::class);
         $logger->notice(Argument::cetera())->shouldNotBeCalled();
@@ -144,6 +147,7 @@ class AccessCheckerTest extends TestCase
         $elementId = Uuid::generate();
 
         $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->getJobScope()->willReturn(null);
         $authProvider->isAnonymous()->willReturn(true);
         $authProvider->getTokenId()->willReturn(null);
 
@@ -176,6 +180,7 @@ class AccessCheckerTest extends TestCase
         $elementId = Uuid::generate();
 
         $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->getJobScope()->willReturn(null);
         $authProvider->isAnonymous()->willReturn(true);
         $authProvider->getTokenId()->willReturn(null);
 
@@ -363,6 +368,7 @@ class AccessCheckerTest extends TestCase
     public function testCapabilityDoesNotGrantWriteAccess(): void
     {
         $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->getJobScope()->willReturn(null);
         $authProvider->isAnonymous()->willReturn(false);
         $authProvider->getTokenId()->willReturn(Uuid::generate());
         $accessChecker = $this->buildAccessChecker(
@@ -404,6 +410,7 @@ class AccessCheckerTest extends TestCase
         });
         $cache = new AccessResultCacheService();
         $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->getJobScope()->willReturn(null);
         $authProvider->isAnonymous()->willReturn(true);
         $authProvider->getTokenId()->willReturn(null);
         $accessChecker = $this->buildAccessChecker(
@@ -496,5 +503,36 @@ class AccessCheckerTest extends TestCase
 
             $this->assertFalse($accessChecker->hasUnconditionalReadAccessToNode(Uuid::generate(), Uuid::generate(), '`Data`'));
         }
+    }
+
+    public function testElementsInTheScopeOfAJobAreAccessibleForItsUserWithoutAQuery(): void
+    {
+        $userId = Uuid::generate();
+        $inScope = Uuid::generate();
+        $clientProphecy = $this->prophesize(ClientInterface::class);
+        $clientProphecy->runStatement(Argument::any())->shouldNotBeCalled();
+
+        $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->getJobScope()->willReturn(new JobScope('job', 'worker', 1, $userId, [$inScope->toString()]));
+        $checker = $this->buildAccessChecker(false, $inScope->toString(), $this->prophesize(LoggerInterface::class)->reveal(), $authProvider->reveal(), clientProphecy: $clientProphecy);
+
+        foreach ([AccessType::READ, AccessType::UPDATE, AccessType::DELETE] as $accessType) {
+            self::assertTrue($checker->hasAccessToElement($userId, $inScope, $accessType));
+        }
+    }
+
+    public function testTheScopeOfAJobDoesNotGrantAnythingToOtherUsers(): void
+    {
+        $workerUserId = Uuid::generate();
+        $inScope = Uuid::generate();
+        $authProvider = $this->prophesize(AuthProvider::class);
+        $authProvider->getJobScope()->willReturn(new JobScope('job', 'worker', 1, $workerUserId, [$inScope->toString()]));
+        $authProvider->isAnonymous()->willReturn(false);
+        $authProvider->getTokenId()->willReturn(null);
+        $logger = $this->prophesize(LoggerInterface::class);
+        $logger->notice(Argument::cetera())->shouldBeCalled();
+        $checker = $this->buildAccessChecker(false, $inScope->toString(), $logger->reveal(), $authProvider->reveal());
+
+        self::assertFalse($checker->hasAccessToElement(Uuid::generate(), $inScope, AccessType::READ));
     }
 }

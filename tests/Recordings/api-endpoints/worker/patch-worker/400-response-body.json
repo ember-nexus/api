@@ -1,0 +1,7 @@
+{
+  "type": "http://localhost/error/400/bad-content",
+  "title": "Bad content",
+  "status": 400,
+  "instance": "urn:uuid:02IiNrXUANct0fgzXs8XwUuOxMtoVGwsKq6jG",
+  "detail": "Endpoint expects property 'priority' to be integer, got string 'high'."
+}

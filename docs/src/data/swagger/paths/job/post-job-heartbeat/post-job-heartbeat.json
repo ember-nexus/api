@@ -1,0 +1,50 @@
+{
+  "paths": {
+    "/job/{jobId}/heartbeat": {
+      "post": {
+        "summary": "Extend a job",
+        "description": "Extends the deadline of a job and answers a new token.",
+        "operationId": "post-job-heartbeat",
+        "tags": [
+          "Job"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "description": "Id of the job.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z]{37}$"
+            }
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/job/02IiNr0GQHNJQGyGtCkJWmKv7gwrgTZsdHM7A/heartbeat",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer eyJhbGciOiJFZDI1NTE5Ii..."
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -23,6 +23,7 @@ class EmberNexusConfiguration
     public const string CAPABILITY_SCHEMA_MANAGE = 'schema.manage';
     public const string CAPABILITY_EMBEDDING_CREATE = 'embedding.create';
     public const string CAPABILITY_LOCK_UNLOCK = 'lock.unlock';
+    public const string CAPABILITY_WORKER_DEFINE = 'worker.define';
     /**
      * Capabilities which are defined by the API itself; roles may only reference these and the wildcard.
      */
@@ -34,6 +35,7 @@ class EmberNexusConfiguration
         self::CAPABILITY_SCHEMA_MANAGE,
         self::CAPABILITY_EMBEDDING_CREATE,
         self::CAPABILITY_LOCK_UNLOCK,
+        self::CAPABILITY_WORKER_DEFINE,
     ];
     public const string ROLE_NAME_REGEX = '/^[A-Za-z0-9][A-Za-z0-9_-]*$/';
 
@@ -101,6 +103,22 @@ class EmberNexusConfiguration
     public const string WEBDAV_COPY_MAX_ELEMENTS = 'maxElements';
     public const string WEBDAV_COPY_MAX_SYNCHRONOUS_ELEMENTS = 'maxSynchronousElements';
     public const string WEBDAV_COPY_MAX_SYNCHRONOUS_BYTES = 'maxSynchronousBytes';
+
+    public const string WORKERS = 'workers';
+    public const string WORKERS_MATCH_IN_REQUEST = 'matchInRequest';
+    public const string WORKERS_TOKEN_TTL_IN_SECONDS = 'tokenTtlInSeconds';
+    public const string WORKERS_MAX_JOB_DURATION_IN_SECONDS = 'maxJobDurationInSeconds';
+    public const string WORKERS_START_WINDOW_IN_SECONDS = 'startWindowInSeconds';
+    public const string WORKERS_MAX_ATTEMPTS = 'maxAttempts';
+    public const string WORKERS_BACKOFF_IN_SECONDS = 'backoffInSeconds';
+    public const string WORKERS_DEAD_LETTER_REPLAY_IN_SECONDS = 'deadLetterReplayInSeconds';
+    public const string WORKERS_PRIORITY_WEIGHTS = 'priorityWeights';
+    public const string WORKERS_TIMEOUT_CHECK_INTERVAL_IN_SECONDS = 'timeoutCheckIntervalInSeconds';
+    public const string WORKERS_ENQUEUE_ALL_PAUSE_THRESHOLD = 'enqueueAllPauseThreshold';
+
+    public const string JWT = 'jwt';
+    public const string JWT_SIGNING_KID = 'signingKid';
+    public const string JWT_ISSUER = 'issuer';
 
     public const string TOKEN = 'token';
     public const string TOKEN_MIN_LIFETIME_IN_SECONDS = 'minLifetimeInSeconds';
@@ -172,6 +190,9 @@ class EmberNexusConfiguration
 
     private string $webDavImplicitElements = self::WEBDAV_IMPLICIT_ELEMENTS_BINARY_ONLY;
 
+    private ?WorkersConfiguration $workers = null;
+    private ?JwtConfiguration $jwt = null;
+
     private int $webDavCopyMaxElements = 2500;
     private int $webDavCopyMaxSynchronousElements = 25;
     private int $webDavCopyMaxSynchronousBytes = 536870912;
@@ -218,6 +239,84 @@ class EmberNexusConfiguration
     private static function createInvalidTypeException(array $keyParts, string $expectedType, mixed $value): Exception
     {
         return new Exception(sprintf("Configuration key '%s' must be %s, got %s.", implode('.', $keyParts), $expectedType, get_debug_type($value)));
+    }
+
+    /**
+     * @param array<array-key, mixed> $configuration
+     */
+    private static function getWorkersFromConfig(array $configuration): WorkersConfiguration
+    {
+        $keys = [self::WORKERS];
+        $raw = self::getValueFromConfig($configuration, $keys);
+        if (!is_array($raw)) {
+            throw self::createInvalidTypeException($keys, 'array', $raw);
+        }
+        $matchInRequest = self::getValueFromConfig($configuration, [self::WORKERS, self::WORKERS_MATCH_IN_REQUEST]);
+        if (!is_bool($matchInRequest)) {
+            throw self::createInvalidTypeException([self::WORKERS, self::WORKERS_MATCH_IN_REQUEST], 'bool', $matchInRequest);
+        }
+        $weights = [];
+        $rawWeights = self::getValueFromConfig($configuration, [self::WORKERS, self::WORKERS_PRIORITY_WEIGHTS]);
+        if (!is_array($rawWeights)) {
+            throw self::createInvalidTypeException([self::WORKERS, self::WORKERS_PRIORITY_WEIGHTS], 'array', $rawWeights);
+        }
+        foreach (WorkersConfiguration::PRIORITIES as $priority) {
+            $weights[$priority] = self::getIntValueFromConfig($configuration, [self::WORKERS, self::WORKERS_PRIORITY_WEIGHTS, $priority]);
+        }
+
+        return new WorkersConfiguration(
+            matchInRequest: $matchInRequest,
+            tokenTtlInSeconds: self::getIntValueFromConfig($configuration, [self::WORKERS, self::WORKERS_TOKEN_TTL_IN_SECONDS]),
+            maxJobDurationInSeconds: self::getIntValueFromConfig($configuration, [self::WORKERS, self::WORKERS_MAX_JOB_DURATION_IN_SECONDS]),
+            startWindowInSeconds: self::getIntValueFromConfig($configuration, [self::WORKERS, self::WORKERS_START_WINDOW_IN_SECONDS]),
+            maxAttempts: self::getIntValueFromConfig($configuration, [self::WORKERS, self::WORKERS_MAX_ATTEMPTS]),
+            backoffInSeconds: self::getIntListFromConfig($configuration, [self::WORKERS, self::WORKERS_BACKOFF_IN_SECONDS]),
+            deadLetterReplayInSeconds: self::getIntListFromConfig($configuration, [self::WORKERS, self::WORKERS_DEAD_LETTER_REPLAY_IN_SECONDS]),
+            priorityWeights: $weights,
+            timeoutCheckIntervalInSeconds: self::getIntValueFromConfig($configuration, [self::WORKERS, self::WORKERS_TIMEOUT_CHECK_INTERVAL_IN_SECONDS]),
+            enqueueAllPauseThreshold: self::getIntValueFromConfig($configuration, [self::WORKERS, self::WORKERS_ENQUEUE_ALL_PAUSE_THRESHOLD]),
+        );
+    }
+
+    /**
+     * @param array<array-key, mixed> $configuration
+     */
+    private static function getJwtFromConfig(array $configuration): JwtConfiguration
+    {
+        $kid = self::getValueFromConfig($configuration, [self::JWT, self::JWT_SIGNING_KID]);
+        if (null !== $kid && !is_string($kid)) {
+            throw self::createInvalidTypeException([self::JWT, self::JWT_SIGNING_KID], 'string or null', $kid);
+        }
+        $issuer = self::getValueFromConfig($configuration, [self::JWT, self::JWT_ISSUER]);
+        if (!is_string($issuer) || '' === $issuer) {
+            throw self::createInvalidTypeException([self::JWT, self::JWT_ISSUER], 'non-empty string', $issuer);
+        }
+
+        return new JwtConfiguration('' === $kid ? null : $kid, $issuer);
+    }
+
+    /**
+     * @param array<array-key, mixed> $configuration
+     * @param list<string>            $keyParts
+     *
+     * @return list<int>
+     */
+    private static function getIntListFromConfig(array $configuration, array $keyParts): array
+    {
+        $value = self::getValueFromConfig($configuration, $keyParts);
+        if (!is_array($value)) {
+            throw self::createInvalidTypeException($keyParts, 'list of integers', $value);
+        }
+        $list = [];
+        /** @psalm-suppress MixedAssignment */
+        foreach ($value as $item) {
+            if (!is_int($item) && !(is_string($item) && ctype_digit($item))) {
+                throw self::createInvalidTypeException($keyParts, 'list of integers', $value);
+            }
+            $list[] = (int) $item;
+        }
+
+        return $list;
     }
 
     /**
@@ -440,6 +539,9 @@ class EmberNexusConfiguration
         $emberNexusConfiguration->setWebDavCopyMaxElements(self::getIntValueFromConfig($configuration, [self::WEBDAV, self::WEBDAV_COPY, self::WEBDAV_COPY_MAX_ELEMENTS]));
         $emberNexusConfiguration->setWebDavCopyMaxSynchronousElements(self::getIntValueFromConfig($configuration, [self::WEBDAV, self::WEBDAV_COPY, self::WEBDAV_COPY_MAX_SYNCHRONOUS_ELEMENTS]));
         $emberNexusConfiguration->setWebDavCopyMaxSynchronousBytes(self::getIntValueFromConfig($configuration, [self::WEBDAV, self::WEBDAV_COPY, self::WEBDAV_COPY_MAX_SYNCHRONOUS_BYTES]));
+
+        $emberNexusConfiguration->setWorkers(self::getWorkersFromConfig($configuration));
+        $emberNexusConfiguration->setJwt(self::getJwtFromConfig($configuration));
 
         $emberNexusConfiguration->setTokenMinLifetimeInSeconds(self::getIntValueFromConfig(
             $configuration,
@@ -1087,6 +1189,30 @@ class EmberNexusConfiguration
     public function setCorsAllowedOrigins(?array $corsAllowedOrigins): static
     {
         $this->corsAllowedOrigins = $corsAllowedOrigins;
+
+        return $this;
+    }
+
+    public function getWorkers(): WorkersConfiguration
+    {
+        return $this->workers ?? new WorkersConfiguration();
+    }
+
+    public function setWorkers(WorkersConfiguration $workers): static
+    {
+        $this->workers = $workers;
+
+        return $this;
+    }
+
+    public function getJwt(): JwtConfiguration
+    {
+        return $this->jwt ?? new JwtConfiguration();
+    }
+
+    public function setJwt(JwtConfiguration $jwt): static
+    {
+        $this->jwt = $jwt;
 
         return $this;
     }

@@ -1,0 +1,12 @@
+---
+endpoint: put-worker
+group: worker
+method: put
+name: Put worker
+endpointUrl: /worker/<id|name>
+swaggerUrl: /worker/{idOrName}
+---
+
+Creates the worker or replaces it. Properties which are not sent are reset to their defaults, except `user`: it is left alone if it is missing, set if it is an id and removed if it is `null`. The response has no body: `201 Created` with the URL of the worker in `Location` if the worker was created, `204 No Content` otherwise.
+
+Requires the capability `worker.define`, see [roles and capabilities](/reference/roles-and-capabilities). `name` has to be the name in the URL, or any valid name if the URL has the id of the worker, which renames it. Type patterns, events and the rule are validated, see [workers](/reference/workers#defining-workers). `If-Match` is supported.

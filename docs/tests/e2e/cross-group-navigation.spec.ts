@@ -49,8 +49,8 @@ const BOUNDARIES: Record<string, CategoryBoundary> = {
   command: {
     first: { url: "/command/backup-convert", title: "backup:convert command" },
     last: {
-      url: "/command/user-role-remove",
-      title: "user:role:remove command",
+      url: "/command/worker-run",
+      title: "worker:run command",
     },
   },
 };

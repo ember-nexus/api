@@ -52,6 +52,19 @@ class AuthorizationHeaderParser
         return $token;
     }
 
+    /**
+     * @return string|null the credentials of a `Bearer` header whatever they are (secret token or JWT), null for other schemes
+     */
+    public function extractBearerCredentials(string $authorizationHeader): ?string
+    {
+        $parts = explode(' ', $authorizationHeader);
+        if (2 !== count($parts) || '' === $parts[1] || 'bearer' !== strtolower($parts[0])) {
+            return null;
+        }
+
+        return $parts[1];
+    }
+
     private function extractPasswordFromBasicCredentials(string $base64Credentials): ?string
     {
         try {

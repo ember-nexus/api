@@ -21,6 +21,7 @@ A capability is a named permission which endpoints check. The following capabili
 | `schema.manage` | Create, change and reset schemas (`PUT`/`PATCH`/`DELETE /schema/<type>`), plan and run migrations, which create the indices of schemas, read the internal data of schema nodes and revisions, and grant access to them. |
 | `embedding.create` | Run the search step [`text-embedding`](/reference/search/text-embedding), which sends the text of the search to an embedding provider. Vectors of embeddings which the API calculates for elements do not need it. |
 | `lock.unlock` | Remove [locks](/reference/webdav#locking) of other users with [`UNLOCK`](/api/unlock-webdav); the token of the lock is shown to users with this capability. Without it, only the user who took a lock can remove it. |
+| `worker.define` | Define and change [workers](/reference/workers), including the user they run as. Job tokens never carry capabilities. |
 | `*`            | Wildcard, stands for every capability.               |
 
 Custom capabilities and partial wildcards like `index.*` are not supported.
