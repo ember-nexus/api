@@ -81,6 +81,11 @@ this policy - it must be set up on the bucket itself, outside of this repository
 
 The storage bucket holds permanently retained files and should not have such a policy applied to it.
 
+The credentials need the permission to list the buckets' content (`s3:ListBucket` on AWS S3), besides reading, writing
+and deleting objects. Without it AWS S3 answers `403` instead of `404` for objects which do not exist, which Ember Nexus
+treats as a storage error: requests for a missing file fail with `500`, and [`backup:create`](/command/backup-create)
+stops instead of skipping the file.
+
 Ember Nexus does not create these buckets itself - they must already exist on the S3-compatible storage before the API
 starts, named exactly as configured (`api-storage`, `api-upload`, `api-renditions` and `ember-nexus-system` by default). The
 [Docker Compose example](/getting-started/installation#what-the-files-contain) includes a `minio-init` container that creates

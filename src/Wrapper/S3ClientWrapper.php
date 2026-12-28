@@ -21,6 +21,14 @@ class S3ClientWrapper
         return $objectExistsWaiter->isSuccess();
     }
 
+    /**
+     * One of the `STATE_*` constants of the waiter: success, pending (not found) or failure.
+     */
+    public function getStateFromObjectExistsWaiter(ObjectExistsWaiter $objectExistsWaiter): string
+    {
+        return $objectExistsWaiter->getState();
+    }
+
     public function resolveCopyObjectOutput(CopyObjectOutput $copyObjectOutput): bool
     {
         return $copyObjectOutput->resolve();

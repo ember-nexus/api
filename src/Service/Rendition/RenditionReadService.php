@@ -59,7 +59,7 @@ class RenditionReadService
                 return $response;
             } catch (Client404NotFoundException) {
                 // metadata without object counts as missing; it is removed, so that the worker creates it again
-                $this->renditionService->removeMetadata($elementId, static fn (string $renditionName): bool => $renditionName === $name);
+                $this->renditionService->removeMetadata($elementId, static fn (string $renditionName, array $current): bool => $renditionName === $name && RenditionService::isSameObject($current, $metadata));
             }
         }
 

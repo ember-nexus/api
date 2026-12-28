@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Service\Rendition;
 
+use App\Contract\NodeElementInterface;
+use App\Contract\RelationElementInterface;
 use App\Exception\Client404NotFoundException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
+use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Factory\Type\Request\ResumableUploadRequestFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Helper\StreamHelper;
@@ -56,6 +59,7 @@ class RenditionUploadService
         private LoggerInterface $logger,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
+        private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
     ) {
     }
 
@@ -66,6 +70,8 @@ class RenditionUploadService
         if (!$this->hasFile($element)) {
             throw $this->client404NotFoundExceptionFactory->createFromTemplate();
         }
+
+        $jobSourceHash = $this->getCurrentJobSourceHash($element);
 
         $maxSize = min($definition->maxSize, RenditionDefinitionService::HARD_MAX_SIZE, $this->fileSizeLimitService->getMaxFileSizeInBytes());
         $uploadRequest = $this->resumableUploadRequestFactory->createResumableUploadRequestFromRequest($request, $elementId);
@@ -100,14 +106,13 @@ class RenditionUploadService
         }
 
         $userId = $this->authProvider->getUserId();
-        $jobId = $this->authProvider->getJobScope()?->jobId;
         try {
             $result = $this->renditionService->writeMetadata($elementId, $name, [
                 'mimeType' => $mimeType,
                 'extension' => $extension,
                 'size' => $uploadedSize,
                 'hash' => 'sha256:'.$hash,
-            ], $userId, null === $jobId ? null : $this->workerJobService->getSourceHash($jobId));
+            ], $userId, $jobSourceHash);
         } catch (Client404NotFoundException $exception) {
             // the element was deleted while its rendition was uploaded
             $this->renditionService->deleteObjectByExtension($elementId, $name, $extension);
@@ -123,7 +128,7 @@ class RenditionUploadService
             'elementId' => $elementId->toString(),
             'rendition' => $name,
             'userId' => $userId->toString(),
-            'jobId' => $jobId,
+            'jobId' => $this->authProvider->getJobScope()?->jobId,
             'size' => $uploadedSize,
         ]);
 
@@ -135,7 +140,7 @@ class RenditionUploadService
         return $response;
     }
 
-    private function hasFile(\App\Contract\NodeElementInterface|\App\Contract\RelationElementInterface $element): bool
+    private function hasFile(NodeElementInterface|RelationElementInterface $element): bool
     {
         return $element->hasProperty('hasFile') && true === $element->getProperty('hasFile');
     }
@@ -157,5 +162,20 @@ class RenditionUploadService
             // the file endpoints answer 400 for too large content, so do the renditions
             throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("The rendition '%s' has to be at most %d bytes long, got %d.", $name, $maxSize, $size));
         }
+    }
+
+    /**
+     * The hash of the file which the job of this request got, `null` if no job writes. Outdated writes are rejected
+     * before the upload, which would overwrite the object of a newer rendition.
+     */
+    private function getCurrentJobSourceHash(NodeElementInterface|RelationElementInterface $element): ?string
+    {
+        $jobId = $this->authProvider->getJobScope()?->jobId;
+        $sourceHash = null === $jobId ? null : $this->workerJobService->getSourceHash($jobId);
+        if (null !== $sourceHash && $sourceHash !== ($this->renditionService->getSourceHash($element) ?? '')) {
+            throw $this->client409ConflictExceptionFactory->createFromDetail('The file of the element was replaced after the job was started, its renditions are outdated.');
+        }
+
+        return $sourceHash;
     }
 }

@@ -83,7 +83,7 @@ class RenditionMaintenanceService
     }
 
     /**
-     * @return Generator<int, array{elementId: Uuid, name: string}>
+     * @return Generator<int, array{elementId: Uuid, name: string, metadata: array<string, mixed>}>
      */
     public function findMetadataWithoutObject(?string $name): Generator
     {
@@ -98,7 +98,7 @@ class RenditionMaintenanceService
                 }
                 $extension = is_string($metadata['extension'] ?? null) ? $metadata['extension'] : '';
                 if (!$this->s3Service->existsFile($this->renditionService->createFileOperation($elementId, $renditionName, $extension))) {
-                    yield ['elementId' => $elementId, 'name' => $renditionName];
+                    yield ['elementId' => $elementId, 'name' => $renditionName, 'metadata' => $metadata];
                 }
             }
         }

@@ -29,14 +29,22 @@ administrators can change them.
 Ember Nexus ships with the definitions, not with a worker which fills them: until one is set up,
 `GET /<id>/rendition/thumbnail` answers `404`.
 
-1. Create a user for the worker and define it. `renditions` names what it produces, requests for these create jobs while they are missing:
+1. Create a user for the worker and define it. `renditions` names what it produces, requests for these create jobs while they are missing. The `rule` skips
+   elements without file and changes which leave the file as it is:
 
    ```http
    PUT /worker/thumbnails
    Authorization: Bearer <admin token>
    Content-Type: application/json
 
-   {"name": "thumbnails", "events": ["create", "update"], "types": ["File"], "renditions": ["thumbnail"], "user": "<user id>"}
+   {
+     "name": "thumbnails",
+     "events": ["create", "update"],
+     "types": ["File"],
+     "rule": "file != nil && \"file\" in keys(changes)",
+     "renditions": ["thumbnail"],
+     "user": "<user id>"
+   }
    ```
 
 2. The worker asks for a job with a token of its user. `204` means that there is nothing to do:
@@ -96,8 +104,9 @@ Writing needs update access to the element and either the capability `rendition.
 `rendition.write.<name>` (one rendition), or a job token of a job for the element. Writing a rendition does not change
 `updatedAt` or the `ETag` of the element and emits no lifecycle event.
 
-A job remembers the hash of the file at the time it is handed out. A rendition which is written with the job token
-belongs to that version of the file: if the file was replaced while the worker was busy, the rendition is `stale`.
+A job remembers the hash of the file at the time it is handed out. If the file is replaced while the worker is busy,
+writing with the job token answers `409` and nothing is written; the worker then completes the job. The new file gets
+its own job, from the update event or from the next request for the rendition.
 
 While the element is [locked](/reference/webdav#locking), writing and deleting renditions answers `423`, like changes
 of its file.

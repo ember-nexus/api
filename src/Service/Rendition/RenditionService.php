@@ -136,6 +136,17 @@ class RenditionService
         ];
     }
 
+    /**
+     * Whether both entries describe the same object; a rendition can be written again between reading and removing it.
+     *
+     * @param array<string, mixed> $current
+     * @param array<string, mixed> $read
+     */
+    public static function isSameObject(array $current, array $read): bool
+    {
+        return ($current['hash'] ?? null) === ($read['hash'] ?? null) && ($current['extension'] ?? null) === ($read['extension'] ?? null);
+    }
+
     public function createFileOperation(Uuid $elementId, string $name, string $extension): FileOperationInterface
     {
         return $this->s3OperationFactory->createRenditionFileOperation($elementId, $name, $extension);

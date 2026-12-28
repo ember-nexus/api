@@ -71,7 +71,7 @@ class RenditionDeleteCommand extends Command
             }
         } else {
             foreach (iterator_to_array($this->renditionMaintenanceService->findMetadataWithoutObject($name), false) as $rendition) {
-                $deleted += count($this->renditionService->removeMetadata($rendition['elementId'], static fn (string $renditionName): bool => $renditionName === $rendition['name']));
+                $deleted += count($this->renditionService->removeMetadata($rendition['elementId'], static fn (string $renditionName, array $current): bool => $renditionName === $rendition['name'] && RenditionService::isSameObject($current, $rendition['metadata'])));
             }
             foreach (iterator_to_array($this->renditionMaintenanceService->findOrphanedObjects($name), false) as $object) {
                 $this->renditionMaintenanceService->deleteObject($object['key']);

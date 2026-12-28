@@ -319,7 +319,7 @@ class RenditionTest extends BaseRequestTestCase
         $this->assertSame(0, $this->getBody($this->runGetRequest('/worker/'.$name.'/queue', self::ADMIN_TOKEN))['locked']);
     }
 
-    public function testAJobRenditionOfAReplacedFileIsStale(): void
+    public function testAJobCanNotWriteARenditionOfAReplacedFile(): void
     {
         $type = $this->uniqueType('Stale');
         $producer = $this->uniqueName('stale');
@@ -330,12 +330,15 @@ class RenditionTest extends BaseRequestTestCase
         $this->assertSame(202, $this->runGetRequest($uri, self::WRITER_TOKEN)->getStatusCode());
         $job = $this->waitForJob($producer);
 
-        // replaced while the worker renders the first version
+        // replaced while the worker renders the first version, the job of the second one is faster
         $this->sendFile(self::WRITER_TOKEN, 'PUT', $id, 'second');
-        $this->assertSame(201, $this->putBytes($uri, 'RIFFxxxxWEBPVP8 old', 'image/webp', $job['token'])->getStatusCode());
+        $this->assertSame(202, $this->runGetRequest($uri, self::WRITER_TOKEN)->getStatusCode());
+        $second = $this->waitForJob($producer);
+        $this->assertSame(201, $this->putBytes($uri, 'RIFFxxxxWEBPVP8 new', 'image/webp', $second['token'])->getStatusCode());
+        $outdated = $this->putBytes($uri, 'RIFFxxxxWEBPVP8 old', 'image/webp', $job['token']);
+        $this->assertSame(409, $outdated->getStatusCode(), (string) $outdated->getBody());
 
-        $list = $this->getBody($this->runGetRequest('/'.$id.'/rendition', self::WRITER_TOKEN));
-        $this->assertTrue($list['renditions'][0]['stale']);
+        $this->assertSame('RIFFxxxxWEBPVP8 new', (string) $this->runGetRequest($uri, self::WRITER_TOKEN)->getBody());
     }
 
     public function testWritingAndDeletingRespectIfMatch(): void

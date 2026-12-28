@@ -20,6 +20,7 @@ class RenditionExampleTest extends BaseRequestTestCase
     /** carries the capability worker.define */
     private const string WORKER_ADMIN_TOKEN = 'secret-token:iHXMA3AqhiAWud9pw38hQv';
     private const string RUNNER_ID = '02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS';
+    private const string RUNNER_TOKEN = 'secret-token:guUs3KFuJKXv9YMVqQ0XQu';
     private const string CONTENT = 'RIFF....WEBPVP8 example';
 
     private const array VOLATILE = ['At"', 'By"', '"instance"', '"id"', '"first"', '"last"'];
@@ -119,6 +120,10 @@ class RenditionExampleTest extends BaseRequestTestCase
         try {
             $id = $this->createElementWithFile('Data');
             $this->assertRecorded($this->runGetRequest(sprintf('/%s/rendition/thumbnail', $id), self::WRITE_TOKEN), 'get-element-rendition', 202);
+
+            $job = $this->getBody($this->runPostRequest('/worker/'.$worker.'/next', self::RUNNER_TOKEN, []));
+            $this->runUploadRequest('PUT', '/'.$id.'/file', 'replaced file', self::WRITE_TOKEN, ['Content-Type' => 'text/plain']);
+            $this->assertRecorded($this->put($id, $job['token']), 'put-element-rendition', 409, true);
         } finally {
             $this->runDeleteRequest('/worker/'.$worker, self::WORKER_ADMIN_TOKEN);
         }

@@ -1612,7 +1612,7 @@ class S3ServiceTest extends TestCase
         ]))->shouldBeCalledOnce()->willReturn($objectExistsWaiter);
 
         $s3ClientWrapper = $this->prophesize(S3ClientWrapper::class);
-        $s3ClientWrapper->isSuccessFromObjectExistsWaiter(Argument::is($objectExistsWaiter))->shouldBeCalledOnce()->willReturn(true);
+        $s3ClientWrapper->getStateFromObjectExistsWaiter(Argument::is($objectExistsWaiter))->shouldBeCalledOnce()->willReturn('success');
 
         $s3Service = $this->buildS3Service(
             s3Client: $s3Client->reveal(),
@@ -1621,6 +1621,37 @@ class S3ServiceTest extends TestCase
 
         $output = $s3Service->existsFile($fileOperation);
         $this->assertSame(true, $output);
+    }
+
+    public function testExistsFileDoesNotTreatStorageErrorsAsMissing(): void
+    {
+        $fileOperation = $this->prophesize(FileOperationInterface::class);
+        $fileOperation->getBucket()->shouldBeCalled()->willReturn('storage-bucket');
+        $fileOperation->getKey()->shouldBeCalled()->willReturn('storage-key.ext');
+        $fileOperation = $fileOperation->reveal();
+
+        $objectExistsWaiter = $this->prophesize(ObjectExistsWaiter::class)->reveal();
+
+        $s3Client = $this->prophesize(S3Client::class);
+        $s3Client->objectExists(Argument::is([
+            'Bucket' => 'storage-bucket',
+            'Key' => 'storage-key.ext',
+        ]))->shouldBeCalledOnce()->willReturn($objectExistsWaiter);
+
+        $s3ClientWrapper = $this->prophesize(S3ClientWrapper::class);
+        $s3ClientWrapper->getStateFromObjectExistsWaiter(Argument::is($objectExistsWaiter))->shouldBeCalledOnce()->willReturn('failure');
+
+        $factory = $this->prophesize(Server500LogicErrorExceptionFactory::class);
+        $factory->createFromTemplate(Argument::cetera())->willReturn(new Server500LogicErrorException('type'));
+
+        $s3Service = $this->buildS3Service(
+            s3Client: $s3Client->reveal(),
+            s3ClientWrapper: $s3ClientWrapper->reveal(),
+            server500LogicErrorExceptionFactory: $factory->reveal()
+        );
+
+        $this->expectException(Server500LogicErrorException::class);
+        $s3Service->existsFile($fileOperation);
     }
 
     public function testGetFile(): void

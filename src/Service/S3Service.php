@@ -16,6 +16,7 @@ use App\Factory\Type\S3\S3OperationFactory;
 use App\Type\S3\FileOperation;
 use App\Wrapper\S3ClientWrapper;
 use AsyncAws\S3\Result\GetObjectOutput;
+use AsyncAws\S3\Result\ObjectExistsWaiter;
 use AsyncAws\S3\S3Client;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Stopwatch\Stopwatch;
@@ -525,7 +526,14 @@ class S3Service
         ];
         $objectExistsWaiter = $this->s3Client->objectExists($objectConfig);
 
-        return $this->s3ClientWrapper->isSuccessFromObjectExistsWaiter($objectExistsWaiter);
+        // asked once, a second call would send another request
+        $state = $this->s3ClientWrapper->getStateFromObjectExistsWaiter($objectExistsWaiter);
+        if (ObjectExistsWaiter::STATE_FAILURE === $state) {
+            // e.g. an outage or wrong credentials; callers delete metadata of objects which do not exist
+            throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf("The storage did not tell whether the object '%s' of the bucket '%s' exists.", $fileOperation->getKey(), $fileOperation->getBucket()));
+        }
+
+        return ObjectExistsWaiter::STATE_SUCCESS === $state;
     }
 
     public function getFile(FileOperationInterface $fileOperation): GetObjectOutput
