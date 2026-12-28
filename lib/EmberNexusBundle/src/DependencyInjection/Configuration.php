@@ -345,7 +345,7 @@ class Configuration implements ConfigurationInterface
                     ->integerNode(EmberNexusConfiguration::RENDITIONS_RETRY_AFTER)
                         ->info('Seconds sent as Retry-After when a rendition does not exist yet and its generation was requested. This is a guess, not a measured value.')
                         ->min(0)
-                        ->defaultValue(360)
+                        ->defaultValue(30)
                     ->end()
                     ->arrayNode(EmberNexusConfiguration::RENDITIONS_DEFINITIONS)
                         ->info('Rendition definitions by name. The name must match [a-z0-9][a-z0-9._-]* with at most 64 characters and must not be a valid element id. The API only knows name, description and size limit; "config" is passed to workers as it is. Defining any entry replaces the defaults.')

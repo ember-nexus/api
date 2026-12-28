@@ -3,7 +3,7 @@
     "/{uuid}/rendition/{name}": {
       "put": {
         "summary": "Put element rendition",
-        "description": "Creates or replaces a rendition with a direct upload.",
+        "description": "Creates or replaces a rendition with a direct upload. With `If-Match` only the rendition with this `ETag` is replaced.",
         "operationId": "put-element-rendition",
         "tags": [
           "Rendition"
@@ -34,6 +34,29 @@
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9._-]*$"
             }
+          },
+          {
+            "$ref": "#/components/parameters/If-Match"
+          },
+          {
+            "name": "Content-Disposition",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "attachment; filename=\"report.pdf\""
+            },
+            "description": "Original filename, used to derive the extension of the rendition. Falls back to `bin` if omitted."
+          },
+          {
+            "name": "Repr-Digest",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "sha-256=:X4a4pOezhox2tI5PXW8UAd7NAdOKPjE3wYlYs+eTt7Y=:"
+            },
+            "description": "Digest of the content, checked once it is uploaded. Only `sha-256` is supported, a mismatch fails with `400 Bad Request`. `Content-Digest` is accepted as a fallback."
           }
         ],
         "x-ember-nexus-har-example": [

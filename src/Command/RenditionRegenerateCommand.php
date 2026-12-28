@@ -60,8 +60,11 @@ class RenditionRegenerateCommand extends Command
         }
 
         $elementIds = [];
+        $names = [];
         foreach ($this->renditionMaintenanceService->findStale($this->getNullableStringOption($input, 'name')) as $rendition) {
-            $elementIds[$rendition['elementId']->toString()] = $rendition['elementId'];
+            $elementId = $rendition['elementId'];
+            $elementIds[$elementId->toString()] = $elementId;
+            $names[$elementId->toString()][] = $rendition['name'];
         }
         $created = 0;
         $withoutWorker = 0;
@@ -70,7 +73,7 @@ class RenditionRegenerateCommand extends Command
             if (null === $element) {
                 continue;
             }
-            $result = $this->renditionJobService->enqueueForElement($element, WorkersConfiguration::PRIORITY_LOW);
+            $result = $this->renditionJobService->enqueueForElement($element, $names[$elementId->toString()], WorkersConfiguration::PRIORITY_LOW);
             $created += $result['created'];
             if (0 === $result['matched']) {
                 ++$withoutWorker;

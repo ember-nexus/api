@@ -8,7 +8,7 @@ exampleOutput: rendition-regenerate.html
 ---
 
 Creates jobs with the priority `low` for all elements with stale [renditions](/reference/renditions). The jobs go to
-the enabled workers with the flag `renditions` which match the element, as if a client had asked for a missing
+the enabled workers which list the name of a stale rendition in `renditions` and match the element, as if a client had asked for a missing
 rendition. Elements without such a worker are counted and left as they are.
 
 `--stale` is required. `--name <name>` only looks for stale renditions of this name; a job does not name a rendition, so

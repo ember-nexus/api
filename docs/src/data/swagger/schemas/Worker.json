@@ -80,8 +80,11 @@
                 "nullable": true
               },
               "renditions": {
-                "type": "boolean",
-                "description": "True if the worker creates renditions."
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Names of the renditions which the worker produces on request."
               },
               "user": {
                 "type": "string",

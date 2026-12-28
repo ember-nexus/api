@@ -1,6 +1,6 @@
 {
   "type": "Worker",
-  "id": "02IiNr0GQcmsxjoIjIkgQer1D5p8le0lkpW6F",
+  "id": "02IiNr0GQddOaheiXggPLpJgphhiXJLXHVpQK",
   "data": {
     "name": "example-get",
     "description": null,
@@ -14,11 +14,11 @@
       "ExampleDocument"
     ],
     "rule": null,
-    "renditions": false,
+    "renditions": [],
     "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS",
-    "createdAt": "2026-12-28T14:11:13+00:00",
+    "createdAt": "2026-12-28T20:53:12+00:00",
     "createdBy": "02IiNr0GQHMsdgSpajDmrOyzIYHJyfsHhdCKd",
-    "updatedAt": "2026-12-28T14:11:13+00:00",
+    "updatedAt": "2026-12-28T20:53:12+00:00",
     "updatedBy": "02IiNr0GQHMsdgSpajDmrOyzIYHJyfsHhdCKd"
   }
 }

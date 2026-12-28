@@ -128,7 +128,7 @@ class RenditionCommandsTest extends TestCase
         $elementManager = $this->prophesize(ElementManager::class);
         $elementManager->getElement($id)->willReturn($element);
         $jobs = $this->prophesize(RenditionJobService::class);
-        $jobs->enqueueForElement($element, 'low')->shouldBeCalledOnce()->willReturn(['matched' => 1, 'created' => 1]);
+        $jobs->enqueueForElement($element, ['thumbnail', 'thumbnail-small'], 'low')->shouldBeCalledOnce()->willReturn(['matched' => 1, 'created' => 1]);
         $tester = new CommandTester(new RenditionRegenerateCommand($this->maintenance->reveal(), $jobs->reveal(), $elementManager->reveal(), $this->factory()));
 
         $this->assertSame(Command::SUCCESS, $tester->execute(['--stale' => true]));

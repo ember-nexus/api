@@ -12,6 +12,7 @@ use App\Service\ElementManager;
 use App\Service\ElementToRawService;
 use App\Service\Jwt\JwtService;
 use App\Service\Lock\ElementLockService;
+use App\Service\Rendition\RenditionService;
 use App\Service\Worker\WorkerEngineService;
 use App\Service\Worker\WorkerJobEnqueueService;
 use App\Service\Worker\WorkerJobService;
@@ -91,6 +92,7 @@ class WorkerJobServiceTest extends TestCase
             $this->elements->reveal(),
             $this->prophesize(ElementToRawService::class)->reveal(),
             $this->locks->reveal(),
+            $this->createStub(RenditionService::class),
             $this->jwt->reveal(),
             new EmberNexusConfiguration(),
             new NullLogger(),

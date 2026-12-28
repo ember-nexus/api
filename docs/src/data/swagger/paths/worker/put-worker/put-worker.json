@@ -73,6 +73,13 @@
                     "nullable": true,
                     "description": "Expr expression which has to return `true`."
                   },
+                  "renditions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Names of the renditions which the worker produces on request, default `[]`."
+                  },
                   "user": {
                     "type": "string",
                     "nullable": true,

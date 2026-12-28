@@ -1,0 +1,10 @@
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Range, If-Range
+Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PUT
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Accept-Ranges, Content-Disposition, Content-Range, Repr-Digest, Retry-After
+Allow: DELETE, GET, HEAD, OPTIONS, PUT
+Cache-Control: no-cache, private
+Date: Mon, 28 Dec 2026 20:03:44 GMT
+Etag: "sha256:5d45d69d4f6481d965547f76e3a864b30b998fa718b39604a4352bf1fa910672"
+Vary: Authorization, Accept-Encoding
+X-Powered-By: Ember Nexus API

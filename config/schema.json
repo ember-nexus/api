@@ -1103,7 +1103,7 @@
                             "retryAfter": {
                                 "$ref": "#/$defs/types/integer",
                                 "minimum": 0,
-                                "default": 360,
+                                "default": 30,
                                 "description": "Seconds sent as Retry-After when a rendition does not exist yet and its generation was requested. This is a guess, not a measured value."
                             },
                             "definitions": {
@@ -1159,7 +1159,7 @@
                         },
                         "additionalProperties": false,
                         "default": {
-                            "retryAfter": 360,
+                            "retryAfter": 30,
                             "definitions": {
                                 "thumbnail": {
                                     "description": "Square preview image of the file, 384 x 384 px, WebP",

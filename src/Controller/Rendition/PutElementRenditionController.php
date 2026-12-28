@@ -6,10 +6,12 @@ namespace App\Controller\Rendition;
 
 use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\EndpointRespectsElementLock;
+use App\Attribute\EndpointSupportsEtag;
 use App\Helper\Regex;
 use App\Service\Rendition\RenditionDefinitionService;
 use App\Service\Rendition\RenditionPermissionService;
 use App\Service\Rendition\RenditionUploadService;
+use App\Type\EtagType;
 use App\Type\Uuid;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -43,6 +45,7 @@ class PutElementRenditionController extends AbstractController
         methods: ['PUT']
     )]
     #[EndpointRespectsElementLock]
+    #[EndpointSupportsEtag(EtagType::RENDITION)]
     public function putElementRendition(string $id, string $name, Request $request): Response
     {
         $elementId = Uuid::fromString($id);

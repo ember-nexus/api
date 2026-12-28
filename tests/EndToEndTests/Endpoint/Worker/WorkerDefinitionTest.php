@@ -50,7 +50,7 @@ class WorkerDefinitionTest extends BaseRequestTestCase
                 'events' => ['create'],
                 'types' => [$type, 'Image*'],
                 'rule' => 'document.name != ""',
-                'renditions' => false,
+                'renditions' => [],
                 'user' => self::RUNNER_ID,
             ], $data);
         }

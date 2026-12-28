@@ -24,28 +24,80 @@ between administrators and workers. Workers for the default definitions should w
 overflow, `contain` fits the image into it and pads with transparency. Clients must not rely on a definition to exist,
 administrators can change them.
 
+## A thumbnail worker
+
+Ember Nexus ships with the definitions, not with a worker which fills them: until one is set up,
+`GET /<id>/rendition/thumbnail` answers `404`.
+
+1. Create a user for the worker and define it. `renditions` names what it produces, requests for these create jobs while they are missing:
+
+   ```http
+   PUT /worker/thumbnails
+   Authorization: Bearer <admin token>
+   Content-Type: application/json
+
+   {"name": "thumbnails", "events": ["create", "update"], "types": ["File"], "renditions": ["thumbnail"], "user": "<user id>"}
+   ```
+
+2. The worker asks for a job with a token of its user. `204` means that there is nothing to do:
+
+   ```http
+   POST /worker/thumbnails/next
+   Authorization: Bearer <token of the worker>
+   ```
+
+3. It reads the file, creates the image and writes it, both with the `token` of the job:
+
+   ```http
+   GET /<element id>/file
+   Authorization: Bearer <job token>
+   ```
+
+   ```http
+   PUT /<element id>/rendition/thumbnail
+   Authorization: Bearer <job token>
+   Content-Disposition: attachment; filename="thumbnail.webp"
+
+   <bytes of the image>
+   ```
+
+4. At last it completes the job:
+
+   ```http
+   POST /job/<job id>/complete
+   Authorization: Bearer <job token>
+   ```
+
+Retries, heartbeats and failures are described with the [worker reference](/reference/workers#jobs), advice for writing
+workers in [worker best practices](/guide/worker-best-practices).
+
 ## Reading
 
 - [`GET /<id>/rendition`](/api/get-element-rendition-collection) lists the renditions which exist for the element,
   paginated like other collections. `stale` is `true` if a rendition was made from an earlier version of the file, which
-  is rare: renditions are deleted when the file changes.
+  is rare: renditions are deleted when the file changes. A rendition has `contentLength`, `mimeType`, `extension` and
+  `hash.sha256`, named like the `file` property of elements.
 - [`GET`](/api/get-element-rendition) and `HEAD /<id>/rendition/<name>` return the bytes with `Content-Type`, `Range` support and an `ETag` which is
   the hash of the rendition. Reading needs read access to the element.
-- If the rendition does not exist but the element has a file, the API creates a job for all enabled workers with the
-  flag `renditions` which match the element and answers `202` with `Retry-After`. Without such a worker the answer is
-  `404`. Requests while a job is waiting do not create further ones. A worker which matches but writes nothing gets a
-  new job for each later request, so narrow its `rule`, e.g. by mime type.
+- If the rendition does not exist but the element has a file, the API creates a job for all enabled workers which list
+  its name in `renditions` and match the element, and answers `202` with `Retry-After`. Without such a worker the answer
+  is `404`. No further job is created while one is waiting or being worked on. A worker which lists the name and matches
+  but writes nothing gets a new job for a later request, so narrow its `rule`, e.g. by mime type.
 
 ## Writing
 
 - [`PUT /<id>/rendition/<name>`](/api/put-element-rendition) stores the rendition with a direct upload (no resumable uploads), at most the size of the
   definition and 100 MB. It answers `201` or `204`. `Repr-Digest` and `Content-Digest` are verified. The element needs a
   file, else the answer is `404`.
+- `PUT` and `DELETE` accept `If-Match` with the `ETag` of the rendition and answer `412` if it does not match.
 - [`DELETE /<id>/rendition/<name>`](/api/delete-element-rendition) removes it.
 
 Writing needs update access to the element and either the capability `rendition.write` (all renditions) or
 `rendition.write.<name>` (one rendition), or a job token of a job for the element. Writing a rendition does not change
 `updatedAt` or the `ETag` of the element and emits no lifecycle event.
+
+A job remembers the hash of the file at the time it is handed out. A rendition which is written with the job token
+belongs to that version of the file: if the file was replaced while the worker was busy, the rendition is `stale`.
 
 While the element is [locked](/reference/webdav#locking), writing and deleting renditions answers `423`, like changes
 of its file.
@@ -55,6 +107,7 @@ of its file.
 - Replacing the file keeps the renditions if the hash of the file stays the same, otherwise they are deleted, as is
   done when the file or the element is deleted.
 - Copies of elements do not copy `_renditions`.
+- A rendition whose object got lost in the storage counts as missing and is requested again.
 - Backups include renditions, `backup:create --no-renditions` and `backup:load --no-renditions` leave them out.
 
 ## Commands

@@ -20,6 +20,8 @@ use App\Helper\CypherHelper;
 use App\Helper\Neo4jClientHelper;
 use App\Helper\ReservedPropertyNameHelper;
 use App\Service\Mphf\ElementTypeOverlayService;
+use App\Service\Rendition\RenditionMetadataStore;
+use App\Service\Rendition\RenditionService;
 use App\Type\ElementKind;
 use App\Type\FragmentGroup;
 use App\Type\ResolvedType;
@@ -50,10 +52,6 @@ class ElementManager
      * @var array<NodeElementInterface|RelationElementInterface>
      */
     private array $mergeQueue = [];
-    /**
-     * @var array<NodeElementInterface|RelationElementInterface>
-     */
-    private array $silentMergeQueue = [];
     /**
      * @var array<NodeElementInterface|RelationElementInterface>
      */
@@ -88,18 +86,6 @@ class ElementManager
     public function merge(NodeElementInterface|RelationElementInterface $element): static
     {
         $this->mergeQueue[] = $element;
-
-        return $this;
-    }
-
-    /**
-     * Writes the element like merge(), but without lifecycle events: the pre write listeners (updatedAt, updatedBy,
-     * worker matching, embeddings, ...) do not run and the element keeps its updatedAt and ETag. Used for data which
-     * is not part of the curated element, e.g. renditions.
-     */
-    public function mergeSilently(NodeElementInterface|RelationElementInterface $element): static
-    {
-        $this->silentMergeQueue[] = $element;
 
         return $this;
     }
@@ -142,18 +128,11 @@ class ElementManager
                 $filesChanged[$element->getId()?->toString() ?? ''] = true;
             }
             $this->logIfMongoDocumentMissing($element, $storedMongoDocument, 'updated');
+            $this->removeRenditions($element, $fragmentGroup);
             $this->clearPropertiesWhichChangedTheirStore($fragmentGroup, $storedMongoDocument);
             $this->cypherEntityManager->merge($fragmentGroup->getCypherFragment());
             $this->logIfElasticDocumentMissing($element, $fragmentGroup, 'updated');
             // merging into Mongo/Elasticsearch upserts, so a missing document is created rather than left absent
-            $this->mongoEntityManager->merge($fragmentGroup->getMongoFragment());
-            $this->elasticEntityManager->merge($fragmentGroup->getElasticFragment());
-        }
-
-        foreach ($this->silentMergeQueue as $element) {
-            $fragmentGroup = $this->elementFragmentizeService->fragmentize($element);
-            $this->clearPropertiesWhichChangedTheirStore($fragmentGroup, $this->getStoredMongoDocument($fragmentGroup));
-            $this->cypherEntityManager->merge($fragmentGroup->getCypherFragment());
             $this->mongoEntityManager->merge($fragmentGroup->getMongoFragment());
             $this->elasticEntityManager->merge($fragmentGroup->getElasticFragment());
         }
@@ -216,7 +195,6 @@ class ElementManager
         $flushed = new ElementsFlushedEvent(array_values($this->createQueue), array_values($this->mergeQueue), array_values($this->deleteQueue), $filesChanged);
         $this->createQueue = [];
         $this->mergeQueue = [];
-        $this->silentMergeQueue = [];
         $this->deleteQueue = [];
 
         if ([] !== $createdTypes) {
@@ -239,7 +217,6 @@ class ElementManager
     {
         $this->createQueue = [];
         $this->mergeQueue = [];
-        $this->silentMergeQueue = [];
         $this->deleteQueue = [];
         $this->cypherEntityManager->clear();
         $this->mongoEntityManager->clear();
@@ -331,6 +308,20 @@ class ElementManager
         ));
 
         return true;
+    }
+
+    /**
+     * Only {@see RenditionMetadataStore} writes renditions: the element was read before, and writing them back would
+     * revert what was written since. A value of null still removes them.
+     */
+    private function removeRenditions(NodeElementInterface|RelationElementInterface $element, FragmentGroup $fragmentGroup): void
+    {
+        if (!$element->hasProperty(RenditionService::PROPERTY) || null === $element->getProperty(RenditionService::PROPERTY)) {
+            return;
+        }
+        $fragmentGroup->getCypherFragment()->removeProperty(RenditionService::PROPERTY);
+        $fragmentGroup->getMongoFragment()->removeProperty(RenditionService::PROPERTY);
+        $fragmentGroup->getElasticFragment()->removeProperty(RenditionService::PROPERTY);
     }
 
     /**

@@ -168,7 +168,7 @@ ember_nexus:
   renditions:
 
     # Seconds sent as Retry-After when a rendition does not exist yet and its generation was requested. This is a guess, not a measured value.
-    retryAfter: 360
+    retryAfter: 30
 
     # Rendition definitions by name. The name must match [a-z0-9][a-z0-9._-]* with at most 64 characters and must not be a valid element id. The API only knows name, description and size limit; "config" is passed to workers as it is. Defining any entry replaces the defaults.
     definitions:

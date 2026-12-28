@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Rendition;
 
+use App\Exception\Client404NotFoundException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Type\Request\ResumableUploadRequestFactory;
@@ -12,10 +13,12 @@ use App\Helper\StreamHelper;
 use App\Security\AuthProvider;
 use App\Service\DigestService;
 use App\Service\ElementManager;
+use App\Service\EtagService;
 use App\Service\FileSizeLimitService;
 use App\Service\IncrementalHashService;
 use App\Service\MimeTypeService;
 use App\Service\S3Service;
+use App\Service\Worker\WorkerJobService;
 use App\Type\FileHashAlgorithm;
 use App\Type\Response\CreatedResponse;
 use App\Type\Response\NoContentResponse;
@@ -48,6 +51,8 @@ class RenditionUploadService
         private MimeTypeService $mimeTypeService,
         private FileSizeLimitService $fileSizeLimitService,
         private AuthProvider $authProvider,
+        private WorkerJobService $workerJobService,
+        private EtagService $etagService,
         private LoggerInterface $logger,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
@@ -95,12 +100,20 @@ class RenditionUploadService
         }
 
         $userId = $this->authProvider->getUserId();
-        $result = $this->renditionService->writeMetadata($elementId, $name, [
-            'mimeType' => $mimeType,
-            'extension' => $extension,
-            'size' => $uploadedSize,
-            'hash' => 'sha256:'.$hash,
-        ], $userId);
+        $jobId = $this->authProvider->getJobScope()?->jobId;
+        try {
+            $result = $this->renditionService->writeMetadata($elementId, $name, [
+                'mimeType' => $mimeType,
+                'extension' => $extension,
+                'size' => $uploadedSize,
+                'hash' => 'sha256:'.$hash,
+            ], $userId, null === $jobId ? null : $this->workerJobService->getSourceHash($jobId));
+        } catch (Client404NotFoundException $exception) {
+            // the element was deleted while its rendition was uploaded
+            $this->renditionService->deleteObjectByExtension($elementId, $name, $extension);
+
+            throw $exception;
+        }
 
         if (null !== $result['previousExtension'] && $result['previousExtension'] !== $extension) {
             $this->renditionService->deleteObjectByExtension($elementId, $name, $result['previousExtension']);
@@ -110,12 +123,14 @@ class RenditionUploadService
             'elementId' => $elementId->toString(),
             'rendition' => $name,
             'userId' => $userId->toString(),
-            'jobId' => $this->authProvider->getJobScope()?->jobId,
+            'jobId' => $jobId,
             'size' => $uploadedSize,
         ]);
 
         $response = $result['created'] ? new CreatedResponse() : new NoContentResponse();
         $response->headers->set('ETag', sprintf('"sha256:%s"', $hash));
+        // otherwise the ETag of the request, the one of the replaced rendition, is set on the response
+        $this->etagService->refreshCurrentRequestEtag();
 
         return $response;
     }

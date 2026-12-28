@@ -296,10 +296,7 @@ class WorkerService
         if (!is_int($priority)) {
             throw $this->client400BadContentExceptionFactory->createFromTemplate('priority', 'integer', $priority);
         }
-        $renditions = $body['renditions'] ?? false;
-        if (!is_bool($renditions)) {
-            throw $this->client400BadContentExceptionFactory->createFromTemplate('renditions', 'boolean', $renditions);
-        }
+        $renditions = $this->parseRenditions($body, $existing);
         $events = $this->parseStringList($body, 'events');
         foreach ($events as $event) {
             if (!in_array($event, WorkerDefinition::EVENTS, true)) {
@@ -331,6 +328,31 @@ class WorkerService
             null !== $rule && self::ruleReferencesPrevious($rule),
             renditions: $renditions,
         );
+    }
+
+    /**
+     * New names have to be defined, which catches typos. Names which the worker already has stay valid, so that it can
+     * still be changed after a definition was removed from the configuration.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<string> without duplicates
+     */
+    private function parseRenditions(array $body, ?WorkerDefinition $existing): array
+    {
+        /** @psalm-suppress MixedAssignment */
+        $value = $body['renditions'] ?? [];
+        if ([] === $value) {
+            return [];
+        }
+        $names = $this->parseStringList($body, 'renditions');
+        foreach (array_diff($names, $existing->renditions ?? []) as $name) {
+            if (null === $this->emberNexusConfiguration->getRenditions()->getDefinition($name)) {
+                throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("'renditions': there is no rendition definition with the name '%s'.", $name));
+            }
+        }
+
+        return $names;
     }
 
     /**
@@ -565,7 +587,7 @@ class WorkerService
             $userId,
             true === ($properties['rulePrevious'] ?? false),
             array_intersect_key($data, array_flip(self::SERVER_PROPERTIES)),
-            true === ($properties['renditions'] ?? false),
+            $list('renditions'),
         );
     }
 

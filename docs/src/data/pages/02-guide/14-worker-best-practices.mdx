@@ -27,7 +27,7 @@ a file, and that it is new or changed: on `create` the file may be missing, on `
 Thumbnails, previews and other derived versions of a file belong into [renditions](/reference/renditions), not into
 elements or properties of their own. Writing a rendition triggers no worker, so a rendition worker can not loop.
 
-1. Define the worker with `"renditions": true`, the events `create` and `update`, and a rule like
+1. Define the worker with `"renditions": ["thumbnail", "thumbnail-small"]`, the events `create` and `update`, and a rule like
    `file != nil && "file" in keys(changes)`. The flag lets the API create a job when a client asks for a rendition which
    does not exist yet. Such a job has the event type `manual` and all properties in `changes`, so do not restrict the
    rule to `event.type` `create` or `update`.

@@ -838,7 +838,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         },
  *     },
  *     renditions?: array{ // Configures renditions, i.e. machine-made derivatives of the file of an element (thumbnails, previews, ...), which are written by workers.
- *         retryAfter?: int|Param, // Seconds sent as Retry-After when a rendition does not exist yet and its generation was requested. This is a guess, not a measured value. // Default: 360
+ *         retryAfter?: int|Param, // Seconds sent as Retry-After when a rendition does not exist yet and its generation was requested. This is a guess, not a measured value. // Default: 30
  *         definitions?: array<array{ // Default: {"thumbnail":{"description":"Square preview image of the file, 384 x 384 px, WebP","maxSize":1048576,"config":{"width":384,"height":384,"format":"webp","stripMetadata":true,"fit":"cover"}},"thumbnail-small":{"description":"Small square preview image of the file, 128 x 128 px, WebP","maxSize":262144,"config":{"width":128,"height":128,"format":"webp","stripMetadata":true,"fit":"cover"}}}
  *             description?: scalar|Param|null, // Default: ""
  *             maxSize?: int|Param, // Maximum size of the rendition in bytes, also capped by the global upload limit and 100 MB. // Default: 1048576

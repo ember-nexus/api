@@ -24,7 +24,7 @@ Workers are managed with the `/worker` endpoints, which need the capability `wor
 | `types`        | Type patterns, see [matching](#matching).                                                                         |
 | `rule`         | Optional [Expr](/reference/formats-and-languages/expr-lang) expression which has to return `true`.               |
 | `user`         | The user which the worker runs as, see below. `null` for none.                                                    |
-| `renditions`   | The worker produces [renditions](/reference/renditions): requests for missing ones create jobs. Default `false`.  |
+| `renditions`   | Names of the [renditions](/reference/renditions) which the worker produces on request. Default `[]`.              |
 
 - [`PUT /worker/<id|name>`](/api/put-worker) creates or replaces a worker and answers 201 or 204. Properties which are
   not sent are reset. `user` is required: `null` removes the `RUNS_AS` relation, a different user replaces it, the same
@@ -50,7 +50,7 @@ bodies of `PUT` and `PATCH` are the properties alone. The collection is a `_Part
     "events": ["create", "update"],
     "types": ["File"],
     "rule": null,
-    "renditions": false,
+    "renditions": [],
     "user": "<user id>",
     "createdAt": "2026-12-20T13:30:00+00:00",
     "createdBy": "<user id>",

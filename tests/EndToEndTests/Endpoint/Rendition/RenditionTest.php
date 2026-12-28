@@ -8,6 +8,7 @@ use App\Tests\EndToEndTests\BaseRequestTestCase;
 use App\Tests\EndToEndTests\Endpoint\Worker\WorkerTestTrait;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Http\Message\ResponseInterface;
+use stdClass;
 
 /**
  * The tokens are the ones of the reference dataset scenario `endpoint.rendition`: all of them belong to an admin, only
@@ -184,10 +185,10 @@ class RenditionTest extends BaseRequestTestCase
         $producer = $this->uniqueName('renderer');
         $other = $this->uniqueName('other');
         // only `delete` events, so every job of these workers comes from a request for a rendition
-        $this->defineWorker($producer, $type, ['events' => ['delete'], 'renditions' => true]);
+        $this->defineWorker($producer, $type, ['events' => ['delete'], 'renditions' => ['thumbnail']]);
         $this->defineWorker($other, $type, ['events' => ['delete']]);
-        $this->assertTrue($this->getBody($this->runGetRequest('/worker/'.$producer, self::ADMIN_TOKEN))['data']['renditions']);
-        $this->assertFalse($this->getBody($this->runGetRequest('/worker/'.$other, self::ADMIN_TOKEN))['data']['renditions']);
+        $this->assertSame(['thumbnail'], $this->getBody($this->runGetRequest('/worker/'.$producer, self::ADMIN_TOKEN))['data']['renditions']);
+        $this->assertSame([], $this->getBody($this->runGetRequest('/worker/'.$other, self::ADMIN_TOKEN))['data']['renditions']);
         $id = $this->createTyped($type);
         $this->sendFile(self::WRITER_TOKEN, 'PUT', $id, 'source');
         $uri = sprintf('/%s/rendition/thumbnail', $id);
@@ -201,6 +202,11 @@ class RenditionTest extends BaseRequestTestCase
         $this->assertSame($id, $job['element']['id']);
         $this->assertSame('manual', $job['event']['type']);
         $this->assertNull($this->next($producer), 'Repeated requests are merged into one job.');
+        $this->assertSame(202, $this->runGetRequest($uri, self::WRITER_TOKEN)->getStatusCode());
+        $this->assertNull($this->next($producer), 'No further job while one is worked on.');
+        $this->assertSame(404, $this->runGetRequest(sprintf('/%s/rendition/thumbnail-small', $id), self::WRITER_TOKEN)->getStatusCode(), 'No worker produces this name.');
+        $undefined = ['events' => ['delete'], 'types' => [$type], 'renditions' => ['unknown'], 'user' => self::RUNNER_ID];
+        $this->assertSame(400, $this->runPutRequest('/worker/'.$this->uniqueName('typo'), self::ADMIN_TOKEN, $undefined)->getStatusCode());
         $this->assertNull($this->next($other));
 
         // the worker user has no access to the element and no capability, the job token is enough for this element
@@ -311,6 +317,130 @@ class RenditionTest extends BaseRequestTestCase
         $this->assertSame('edited', $job['element']['data']['title']);
         $this->assertNull($this->next($name));
         $this->assertSame(0, $this->getBody($this->runGetRequest('/worker/'.$name.'/queue', self::ADMIN_TOKEN))['locked']);
+    }
+
+    public function testAJobRenditionOfAReplacedFileIsStale(): void
+    {
+        $type = $this->uniqueType('Stale');
+        $producer = $this->uniqueName('stale');
+        $this->defineWorker($producer, $type, ['events' => ['delete'], 'renditions' => ['thumbnail']]);
+        $id = $this->createTyped($type);
+        $this->sendFile(self::WRITER_TOKEN, 'PUT', $id, 'first');
+        $uri = sprintf('/%s/rendition/thumbnail', $id);
+        $this->assertSame(202, $this->runGetRequest($uri, self::WRITER_TOKEN)->getStatusCode());
+        $job = $this->waitForJob($producer);
+
+        // replaced while the worker renders the first version
+        $this->sendFile(self::WRITER_TOKEN, 'PUT', $id, 'second');
+        $this->assertSame(201, $this->putBytes($uri, 'RIFFxxxxWEBPVP8 old', 'image/webp', $job['token'])->getStatusCode());
+
+        $list = $this->getBody($this->runGetRequest('/'.$id.'/rendition', self::WRITER_TOKEN));
+        $this->assertTrue($list['renditions'][0]['stale']);
+    }
+
+    public function testWritingAndDeletingRespectIfMatch(): void
+    {
+        $id = $this->createElementWithFile();
+        $uri = sprintf('/%s/rendition/thumbnail', $id);
+        $this->assertSame(412, $this->putBytes($uri, 'RIFFxxxxWEBPVP8 data', 'image/webp', self::WRITE_TOKEN, ['If-Match' => '*'])->getStatusCode());
+        $etag = $this->putWebp($id)->getHeaderLine('ETag');
+
+        $this->assertSame(412, $this->putBytes($uri, 'RIFFyyyyWEBPVP8 data', 'image/webp', self::WRITE_TOKEN, ['If-Match' => '"sha256:other"'])->getStatusCode());
+        $this->assertSame(412, $this->runDeleteRequest($uri, self::WRITE_TOKEN, ['If-Match' => '"sha256:other"'])->getStatusCode());
+        $replaced = $this->putBytes($uri, 'RIFFyyyyWEBPVP8 data', 'image/webp', self::WRITE_TOKEN, ['If-Match' => $etag]);
+        $this->assertSame(204, $replaced->getStatusCode(), (string) $replaced->getBody());
+        $newEtag = $replaced->getHeaderLine('ETag');
+        $this->assertSame($this->runGetRequest($uri, self::WRITE_TOKEN)->getHeaderLine('ETag'), $newEtag);
+
+        $this->assertSame(204, $this->runDeleteRequest($uri, self::WRITE_TOKEN, ['If-Match' => $newEtag])->getStatusCode());
+    }
+
+    public function testARenditionWithoutItsObjectCountsAsMissing(): void
+    {
+        $id = $this->createElementWithFile();
+        $this->putWebp($id);
+        foreach ($this->renditionObjectsOf($id) as $key) {
+            $this->createS3ClientForAssertions()->deleteObject(['Bucket' => 'api-renditions', 'Key' => $key])->resolve();
+        }
+
+        $this->assertSame(404, $this->runGetRequest(sprintf('/%s/rendition/thumbnail', $id), self::WRITE_TOKEN)->getStatusCode());
+        $this->assertSame(0, $this->getBody($this->runGetRequest('/'.$id.'/rendition', self::WRITE_TOKEN))['totalRenditions']);
+    }
+
+    public function testAnotherExtensionReplacesTheObject(): void
+    {
+        $id = $this->createElementWithFile();
+        $this->putWebp($id);
+        $uri = sprintf('/%s/rendition/thumbnail', $id);
+
+        $this->assertSame(204, $this->putBytes($uri, 'png bytes', 'image/png', self::WRITE_TOKEN, ['Content-Disposition' => 'attachment; filename="x.png"'])->getStatusCode());
+
+        $objects = $this->renditionObjectsOf($id);
+        $this->assertCount(1, $objects);
+        $this->assertStringEndsWith('thumbnail.png', $objects[0]);
+    }
+
+    public function testRelationsWithFilesHaveRenditions(): void
+    {
+        $start = $this->createElementWithFile();
+        $end = $this->createElementWithFile();
+        $response = $this->runPostRequest('/', self::WRITE_TOKEN, ['type' => 'RELATES', 'start' => $start, 'end' => $end, 'data' => new stdClass()]);
+        $this->assertSame(201, $response->getStatusCode(), (string) $response->getBody());
+        $relation = basename($response->getHeader('Location')[0]);
+        $this->sendFile(self::WRITE_TOKEN, 'PUT', $relation, 'file of a relation');
+        $uri = sprintf('/%s/rendition/thumbnail', $relation);
+
+        $this->assertSame(201, $this->putWebp($relation)->getStatusCode());
+        $this->assertSame(200, $this->runGetRequest($uri, self::WRITE_TOKEN)->getStatusCode());
+        $this->assertSame(204, $this->runDeleteRequest($uri, self::WRITE_TOKEN)->getStatusCode());
+        $this->assertSame(404, $this->runGetRequest($uri, self::WRITE_TOKEN)->getStatusCode());
+    }
+
+    public function testDeletedRenditionsLeaveTheSearchIndex(): void
+    {
+        $id = $this->createElementWithFile();
+        $this->putWebp($id);
+        $this->putWebp($id, 'thumbnail-small');
+        $this->assertSearchFinds($id, 'thumbnail-small', true);
+
+        $this->assertSame(204, $this->runDeleteRequest(sprintf('/%s/rendition/thumbnail-small', $id), self::WRITE_TOKEN)->getStatusCode());
+
+        $this->assertSearchFinds($id, 'thumbnail-small', false);
+        $this->assertSearchFinds($id, 'thumbnail', true);
+    }
+
+    // the cron command finalizes every waiting upload, also those of other tests
+    #[Group('serial')]
+    public function testAResumableUploadWhichReplacesTheFileDeletesTheRenditions(): void
+    {
+        $id = $this->createElementWithFile();
+        $this->putWebp($id);
+        $chunk = str_repeat('a', 5 * 1024 * 1024);
+        $created = $this->putBytes('/'.$id.'/file', $chunk, 'application/octet-stream', self::WRITE_TOKEN, ['Upload-Complete' => '?0', 'Upload-Length' => strlen($chunk) + 3]);
+        $this->assertSame(204, $created->getStatusCode(), (string) $created->getBody());
+        $upload = basename($created->getHeader('Location')[0]);
+
+        $last = $this->runUploadRequest('PATCH', '/upload/'.$upload, 'end', self::WRITE_TOKEN, ['Content-Type' => 'application/partial-upload', 'Upload-Complete' => '?1', 'Upload-Offset' => strlen($chunk)]);
+        $this->assertLessThan(300, $last->getStatusCode(), (string) $last->getBody());
+        \Safe\exec('DISABLE_CRON=0 php bin/console cron:finalize-uploads 2>&1');
+
+        $this->assertSame(0, $this->getBody($this->runGetRequest('/'.$id.'/rendition', self::WRITE_TOKEN))['totalRenditions']);
+    }
+
+    private function assertSearchFinds(string $id, string $rendition, bool $expected): void
+    {
+        $query = ['bool' => ['filter' => [['exists' => ['field' => '_renditions.'.$rendition]], ['ids' => ['values' => [$id]]]]]];
+        $deadline = time() + 10;
+        do {
+            $response = $this->runPostRequest('/search', self::WRITE_TOKEN, ['steps' => [['type' => 'elasticsearch-query-dsl-mixin', 'query' => $query]]]);
+            $this->assertSame(200, $response->getStatusCode(), (string) $response->getBody());
+            $found = str_contains((string) $response->getBody(), $id);
+            if ($found === $expected) {
+                break;
+            }
+            usleep(200_000);
+        } while (time() < $deadline);
+        $this->assertSame($expected, $found, sprintf('Search for the rendition %s.', $rendition));
     }
 
     /**

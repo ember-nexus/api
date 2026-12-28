@@ -20,6 +20,7 @@ final readonly class WorkerDefinition
      * @param list<string>         $events
      * @param list<string>         $types      type patterns, see {@see \App\Service\Worker\WorkerTypePatternService}
      * @param array<string, mixed> $serverData the properties which the API sets on every element, e.g. `createdAt`
+     * @param list<string>         $renditions names of the renditions which the worker produces on request
      */
     public function __construct(
         public Uuid $id,
@@ -34,7 +35,7 @@ final readonly class WorkerDefinition
         public ?Uuid $userId = null,
         public bool $ruleUsesPrevious = false,
         public array $serverData = [],
-        public bool $renditions = false,
+        public array $renditions = [],
     ) {
     }
 

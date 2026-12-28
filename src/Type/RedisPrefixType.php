@@ -55,6 +55,8 @@ enum RedisPrefixType: string
     case WORKERS_INPROGRESS = 'workers:inprogress:';
     /** `workers:locked:{workerId}`, the ids of the jobs which wait for a lock, for monitoring only */
     case WORKERS_LOCKED = 'workers:locked:';
+    /** the last job which was started for a worker and an element, `<workerId>:<elementId>` */
+    case WORKERS_STARTED_JOB = 'workers:started-job:';
     /** `workers:metrics:jobs:{workerId}`, hash with the number of jobs by outcome and since when they are counted */
     case WORKERS_METRICS_JOBS = 'workers:metrics:jobs:';
 

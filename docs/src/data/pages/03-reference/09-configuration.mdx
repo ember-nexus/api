@@ -235,7 +235,7 @@ The settings `workers` and `jwt`, and the folder with the signing keys, are desc
 
 ## Renditions
 
-The setting `renditions` holds `retryAfter` (seconds in the `Retry-After` header of `202` answers, default 360) and
+The setting `renditions` holds `retryAfter` (seconds in the `Retry-After` header of `202` answers, default 30) and
 `definitions`, see the reference of renditions. The renditions are stored in their own bucket, `S3RenditionBucket`
 (default `api-renditions`), which has to differ from the other buckets.
 

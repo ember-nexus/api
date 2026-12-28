@@ -9,7 +9,7 @@
           "name",
           "mimeType",
           "extension",
-          "size",
+          "contentLength",
           "hash",
           "stale",
           "createdAt",
@@ -38,14 +38,22 @@
             "type": "string",
             "example": "webp"
           },
-          "size": {
+          "contentLength": {
             "type": "integer",
             "description": "Size in bytes."
           },
           "hash": {
-            "type": "string",
+            "type": "object",
             "description": "Hash of the content.",
-            "example": "sha256:5d45d69d4f6481d965547f76e3a864b30b998fa718b39604a4352bf1fa910672"
+            "required": [
+              "sha256"
+            ],
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "example": "5d45d69d4f6481d965547f76e3a864b30b998fa718b39604a4352bf1fa910672"
+              }
+            }
           },
           "stale": {
             "type": "boolean",

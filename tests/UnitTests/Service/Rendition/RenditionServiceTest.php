@@ -7,6 +7,7 @@ namespace App\Tests\UnitTests\Service\Rendition;
 use App\Factory\Exception\Server500InternalServerErrorExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Service\ElementManager;
+use App\Service\Rendition\RenditionMetadataStore;
 use App\Service\Rendition\RenditionService;
 use App\Service\S3Service;
 use App\Type\NodeElement;
@@ -27,6 +28,7 @@ class RenditionServiceTest extends TestCase
     {
         return new RenditionService(
             $this->prophesize(ElementManager::class)->reveal(),
+            $this->prophesize(RenditionMetadataStore::class)->reveal(),
             $this->prophesize(RedisClient::class)->reveal(),
             $this->prophesize(S3OperationFactory::class)->reveal(),
             $this->prophesize(S3Service::class)->reveal(),
@@ -97,8 +99,8 @@ class RenditionServiceTest extends TestCase
             'name' => 'thumbnail',
             'mimeType' => 'image/webp',
             'extension' => 'webp',
-            'size' => 5,
-            'hash' => 'sha256:x',
+            'contentLength' => 5,
+            'hash' => ['sha256' => 'x'],
             'stale' => true,
             'createdAt' => 'c',
             'updatedAt' => 'u',

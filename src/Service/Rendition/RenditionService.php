@@ -21,8 +21,8 @@ use Throwable;
 /**
  * Reads and writes the metadata of renditions, the property `_renditions` of an element, and deletes their objects.
  *
- * The property is stored through the element manager like any other, but silently: no lifecycle events, `updatedAt`
- * and the ETag of the element stay as they are. The read-modify-write of the property is serialized per element with a
+ * Only this property is written, see {@see RenditionMetadataStore}: no lifecycle events, `updatedAt` and the ETag of
+ * the element stay as they are. The read-modify-write of the property is serialized per element with a
  * short lock, so that two renditions which are written at the same time (a worker writes all of its renditions in
  * parallel) do not overwrite each other.
  */
@@ -34,6 +34,7 @@ class RenditionService
 
     public function __construct(
         private ElementManager $elementManager,
+        private RenditionMetadataStore $renditionMetadataStore,
         private RedisClient $redisClient,
         private S3OperationFactory $s3OperationFactory,
         private S3Service $s3Service,
@@ -124,8 +125,9 @@ class RenditionService
             'name' => $name,
             'mimeType' => $metadata['mimeType'] ?? null,
             'extension' => $metadata['extension'] ?? null,
-            'size' => $metadata['size'] ?? null,
-            'hash' => $metadata['hash'] ?? null,
+            // the same names and shape as the `file` property of elements
+            'contentLength' => $metadata['size'] ?? null,
+            'hash' => is_string($metadata['hash'] ?? null) ? ['sha256' => str_replace('sha256:', '', $metadata['hash'])] : null,
             'stale' => $this->isStale($metadata, $currentSourceHash),
             'createdAt' => $metadata['createdAt'] ?? null,
             'updatedAt' => $metadata['updatedAt'] ?? null,
@@ -164,12 +166,14 @@ class RenditionService
      * Stores the metadata of a written rendition. The first write sets `createdAt` and `createdBy`.
      *
      * @param array{mimeType: string, extension: string, size: int, hash: string} $rendition
+     * @param string|null                                                         $jobSourceHash hash of the file when the job which writes was handed out, empty if the element
+     *                                                                                           had none; null without a job, the current file is the source then
      *
      * @return array{created: bool, previousExtension: string|null}
      */
-    public function writeMetadata(Uuid $elementId, string $name, array $rendition, Uuid $userId): array
+    public function writeMetadata(Uuid $elementId, string $name, array $rendition, Uuid $userId, ?string $jobSourceHash = null): array
     {
-        return $this->withLock($elementId, function () use ($elementId, $name, $rendition, $userId): array {
+        return $this->withLock($elementId, function () use ($elementId, $name, $rendition, $userId, $jobSourceHash): array {
             $element = $this->elementManager->getElementOrFail($elementId);
             $metadata = $this->getMetadata($element);
             $previous = $metadata[$name] ?? null;
@@ -179,14 +183,15 @@ class RenditionService
                 'extension' => $rendition['extension'],
                 'size' => $rendition['size'],
                 'hash' => $rendition['hash'],
-                'sourceHash' => $this->getSourceHash($element),
+                // a file which was replaced since makes the rendition stale
+                'sourceHash' => null === $jobSourceHash ? $this->getSourceHash($element) : ('' === $jobSourceHash ? null : $jobSourceHash),
                 'createdAt' => is_string($previous['createdAt'] ?? null) ? $previous['createdAt'] : $now,
                 'updatedAt' => $now,
                 'createdBy' => is_string($previous['createdBy'] ?? null) ? $previous['createdBy'] : $userId->toString(),
                 'updatedBy' => $userId->toString(),
             ];
             $metadata[$name] = $entry;
-            $this->store($element, $metadata);
+            $this->renditionMetadataStore->write($element, $metadata);
 
             $previousExtension = null !== $previous && is_string($previous['extension'] ?? null) ? $previous['extension'] : null;
 
@@ -215,7 +220,7 @@ class RenditionService
                 }
             }
             if ([] !== $removed) {
-                $this->store($element, $metadata);
+                $this->renditionMetadataStore->write($element, $metadata);
             }
 
             return $removed;
@@ -257,22 +262,6 @@ class RenditionService
     public function deleteObjectByExtension(Uuid $elementId, string $name, string $extension): void
     {
         $this->deleteObject($elementId, $name, ['extension' => $extension]);
-    }
-
-    /**
-     * @param array<string, array<string, mixed>> $metadata
-     */
-    private function store(NodeElementInterface|RelationElementInterface $element, array $metadata): void
-    {
-        $element->addProperty(self::PROPERTY, [] === $metadata ? null : $metadata);
-        try {
-            $this->elementManager->mergeSilently($element);
-            $this->elementManager->flush();
-        } catch (Throwable $throwable) {
-            $this->elementManager->clear();
-
-            throw $throwable;
-        }
     }
 
     /**

@@ -39,7 +39,7 @@ final readonly class RenditionsConfiguration
      * @param array<string, RenditionDefinitionConfiguration> $definitions by name
      */
     public function __construct(
-        public int $retryAfterInSeconds = 360,
+        public int $retryAfterInSeconds = 30,
         public array $definitions = [],
     ) {
     }

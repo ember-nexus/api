@@ -45,7 +45,7 @@ class ConfigurationTest extends TestCase
     {
         $renditions = $this->process([])[EmberNexusConfiguration::RENDITIONS];
 
-        $this->assertSame(360, $renditions[EmberNexusConfiguration::RENDITIONS_RETRY_AFTER]);
+        $this->assertSame(30, $renditions[EmberNexusConfiguration::RENDITIONS_RETRY_AFTER]);
         $this->assertSame(['thumbnail', 'thumbnail-small'], array_keys($renditions[EmberNexusConfiguration::RENDITIONS_DEFINITIONS]));
         $this->assertSame(384, $renditions[EmberNexusConfiguration::RENDITIONS_DEFINITIONS]['thumbnail']['config']['width']);
     }

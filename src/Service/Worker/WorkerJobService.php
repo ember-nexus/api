@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Worker;
 
 use App\Contract\NodeElementInterface;
+use App\Contract\RelationElementInterface;
 use App\Exception\Client409ConflictException;
 use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
@@ -13,6 +14,7 @@ use App\Service\ElementManager;
 use App\Service\ElementToRawService;
 use App\Service\Jwt\JwtService;
 use App\Service\Lock\ElementLockService;
+use App\Service\Rendition\RenditionService;
 use App\Type\RedisPrefixType;
 use App\Type\Uuid;
 use App\Type\Worker\JobScope;
@@ -81,6 +83,7 @@ class WorkerJobService
         private ElementManager $elementManager,
         private ElementToRawService $elementToRawService,
         private ElementLockService $elementLockService,
+        private RenditionService $renditionService,
         private JwtService $jwtService,
         private EmberNexusConfiguration $emberNexusConfiguration,
         private LoggerInterface $logger,
@@ -149,6 +152,31 @@ class WorkerJobService
             'expiresAt' => self::formatTime($newDeadline),
             'token' => $this->signJobToken($scope->userId, $scope->workerId, $scope->jobId, $scope->attempt, $scope->elementIds, $newDeadline, $scope->kids),
         ];
+    }
+
+    /**
+     * Whether a job which was started for the element is not finished yet, including its retries, and works on the
+     * current file. Its pending key is gone, so that another request would create a second one.
+     */
+    public function hasUnfinishedJob(string $workerId, NodeElementInterface|RelationElementInterface $element): bool
+    {
+        $jobId = $this->redisClient->get(RedisPrefixType::WORKERS_STARTED_JOB->value.$workerId.':'.(string) $element->getId()?->toString());
+        if (null === $jobId) {
+            return false;
+        }
+        /** @psalm-suppress MixedAssignment */
+        [$state, $sourceHash] = $this->redisClient->hmget(RedisPrefixType::WORKERS_JOB->value.$jobId, ['state', 'sourceHash']);
+
+        return in_array($state, [self::STATE_STARTED, self::STATE_RETRYING, self::STATE_QUEUED, self::STATE_LOCKED], true)
+            && $sourceHash === ($this->renditionService->getSourceHash($element) ?? '');
+    }
+
+    /**
+     * Hash of the file of the element when the job was handed out, empty if it had none, null if the job is unknown.
+     */
+    public function getSourceHash(string $jobId): ?string
+    {
+        return $this->redisClient->hget(RedisPrefixType::WORKERS_JOB->value.$jobId, 'sourceHash');
     }
 
     public function complete(JobScope $scope): void
@@ -396,6 +424,8 @@ class WorkerJobService
             'worker' => $workerId,
             'user' => $userId->toString(),
             'element' => $elementId,
+            // of the file which the worker gets to see, for the renditions which it writes
+            'sourceHash' => null === $element ? '' : ($this->renditionService->getSourceHash($element) ?? ''),
             'elementType' => $elementType,
             'priority' => $priority,
             'candidates' => json_encode($data['candidates'] ?? []),
@@ -408,6 +438,9 @@ class WorkerJobService
         ]);
         $this->redisClient->expire($key, $config->maxJobDurationInSeconds + self::STATE_MARGIN_IN_SECONDS);
         $this->redisClient->sadd(RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, [$jobId]);
+        if ([] !== $worker->renditions) {
+            $this->redisClient->setex(RedisPrefixType::WORKERS_STARTED_JOB->value.$workerId.':'.$elementId, $config->maxJobDurationInSeconds, $jobId);
+        }
         $this->workerQueueService->publishReminder($jobId, $attempt);
         $message->ack();
 
