@@ -230,11 +230,12 @@ class ElementManager
     private function hasDifferentFile(NodeElementInterface|RelationElementInterface $element, ?DocumentInterface $storedMongoDocument): bool
     {
         $file = $element->hasProperty('file') ? $element->getProperty('file') : null;
-        if (!is_array($file)) {
-            return false;
-        }
         /** @psalm-suppress MixedAssignment */
         $stored = $storedMongoDocument?->getProperties()['file'] ?? null;
+        if (!is_array($file)) {
+            // the file is removed
+            return null === $file && $element->hasProperty('file') && null !== $stored;
+        }
         if (null === $stored) {
             return true;
         }

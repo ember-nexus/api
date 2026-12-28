@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deleted elements. They fetch jobs with `POST /worker/<id|name>/next` and work on them with short-lived Ed25519 job
   tokens. Signing them needs an Ed25519 key, see the installation page for the new setup script.
 
+### Changed
+- **Docker Compose examples:** secrets and passwords are read from `.env`, which the new `setup.sh` writes, database
+  ports are no longer published and MinIO uses the `pgsty` images. When you take over the new file for an existing
+  installation, write your current passwords into `.env` first.
+
 ## 0.3.1 - 2026-12-17
 ### Added
 - **Basic authentication** ([#605](https://github.com/ember-nexus/api/issues/605)) on all endpoints, next to bearer

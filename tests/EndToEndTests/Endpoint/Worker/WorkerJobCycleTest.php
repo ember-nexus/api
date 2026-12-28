@@ -120,6 +120,22 @@ class WorkerJobCycleTest extends BaseRequestTestCase
         $this->assertSame('update', $second['event']['type']);
     }
 
+    public function testRemovingTheFileOfAnElementIsAnUpdate(): void
+    {
+        $name = $this->uniqueName('filegone');
+        $type = $this->uniqueType('FileGone');
+        $this->defineWorker($name, $type, ['events' => ['update'], 'rule' => '"file" in keys(changes) && file == nil']);
+        $elementId = $this->createTyped($type);
+        $upload = $this->sendFile(self::WRITER_TOKEN, 'PUT', $elementId, 'some words');
+        $this->assertContains($upload->getStatusCode(), [201, 204], (string) $upload->getBody());
+        $this->assertNoContentResponse($this->runDeleteRequest('/'.$elementId.'/file', self::WRITER_TOKEN));
+
+        $job = $this->waitForJob($name);
+
+        $this->assertSame($elementId, $job['element']['id']);
+        $this->assertContains('file', $job['event']['changes']);
+    }
+
     public function testDeletionsAreNotLostInWaitingJobs(): void
     {
         $name = $this->uniqueName('deleted');

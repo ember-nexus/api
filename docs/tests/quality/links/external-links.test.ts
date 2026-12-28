@@ -19,9 +19,11 @@ const DOMAIN_WHITELIST: string[] = [
     'api.example.com',
     'app.example.com',
     'hub.docker.com',
+    'docs.docker.com',
     'discord.gg',
 
     // docker-compose service names used in local example URLs (not real external hosts)
+    'localhost',
     'minio',
     'text-embeddings-inference',
     

@@ -32,7 +32,8 @@ Workers are managed with the `/worker` endpoints, which need the capability `wor
 - [`GET /worker/<id|name>`](/api/get-worker), [`GET /worker`](/api/get-worker-collection) and
   [`DELETE /worker/<id|name>`](/api/delete-worker).
 
-Workers support ETags and `If-Match`, like schemas. Like schemas, they are returned in the shape of elements, while the
+Workers support ETags and `If-Match`, like schemas. `createdAt`, `createdBy`, `updatedAt` and `updatedBy` are ignored
+in `PUT` and `PATCH`, so that `data` can be edited and sent back. Like schemas, they are returned in the shape of elements, while the
 bodies of `PUT` and `PATCH` are the properties alone. The collection is a `_PartialCollection`.
 
 ```json
@@ -78,8 +79,9 @@ Writes of nodes and relations which are persisted emit `create`, `update` or `de
 
 - The HTTP API and the background tasks which write elements (finalizing uploads, deleting and copying descendants)
   emit events. Loading backups, migrations, `schema:sync`, `user:create` and `token:create` do not.
-- A finished file upload is a `update` with `file` in `changes`. Creating a file over WebDAV is a `create`,
-  followed by a `update` for its content.
+- A finished file upload is an `update` with `file` in `changes`. Creating a file over WebDAV is a `create`,
+  followed by an `update` for its content.
+- Removing the file of an element is an `update` with `file` in `changes`, its value is `null`.
 - Writes which only touch internal properties (names starting with `_`, e.g. renditions) emit nothing.
 - Elements of the types `User`, `Token`, `Worker`, `RUNS_AS`, `Group`, `SavedSearch`, schema types and other internal
   types are never matched by wildcards, they match only when a pattern names them exactly. The same applies to the
@@ -292,4 +294,4 @@ ember_nexus:
 [`worker:run <id|name> (--element <id> | --all) [--priority high|normal|low]`](/command/worker-run) creates jobs without
 an event: one for one element (merging applies), or for all elements with a matching type and a satisfied rule, page by
 page, pausing while the queue is longer than `enqueueAllPauseThreshold`. Nothing was written, so rules
-with `--all` see every property of the element in `changes`, `operation` is `update` and `event.type` is `manual`.
+with `--all` see every property of the element in `changes`, `operation` is `update` and `event.type` is `manual`. The job lists the same names in `event.changes`.

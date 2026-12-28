@@ -3,110 +3,116 @@ type: guide
 title: Installation
 ---
 
-Ember Nexus is available on [Docker](https://hub.docker.com/r/embernexus/api) for AMD and ARM architectures.
+This page takes you from an empty folder to a running Ember Nexus API.
 
-Additional architectures like RISC V are planned to be supported at some point in the future, but require additional
-work in upstream dependencies.
+You need [Docker](https://docs.docker.com/engine/install/) with Compose, `openssl`, `curl` and about 8 GB of RAM. The
+image [`embernexus/api`](https://hub.docker.com/r/embernexus/api) runs on AMD and ARM.
 
-## Requirements
+## 1. Download the files
 
-**Hardware requirements**: Normal deployments require at least 8 GB of RAM, 4+ vCPUs, and 10 GB of SSD storage, because
-both Neo4j and Elasticsearch - mandatory components of the Ember Nexus deployment - are Java based and can consume a
-lot of memory.
+Create a folder for your instance and download two files into it:
 
-**Software requirements**: Docker is required.
+```bash
+mkdir ember-nexus && cd ember-nexus
+curl -O https://api.docs.ember-nexus.dev/docker-compose.yml
+curl -O https://api.docs.ember-nexus.dev/setup.sh
+```
 
-## Dependencies
+`docker-compose.yml` describes the API and its databases, `setup.sh` creates the files which they need.
 
-Ember Nexus requires several databases to be available:
+## 2. Create your settings
+
+Run the script with your own contact address, it is published for people who find a security problem:
+
+```bash
+CONTACT=mailto:security@your-domain.com sh setup.sh
+```
+
+It creates passwords, keys, a configuration file and the data folder of Elasticsearch, and keeps what exists already. It
+asks for `sudo` if your user id is not 1000, so that the containers can access these files.
+
+## 3. Start
+
+```bash
+docker compose up -d --wait
+```
+
+The first start downloads the images, which takes a few minutes.
+
+## 4. Check that it works
+
+Open [http://localhost/instance-configuration](http://localhost/instance-configuration) in your browser. You see a JSON
+document which describes your instance. Continue with your [first API requests](/getting-started/first-api-requests).
+
+## What the files contain
+
+import dockerCompose from "../../../../public/docker-compose.yml?raw"
+import setupScript from "../../../../public/setup.sh?raw"
+
+<Code code={dockerCompose} lang="yaml" class="scrollable-code" title="docker-compose.yml" />
+
+<Code code={setupScript} lang="sh" class="scrollable-code" title="setup.sh" />
+
+The script writes:
+
+| File                      | Content                                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `.env`                    | Random `APP_SECRET`, `NEO4J_PASSWORD`, `MONGO_PASSWORD`, `REDIS_PASSWORD`, `RABBITMQ_PASSWORD` and `S3_SECRET_KEY`. |
+| `well-known-security.txt` | The [security.txt](https://securitytxt.org/) of your instance, the API does not start without it.                    |
+| `jwt/`                    | The Ed25519 key pair which signs the tokens of [worker](/guide/workers) jobs.                                        |
+| `ember_nexus.yaml`        | The [configuration](/reference/configuration), at first only the name of the signing key.                            |
+
+Keep `.env` and `jwt/` private, and include them in your backups. After changing a file, run
+`docker compose up -d --force-recreate api`.
+
+## Before going live
+
+- **HTTPS:** the API does not handle TLS, run it behind a reverse proxy, see [below](#reverse-proxy-with-traefik).
+- **Database ports:** they are not published. The `ports` blocks which are commented out open them to your own machine
+  for debugging.
+- **Anonymous user:** requests without a token run as the user of `ANONYMOUS_USER_UUID`. Set it to a user of your own,
+  see [anonymous user](/reference/access-model/anonymous-user).
+
+## Reverse proxy with Traefik
+
+This file adds [Traefik](https://traefik.io/traefik) with certificates. Change the marked values, save it as
+`docker-compose.yml` and start as above.
+
+import dockerComposeTraefik from "../../../../public/docker-compose.traefik.yml?raw"
+
+<Code code={dockerComposeTraefik} lang="yaml" class="scrollable-code" title="docker-compose.traefik.yml" mark={["yourEmail@example.com", "api.your-domain.com"]} />
+
+It can be <Link link={{ url: '/docker-compose.traefik.yml', name: 'downloaded here' }} download />.
+
+## Your own databases and scaling
+
+Compose starts all databases for you. To run them yourself, the API needs:
 
 - [Neo4j](https://neo4j.com)
 - [MongoDB](https://www.mongodb.com)
 - [Elasticsearch](https://www.elastic.co/elasticsearch) 8.12 or newer, tested up to 9.5
-- [S3](https://aws.amazon.com/s3) compatible storage API, e.g. [MinIO](https://www.min.io), with three buckets: for
-  stored files, for uploads in progress and for system data like the element type index, see
-  [file storage buckets](/reference/configuration#file-storage-buckets)
-- [Redis](https://redis.io) 7.4 or newer (WebDAV locks expire per hash field), configured with persistence (`--appendonly yes`) and `--maxmemory-policy noeviction`, so
-  that a restart or a full memory does not lose data which is only rebuilt by the next `mphf:build`, see [element type index](/reference/configuration#element-type-index)
+- [Redis](https://redis.io) 7.4 or newer, with `--appendonly yes` and `--maxmemory-policy noeviction`, so that no data is
+  lost on restarts or full memory
 - [RabbitMQ](https://www.rabbitmq.com) 4.4 or newer
+- [S3](https://aws.amazon.com/s3) compatible storage, e.g. [MinIO](https://www.min.io), with three
+  [buckets](/reference/configuration#file-storage-buckets)
 
-All the dependencies can be operated as Docker containers as well.
+To scale, start more API containers with the same environment, configuration and keys. Distributing these files is the
+task of your orchestrator. The databases scale independently, their community and enterprise editions both work.
 
-## security.txt
+## Keys by hand
 
-Ember Nexus refuses to start if the file `/well-known-security.txt` is missing: the container exits with an error
-message. The file is served at `/.well-known/security.txt` and tells security researchers how to reach you if they find
-a vulnerability. Create the file next to the `docker-compose.yml` and mount it as shown in the examples below. See
-[securitytxt.org](https://securitytxt.org/) for a generator and the format of the file, which is specified in
-[RFC 9116](https://www.rfc-editor.org/info/rfc9116/).
-
-```text
-# well-known-security.txt
-Contact: mailto:security@your-domain.com
-Expires: 2030-01-01T00:00:00.000Z
-```
-
-## Setup script
-
-The Docker Compose files below mount three things from their folder, which have to exist before the first start -
-otherwise Docker creates empty folders in their place:
-
-- `well-known-security.txt`, see above,
-- `jwt/`, the Ed25519 key pair which signs the tokens of [worker](/guide/workers) jobs,
-- `ember_nexus.yaml`, the [configuration](/reference/configuration), which names the signing key.
-
-The following script creates them and keeps files which exist already. It needs `openssl`, and `sudo` if your user id is
-not 1000, so that the API can read the private key.
-
-import setupScript from "../../../../public/setup.sh?raw"
-
-<Code code={setupScript} lang="sh" />
-
-This file can be <Link link={{ url: '/setup.sh', name: 'downloaded directly' }} download />.
-
-To create a key pair by hand:
+`setup.sh` creates the key pair. To create one yourself, e.g. to rotate keys:
 
 ```bash
 openssl genpkey -algorithm ed25519 -out jwt/key-1.private.pem
 openssl pkey -in jwt/key-1.private.pem -pubout -out jwt/key-1.public.pem
 ```
 
+Name the key which signs in `ember_nexus.yaml`:
+
 ```yaml
-# ember_nexus.yaml
 ember_nexus:
   jwt:
     signingKid: key-1
 ```
-
-All API containers need the same keys and configuration, distributing them is the task of your orchestrator. Recreate
-the containers after changing the configuration.
-
-## Docker Compose
-
-import dockerCompose from "../../../../public/docker-compose.yml?raw"
-
-<Code code={dockerCompose} lang="yaml" />
-
-This file can be <Link link={{ url: '/docker-compose.yml', name: 'downloaded directly' }} download />.
-
-## Reverse proxy
-
-Ember Nexus is designed to be used behind a reverse proxy like [Traefik](https://traefik.io/traefik) or
-[Caddy](https://caddyserver.com/), and for that reason, it does not offer options to configure TLS and similar settings
-itself.
-
-### Traefik example configuration
-
-import dockerComposeTraefik from "../../../../public/docker-compose.traefik.yml?raw"
-
-<Code code={dockerComposeTraefik} lang="yaml" collapse={["27-96"]} mark={["yourEmail@example.com", "api.your-domain.com"]} />
-
-This file can be <Link link={{ url: '/docker-compose.traefik.yml', name: 'downloaded directly' }} download />.
-
-## High-availability setup (HA)
-
-Ember Nexus can be scaled up without any further configuration. Simply add additional containers with the same database
-access, configuration and ENV variables, and everything works out of the box :D
-
-The database services can be scaled up independently as well. Both community and enterprise editions are compatible with
-Ember Nexus.

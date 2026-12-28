@@ -12,7 +12,8 @@ The API does not protect against loops. A worker which listens to `update` and w
 triggers its own job again. Prevent it with the rule of the definition or with the worker itself:
 
 - Check for the result first: a thumbnail worker skips elements which have a thumbnail for the current hash of the file.
-- Let the rule look at what changed, e.g. `"file" in keys(changes)`, so that other writes do not trigger the worker.
+- Let the rule look at what changed, e.g. `file != nil && "file" in keys(changes)` for new and
+  changed files, so that other writes do not trigger the worker.
 - Write results to elements or properties which the definition does not listen to.
 
 ## File events

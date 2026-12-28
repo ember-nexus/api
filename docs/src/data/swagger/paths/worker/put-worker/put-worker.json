@@ -26,7 +26,7 @@
           }
         ],
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -110,7 +110,7 @@
               "bodySize": -1,
               "postData": {
                 "mimeType": "application/json",
-                "text": "{\"name\": \"thumbnails\", \"events\": [\"create\", \"update\"], \"types\": [\"Image*\"], \"rule\": \"\\\"file\\\" in keys(changes)\", \"user\": \"02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS\"}"
+                "text": "{\"name\": \"thumbnails\", \"events\": [\"create\", \"update\"], \"types\": [\"Image*\"], \"rule\": \"file != nil && \\\"file\\\" in keys(changes)\", \"user\": \"02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS\"}"
               }
             }
           }

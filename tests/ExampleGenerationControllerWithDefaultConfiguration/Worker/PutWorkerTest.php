@@ -22,7 +22,7 @@ class PutWorkerTest extends WorkerExampleTestCase
 
     public function testPutWorkerFailure400(): void
     {
-        $response = $this->runPutRequest('/worker/example-invalid', self::ADMIN_TOKEN, ['name' => 'example-invalid', 'events' => ['postSomething'], 'types' => ['*']]);
+        $response = $this->runPutRequest('/worker/example-invalid', self::ADMIN_TOKEN, ['name' => 'example-invalid', 'events' => ['postSomething'], 'types' => ['*'], 'user' => self::RUNNER_ID]);
         $this->assertRecorded($response, 'worker/put-worker', 400, true);
     }
 

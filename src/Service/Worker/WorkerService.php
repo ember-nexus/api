@@ -150,6 +150,7 @@ class WorkerService
     public function put(string $idOrName, array $body): array
     {
         $this->assertMayDefine();
+        $body = self::withoutServerProperties($body);
         $this->assertKnownKeys($body);
         // leaving it out would silently disable the worker
         if (!array_key_exists('user', $body)) {
@@ -182,6 +183,7 @@ class WorkerService
     public function patch(string $idOrName, array $patch): WorkerDefinition
     {
         $this->assertMayDefine();
+        $patch = self::withoutServerProperties($patch);
         $this->assertKnownKeys($patch);
         if (array_key_exists('name', $patch) && !self::looksLikeId($idOrName) && $patch['name'] !== $idOrName) {
             // renaming is done with the id in the path
@@ -222,6 +224,19 @@ class WorkerService
         if (null !== $workerId) {
             $this->workerCleanupService->workerDeleted($workerId);
         }
+    }
+
+    /**
+     * Like schemas, workers ignore the properties which only the API sets, so that `data` of a response can be edited
+     * and sent back.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return array<string, mixed>
+     */
+    private static function withoutServerProperties(array $body): array
+    {
+        return array_diff_key($body, array_flip(self::SERVER_PROPERTIES));
     }
 
     /**
@@ -281,7 +296,7 @@ class WorkerService
         $events = $this->parseStringList($body, 'events');
         foreach ($events as $event) {
             if (!in_array($event, WorkerDefinition::EVENTS, true)) {
-                throw $this->client400BadContentExceptionFactory->createFromTemplate('events', 'list of postCreate, postUpdate or postDelete', $events);
+                throw $this->client400BadContentExceptionFactory->createFromTemplate('events', 'list of create, update or delete', $events);
             }
         }
         $types = $this->parseStringList($body, 'types');

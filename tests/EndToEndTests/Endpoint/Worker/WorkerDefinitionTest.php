@@ -76,6 +76,16 @@ class WorkerDefinitionTest extends BaseRequestTestCase
         $this->assertIsProblemResponse($this->runDeleteRequest('/worker/'.$name, self::ADMIN_TOKEN), 404);
     }
 
+    public function testTheDataOfAResponseCanBeSentBack(): void
+    {
+        $name = $this->uniqueName('roundtrip');
+        $this->defineWorker($name, $this->uniqueType('RoundTrip'));
+        $data = $this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN))['data'];
+
+        $this->assertNoContentResponse($this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, $data));
+        $this->assertNoContentResponse($this->runPatchRequest('/worker/'.$name, self::ADMIN_TOKEN, $data));
+    }
+
     public function testWorkerEndpointsNeedTheCapabilityOfTheToken(): void
     {
         $name = $this->uniqueName('cap');

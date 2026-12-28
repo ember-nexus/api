@@ -56,7 +56,7 @@ class WorkerRunService
             throw new InvalidArgumentException(sprintf("The type '%s' of the element is not one of the types of the worker.", $type ?? ''));
         }
 
-        return null !== $this->enqueue($worker, $elementId->toString(), $type, $priority);
+        return null !== $this->enqueue($worker, $elementId->toString(), $type, $element->getProperties(), $priority);
     }
 
     /**
@@ -122,19 +122,23 @@ class WorkerRunService
                 ++$result['skipped'];
                 continue;
             }
-            null === $this->enqueue($worker, $id->toString(), $type, $priority) ? ++$result['merged'] : ++$result['created'];
+            null === $this->enqueue($worker, $id->toString(), $type, $element->getProperties(), $priority) ? ++$result['merged'] : ++$result['created'];
         }
 
         return $result;
     }
 
-    private function enqueue(WorkerDefinition $worker, string $elementId, string $type, string $priority): ?string
+    /**
+     * @param array<string, mixed> $properties
+     */
+    private function enqueue(WorkerDefinition $worker, string $elementId, string $type, array $properties, string $priority): ?string
     {
         return $this->workerJobEnqueueService->enqueueForWorker([
             'elementId' => $elementId,
             'elementType' => $type,
             'event' => self::EVENT_MANUAL,
-            'changes' => [],
+            // the same as in rules: every property counts as changed
+            'changes' => array_map(strval(...), array_keys(WorkerMatchingService::withoutInternalProperties($properties))),
         ], $worker->id->toString(), [], $priority);
     }
 

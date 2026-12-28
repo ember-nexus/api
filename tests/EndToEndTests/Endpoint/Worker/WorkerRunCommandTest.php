@@ -90,7 +90,9 @@ class WorkerRunCommandTest extends BaseRequestTestCase
 
         $this->assertSame(0, $exitCode, $output);
         $this->assertStringContainsString('Created 1 job(s)', $output);
-        $this->assertSame($id, $this->next($name)['element']['id'] ?? null);
+        $job = $this->next($name);
+        $this->assertSame($id, $job['element']['id'] ?? null);
+        $this->assertContains('number', $job['event']['changes']);
     }
 
     public function testInvalidUseIsReported(): void

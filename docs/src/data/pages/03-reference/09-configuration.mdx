@@ -83,7 +83,7 @@ The storage bucket holds permanently retained files and should not have such a p
 
 Ember Nexus does not create these buckets itself - they must already exist on the S3-compatible storage before the API
 starts, named exactly as configured (`api-storage`, `api-upload` and `ember-nexus-system` by default). The
-[Docker Compose example](/getting-started/installation#docker-compose) includes a `minio-init` container that creates
+[Docker Compose example](/getting-started/installation#what-the-files-contain) includes a `minio-init` container that creates
 the buckets (including the system bucket, see [element type index](#element-type-index)) on a fresh MinIO instance;
 without it (or an equivalent manual `mc mb` / console step) the [`healthcheck`](/command/healthcheck) command fails and
 uploads and downloads do not work.

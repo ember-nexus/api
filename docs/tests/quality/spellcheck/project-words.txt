@@ -126,3 +126,5 @@ nfd
 genpkey
 pkey
 pubout
+embernexus
+mktemp
