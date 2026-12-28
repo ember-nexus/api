@@ -44,6 +44,11 @@ class WorkerTypePatternServiceTest extends TestCase
             'all excludes groups' => ['*', 'Group', false],
             'all excludes saved searches' => ['*', 'SavedSearch', false],
             'prefix excludes schemas' => ['Sch*', 'Schema', false],
+            'all excludes ownership' => ['*', 'OWNS', false],
+            'all excludes group membership' => ['*', 'IS_IN_GROUP', false],
+            'all excludes access grants' => ['*', 'HAS_READ_ACCESS', false],
+            'prefix excludes access grants' => ['HAS_*', 'HAS_GOVERN_ACCESS', false],
+            'access grants match exactly' => ['OWNS', 'OWNS', true],
             'internal types match exactly' => ['User', 'User', true],
             'internal types match exactly, groups' => ['Group', 'Group', true],
         ];

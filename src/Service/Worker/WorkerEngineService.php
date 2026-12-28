@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Worker;
 
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use stdClass;
 use Throwable;
@@ -15,6 +16,7 @@ use Throwable;
  *
  * Without the extension (e.g. an old image) nothing matches, which is logged once per process.
  */
+#[WithMonologChannel('worker')]
 class WorkerEngineService
 {
     public const string EXTENSION_FUNCTION = 'EmberNexus\Workers\workersMatch';

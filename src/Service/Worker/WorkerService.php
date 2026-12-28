@@ -18,6 +18,7 @@ use App\Service\Schema\BuiltInSchemaProvider;
 use App\Service\Schema\EmbeddedExpressionService;
 use App\Service\UserRoleService;
 use App\Type\NodeElement;
+use App\Type\RedisPrefixType;
 use App\Type\RelationElement;
 use App\Type\Uuid;
 use App\Type\Worker\WorkerDefinition;
@@ -57,6 +58,7 @@ class WorkerService
         private CapabilityService $capabilityService,
         private UserRoleService $userRoleService,
         private RedisClient $redisClient,
+        private WorkerQueueService $workerQueueService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
         private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
@@ -208,7 +210,28 @@ class WorkerService
             }
             $this->elementManager->delete($worker);
             $this->elementManager->flush();
+            $this->removeQueuesAndState($existing->id->toString());
         });
+    }
+
+    /**
+     * Nobody can fetch the jobs of a deleted worker anymore. Its marks of waiting jobs are removed too, so that a worker
+     * which is created with the same id does not merge events into them. The state of its jobs is removed once their
+     * reminders come back.
+     */
+    private function removeQueuesAndState(string $workerId): void
+    {
+        $this->workerQueueService->deleteWorkerQueues($workerId);
+        $cursor = '0';
+        do {
+            /** @var array{0: string, 1: list<string>} $result */
+            $result = $this->redisClient->scan($cursor, ['MATCH' => RedisPrefixType::WORKERS_PENDING->value.$workerId.':*', 'COUNT' => 1000]);
+            [$cursor, $keys] = $result;
+            if ([] !== $keys) {
+                $this->redisClient->del($keys);
+            }
+        } while ('0' !== $cursor);
+        $this->redisClient->del([RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, RedisPrefixType::WORKERS_METRICS_JOBS->value.$workerId]);
     }
 
     /**
@@ -533,7 +556,7 @@ class WorkerService
      */
     private function withLock(callable $callback): mixed
     {
-        $key = \App\Type\RedisPrefixType::LOCK_WORKER_DEFINITION->value;
+        $key = RedisPrefixType::LOCK_WORKER_DEFINITION->value;
         $token = bin2hex(random_bytes(16));
         $waited = 0;
         while (null === $this->redisClient->set($key, $token, 'PX', self::LOCK_TTL_IN_MILLISECONDS, 'NX')) {

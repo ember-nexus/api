@@ -6,6 +6,7 @@ namespace App\Service\Worker;
 
 use App\Service\CreateElementFromRawDataService;
 use App\Service\Schema\BuiltInSchemaProvider;
+use App\Type\AccessType;
 
 use function Safe\preg_match;
 
@@ -37,11 +38,15 @@ class WorkerTypePatternService
     }
 
     /**
-     * @return list<string> the types which wildcards never match
+     * @return list<string> the types which wildcards never match, among them the relations which hand out access: a job
+     *                      can change and delete its element
      */
     public function getInternalTypes(): array
     {
-        $types = [...CreateElementFromRawDataService::RESERVED_TYPES, ...BuiltInSchemaProvider::MANAGED_TYPES];
+        $types = [...CreateElementFromRawDataService::RESERVED_TYPES, ...BuiltInSchemaProvider::MANAGED_TYPES, 'OWNS', 'IS_IN_GROUP'];
+        foreach (AccessType::cases() as $accessType) {
+            $types[] = sprintf('HAS_%s_ACCESS', $accessType->value);
+        }
         foreach ($this->builtInSchemaProvider->getAll() as $definition) {
             $types[] = $definition->getName();
         }

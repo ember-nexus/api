@@ -55,6 +55,19 @@ class WorkerJobEnqueueServiceTest extends TestCase
         self::assertCount(1, $jobIds);
     }
 
+    public function testADeletionIsNotMergedIntoAWaitingJobOfAnEarlierEvent(): void
+    {
+        $redis = $this->prophesize(RedisClient::class);
+        $redis->set(RedisPrefixType::WORKERS_PENDING->value.'worker-1:element-1:delete', Argument::cetera())->shouldBeCalled()->willReturn('OK');
+        $queue = $this->prophesize(WorkerQueueService::class);
+        $queue->publishJob(Argument::cetera())->shouldBeCalled();
+        $metrics = $this->prophesize(WorkerMetricsService::class);
+
+        $service = new WorkerJobEnqueueService($redis->reveal(), $queue->reveal(), $metrics->reveal(), $this->buildConfiguration(), new NullLogger());
+
+        self::assertCount(1, $service->enqueue([...self::SOURCE, 'event' => 'postDelete'], [['workerId' => 'worker-1', 'candidates' => []]]));
+    }
+
     public function testAJobForAWaitingElementIsMerged(): void
     {
         $redis = $this->prophesize(RedisClient::class);

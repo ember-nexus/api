@@ -6,8 +6,10 @@ namespace App\Service\Worker;
 
 use App\Type\RedisPrefixType;
 use App\Type\Uuid;
+use App\Type\Worker\WorkerDefinition;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use EmberNexusBundle\Service\WorkersConfiguration;
+use Monolog\Attribute\WithMonologChannel;
 use Predis\Client as RedisClient;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -18,6 +20,7 @@ use function Safe\strtotime;
  * Creates the job messages for the workers which matched: merges them with jobs of the same worker and element which
  * wait already, and publishes the rest to the queue of the worker.
  */
+#[WithMonologChannel('worker')]
 class WorkerJobEnqueueService
 {
     public function __construct(
@@ -27,6 +30,17 @@ class WorkerJobEnqueueService
         private EmberNexusConfiguration $emberNexusConfiguration,
         private LoggerInterface $logger,
     ) {
+    }
+
+    /**
+     * The key which marks that a job waits for the element. Deletions have their own one: merged into a waiting job of
+     * an earlier event they would be lost, as that job is dropped once the element is gone.
+     */
+    public static function getPendingKey(string $workerId, string $elementId, string $event): string
+    {
+        $key = RedisPrefixType::WORKERS_PENDING->value.$workerId.':'.$elementId;
+
+        return WorkerDefinition::EVENT_POST_DELETE === $event ? $key.':delete' : $key;
     }
 
     /**
@@ -57,7 +71,7 @@ class WorkerJobEnqueueService
     public function enqueueForWorker(array $source, string $workerId, array $candidates, string $priority = WorkersConfiguration::PRIORITY_NORMAL, ?string $definedAt = null): ?string
     {
         $jobId = Uuid::generate()->toString();
-        $pendingKey = RedisPrefixType::WORKERS_PENDING->value.$workerId.':'.$source['elementId'];
+        $pendingKey = self::getPendingKey($workerId, $source['elementId'], $source['event']);
         $startWindow = $this->emberNexusConfiguration->getWorkers()->startWindowInSeconds;
         $created = $this->redisClient->set($pendingKey, $jobId, 'EX', $startWindow, 'NX');
         if (null === $created) {

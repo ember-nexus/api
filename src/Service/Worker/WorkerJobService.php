@@ -8,6 +8,7 @@ use App\Contract\NodeElementInterface;
 use App\Exception\Client409ConflictException;
 use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Factory\Exception\Client409ConflictExceptionFactory;
+use App\Factory\Exception\Server503ServiceUnavailableExceptionFactory;
 use App\Service\ElementManager;
 use App\Service\ElementToRawService;
 use App\Service\Jwt\JwtService;
@@ -18,6 +19,7 @@ use App\Type\Worker\WorkerDefinition;
 use App\Type\Worker\WorkerQueueMessage;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use EmberNexusBundle\Service\WorkersConfiguration;
+use Monolog\Attribute\WithMonologChannel;
 use Predis\Client as RedisClient;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -35,6 +37,7 @@ use function Safe\strtotime;
  * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  * @SuppressWarnings("PHPMD.ExcessiveClassComplexity")
  */
+#[WithMonologChannel('worker')]
 class WorkerJobService
 {
     public const string STATE_QUEUED = 'queued';
@@ -44,6 +47,8 @@ class WorkerJobService
     public const string STATE_DECLINED = 'declined';
     public const string STATE_DEAD = 'dead';
     public const int STATE_MARGIN_IN_SECONDS = 86400;
+    /** how often a job may fail to be handed out before it becomes a dead letter */
+    public const int MAX_START_ATTEMPTS = 3;
 
     /**
      * Sets the fields if state, attempt and (if given) deadline are as expected: KEYS[1] the job, ARGV[1] state,
@@ -76,6 +81,7 @@ class WorkerJobService
         private LoggerInterface $logger,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
         private Client409ConflictExceptionFactory $client409ConflictExceptionFactory,
+        private Server503ServiceUnavailableExceptionFactory $server503ServiceUnavailableExceptionFactory,
     ) {
     }
 
@@ -90,6 +96,11 @@ class WorkerJobService
         $config = $this->emberNexusConfiguration->getWorkers();
         if (!$worker->isActive() || null === $worker->userId) {
             return null;
+        }
+        // without a token no job can be handed out, so no message is touched
+        if (!$this->jwtService->canSign()) {
+            $this->logger->error('Jobs can not be handed out, job tokens can not be signed: check jwt.signingKid, the key folder and the kill switches.');
+            throw $this->server503ServiceUnavailableExceptionFactory->createFromTemplate('signing of job tokens');
         }
         $nonEmpty = array_keys(array_filter($this->workerQueueService->countJobs($workerId), static fn (int $count): bool => $count > 0));
         $job = null;
@@ -106,7 +117,7 @@ class WorkerJobService
             try {
                 $job = $this->start($worker, $message, $priority);
             } catch (Throwable $throwable) {
-                $message->requeue();
+                $this->handleFailedStart($workerId, $priority, $message, $throwable);
                 throw $throwable;
             }
         }
@@ -127,7 +138,6 @@ class WorkerJobService
         if (!$this->compareAndSet($scope->jobId, self::STATE_STARTED, $scope->attempt, ['deadline' => (string) $newDeadline], $job['deadline'] ?? '')) {
             throw $this->conflict($scope);
         }
-        $this->workerQueueService->publishReminder($scope->jobId, $scope->attempt);
 
         return [
             'type' => '_HeartbeatResponse',
@@ -164,9 +174,10 @@ class WorkerJobService
         if (!$this->compareAndSet($scope->jobId, self::STATE_STARTED, $scope->attempt, ['state' => self::STATE_DECLINED])) {
             throw $this->conflict($scope);
         }
+        $moved = $this->orRestoreStarted($scope->jobId, fn (): bool => $this->moveToCandidate($job));
         $this->redisClient->srem(RedisPrefixType::WORKERS_INPROGRESS->value.$scope->workerId, [$scope->jobId]);
         $this->workerMetricsService->record($scope->workerId, WorkerMetricsService::DECLINED);
-        if (!$this->moveToCandidate($job)) {
+        if (!$moved) {
             $this->logger->warning('A job was declined and no other worker is available for it, it ends here.', ['job' => $scope->jobId, 'worker' => $scope->workerId, 'element' => $job['element'] ?? null]);
         }
     }
@@ -186,6 +197,12 @@ class WorkerJobService
         $job = $this->loadJob($jobId);
         if ([] === $job || (int) ($job['attempt'] ?? 0) !== $attempt) {
             return; // gone, or a newer attempt has its own reminders
+        }
+        if (null === $this->workerService->find($job['worker'] ?? '')) {
+            // the queues of the worker are gone with it, publishing to them would create them again
+            $this->redisClient->del(RedisPrefixType::WORKERS_JOB->value.$jobId);
+
+            return;
         }
         $now = time();
         switch ($job['state'] ?? '') {
@@ -254,12 +271,41 @@ class WorkerJobService
         }
         $priority = is_string($data['priority'] ?? null) ? $data['priority'] : WorkersConfiguration::PRIORITY_NORMAL;
         unset($data['deadAt']);
+        unset($data['startFailures']);
         $data['replays'] = $replays + 1;
         $data['attempt'] = 1;
         $this->workerQueueService->publishJob($workerId, $priority, $data);
         $message->ack();
 
         return true;
+    }
+
+    /**
+     * A job which could not be handed out goes to the end of its queue, so that it does not block the others. After
+     * {@see self::MAX_START_ATTEMPTS} attempts it becomes a dead letter, which is replayed later and finally dropped.
+     */
+    private function handleFailedStart(string $workerId, string $priority, WorkerQueueMessage $message, Throwable $throwable): void
+    {
+        $data = $message->data;
+        $failures = (is_int($data['startFailures'] ?? null) ? $data['startFailures'] : 0) + 1;
+        $data['startFailures'] = $failures;
+        $context = ['worker' => $workerId, 'job' => $data['jobId'] ?? null, 'element' => $data['elementId'] ?? null, 'failures' => $failures, 'exception' => $throwable->getMessage()];
+        try {
+            if ($failures < self::MAX_START_ATTEMPTS) {
+                $this->logger->warning('A job could not be handed out, it is tried again.', $context);
+                $this->workerQueueService->publishJob($workerId, $priority, $data);
+            } else {
+                $this->logger->error('A job could not be handed out repeatedly and becomes a dead letter.', $context);
+                $data['deadAt'] = time();
+                $data['replays'] = is_int($data['replays'] ?? null) ? $data['replays'] : 0;
+                $this->workerQueueService->publishDead($workerId, $data);
+                $this->workerMetricsService->record($workerId, WorkerMetricsService::DEAD);
+            }
+            $message->ack();
+        } catch (Throwable $publishFailure) {
+            $this->logger->error('A job which could not be handed out stays in its queue.', [...$context, 'publishException' => $publishFailure->getMessage()]);
+            $message->requeue();
+        }
     }
 
     /**
@@ -285,10 +331,11 @@ class WorkerJobService
         }
         $workerId = $worker->id->toString();
         $eventType = $event['type'];
+        // before the element is read: a write from now on creates a new job instead of being merged into this one
+        $this->redisClient->eval(self::DELETE_IF_EQUAL, 1, WorkerJobEnqueueService::getPendingKey($workerId, $elementId, $eventType), $jobId);
         if ($definedAt + $config->startWindowInSeconds < time()) {
             $this->logger->notice('A job was not started in time and is dropped.', ['job' => $jobId, 'worker' => $workerId, 'element' => $elementId]);
             $this->workerMetricsService->record($workerId, WorkerMetricsService::DROPPED);
-            $this->redisClient->eval(self::DELETE_IF_EQUAL, 1, RedisPrefixType::WORKERS_PENDING->value.$workerId.':'.$elementId, $jobId);
             $message->ack();
 
             return null;
@@ -299,12 +346,12 @@ class WorkerJobService
             if (null === $element) {
                 $this->logger->info('A job is obsolete, its element does not exist anymore.', ['job' => $jobId, 'worker' => $workerId, 'element' => $elementId]);
                 $this->workerMetricsService->record($workerId, WorkerMetricsService::DROPPED);
-                $this->redisClient->eval(self::DELETE_IF_EQUAL, 1, RedisPrefixType::WORKERS_PENDING->value.$workerId.':'.$elementId, $jobId);
                 $message->ack();
 
                 return null;
             }
         }
+        unset($data['startFailures']);
         $attempt = is_int($data['attempt'] ?? null) ? $data['attempt'] : 1;
         $now = time();
         $deadline = $now + $config->tokenTtlInSeconds;
@@ -324,6 +371,7 @@ class WorkerJobService
         $this->redisClient->hmset($key, [
             'state' => self::STATE_STARTED,
             'worker' => $workerId,
+            'user' => $userId->toString(),
             'element' => $elementId,
             'elementType' => $elementType,
             'priority' => $priority,
@@ -339,7 +387,6 @@ class WorkerJobService
         $this->redisClient->sadd(RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, [$jobId]);
         $this->workerQueueService->publishReminder($jobId, $attempt);
         $message->ack();
-        $this->redisClient->eval(self::DELETE_IF_EQUAL, 1, RedisPrefixType::WORKERS_PENDING->value.$workerId.':'.$elementId, $jobId);
 
         return [
             'type' => '_Job',
@@ -375,23 +422,50 @@ class WorkerJobService
             if (!$this->compareAndSet($jobId, self::STATE_STARTED, $attempt, ['state' => self::STATE_RETRYING, 'retryAt' => (string) $retryAt], $expectedDeadline ?? '')) {
                 throw $this->conflict(null);
             }
+            $this->orRestoreStarted($jobId, fn () => $this->workerQueueService->publishReminder($jobId, $attempt));
             $this->workerMetricsService->record($workerId, $metric);
             $this->redisClient->srem(RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, [$jobId]);
-            $this->workerQueueService->publishReminder($jobId, $attempt);
 
             return ['type' => '_FailResponse', 'next' => 'retry', 'attempt' => $attempt + 1, 'retryAt' => self::formatTime($retryAt)];
         }
         if (!$this->compareAndSet($jobId, self::STATE_STARTED, $attempt, ['state' => self::STATE_DEAD], $expectedDeadline ?? '')) {
             throw $this->conflict(null);
         }
+        $moved = $this->orRestoreStarted($jobId, function () use ($job): bool {
+            if ($this->moveToCandidate($job)) {
+                return true;
+            }
+            $this->deadLetter($job);
+
+            return false;
+        });
         $this->workerMetricsService->record($workerId, $metric);
         $this->redisClient->srem(RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, [$jobId]);
-        if ($this->moveToCandidate($job)) {
+        if ($moved) {
             return ['type' => '_FailResponse', 'next' => 'candidate', 'attempt' => 1, 'retryAt' => null];
         }
-        $this->deadLetter($job);
 
         return ['type' => '_FailResponse', 'next' => 'deadLetter', 'attempt' => $attempt, 'retryAt' => null];
+    }
+
+    /**
+     * Runs what has to follow a job which just left the state `started`. If that fails, e.g. because RabbitMQ is not
+     * reachable, the job is `started` again: the worker can report the outcome once more, or the deadline handles it.
+     *
+     * @template T
+     *
+     * @param callable(): T $callback
+     *
+     * @return T
+     */
+    private function orRestoreStarted(string $jobId, callable $callback): mixed
+    {
+        try {
+            return $callback();
+        } catch (Throwable $throwable) {
+            $this->redisClient->hset(RedisPrefixType::WORKERS_JOB->value.$jobId, 'state', self::STATE_STARTED);
+            throw $throwable;
+        }
     }
 
     /**
@@ -439,12 +513,12 @@ class WorkerJobService
             return;
         }
         $workerId = $job['worker'] ?? '';
-        $this->workerMetricsService->record($workerId, WorkerMetricsService::DEAD);
         $this->logger->error('A job is dead, it is replayed later.', ['job' => $message['jobId'] ?? null, 'worker' => $workerId, 'element' => $job['element'] ?? null]);
         $message['deadAt'] = time();
         $message['replays'] = is_int($message['replays'] ?? null) ? $message['replays'] : 0;
         /** @var array<string, mixed> $message */
         $this->workerQueueService->publishDead($workerId, $message);
+        $this->workerMetricsService->record($workerId, WorkerMetricsService::DEAD);
     }
 
     /**

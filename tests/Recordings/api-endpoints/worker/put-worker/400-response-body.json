@@ -1,5 +1,5 @@
 {
-  "type": "http://localhost/error/400/bad-content",
+  "type": "http://api/error/400/bad-content",
   "title": "Bad content",
   "status": 400,
   "instance": "urn:uuid:02IiNrRdmu231kNiPfzes1P3sgkZMAkzQwOFJ",

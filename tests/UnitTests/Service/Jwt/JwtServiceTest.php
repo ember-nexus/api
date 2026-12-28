@@ -226,6 +226,25 @@ class JwtServiceTest extends TestCase
         }
     }
 
+    public function testJwksLeavesOutKilledKeys(): void
+    {
+        $service = $this->createService('2026-12-a');
+        $this->killedKids = ['2026-12-b'];
+        self::assertSame(['2026-12-a'], array_column($service->getJwks()['keys'], 'kid'));
+
+        $this->allKilled = true;
+        self::assertSame([], $service->getJwks()['keys']);
+    }
+
+    public function testTheIssuerCanNotBeOverridden(): void
+    {
+        $service = $this->createService('2026-12-a');
+
+        $jwt = $service->sign(['sub' => 'user', 'iss' => 'someone-else'], time() + 60);
+
+        self::assertSame('ember-nexus', $service->verify($jwt)['claims']['iss']);
+    }
+
     public function testBrokenKeyFilesAreIgnored(): void
     {
         file_put_contents($this->folder.'/broken.public.pem', 'not a pem');

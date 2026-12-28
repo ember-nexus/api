@@ -99,14 +99,42 @@ class ApiKeyCheckOnKernelRequestEventListener
         if (null === $scope) {
             throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
         }
-        if (!str_starts_with($request->getPathInfo(), '/job/')) {
-            $key = RedisPrefixType::WORKERS_JOB->value.$scope->jobId;
-            // a job which is not in progress anymore, e.g. because it failed or timed out, does not work anymore
-            if ('started' !== $this->redisClient->hget($key, 'state') || (string) $scope->attempt !== $this->redisClient->hget($key, 'attempt') || $scope->workerId !== $this->redisClient->hget($key, 'worker')) {
-                throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
-            }
+        if (!$this->isWorkerActiveForUser($scope) || !$this->isScopeOfJob($scope, !str_starts_with($request->getPathInfo(), '/job/'))) {
+            throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
         }
         $this->authProvider->setUserAndToken($scope->userId)->setJobScope($scope);
+    }
+
+    /**
+     * Disabling or deleting a worker, changing its user or deleting that user revokes its job tokens at once.
+     */
+    private function isWorkerActiveForUser(JobScope $scope): bool
+    {
+        $result = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
+            'MATCH (worker:Worker {id: $worker})-[:RUNS_AS]->(:User {id: $user}) WHERE coalesce(worker.enabled, true) RETURN worker.id',
+            ['worker' => $scope->workerId, 'user' => $scope->userId->toString()]
+        ));
+
+        return 0 !== count($result);
+    }
+
+    /**
+     * The claims have to be the ones of the job which was handed out. Job endpoints check the state of the job
+     * themselves; for all other endpoints it has to be in progress.
+     */
+    private function isScopeOfJob(JobScope $scope, bool $mustBeInProgress): bool
+    {
+        /** @var array<string, string> $job */
+        $job = $this->redisClient->hgetall(RedisPrefixType::WORKERS_JOB->value.$scope->jobId);
+        if ([] === $job) {
+            return !$mustBeInProgress;
+        }
+        if (($job['worker'] ?? null) !== $scope->workerId || ($job['user'] ?? null) !== $scope->userId->toString() || [$job['element'] ?? null] !== $scope->elementIds) {
+            return false;
+        }
+
+        // a job which is not in progress anymore, e.g. because it failed or timed out, does not work anymore
+        return !$mustBeInProgress || ('started' === ($job['state'] ?? null) && (string) $scope->attempt === ($job['attempt'] ?? null));
     }
 
     /**

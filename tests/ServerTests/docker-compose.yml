@@ -90,7 +90,7 @@ services:
     command: redis-server --save 20 1 --maxmemory-policy noeviction --loglevel warning --requirepass redis-password
 
   rabbitmq:
-    image: rabbitmq:3-management
+    image: rabbitmq:4.4-management
     expose:
       - "5672"
       - "15672"

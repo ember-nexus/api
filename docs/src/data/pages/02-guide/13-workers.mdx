@@ -18,7 +18,9 @@ from PDFs. This guide shows the parts and the loop of a worker, the [reference](
 
 ## Defining a worker
 
-An administrator with the capability `worker.define` creates a user for the worker and the definition:
+An administrator with the capability `worker.define` creates a user for the worker and the definition. Whoever has this
+capability can reach any element through workers, so treat it like administrator access.
+
 
 ```bash
 curl -X PUT \

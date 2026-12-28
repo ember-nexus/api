@@ -1,5 +1,5 @@
 {
-  "type": "http://localhost/error/404/not-found",
+  "type": "http://api/error/404/not-found",
   "title": "Not found",
   "status": 404,
   "instance": "urn:uuid:02IiNr4cQEALmhQvvf9R7ik9kCsvlHjWt7P5V",

@@ -110,6 +110,84 @@ class WorkerJwtTest extends BaseRequestTestCase
         $this->assertSame(200, $this->runWithJwt('GET', '/'.$elementId, $tokenB)->getStatusCode());
     }
 
+    public function testSubjectAndScopeHaveToBeTheOnesOfTheJob(): void
+    {
+        [$job, $elementId] = $this->startJob();
+        $other = $this->createTyped($this->uniqueType('Other'));
+
+        foreach ([
+            'other subject' => ['sub' => self::WRITER_ID],
+            'other element' => ['scope' => ['elements' => [$other]]],
+            'additional element' => ['scope' => ['elements' => [$elementId, $other]]],
+        ] as $description => $override) {
+            $token = $this->signJwt($this->jobClaims($job, $override));
+            $this->assertSame(401, $this->runWithJwt('GET', '/'.$elementId, $token)->getStatusCode(), $description);
+            $this->assertSame(401, $this->runWithJwt('POST', '/job/'.$job['id'].'/heartbeat', $token)->getStatusCode(), $description);
+        }
+    }
+
+    public function testDisablingAWorkerRevokesTheTokensOfItsRunningJobs(): void
+    {
+        $name = $this->uniqueName('revoke');
+        $type = $this->uniqueType('Revoke');
+        $this->defineWorker($name, $type);
+        $elementId = $this->createTyped($type);
+        $job = $this->waitForJob($name);
+        $assertStatus = function (int $data, string $description) use ($job, $elementId): void {
+            $this->assertSame($data, $this->runWithJwt('GET', '/'.$elementId, $job['token'])->getStatusCode(), $description);
+        };
+        $assertStatus(200, 'active');
+
+        $this->runPatchRequest('/worker/'.$name, self::ADMIN_TOKEN, ['enabled' => false]);
+        $assertStatus(401, 'disabled');
+        $this->assertIsProblemResponse($this->runWithJwt('POST', '/job/'.$job['id'].'/complete', $job['token']), 401);
+
+        $this->runPatchRequest('/worker/'.$name, self::ADMIN_TOKEN, ['enabled' => true]);
+        $assertStatus(200, 'enabled again');
+
+        $this->runPatchRequest('/worker/'.$name, self::ADMIN_TOKEN, ['user' => self::RUNNER_TWO_ID]);
+        $assertStatus(401, 'other user');
+    }
+
+    public function testDeletingAWorkerRevokesItsTokensAndRemovesItsJobs(): void
+    {
+        $name = $this->uniqueName('delete');
+        $type = $this->uniqueType('Delete');
+        $workerId = $this->defineWorker($name, $type);
+        $this->createTyped($type);
+        $job = $this->waitForJob($name);
+        $waiting = $this->createTyped($type);
+        $redis = $this->getRedis();
+        $this->assertSame(1, $redis->exists('workers:pending:'.$workerId.':'.$waiting));
+
+        $this->assertNoContentResponse($this->runDeleteRequest('/worker/'.$name, self::ADMIN_TOKEN));
+
+        $this->assertIsProblemResponse($this->runWithJwt('POST', '/job/'.$job['id'].'/complete', $job['token']), 401);
+        $this->assertSame(0, $redis->exists('workers:pending:'.$workerId.':'.$waiting));
+        sleep(3); // the reminder of the job comes back
+        $this->runWorkerCron();
+        $this->assertSame(0, $redis->exists('workers:job:'.$job['id']));
+    }
+
+    public function testKilledKeysAreNotPublished(): void
+    {
+        $redis = $this->getRedis();
+        $redis->set('jwt:kill:kid:test-b', '1');
+        try {
+            $keys = $this->getBody($this->runGetRequest('/.well-known/jwks.json', null))['keys'];
+            $this->assertSame(['test-a'], array_column($keys, 'kid'));
+        } finally {
+            $redis->del(['jwt:kill:kid:test-b']);
+        }
+    }
+
+    public function testJobTokensHaveNoTokenElement(): void
+    {
+        [$job] = $this->startJob();
+
+        $this->assertIsProblemResponse($this->runWithJwt('GET', '/token', $job['token']), 403);
+    }
+
     public function testTokensDoNotCarryCapabilitiesAndCanNotDefineWorkers(): void
     {
         [$job] = $this->startJob();

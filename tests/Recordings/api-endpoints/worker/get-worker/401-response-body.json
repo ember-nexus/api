@@ -1,5 +1,5 @@
 {
-  "type": "http://localhost/error/401/unauthorized",
+  "type": "http://api/error/401/unauthorized",
   "title": "Unauthorized",
   "status": 401,
   "instance": "urn:uuid:02IiNrAmAfoveNNdcQvimF5DRRqycr1WiIl9v",

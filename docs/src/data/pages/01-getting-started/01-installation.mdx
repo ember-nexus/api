@@ -28,7 +28,7 @@ Ember Nexus requires several databases to be available:
   [file storage buckets](/reference/configuration#file-storage-buckets)
 - [Redis](https://redis.io) 7.4 or newer (WebDAV locks expire per hash field), configured with persistence (`--appendonly yes`) and `--maxmemory-policy noeviction`, so
   that a restart or a full memory does not lose data which is only rebuilt by the next `mphf:build`, see [element type index](/reference/configuration#element-type-index)
-- [RabbitMQ](https://www.rabbitmq.com)
+- [RabbitMQ](https://www.rabbitmq.com) 4.4 or newer
 
 All the dependencies can be operated as Docker containers as well.
 

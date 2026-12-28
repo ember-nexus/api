@@ -9,6 +9,7 @@ use App\Service\Schema\SchemaRuleService;
 use App\Type\RabbitMQQueueType;
 use App\Type\Worker\WorkerLifecycleEvent;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -18,6 +19,7 @@ use Throwable;
  * never fail the request, the write is persisted already: the event goes to the matching queue instead, and is logged
  * if even that fails.
  */
+#[WithMonologChannel('worker')]
 class WorkerEventEmitterService
 {
     public function __construct(

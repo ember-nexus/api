@@ -17,7 +17,7 @@ Workers are managed with the `/worker` endpoints, which need the capability `wor
 | -------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `name`         | Unique, 1 to 36 characters (`A-Z a-z 0-9 . _ -`, starting with a letter or digit). Never looks like an element id. |
 | `description`  | Free text.                                                                                                        |
-| `enabled`      | Disabled workers get no new jobs. Default `true`.                                                                 |
+| `enabled`      | Disabled workers get no new jobs, the tokens of their running jobs are rejected. Default `true`.                  |
 | `priority`     | Integer, higher wins between workers with the same `exclusiveKey`. Default `0`.                                   |
 | `exclusiveKey` | Workers with the same key do the same work: only the one with the highest priority gets the job.                  |
 | `events`       | `postCreate`, `postUpdate` and/or `postDelete`.                                                                   |
@@ -32,7 +32,15 @@ Workers are managed with the `/worker` endpoints, which need the capability `wor
 - [`GET /worker/<id|name>`](/api/get-worker), [`GET /worker`](/api/get-worker-collection) and
   [`DELETE /worker/<id|name>`](/api/delete-worker).
 
-Workers support ETags and `If-Match`, like schemas. Jobs which are queued when a worker is deleted stay in their queues.
+Workers support ETags and `If-Match`, like schemas.
+
+**`worker.define` is an administrator capability.** Its holder decides which user a worker runs as, including
+themselves, and which types it handles, including types like `User`. Every job token can read, change and delete the
+element of its job, regardless of the access of the user.
+
+**Deleting a worker deletes its queues and all its jobs**, this can't be undone. To pause a worker and keep its queued
+jobs, disable it. A new worker catches up with [`worker:run <id|name> --all`](#command-line), which visits the elements
+which exist, so pending `postDelete` jobs are lost for good.
 
 The generic element endpoints can neither create, change nor delete workers or their `RUNS_AS` relation, both are
 [managed types](/reference/schemas/built-in-schemas/runs-as). The user is part of the worker (`user`) and is written with
@@ -49,7 +57,8 @@ Writes of nodes and relations which are persisted emit `postCreate`, `postUpdate
   followed by a `postUpdate` for its content.
 - Writes which only touch internal properties (names starting with `_`, e.g. renditions) emit nothing.
 - Elements of the types `User`, `Token`, `Worker`, `RUNS_AS`, `Group`, `SavedSearch`, schema types and other internal
-  types are never matched by wildcards, they match only when a pattern names them exactly.
+  types are never matched by wildcards, they match only when a pattern names them exactly. The same applies to the
+  relations which hand out access: `OWNS`, `IS_IN_GROUP` and `HAS_<ACCESS>_ACCESS`.
 - There is no protection against loops: a worker which changes elements it listens to triggers itself. See
   [loop-safe workers](/guide/worker-best-practices#avoid-loops).
 
@@ -69,6 +78,7 @@ For every event, every enabled worker with a user is checked:
    selected, the next one takes over for new events.
 5. **Merging:** if a job of the worker for the same element waits already, no new job is created. The worker will see
    the latest state of the element when the job starts, **not every change**. Workers can't be used to count changes.
+   Deletions are never merged into jobs of earlier events.
 
 ### Deferred matching
 
@@ -93,6 +103,10 @@ call it (with a normal token, or the token of a job); everyone else gets 403. Th
 round robin over the non-empty queues (`workers.priorityWeights`). Jobs which waited longer than
 `workers.startWindowInSeconds` and jobs whose element does not exist anymore are dropped. The job is the response
 (200). If there is none the answer is `204 No Content`; there is no long polling, the worker decides when to ask again.
+If job tokens can't be signed (see [keys](#keys-and-kill-switches)) the answer is `503` and the jobs stay queued.
+
+A job which can't be handed out, e.g. because its element can't be read, goes to the end of its queue. After 3 attempts
+it becomes a dead letter.
 
 ```json
 {
@@ -141,7 +155,10 @@ States: `started`, `done`, `retrying`, `queued`, `declined`, `dead`. Workers can
 Deadlines and retries are checked through reminder messages in the queue `ember-nexus.job-timeout`, whose messages
 expire after `workers.timeoutCheckIntervalInSeconds` and come back through `ember-nexus.job-timeout.expired`. Losing the
 state of a job in Redis leads to a job which runs twice, never to a lost job. **Workers have to be
-[idempotent](/guide/worker-best-practices#idempotency).**
+[idempotent](/guide/worker-best-practices#idempotency).** If RabbitMQ does not take over the follow-up of a `fail` or
+`decline`, the request fails and the job stays in progress, so it can be reported again.
+
+Messages about dropped, failed and dead jobs are logged in the channel `worker`.
 
 
 ### Queue and metrics
@@ -184,11 +201,18 @@ The token acts as the worker user, **without capabilities**, plus its scope:
 | `POST /search`                                      | Access of the user only.                                                   |
 | `POST /`, `POST /<uuid>`, `PUT`, `PATCH`, `DELETE`  | The user has access, or the element is in scope.                           |
 
+A job token is a bearer credential with write access: whoever holds it can act with it until it expires. Hand it only to
+programs which are trusted to do so.
+
+The tokens of a job are rejected as soon as its worker is disabled or deleted, runs as another user, or that user is
+deleted. `sub` and `scope` have to be the ones of the job.
+
 For endpoints other than the job endpoints the job has to be in progress in the attempt of the token, so a job which
 failed, timed out or finished can't write anymore. Elements which are created get the worker user as creator.
 
 Verification checks format, header, signature, `exp`, `iat` and claims, then the kill switches. The public keys are
-published at [`GET /.well-known/jwks.json`](/api/get-well-known-jwks), so that other services can verify tokens.
+published at [`GET /.well-known/jwks.json`](/api/get-well-known-jwks), so that other services can verify tokens. Keys
+with an active kill switch are left out.
 
 ### Keys and kill switches
 

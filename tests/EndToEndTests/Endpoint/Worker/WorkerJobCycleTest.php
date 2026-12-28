@@ -120,6 +120,22 @@ class WorkerJobCycleTest extends BaseRequestTestCase
         $this->assertSame('postUpdate', $second['event']['type']);
     }
 
+    public function testDeletionsAreNotLostInWaitingJobs(): void
+    {
+        $name = $this->uniqueName('deleted');
+        $type = $this->uniqueType('Deleted');
+        $this->defineWorker($name, $type, ['events' => ['postCreate', 'postDelete']]);
+        $elementId = $this->createTyped($type);
+        $this->assertNoContentResponse($this->runDeleteRequest('/'.$elementId, self::WRITER_TOKEN));
+
+        // the job of the creation is obsolete and dropped, the one of the deletion is handed out
+        $job = $this->waitForJob($name);
+
+        $this->assertSame('postDelete', $job['event']['type']);
+        $this->assertSame($elementId, $job['element']['id']);
+        $this->assertNull($this->next($name));
+    }
+
     public function testEventsTypesAndRulesDecideWhichWorkerGetsAJob(): void
     {
         $prefix = $this->uniqueType('Match');

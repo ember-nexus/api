@@ -77,7 +77,7 @@ class JwtService
         $header = ['alg' => self::ALGORITHM, 'typ' => self::TYPE, 'kid' => $kid];
         $payload = [
             'iss' => $this->emberNexusConfiguration->getJwt()->issuer,
-            ...$claims,
+            ...array_diff_key($claims, ['iss' => null]),
             'iat' => $issuedAt ?? time(),
             'exp' => $expires,
         ];
@@ -156,14 +156,18 @@ class JwtService
     }
 
     /**
-     * The public keys of the key folder as JWK set (RFC 7517, RFC 8037).
+     * The public keys of the key folder, without the ones of an active kill switch, as JWK set (RFC 7517, RFC 8037).
      *
      * @return array{keys: list<array<string, string>>}
      */
     public function getJwks(): array
     {
         $keys = [];
+        $everythingKilled = $this->jwtKillSwitchService->isEverythingKilled();
         foreach ($this->jwtKeyService->getKeys() as $key) {
+            if ($everythingKilled || $this->jwtKillSwitchService->isKidKilled($key->kid)) {
+                continue;
+            }
             $keys[] = [
                 'kty' => 'OKP',
                 'crv' => 'Ed25519',
