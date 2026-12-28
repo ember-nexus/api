@@ -78,6 +78,8 @@ class ElementFileDeletionServiceTest extends TestCase
         $cypherEntityManager = $this->prophesize(CypherEntityManager::class);
         $cypherEntityManager->getClient()->willReturn($this->client->reveal());
 
+        $renditionService = $this->prophesize(\App\Service\Rendition\RenditionService::class);
+        $renditionService->getFileOperations(Argument::any())->willReturn([]);
         $this->service = new ElementFileDeletionService(
             $this->elementManager->reveal(),
             $this->elementService->reveal(),
@@ -85,6 +87,7 @@ class ElementFileDeletionServiceTest extends TestCase
             $this->s3Service->reveal(),
             $cypherEntityManager->reveal(),
             $this->buildElementTypeService($nodeLabel),
+            $renditionService->reveal(),
             $this->logger,
             $this->prophesize(Server500LogicErrorExceptionFactory::class)->reveal(),
         );

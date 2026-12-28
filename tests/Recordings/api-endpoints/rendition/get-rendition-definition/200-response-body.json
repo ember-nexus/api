@@ -1,0 +1,13 @@
+{
+  "type": "_RenditionDefinition",
+  "name": "thumbnail",
+  "description": "Square preview image of the file, 384 x 384 px, WebP",
+  "maxSize": 1048576,
+  "config": {
+    "width": 384,
+    "height": 384,
+    "format": "webp",
+    "stripMetadata": true,
+    "fit": "cover"
+  }
+}

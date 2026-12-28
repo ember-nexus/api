@@ -24,6 +24,8 @@ enum RedisPrefixType: string
     case LOCK_FILE_CREATION = 'lock:file-creation:';
     case FILE_REPLACEMENT = 'file-replacement:';
     case LOCK_ELEMENT_REQUEST = 'lock:element-request:';
+    case LOCK_RENDITION = 'lock:rendition:';
+    case RENDITION_METRICS_REQUESTS = 'rendition:metrics:requests';
     case LOCK_WEBDAV_CREATION = 'lock:webdav-creation:';
     case LOCK_WEBDAV_MOVE = 'lock:webdav-move';
     case ELEMENT_LOCK = 'lock:element:';
@@ -51,7 +53,11 @@ enum RedisPrefixType: string
     case WORKERS_JOB = 'workers:job:';
     /** `workers:inprogress:{workerId}`, the ids of the jobs in progress, for monitoring only */
     case WORKERS_INPROGRESS = 'workers:inprogress:';
-    /** `workers:metrics:jobs:{workerId}`, hash with the number of jobs by outcome */
+    /** `workers:locked:{workerId}`, the ids of the jobs which wait for a lock, for monitoring only */
+    case WORKERS_LOCKED = 'workers:locked:';
+    /** the last job which was started for a worker and an element, `<workerId>:<elementId>` */
+    case WORKERS_STARTED_JOB = 'workers:started-job:';
+    /** `workers:metrics:jobs:{workerId}`, hash with the number of jobs by outcome and since when they are counted */
     case WORKERS_METRICS_JOBS = 'workers:metrics:jobs:';
 
     /** sorted set of the ids of deleted workers, by time of deletion, see {@see \App\Service\Worker\WorkerCleanupService} */

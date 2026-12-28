@@ -44,6 +44,14 @@
             "type": "string",
             "required": false
         },
+        "renditions": {
+            "type": "list",
+            "required": false,
+            "items": {
+                "type": "string",
+                "nullable": false
+            }
+        },
         "rulePrevious": {
             "type": "boolean",
             "required": false,

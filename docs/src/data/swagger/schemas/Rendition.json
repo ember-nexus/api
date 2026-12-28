@@ -1,0 +1,80 @@
+{
+  "components": {
+    "schemas": {
+      "Rendition": {
+        "type": "object",
+        "description": "Metadata of a rendition of an element.",
+        "required": [
+          "type",
+          "name",
+          "mimeType",
+          "extension",
+          "contentLength",
+          "hash",
+          "stale",
+          "createdAt",
+          "updatedAt",
+          "createdBy",
+          "updatedBy"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_Rendition"
+            ],
+            "example": "_Rendition"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the rendition definition.",
+            "example": "thumbnail"
+          },
+          "mimeType": {
+            "type": "string",
+            "example": "image/webp"
+          },
+          "extension": {
+            "type": "string",
+            "example": "webp"
+          },
+          "contentLength": {
+            "type": "integer",
+            "description": "Size in bytes."
+          },
+          "hash": {
+            "type": "object",
+            "description": "Hash of the content.",
+            "required": [
+              "sha256"
+            ],
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "example": "5d45d69d4f6481d965547f76e3a864b30b998fa718b39604a4352bf1fa910672"
+              }
+            }
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "True if the rendition was made from another file than the current one."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "updatedBy": {
+            "$ref": "#/components/schemas/ElementId"
+          }
+        }
+      }
+    }
+  }
+}

@@ -20,6 +20,8 @@ use App\Helper\CypherHelper;
 use App\Helper\Neo4jClientHelper;
 use App\Helper\ReservedPropertyNameHelper;
 use App\Service\Mphf\ElementTypeOverlayService;
+use App\Service\Rendition\RenditionMetadataStore;
+use App\Service\Rendition\RenditionService;
 use App\Type\ElementKind;
 use App\Type\FragmentGroup;
 use App\Type\ResolvedType;
@@ -126,6 +128,7 @@ class ElementManager
                 $filesChanged[$element->getId()?->toString() ?? ''] = true;
             }
             $this->logIfMongoDocumentMissing($element, $storedMongoDocument, 'updated');
+            $this->removeRenditions($element, $fragmentGroup);
             $this->clearPropertiesWhichChangedTheirStore($fragmentGroup, $storedMongoDocument);
             $this->cypherEntityManager->merge($fragmentGroup->getCypherFragment());
             $this->logIfElasticDocumentMissing($element, $fragmentGroup, 'updated');
@@ -305,6 +308,20 @@ class ElementManager
         ));
 
         return true;
+    }
+
+    /**
+     * Only {@see RenditionMetadataStore} writes renditions: the element was read before, and writing them back would
+     * revert what was written since. A value of null still removes them.
+     */
+    private function removeRenditions(NodeElementInterface|RelationElementInterface $element, FragmentGroup $fragmentGroup): void
+    {
+        if (!$element->hasProperty(RenditionService::PROPERTY) || null === $element->getProperty(RenditionService::PROPERTY)) {
+            return;
+        }
+        $fragmentGroup->getCypherFragment()->removeProperty(RenditionService::PROPERTY);
+        $fragmentGroup->getMongoFragment()->removeProperty(RenditionService::PROPERTY);
+        $fragmentGroup->getElasticFragment()->removeProperty(RenditionService::PROPERTY);
     }
 
     /**

@@ -57,7 +57,7 @@ class HealthcheckCommandS3Test extends TestCase
     /**
      * @param array<string, string|list<string>> $storageBucketHeaders
      */
-    private function getS3Provider(bool $isStorageBucketOnline, bool $isUploadBucketOnline, array $storageBucketHeaders = []): string
+    private function getS3Provider(bool $isStorageBucketOnline, bool $isUploadBucketOnline, array $storageBucketHeaders = [], bool $isRenditionBucketOnline = true): string
     {
         $s3Client = $this->prophesize(S3Client::class);
         $s3Client->bucketExists(['Bucket' => 'storage-bucket'])->willReturn($this->bucketWaiter($isStorageBucketOnline, $storageBucketHeaders));
@@ -66,10 +66,12 @@ class HealthcheckCommandS3Test extends TestCase
         } else {
             $s3Client->bucketExists(['Bucket' => 'upload-bucket'])->shouldNotBeCalled();
         }
+        $s3Client->bucketExists(['Bucket' => 'rendition-bucket'])->willReturn($this->bucketWaiter($isRenditionBucketOnline));
 
         $configuration = $this->prophesize(EmberNexusConfiguration::class);
         $configuration->getFileS3StorageBucket()->willReturn('storage-bucket');
         $configuration->getFileS3UploadBucket()->willReturn('upload-bucket');
+        $configuration->getFileS3RenditionBucket()->willReturn('rendition-bucket');
 
         $command = new HealthcheckCommand(
             $this->prophesize(CypherEntityManager::class)->reveal(),

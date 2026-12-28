@@ -1,0 +1,107 @@
+{
+  "components": {
+    "schemas": {
+      "Job": {
+        "type": "object",
+        "description": "A job which a worker has started.",
+        "required": [
+          "type",
+          "id",
+          "worker",
+          "attempt",
+          "priority",
+          "definedAt",
+          "startedAt",
+          "expiresAt",
+          "event",
+          "element",
+          "token"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_Job"
+            ],
+            "example": "_Job"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "worker": {
+            "$ref": "#/components/schemas/ElementId"
+          },
+          "attempt": {
+            "type": "integer",
+            "example": 1
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "normal",
+              "low"
+            ]
+          },
+          "definedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Deadline of the job, a heartbeat extends it.",
+            "format": "date-time"
+          },
+          "event": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "example": "create"
+              },
+              "changes": {
+                "type": "array",
+                "description": "Names of the changed properties.",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "element": {
+            "type": "object",
+            "description": "The element as in [`Element`](/openapi-schema/element). Jobs of delete events only contain `type` and `id`.",
+            "required": [
+              "type",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "id": {
+                "$ref": "#/components/schemas/ElementId"
+              },
+              "data": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Properties of the element."
+              }
+            }
+          },
+          "token": {
+            "type": "string",
+            "description": "JWT which authorizes the requests of this job."
+          }
+        }
+      }
+    }
+  }
+}

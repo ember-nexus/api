@@ -9,6 +9,7 @@ use App\Contract\RelationElementInterface;
 use App\Exception\ProblemJsonException;
 use App\Service\ElementManager;
 use App\Service\ElementService;
+use App\Service\Rendition\RenditionService;
 use App\Service\Schema\TypeWriteLockService;
 use App\Service\StorageService;
 use App\Service\UpdateElementFromRawDataService;
@@ -140,7 +141,8 @@ class WebDavTakeoverService
     {
         /** @var array<string, mixed> $properties */
         $properties = $keepMetadata ? $relation->getProperties() : $this->getCustomProperties($relation);
-        unset($properties['id']);
+        // renditions are objects of the original element, the copy gets its own ones on demand
+        unset($properties['id'], $properties[RenditionService::PROPERTY]);
         if (!$keepMetadata) {
             $name = $relation->hasProperty('name') ? ['name' => $relation->getProperty('name')] : [];
             $properties += $name;

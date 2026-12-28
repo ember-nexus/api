@@ -41,6 +41,53 @@ class ConfigurationTest extends TestCase
         $this->process([EmberNexusConfiguration::ELEMENT_ACCESS => ['maxPrincipals' => 0]]);
     }
 
+    public function testRenditionDefaultsShipTheThumbnails(): void
+    {
+        $renditions = $this->process([])[EmberNexusConfiguration::RENDITIONS];
+
+        $this->assertSame(30, $renditions[EmberNexusConfiguration::RENDITIONS_RETRY_AFTER]);
+        $this->assertSame(['thumbnail', 'thumbnail-small'], array_keys($renditions[EmberNexusConfiguration::RENDITIONS_DEFINITIONS]));
+        $this->assertSame(384, $renditions[EmberNexusConfiguration::RENDITIONS_DEFINITIONS]['thumbnail']['config']['width']);
+    }
+
+    public function testRenditionDefinitionsReplaceTheDefaults(): void
+    {
+        $renditions = $this->process([EmberNexusConfiguration::RENDITIONS => [EmberNexusConfiguration::RENDITIONS_DEFINITIONS => [
+            'preview' => ['description' => 'Preview', 'maxSize' => 100, 'config' => ['pages' => 1]],
+        ]]])[EmberNexusConfiguration::RENDITIONS];
+
+        $this->assertSame(['preview'], array_keys($renditions[EmberNexusConfiguration::RENDITIONS_DEFINITIONS]));
+        $this->assertSame(['pages' => 1], $renditions[EmberNexusConfiguration::RENDITIONS_DEFINITIONS]['preview']['config']);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function invalidRenditionDefinitions(): iterable
+    {
+        yield 'invalid name' => [['Thumbnail' => ['maxSize' => 100]]];
+        yield 'name which is an element id' => [[str_repeat('a', 37) => ['maxSize' => 100]]];
+        yield 'size above 100 MB' => [['preview' => ['maxSize' => 104857601]]];
+        yield 'zero size' => [['preview' => ['maxSize' => 0]]];
+        yield 'config is no map' => [['preview' => ['config' => 'abc']]];
+    }
+
+    /**
+     * @param array<string, mixed> $definitions
+     */
+    #[DataProvider('invalidRenditionDefinitions')]
+    public function testInvalidRenditionDefinitionsAreRejected(array $definitions): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process([EmberNexusConfiguration::RENDITIONS => [EmberNexusConfiguration::RENDITIONS_DEFINITIONS => $definitions]]);
+    }
+
+    public function testRenditionBucketMustDifferFromTheOtherBuckets(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process([EmberNexusConfiguration::FILE => [EmberNexusConfiguration::FILE_S3_RENDITION_BUCKET => 'api-storage']]);
+    }
+
     public function testMphfDefaults(): void
     {
         $this->assertSame([
@@ -93,6 +140,7 @@ class ConfigurationTest extends TestCase
             EmberNexusConfiguration::FILE_FINISHED_UPLOAD_RETENTION_IN_SECONDS => 10800,
             EmberNexusConfiguration::FILE_S3_STORAGE_BUCKET => 'api-storage',
             EmberNexusConfiguration::FILE_S3_UPLOAD_BUCKET => 'api-upload',
+            EmberNexusConfiguration::FILE_S3_RENDITION_BUCKET => 'api-renditions',
             EmberNexusConfiguration::FILE_S3_STORAGE_BUCKET_LEVELS => 3,
             EmberNexusConfiguration::FILE_S3_STORAGE_BUCKET_LEVEL_LENGTH => 2,
             EmberNexusConfiguration::FILE_S3_UPLOAD_BUCKET_LEVELS => 2,

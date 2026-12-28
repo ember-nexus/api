@@ -1,0 +1,55 @@
+{
+  "components": {
+    "schemas": {
+      "JsonWebKeySet": {
+        "type": "object",
+        "description": "Public keys which verify the job tokens.",
+        "required": [
+          "keys"
+        ],
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kty",
+                "crv",
+                "alg",
+                "use",
+                "kid",
+                "x"
+              ],
+              "properties": {
+                "kty": {
+                  "type": "string",
+                  "example": "OKP"
+                },
+                "crv": {
+                  "type": "string",
+                  "example": "Ed25519"
+                },
+                "alg": {
+                  "type": "string",
+                  "example": "Ed25519"
+                },
+                "use": {
+                  "type": "string",
+                  "example": "sig"
+                },
+                "kid": {
+                  "type": "string",
+                  "description": "Id of the key."
+                },
+                "x": {
+                  "type": "string",
+                  "description": "The public key."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

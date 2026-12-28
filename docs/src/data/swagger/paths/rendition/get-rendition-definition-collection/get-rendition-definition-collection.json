@@ -1,0 +1,47 @@
+{
+  "paths": {
+    "/rendition": {
+      "get": {
+        "summary": "Get rendition definition collection",
+        "description": "Lists the rendition definitions of the configuration, ordered by name.",
+        "operationId": "get-rendition-definition-collection",
+        "tags": [
+          "Rendition"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "x-ember-nexus-har-example": [
+          {
+            "har": {
+              "method": "GET",
+              "url": "https://api.example.com/rendition",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:oP1d1n8nXDUJE8OJBBBnWI"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

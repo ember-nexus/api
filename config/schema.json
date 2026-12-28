@@ -1097,6 +1097,96 @@
                         },
                         "description": "Configures the WebDAV endpoints."
                     },
+                    "renditions": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "retryAfter": {
+                                "$ref": "#/$defs/types/integer",
+                                "minimum": 0,
+                                "default": 30,
+                                "description": "Seconds sent as Retry-After when a rendition does not exist yet and its generation was requested. This is a guess, not a measured value."
+                            },
+                            "definitions": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/object_null_or_true",
+                                    "properties": {
+                                        "description": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": ""
+                                        },
+                                        "maxSize": {
+                                            "$ref": "#/$defs/types/integer",
+                                            "minimum": 1,
+                                            "maximum": 104857600,
+                                            "default": 1048576,
+                                            "description": "Maximum size of the rendition in bytes, also capped by the global upload limit and 100 MB."
+                                        },
+                                        "config": {
+                                            "$ref": "#/$defs/types/variable",
+                                            "default": [],
+                                            "description": "Opaque configuration for workers, e.g. width, height and format."
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "default": {
+                                    "thumbnail": {
+                                        "description": "Square preview image of the file, 384 x 384 px, WebP",
+                                        "maxSize": 1048576,
+                                        "config": {
+                                            "width": 384,
+                                            "height": 384,
+                                            "format": "webp",
+                                            "stripMetadata": true,
+                                            "fit": "cover"
+                                        }
+                                    },
+                                    "thumbnail-small": {
+                                        "description": "Small square preview image of the file, 128 x 128 px, WebP",
+                                        "maxSize": 262144,
+                                        "config": {
+                                            "width": 128,
+                                            "height": 128,
+                                            "format": "webp",
+                                            "stripMetadata": true,
+                                            "fit": "cover"
+                                        }
+                                    }
+                                },
+                                "description": "Rendition definitions by name. The name must match [a-z0-9][a-z0-9._-]* with at most 64 characters and must not be a valid element id. The API only knows name, description and size limit; \"config\" is passed to workers as it is. Defining any entry replaces the defaults."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "retryAfter": 30,
+                            "definitions": {
+                                "thumbnail": {
+                                    "description": "Square preview image of the file, 384 x 384 px, WebP",
+                                    "maxSize": 1048576,
+                                    "config": {
+                                        "width": 384,
+                                        "height": 384,
+                                        "format": "webp",
+                                        "stripMetadata": true,
+                                        "fit": "cover"
+                                    }
+                                },
+                                "thumbnail-small": {
+                                    "description": "Small square preview image of the file, 128 x 128 px, WebP",
+                                    "maxSize": 262144,
+                                    "config": {
+                                        "width": 128,
+                                        "height": 128,
+                                        "format": "webp",
+                                        "stripMetadata": true,
+                                        "fit": "cover"
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Configures renditions, i.e. machine-made derivatives of the file of an element (thumbnails, previews, ...), which are written by workers."
+                    },
                     "workers": {
                         "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
@@ -1374,6 +1464,11 @@
                                 "default": "api-upload",
                                 "description": "Name of the S3 bucket used for temporary storage of uploads. Must be hosted on the same S3 provider/instance as the storage bucket, and must not share its name."
                             },
+                            "S3RenditionBucket": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "api-renditions",
+                                "description": "Name of the S3 bucket used for renditions (thumbnails, previews, ...). Must be hosted on the same S3 provider/instance as the storage bucket, and must not share its name with the storage or upload bucket. Uses the same folder levels as the storage bucket."
+                            },
                             "S3StorageBucketLevels": {
                                 "$ref": "#/$defs/types/integer",
                                 "minimum": 1,
@@ -1416,6 +1511,7 @@
                             "finishedUploadRetentionInSeconds": 10800,
                             "S3StorageBucket": "api-storage",
                             "S3UploadBucket": "api-upload",
+                            "S3RenditionBucket": "api-renditions",
                             "S3StorageBucketLevels": 3,
                             "S3StorageBucketLevelLength": 2,
                             "S3UploadBucketLevels": 2,

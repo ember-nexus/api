@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Contract\NodeElementInterface;
 use App\Contract\RelationElementInterface;
+use App\Contract\S3\FileOperationInterface;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Type\S3\S3OperationFactory;
 use App\Type\Response\BinaryStreamResponse;
@@ -39,17 +40,27 @@ class ElementFileResponseService
         }
 
         $fileName ??= $this->elementService->getFileName($element);
+        $response = $this->createResponseFromFileOperation(
+            $this->s3OperationFactory->createFileOperationFromElement($element),
+            $request,
+            $fileName,
+            $this->getStoredContentType($element),
+            $this->getReprDigestHeaderValue($element),
+        );
+
+        return $this->withLastModified($response, $element);
+    }
+
+    /**
+     * Streams an object of the object storage with the range support of the file endpoints; also used for renditions.
+     */
+    public function createResponseFromFileOperation(FileOperationInterface $fileOperation, Request $request, string $fileName, ?string $contentType, ?string $reprDigestHeaderValue): BinaryStreamResponse
+    {
         $fileNameFallback = $this->fileNameService->getAsciiSafeFileName($fileName);
 
-        $fileOperation = $this->s3OperationFactory->createFileOperationFromElement($element);
-
-        $doesFileExist = $this->s3Service->existsFile($fileOperation);
-        if (false === $doesFileExist) {
+        if (false === $this->s3Service->existsFile($fileOperation)) {
             throw $this->client404NotFoundExceptionFactory->createFromTemplate();
         }
-
-        $reprDigestHeaderValue = $this->getReprDigestHeaderValue($element);
-        $contentType = $this->getStoredContentType($element);
 
         $rangeHeader = $request->headers->get('Range');
         // a failed `If-Range` precondition ignores the `Range` header and answers the full file
@@ -61,12 +72,17 @@ class ElementFileResponseService
             $range = $this->fileRangeService->parseRangeHeader($rangeHeader, $totalContentLength);
             $object = $this->s3Service->getFileByteRange($fileOperation, $range->getStart(), $range->getEnd());
 
-            return $this->withLastModified(new BinaryStreamResponse($object, $fileName, $fileNameFallback, $range, $reprDigestHeaderValue, $contentType), $element);
+            return new BinaryStreamResponse($object, $fileName, $fileNameFallback, $range, $reprDigestHeaderValue, $contentType);
         }
 
         $object = $this->s3Service->getFile($fileOperation);
 
-        return $this->withLastModified(new BinaryStreamResponse($object, $fileName, $fileNameFallback, reprDigestHeaderValue: $reprDigestHeaderValue, contentType: $contentType), $element);
+        return new BinaryStreamResponse($object, $fileName, $fileNameFallback, reprDigestHeaderValue: $reprDigestHeaderValue, contentType: $contentType);
+    }
+
+    public function getDigestHeaderValueFromHexHash(string $sha256Hex): ?string
+    {
+        return 64 === strlen($sha256Hex) ? $this->digestService->formatDigestHeaderValue($sha256Hex) : null;
     }
 
     private function withLastModified(BinaryStreamResponse $response, NodeElementInterface|RelationElementInterface $element): BinaryStreamResponse

@@ -837,6 +837,14 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             maxSynchronousBytes?: int|Param, // Copies whose files are larger than this in total are done by cron:copy-descendants. // Default: 536870912
  *         },
  *     },
+ *     renditions?: array{ // Configures renditions, i.e. machine-made derivatives of the file of an element (thumbnails, previews, ...), which are written by workers.
+ *         retryAfter?: int|Param, // Seconds sent as Retry-After when a rendition does not exist yet and its generation was requested. This is a guess, not a measured value. // Default: 30
+ *         definitions?: array<array{ // Default: {"thumbnail":{"description":"Square preview image of the file, 384 x 384 px, WebP","maxSize":1048576,"config":{"width":384,"height":384,"format":"webp","stripMetadata":true,"fit":"cover"}},"thumbnail-small":{"description":"Small square preview image of the file, 128 x 128 px, WebP","maxSize":262144,"config":{"width":128,"height":128,"format":"webp","stripMetadata":true,"fit":"cover"}}}
+ *             description?: scalar|Param|null, // Default: ""
+ *             maxSize?: int|Param, // Maximum size of the rendition in bytes, also capped by the global upload limit and 100 MB. // Default: 1048576
+ *             config?: mixed, // Opaque configuration for workers, e.g. width, height and format. // Default: []
+ *         }>,
+ *     },
  *     workers?: array{ // Configures workers, which process elements in the background, and their jobs.
  *         matchInRequest?: bool|Param, // Whether workers are matched during the write request. If false, the matching is done in the background; clients may also ask for that per request. // Default: true
  *         tokenTtlInSeconds?: int|Param, // Lifetime of the JWT of a job; heartbeats issue a new one. // Default: 1800
@@ -877,6 +885,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         finishedUploadRetentionInSeconds?: int|Param, // How long the record of a finished (completed or failed) resumable upload stays available for status requests; afterwards its URL answers 404. Counted from the end of the finalization, the record is deleted by the cron:delete-expired-uploads command once this period and its grace period have passed. // Default: 10800
  *         S3StorageBucket?: scalar|Param|null, // Name of the S3 bucket used for storage of files. Multiple S3 providers are supported (e.g. MinIO, VersityGW, SeaweedFS), but this bucket and the upload bucket must be hosted on the same S3 provider/instance, and must not share the same name. // Default: "api-storage"
  *         S3UploadBucket?: scalar|Param|null, // Name of the S3 bucket used for temporary storage of uploads. Must be hosted on the same S3 provider/instance as the storage bucket, and must not share its name. // Default: "api-upload"
+ *         S3RenditionBucket?: scalar|Param|null, // Name of the S3 bucket used for renditions (thumbnails, previews, ...). Must be hosted on the same S3 provider/instance as the storage bucket, and must not share its name with the storage or upload bucket. Uses the same folder levels as the storage bucket. // Default: "api-renditions"
  *         S3StorageBucketLevels?: int|Param, // Number of levels (folders) used within the S3 storage bucket. // Default: 3
  *         S3StorageBucketLevelLength?: int|Param, // Number of characters used for each level (folder) in the S3 storage bucket. // Default: 2
  *         S3UploadBucketLevels?: int|Param, // Number of levels (folders) used within the S3 upload bucket. // Default: 2

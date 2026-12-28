@@ -22,6 +22,8 @@ class WorkerMetricsService
     public const string MERGED = 'merged';
     public const array OUTCOMES = [self::COMPLETED, self::FAILED, self::DECLINED, self::EXPIRED, self::DROPPED, self::DEAD, self::MERGED];
 
+    private const string COUNTED_SINCE = 'countedSince';
+
     public function __construct(
         private RedisClient $redisClient,
         private WorkerQueueService $workerQueueService,
@@ -30,11 +32,13 @@ class WorkerMetricsService
 
     public function record(string $workerId, string $outcome): void
     {
-        $this->redisClient->hincrby(RedisPrefixType::WORKERS_METRICS_JOBS->value.$workerId, $outcome, 1);
+        $key = RedisPrefixType::WORKERS_METRICS_JOBS->value.$workerId;
+        $this->redisClient->hsetnx($key, self::COUNTED_SINCE, gmdate(DATE_ATOM));
+        $this->redisClient->hincrby($key, $outcome, 1);
     }
 
     /**
-     * @return array{jobs: array<string, int>, queue: array<string, int>, dead: int, inProgress: int}
+     * @return array{jobs: array<string, int>, countedSince: string|null, queue: array<string, int>, dead: int, inProgress: int, locked: int}
      */
     public function get(string $workerId): array
     {
@@ -46,9 +50,11 @@ class WorkerMetricsService
 
         return [
             'jobs' => $jobs,
+            'countedSince' => is_string($stored[self::COUNTED_SINCE] ?? null) ? $stored[self::COUNTED_SINCE] : null,
             'queue' => $this->workerQueueService->countJobs($workerId),
             'dead' => $this->workerQueueService->count(WorkerQueueService::getDeadQueueName($workerId)),
             'inProgress' => $this->redisClient->scard(RedisPrefixType::WORKERS_INPROGRESS->value.$workerId),
+            'locked' => $this->redisClient->scard(RedisPrefixType::WORKERS_LOCKED->value.$workerId),
         ];
     }
 }

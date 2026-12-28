@@ -15,6 +15,8 @@ use App\Type\Uuid;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 
+use function Safe\preg_match;
+
 /**
  * Locks also protect elements from the element and file endpoints of the API, see EndpointRespectsElementLock. These
  * endpoints have no way to submit a lock token yet, so they can't change a locked element, not even for the user who
@@ -55,7 +57,9 @@ class ElementLockControllerEventListener
             return;
         }
         $elementId = Uuid::fromString($rawElementId);
-        $isFileRequest = str_ends_with($request->getPathInfo(), '/file');
+        // renditions belong to the file: writing or deleting one does not delete or add an element
+        $isFileRequest = str_ends_with($request->getPathInfo(), '/file')
+            || 1 === preg_match('#/rendition/[^/]+$#', $request->getPathInfo());
         $accessType = match (true) {
             $isFileRequest => AccessType::UPDATE,
             'DELETE' === $request->getMethod() => AccessType::DELETE,

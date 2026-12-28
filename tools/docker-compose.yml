@@ -145,10 +145,12 @@ services:
 
       mc mb --ignore-existing minio/api-storage;
       mc mb --ignore-existing minio/api-upload;
+      mc mb --ignore-existing minio/api-renditions;
       mc mb --ignore-existing minio/ember-nexus-system;
 
       mc anonymous set none minio/api-storage;
       mc anonymous set none minio/api-upload;
+      mc anonymous set none minio/api-renditions;
       mc anonymous set none minio/ember-nexus-system;
 
       mc admin user add minio accessKey secretKey || true;

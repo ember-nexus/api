@@ -1,0 +1,7 @@
+{
+  "type": "http://api/error/409/conflict",
+  "title": "Conflict",
+  "status": 409,
+  "instance": "urn:uuid:02IiNrWELsq6636WtBJZ4mWVqMERivTlyK3X9",
+  "detail": "The file of the element was replaced after the job was started, its renditions are outdated."
+}

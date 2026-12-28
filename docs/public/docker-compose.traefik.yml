@@ -110,8 +110,8 @@ services:
       - MINIO_ROOT_PASSWORD=${S3_SECRET_KEY:?run setup.sh first}
     command: server /data --console-address ":9001"
 
-  # one-shot container that creates the three S3 buckets Ember Nexus expects (file.S3StorageBucket,
-  # file.S3UploadBucket and the system bucket, see the configuration reference) and then exits; minio
+  # one-shot container that creates the four S3 buckets Ember Nexus expects (file.S3StorageBucket,
+  # file.S3UploadBucket, file.S3RenditionBucket and the system bucket, see the configuration reference) and then exits; minio
   # does not create these on its own
   minio-init:
     container_name: minio-init
@@ -123,6 +123,7 @@ services:
       until mc alias set local http://minio:9000 ROOTNAME ${S3_SECRET_KEY:?run setup.sh first}; do sleep 1; done;
       mc mb --ignore-existing local/api-storage;
       mc mb --ignore-existing local/api-upload;
+      mc mb --ignore-existing local/api-renditions;
       mc mb --ignore-existing local/ember-nexus-system;
       "
 

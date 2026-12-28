@@ -1,0 +1,12 @@
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Range, If-Range
+Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PUT
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Accept-Ranges, Content-Disposition, Content-Range, Repr-Digest, Retry-After
+Allow: DELETE, GET, HEAD, OPTIONS, PUT
+Cache-Control: no-cache, private
+Content-Length: 0
+Content-Type: text/html; charset=UTF-8
+Date: Mon, 28 Dec 2026 20:52:43 GMT
+Retry-After: 30
+Vary: Authorization, Accept-Encoding
+X-Powered-By: Ember Nexus API

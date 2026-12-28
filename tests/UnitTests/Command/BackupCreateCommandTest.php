@@ -68,15 +68,16 @@ class BackupCreateCommandTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $fileContents            element id => content of its file in S3; ids missing from
-     *                                                       the element manager can be added to $missingElementIds
-     * @param string[]              $missingElementIds
-     * @param string[]              $missingFromS3ElementIds element ids which exist, but whose file is missing
-     *                                                       from S3
-     * @param int                   $uploadCount             number of unfinished `Upload` nodes reported by the
-     *                                                       database
+     * @param array<string, string>                              $fileContents            element id => content of its file in S3; ids missing from
+     *                                                                                    the element manager can be added to $missingElementIds
+     * @param string[]                                           $missingElementIds
+     * @param string[]                                           $missingFromS3ElementIds element ids which exist, but whose file is missing
+     *                                                                                    from S3
+     * @param int                                                $uploadCount             number of unfinished `Upload` nodes reported by the
+     *                                                                                    database
+     * @param array<string, array<string, array<string, mixed>>> $renditions              element id => rendition name => metadata
      */
-    private function runCommand(array $fileContents, array $input = [], array $missingElementIds = [], int $uploadCount = 0, array $missingFromS3ElementIds = []): CommandTester
+    private function runCommand(array $fileContents, array $input = [], array $missingElementIds = [], int $uploadCount = 0, array $missingFromS3ElementIds = [], array $renditions = [], array $renditionObjects = []): CommandTester
     {
         $elementManager = $this->prophesize(ElementManager::class);
         $elementManager->getElement(Argument::any())->will(function (array $args) use ($missingElementIds) {
@@ -142,13 +143,17 @@ class BackupCreateCommandTest extends TestCase
             return new FileOperation('storage', $args[0]->getId()->toString());
         });
 
+        $renditionService = $this->prophesize(\App\Service\Rendition\RenditionService::class);
+        $renditionService->getMetadata(Argument::any())->will(fn (array $args) => $renditions[$args[0]->getId()->toString()] ?? []);
+        $renditionService->createFileOperation(Argument::cetera())->will(fn (array $args) => new FileOperation('renditions', sprintf('%s/%s.%s', $args[0]->toString(), $args[1], $args[2])));
+
         $s3Service = $this->prophesize(S3Service::class);
         $s3Service->existsFile(Argument::any())->will(function (array $args) use ($missingFromS3ElementIds) {
             return !in_array($args[0]->getKey(), $missingFromS3ElementIds, true);
         });
-        $s3Service->getFileAsResource(Argument::any())->will(function (array $args) use ($fileContents) {
+        $s3Service->getFileAsResource(Argument::any())->will(function (array $args) use ($fileContents, $renditionObjects) {
             $resource = fopen('php://memory', 'r+');
-            fwrite($resource, $fileContents[$args[0]->getKey()]);
+            fwrite($resource, $fileContents[$args[0]->getKey()] ?? $renditionObjects[$args[0]->getKey()]);
             rewind($resource);
 
             return $resource;
@@ -163,6 +168,7 @@ class BackupCreateCommandTest extends TestCase
             $this->backupStorage,
             $elementToRawService->reveal(),
             $elementService->reveal(),
+            $renditionService->reveal(),
             $bag->reveal(),
             new StorageService(
                 $this->prophesize(EmberNexusConfiguration::class)->reveal(),
@@ -254,6 +260,53 @@ class BackupCreateCommandTest extends TestCase
         $this->assertSame([], $this->backupStorage->listContents(self::BACKUP_NAME.'/file', true)->toArray());
         $this->assertSame(0, $this->readSummary()['fileCount']);
         $this->assertStringContainsString('File backup skipped.', $tester->getDisplay());
+    }
+
+    public function testRenditionsAreWrittenToBackupAndCounted(): void
+    {
+        $id = Uuid::generate()->toString();
+
+        $tester = $this->runCommand(
+            [$id => 'file'],
+            [],
+            renditionObjects: [$id.'/thumbnail.webp' => 'thumb', $id.'/preview.v2.' => 'preview'],
+            renditions: [$id => ['thumbnail' => ['extension' => 'webp'], 'preview.v2' => ['extension' => '']]]
+        );
+
+        $this->assertSame('thumb', $this->backupStorage->read(sprintf('%s/rendition/%s/thumbnail.webp', self::BACKUP_NAME, $id)));
+        $this->assertSame('preview', $this->backupStorage->read(sprintf('%s/rendition/%s/preview.v2.bin', self::BACKUP_NAME, $id)));
+        $this->assertSame(2, $this->readSummary()['renditionCount']);
+        $this->assertStringContainsString('Successfully backed up 2 renditions.', $tester->getDisplay());
+    }
+
+    public function testNoRenditionsOptionSkipsRenditionExport(): void
+    {
+        $id = Uuid::generate()->toString();
+
+        $tester = $this->runCommand(
+            [$id => 'file'],
+            ['--no-renditions' => true],
+            renditionObjects: [$id.'/thumbnail.webp' => 'thumb'],
+            renditions: [$id => ['thumbnail' => ['extension' => 'webp']]]
+        );
+
+        $this->assertSame([], $this->backupStorage->listContents(self::BACKUP_NAME.'/rendition', true)->toArray());
+        $this->assertSame(0, $this->readSummary()['renditionCount']);
+        $this->assertStringContainsString('Rendition backup skipped.', $tester->getDisplay());
+    }
+
+    public function testRenditionMissingFromS3IsSkipped(): void
+    {
+        $id = Uuid::generate()->toString();
+
+        $this->runCommand(
+            [$id => 'file'],
+            [],
+            missingFromS3ElementIds: [$id.'/thumbnail.webp'],
+            renditions: [$id => ['thumbnail' => ['extension' => 'webp']]]
+        );
+
+        $this->assertSame(0, $this->readSummary()['renditionCount']);
     }
 
     public function testBackupWithoutFilesReportsSkippedFileBackup(): void

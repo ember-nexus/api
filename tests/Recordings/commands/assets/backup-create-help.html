@@ -45,22 +45,23 @@ body         {color: white; background-color: black;}
   backup:create [options] [--] [&lt;name&gt;]
 
 <span class="yellow ">Arguments:</span>
-  <span class="green ">name</span>                          Name of the backup, defaults to the current timestamp.<span class="yellow "> [default: &quot;20261215005416&quot;]</span>
+  <span class="green ">name</span>                              Name of the backup, defaults to the current timestamp.<span class="yellow "> [default: &quot;20261228184311&quot;]</span>
 
 <span class="yellow ">Options:</span>
-  <span class="green ">    --format=FORMAT</span>           How nodes and relations are stored: 'ndjson' (one file per type and 500 elements) or 'json' (one file per element).<span class="yellow "> [default: &quot;ndjson&quot;]</span>
-  <span class="green ">-p, --pretty|--no-pretty</span>      Activates pretty print of JSON, only for the format 'json'.
-  <span class="green ">    --no-files|--no-no-files</span>  Disable file export.
-  <span class="green ">-h, --help</span>                    Display help for the given command. When no command is given display help for the <span class="green ">list</span> command
-  <span class="green ">    --silent</span>                  Do not output any message
-  <span class="green ">-q, --quiet</span>                   Only errors are displayed. All other output is suppressed
-  <span class="green ">-V, --version</span>                 Display this application version
-  <span class="green ">    --ansi|--no-ansi</span>          Force (or disable --no-ansi) ANSI output
-  <span class="green ">-n, --no-interaction</span>          Do not ask any interactive question
-  <span class="green ">-e, --env=ENV</span>                 The Environment name.<span class="yellow "> [default: &quot;prod&quot;]</span>
-  <span class="green ">    --no-debug</span>                Switch off debug mode.
-  <span class="green ">    --profile</span>                 Enables profiling (requires debug).
-  <span class="green ">-v|vv|vvv, --verbose</span>          Increase the verbosity of messages: 1 for normal output, 2 for more verbose output and 3 for debug
+  <span class="green ">    --format=FORMAT</span>               How nodes and relations are stored: 'ndjson' (one file per type and 500 elements) or 'json' (one file per element).<span class="yellow "> [default: &quot;ndjson&quot;]</span>
+  <span class="green ">-p, --pretty|--no-pretty</span>          Activates pretty print of JSON, only for the format 'json'.
+  <span class="green ">    --no-files|--no-no-files</span>      Disable file export.
+  <span class="green ">    --renditions|--no-renditions</span>  Include the renditions (thumbnails, ...): their objects and the `_renditions` metadata of elements. With --no-renditions both are left out, so that no metadata points to a missing object; renditions are generated again on demand. Default: include.
+  <span class="green ">-h, --help</span>                        Display help for the given command. When no command is given display help for the <span class="green ">list</span> command
+  <span class="green ">    --silent</span>                      Do not output any message
+  <span class="green ">-q, --quiet</span>                       Only errors are displayed. All other output is suppressed
+  <span class="green ">-V, --version</span>                     Display this application version
+  <span class="green ">    --ansi|--no-ansi</span>              Force (or disable --no-ansi) ANSI output
+  <span class="green ">-n, --no-interaction</span>              Do not ask any interactive question
+  <span class="green ">-e, --env=ENV</span>                     The Environment name.<span class="yellow "> [default: &quot;prod&quot;]</span>
+  <span class="green ">    --no-debug</span>                    Switch off debug mode.
+  <span class="green ">    --profile</span>                     Enables profiling (requires debug).
+  <span class="green ">-v|vv|vvv, --verbose</span>              Increase the verbosity of messages: 1 for normal output, 2 for more verbose output and 3 for debug
 </pre>
 </body>
 </html>

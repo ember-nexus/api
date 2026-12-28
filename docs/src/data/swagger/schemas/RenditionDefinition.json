@@ -1,0 +1,42 @@
+{
+  "components": {
+    "schemas": {
+      "RenditionDefinition": {
+        "type": "object",
+        "description": "A rendition which the instance defines.",
+        "required": [
+          "type",
+          "name",
+          "description",
+          "maxSize",
+          "config"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_RenditionDefinition"
+            ],
+            "example": "_RenditionDefinition"
+          },
+          "name": {
+            "type": "string",
+            "example": "thumbnail"
+          },
+          "description": {
+            "type": "string"
+          },
+          "maxSize": {
+            "type": "integer",
+            "description": "Maximum size of a rendition in bytes."
+          },
+          "config": {
+            "type": "object",
+            "description": "Free form instructions for the worker which creates the rendition.",
+            "additionalProperties": true
+          }
+        }
+      }
+    }
+  }
+}

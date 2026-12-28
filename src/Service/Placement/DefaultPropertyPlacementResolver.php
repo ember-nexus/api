@@ -36,7 +36,7 @@ class DefaultPropertyPlacementResolver implements PropertyPlacementResolverInter
      *
      * @var list<string>
      */
-    public const array INTERNAL_PROPERTIES_IN_SEARCH = ['_groupsWithSearchAccess', '_usersWithSearchAccess'];
+    public const array INTERNAL_PROPERTIES_IN_SEARCH = ['_groupsWithSearchAccess', '_usersWithSearchAccess', '_renditions'];
 
     /**
      * @var array<string, list<string>>

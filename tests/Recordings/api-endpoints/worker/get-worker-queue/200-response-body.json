@@ -7,6 +7,7 @@
     "low": 0
   },
   "inProgress": 0,
+  "locked": 0,
   "dead": 0,
   "jobs": {
     "completed": 0,
@@ -16,5 +17,6 @@
     "dropped": 0,
     "dead": 0,
     "merged": 0
-  }
+  },
+  "countedSince": null
 }

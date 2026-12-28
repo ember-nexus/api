@@ -1,0 +1,16 @@
+---
+command: rendition:delete
+name: rendition:delete
+helpCommand: php bin/console rendition:delete --help
+helpOutput: rendition-delete-help.html
+exampleCommand: php bin/console rendition:delete --orphaned
+exampleOutput: rendition-delete.html
+---
+
+Deletes [renditions](/reference/renditions) which are of no use anymore. Exactly one of the two options is needed:
+
+- `--stale` deletes renditions which were made from an earlier version of the file, metadata and object.
+- `--orphaned` cleans up leftovers: metadata without object and objects without metadata.
+
+`--name <name>` limits the deletion to one rendition. A deleted rendition is created again once a client asks for it and a
+rendition worker matches. [`rendition:check`](/command/rendition-check) shows beforehand what would be deleted.

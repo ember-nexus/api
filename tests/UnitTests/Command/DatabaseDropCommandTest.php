@@ -109,6 +109,9 @@ class DatabaseDropCommandTest extends TestCase
         $configuration = $this->prophesize(EmberNexusConfiguration::class);
         $configuration->getFileS3StorageBucket()->willReturn(self::STORAGE_BUCKET);
         $configuration->getFileS3UploadBucket()->willReturn(self::UPLOAD_BUCKET);
+        $configuration->getFileS3RenditionBucket()->willReturn('rendition-bucket');
+        $this->noMultipartUploads('rendition-bucket');
+        $this->s3Client->listObjectsV2(['Bucket' => 'rendition-bucket'])->willReturn($this->listOutput([]));
 
         $locks = $this->prophesize(MaintenanceLockService::class);
         $locks->claim(MaintenanceLockType::DATABASE)->willReturn(new MaintenanceLock(MaintenanceLockType::DATABASE, 'a'));

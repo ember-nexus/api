@@ -238,6 +238,7 @@ class DatabaseDropCommand extends Command
         $this->io->writeln('Deleting Object data...');
         $this->deleteAllObjectsFromBucket($this->emberNexusConfiguration->getFileS3StorageBucket());
         $this->deleteAllObjectsFromBucket($this->emberNexusConfiguration->getFileS3UploadBucket());
+        $this->deleteAllObjectsFromBucket($this->emberNexusConfiguration->getFileS3RenditionBucket());
         $this->io->stopSection('Successfully deleted object storage.');
     }
 

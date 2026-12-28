@@ -117,5 +117,6 @@ services:
       until mc alias set local http://minio:9000 ROOTNAME CHANGEME123; do sleep 1; done;
       mc mb --ignore-existing local/api-storage;
       mc mb --ignore-existing local/api-upload;
+      mc mb --ignore-existing local/api-renditions;
       mc mb --ignore-existing local/ember-nexus-system;
       "

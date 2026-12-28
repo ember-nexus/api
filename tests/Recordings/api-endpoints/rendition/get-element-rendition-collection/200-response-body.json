@@ -1,0 +1,28 @@
+{
+  "type": "_RenditionCollection",
+  "id": "/02IiNr0GQdWvmVJmBJvHoqkTcgV7TW3oFrDQJ/rendition",
+  "totalRenditions": 1,
+  "links": {
+    "first": "/02IiNr0GQdWvmVJmBJvHoqkTcgV7TW3oFrDQJ/rendition",
+    "previous": null,
+    "next": null,
+    "last": "/02IiNr0GQdWvmVJmBJvHoqkTcgV7TW3oFrDQJ/rendition"
+  },
+  "renditions": [
+    {
+      "type": "_Rendition",
+      "name": "thumbnail",
+      "mimeType": "image/webp",
+      "extension": "webp",
+      "contentLength": 23,
+      "hash": {
+        "sha256": "5d45d69d4f6481d965547f76e3a864b30b998fa718b39604a4352bf1fa910672"
+      },
+      "stale": false,
+      "createdAt": "2026-12-28T20:03:43+00:00",
+      "updatedAt": "2026-12-28T20:03:43+00:00",
+      "createdBy": "02IiNr0GQKePnxQI3qouFpQfItXW1qBDc4lld",
+      "updatedBy": "02IiNr0GQKePnxQI3qouFpQfItXW1qBDc4lld"
+    }
+  ]
+}

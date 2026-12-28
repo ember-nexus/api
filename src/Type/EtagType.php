@@ -12,6 +12,8 @@ enum EtagType: string
     case INDEX_COLLECTION = 'index';
     case RELATED_COLLECTION = 'related';
     case FILE = 'file';
+    /** the rendition with the route attribute `name` of the element with the route attribute `id`, its hash is the ETag */
+    case RENDITION = 'rendition';
     case SCHEMA_COLLECTION = 'schema-collection';
     case SCHEMA_REVISIONS_COLLECTION = 'schema-revisions-collection';
     case MIGRATION_COLLECTION = 'migration-collection';

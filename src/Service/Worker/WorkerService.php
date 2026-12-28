@@ -50,7 +50,7 @@ class WorkerService
     public const int LOCK_TTL_IN_MILLISECONDS = 15000;
     public const int LOCK_WAIT_IN_MICROSECONDS = 5_000_000;
     private const array SERVER_PROPERTIES = ['createdAt', 'createdBy', 'updatedAt', 'updatedBy'];
-    private const array BODY_KEYS = ['name', 'description', 'enabled', 'priority', 'exclusiveKey', 'events', 'types', 'rule', 'user'];
+    private const array BODY_KEYS = ['name', 'description', 'enabled', 'priority', 'exclusiveKey', 'events', 'types', 'rule', 'renditions', 'user'];
 
     public function __construct(
         private CypherEntityManager $cypherEntityManager,
@@ -272,6 +272,9 @@ class WorkerService
 
     /**
      * @param array<string, mixed> $body
+     *
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     * @SuppressWarnings("PHPMD.NPathComplexity")
      */
     private function buildDefinition(Uuid $id, array $body, ?WorkerDefinition $existing): WorkerDefinition
     {
@@ -293,6 +296,7 @@ class WorkerService
         if (!is_int($priority)) {
             throw $this->client400BadContentExceptionFactory->createFromTemplate('priority', 'integer', $priority);
         }
+        $renditions = $this->parseRenditions($body, $existing);
         $events = $this->parseStringList($body, 'events');
         foreach ($events as $event) {
             if (!in_array($event, WorkerDefinition::EVENTS, true)) {
@@ -322,7 +326,33 @@ class WorkerService
             $rule,
             $existing?->userId,
             null !== $rule && self::ruleReferencesPrevious($rule),
+            renditions: $renditions,
         );
+    }
+
+    /**
+     * New names have to be defined, which catches typos. Names which the worker already has stay valid, so that it can
+     * still be changed after a definition was removed from the configuration.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<string> without duplicates
+     */
+    private function parseRenditions(array $body, ?WorkerDefinition $existing): array
+    {
+        /** @psalm-suppress MixedAssignment */
+        $value = $body['renditions'] ?? [];
+        if ([] === $value) {
+            return [];
+        }
+        $names = $this->parseStringList($body, 'renditions');
+        foreach (array_diff($names, $existing->renditions ?? []) as $name) {
+            if (null === $this->emberNexusConfiguration->getRenditions()->getDefinition($name)) {
+                throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("'renditions': there is no rendition definition with the name '%s'.", $name));
+            }
+        }
+
+        return $names;
     }
 
     /**
@@ -429,6 +459,7 @@ class WorkerService
         $node->addProperty('types', $definition->types);
         $node->addProperty('rule', $definition->rule);
         $node->addProperty('rulePrevious', $definition->ruleUsesPrevious);
+        $node->addProperty('renditions', $definition->renditions);
         if (null === $existing) {
             $this->workerCleanupService->workerCreated($definition->id->toString());
             $this->elementManager->create($node);
@@ -556,6 +587,7 @@ class WorkerService
             $userId,
             true === ($properties['rulePrevious'] ?? false),
             array_intersect_key($data, array_flip(self::SERVER_PROPERTIES)),
+            $list('renditions'),
         );
     }
 

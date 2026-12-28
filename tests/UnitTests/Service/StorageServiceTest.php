@@ -250,4 +250,18 @@ class StorageServiceTest extends TestCase
         $generatedStructure = $storageService->uuidToNestedFolderStructure($uuid, 12, 2);
         $this->assertSame('29/71/99/c2/d6/ca/ac/3e/e8/43/f8/c2/02IiNr0G8viOVKjjYIsWvZXUJEs5I5bXOooTW', $generatedStructure);
     }
+
+    public function testGetRenditionBucketKeyUsesTheStorageHierarchyAndFallsBackToBin(): void
+    {
+        $emberNexusConfiguration = $this->prophesize(EmberNexusConfiguration::class);
+        $emberNexusConfiguration->getFileS3StorageBucketLevels()->willReturn(2);
+        $emberNexusConfiguration->getFileS3StorageBucketLevelLength()->willReturn(2);
+        $storageService = $this->buildStorageService(emberNexusConfiguration: $emberNexusConfiguration->reveal());
+        $id = Uuid::fromString('02IiNr0G8viOVKkRCAnGVctblMH1uQTu3OQ0v');
+        $folder = $storageService->uuidToNestedFolderStructure($id, 2, 2);
+
+        $this->assertSame($folder.'/thumbnail.webp', $storageService->getRenditionBucketKey($id, 'thumbnail', 'webp'));
+        $this->assertSame($folder.'/thumbnail.bin', $storageService->getRenditionBucketKey($id, 'thumbnail', ''));
+        $this->assertSame($folder.'/', $storageService->getRenditionBucketPrefix($id));
+    }
 }

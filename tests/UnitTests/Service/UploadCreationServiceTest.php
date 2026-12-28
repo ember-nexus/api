@@ -172,7 +172,6 @@ class UploadCreationServiceTest extends TestCase
             $this->prophesize(SchemaFileRuleService::class)->reveal(),
             new MimeTypeService(),
             $this->fileCreationLockService->reveal(),
-            $badContentFactory,
             $this->conflictFactory->reveal(),
         );
     }

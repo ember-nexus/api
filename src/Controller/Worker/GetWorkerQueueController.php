@@ -43,8 +43,10 @@ class GetWorkerQueueController extends AbstractController
             'worker' => $worker->id->toString(),
             'queued' => $metrics['queue'],
             'inProgress' => $metrics['inProgress'],
+            'locked' => $metrics['locked'],
             'dead' => $metrics['dead'],
             'jobs' => $metrics['jobs'],
+            'countedSince' => $metrics['countedSince'],
         ]);
     }
 }

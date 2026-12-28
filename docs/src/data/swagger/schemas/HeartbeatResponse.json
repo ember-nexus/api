@@ -1,0 +1,32 @@
+{
+  "components": {
+    "schemas": {
+      "HeartbeatResponse": {
+        "type": "object",
+        "required": [
+          "type",
+          "expiresAt",
+          "token"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_HeartbeatResponse"
+            ],
+            "example": "_HeartbeatResponse"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "New deadline of the job.",
+            "format": "date-time"
+          },
+          "token": {
+            "type": "string",
+            "description": "New token of the job, valid until the new deadline."
+          }
+        }
+      }
+    }
+  }
+}
