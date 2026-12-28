@@ -7,7 +7,7 @@ namespace App\Type\Worker;
 use App\Type\Uuid;
 
 /**
- * A lifecycle event of an element which was written (`postCreate`, `postUpdate`, `postDelete`), after the write was
+ * A lifecycle event of an element which was written (`create`, `update`, `delete`), after the write was
  * persisted. Workers are matched against it.
  *
  * The values (`document`, `previous`, `changes`) exist only while the write request runs; what goes to the queue of the
@@ -38,18 +38,6 @@ final readonly class WorkerLifecycleEvent
     public function getChangeNames(): array
     {
         return array_map(strval(...), array_keys($this->changes));
-    }
-
-    /**
-     * The `operation` of schema rules.
-     */
-    public function getOperation(): string
-    {
-        return match ($this->type) {
-            WorkerDefinition::EVENT_POST_CREATE => 'create',
-            WorkerDefinition::EVENT_POST_DELETE => 'delete',
-            default => 'update',
-        };
     }
 
     /**

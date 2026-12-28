@@ -14,6 +14,7 @@ use App\Factory\Exception\Client409ConflictExceptionFactory;
 use App\Helper\Regex;
 use App\Service\CapabilityService;
 use App\Service\ElementManager;
+use App\Service\ElementToRawService;
 use App\Service\Schema\BuiltInSchemaProvider;
 use App\Service\Schema\EmbeddedExpressionService;
 use App\Service\UserRoleService;
@@ -48,11 +49,13 @@ class WorkerService
     public const string ID_OR_NAME_ROUTE = Regex::UUID_CONTROLLER.'|'.self::NAME_REGEX;
     public const int LOCK_TTL_IN_MILLISECONDS = 15000;
     public const int LOCK_WAIT_IN_MICROSECONDS = 5_000_000;
+    private const array SERVER_PROPERTIES = ['createdAt', 'createdBy', 'updatedAt', 'updatedBy'];
     private const array BODY_KEYS = ['name', 'description', 'enabled', 'priority', 'exclusiveKey', 'events', 'types', 'rule', 'user'];
 
     public function __construct(
         private CypherEntityManager $cypherEntityManager,
         private ElementManager $elementManager,
+        private ElementToRawService $elementToRawService,
         private EmbeddedExpressionService $embeddedExpressionService,
         private EmberNexusConfiguration $emberNexusConfiguration,
         private CapabilityService $capabilityService,
@@ -137,8 +140,8 @@ class WorkerService
     }
 
     /**
-     * Creates or replaces a worker. Optional properties which are missing are reset to their defaults, this includes the
-     * `user`: a missing or `null` user removes the `RUNS_AS` relation, a different user replaces it, the same user keeps it.
+     * Creates or replaces a worker. Optional properties which are missing are reset to their defaults. `user` is
+     * required: `null` removes the `RUNS_AS` relation, a different user replaces it, the same user keeps it.
      *
      * @param array<string, mixed> $body
      *
@@ -148,6 +151,10 @@ class WorkerService
     {
         $this->assertMayDefine();
         $this->assertKnownKeys($body);
+        // leaving it out would silently disable the worker
+        if (!array_key_exists('user', $body)) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail("The property 'user' is required, use null for a worker without user.");
+        }
         $byId = self::looksLikeId($idOrName);
         if (!$byId) {
             if (!array_key_exists('name', $body)) {
@@ -183,9 +190,7 @@ class WorkerService
 
         return $this->withLock(function () use ($idOrName, $patch): WorkerDefinition {
             $existing = $this->getOrFail($idOrName);
-            $current = $existing->toResponseArray();
-            unset($current['type'], $current['id']);
-            $merged = $patch + $current;
+            $merged = $patch + $existing->toDefinitionArray();
             if (array_key_exists('name', $patch) && null === $patch['name']) {
                 throw $this->client400BadContentExceptionFactory->createFromTemplate('name', 'string', null);
             }
@@ -520,6 +525,9 @@ class WorkerService
         /** @psalm-suppress MixedAssignment */
         $priority = $properties['priority'] ?? 0;
 
+        /** @var array<string, mixed> $data */
+        $data = $this->elementToRawService->elementToRaw($node)['data'];
+
         return new WorkerDefinition(
             $node->getId() ?? Uuid::generate(),
             (string) $string('name'),
@@ -532,6 +540,7 @@ class WorkerService
             $string('rule'),
             $userId,
             true === ($properties['rulePrevious'] ?? false),
+            array_intersect_key($data, array_flip(self::SERVER_PROPERTIES)),
         );
     }
 

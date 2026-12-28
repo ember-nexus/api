@@ -82,7 +82,7 @@ func workersLoad(request *C.zend_string) (ret unsafe.Pointer) {
 	return str(encode(map[string]any{"version": matcher.Version()}))
 }
 
-// workersMatch decides which workers get a job for an event. The request is `{"version": 12, "event": "postUpdate",
+// workersMatch decides which workers get a job for an event. The request is `{"version": 12, "event": "update",
 // "elementType": "File", "mode": "", "parameters": {...}, "timeoutMs": 0, "probeOnly": false}`. If the loaded workers have another
 // version the answer is `{"needsReload": true}` and the caller has to call load first.
 //

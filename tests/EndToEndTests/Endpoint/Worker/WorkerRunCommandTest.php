@@ -32,7 +32,7 @@ class WorkerRunCommandTest extends BaseRequestTestCase
         $high = $this->createTyped($type);
         $normal = $this->createTyped($type);
         $low = $this->createTyped($type);
-        $this->defineWorker($name, $type, ['events' => ['postDelete']]);
+        $this->defineWorker($name, $type, ['events' => ['delete']]);
 
         foreach ([[$low, 'low'], [$normal, null], [$high, 'high']] as [$id, $priority]) {
             [$exitCode, $output] = $this->runConsole(sprintf('worker:run %s --element %s%s', $name, $id, null === $priority ? '' : ' --priority '.$priority));
@@ -76,6 +76,21 @@ class WorkerRunCommandTest extends BaseRequestTestCase
         sort($expected);
         $this->assertSame($expected, $found);
         $this->assertSame(['low', 'low'], array_map(static fn (array $job): string => $job['priority'], $jobs));
+    }
+
+    public function testRulesWhichLookAtChangesSeeEveryPropertyAsChanged(): void
+    {
+        $type = $this->uniqueType('RunChanges');
+        $name = $this->uniqueName('runchanges');
+        $id = $this->createTyped($type, ['number' => 1]);
+        $this->createTyped($type);
+        $this->defineWorker($name, $type, ['rule' => '"number" in keys(changes)']);
+
+        [$exitCode, $output] = $this->runConsole(sprintf('worker:run %s --all', $name));
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('Created 1 job(s)', $output);
+        $this->assertSame($id, $this->next($name)['element']['id'] ?? null);
     }
 
     public function testInvalidUseIsReported(): void

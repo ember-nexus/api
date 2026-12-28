@@ -41,7 +41,7 @@ abstract class WorkerExampleTestCase extends BaseRequestTestCase
     {
         $response = $this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, array_merge([
             'name' => $name,
-            'events' => ['postCreate'],
+            'events' => ['create'],
             'types' => ['ExampleDocument'],
             'user' => self::RUNNER_ID,
         ], $extra));

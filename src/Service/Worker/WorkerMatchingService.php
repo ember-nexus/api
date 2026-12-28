@@ -65,7 +65,7 @@ class WorkerMatchingService
             return [];
         }
         $document = [];
-        if (WorkerDefinition::EVENT_POST_DELETE !== $type) {
+        if (WorkerDefinition::EVENT_DELETE !== $type) {
             $element = $this->elementManager->getElement(Uuid::fromString($elementId));
             if (null === $element) {
                 return []; // obsolete, the element is gone
@@ -102,7 +102,7 @@ class WorkerMatchingService
     private function buildParameters(WorkerLifecycleEvent $event, ?string $userId): array
     {
         return [
-            'operation' => $event->getOperation(),
+            'operation' => $event->type,
             'elementType' => $event->elementType,
             'document' => [] === $event->document ? new stdClass() : $event->document,
             'previous' => [] === $event->previous ? new stdClass() : $event->previous,

@@ -57,7 +57,7 @@ func ids(matches []Match) string {
 	return strings.Join(parts, " ")
 }
 
-var create = []string{EventPostCreate}
+var create = []string{EventCreate}
 
 func request(event, elementType string) MatchRequest {
 	return MatchRequest{Version: 7, Event: event, ElementType: elementType}
@@ -65,14 +65,14 @@ func request(event, elementType string) MatchRequest {
 
 func TestUnknownVersionAsksForReload(t *testing.T) {
 	matcher := NewMatcher(&fakeEvaluator{})
-	if response := matcher.Match(request(EventPostCreate, "File")); !response.NeedsReload {
+	if response := matcher.Match(request(EventCreate, "File")); !response.NeedsReload {
 		t.Fatal("expected reload before the first load")
 	}
 	if matcher.Version() != -1 {
 		t.Fatalf("version = %d", matcher.Version())
 	}
 	matcher = load(t, &fakeEvaluator{}, worker("a", 0, "", create, []string{"File"}, ""))
-	stale := request(EventPostCreate, "File")
+	stale := request(EventCreate, "File")
 	stale.Version = 6
 	if response := matcher.Match(stale); !response.NeedsReload || response.Version != 7 {
 		t.Fatalf("expected reload, got %+v", response)
@@ -85,19 +85,19 @@ func TestEventAndTypeMatching(t *testing.T) {
 		worker("prefix", 0, "", create, []string{"Image*"}, ""),
 		worker("suffix", 0, "", create, []string{"*Folder"}, ""),
 		worker("all", 0, "", create, []string{"*"}, ""),
-		worker("update", 0, "", []string{EventPostUpdate}, []string{"File"}, ""),
-		worker("multi", 0, "", []string{EventPostUpdate, EventPostDelete}, []string{"File", "Image*"}, ""),
+		worker("update", 0, "", []string{EventUpdate}, []string{"File"}, ""),
+		worker("multi", 0, "", []string{EventUpdate, EventDelete}, []string{"File", "Image*"}, ""),
 	)
 	cases := []struct {
 		event, elementType, want string
 	}{
-		{EventPostCreate, "File", "all[] exact[]"},
-		{EventPostCreate, "ImageJpeg", "all[] prefix[]"},
-		{EventPostCreate, "SubFolder", "all[] suffix[]"},
-		{EventPostCreate, "CONTAINS", "all[]"},
-		{EventPostUpdate, "File", "multi[] update[]"},
-		{EventPostDelete, "ImageJpeg", "multi[]"},
-		{EventPostDelete, "Other", ""},
+		{EventCreate, "File", "all[] exact[]"},
+		{EventCreate, "ImageJpeg", "all[] prefix[]"},
+		{EventCreate, "SubFolder", "all[] suffix[]"},
+		{EventCreate, "CONTAINS", "all[]"},
+		{EventUpdate, "File", "multi[] update[]"},
+		{EventDelete, "ImageJpeg", "multi[]"},
+		{EventDelete, "Other", ""},
 	}
 	for _, c := range cases {
 		if got := ids(matcher.Match(request(c.event, c.elementType)).Matches); got != c.want {
@@ -114,7 +114,7 @@ func TestInternalTypesOnlyMatchByName(t *testing.T) {
 		worker("groups", 0, "", create, []string{"Group"}, ""),
 	)
 	for _, internal := range []string{"User", "Token", "Worker", "Group", "SavedSearch", "RUNS_AS"} {
-		got := ids(matcher.Match(request(EventPostCreate, internal)).Matches)
+		got := ids(matcher.Match(request(EventCreate, internal)).Matches)
 		want := ""
 		switch internal {
 		case "User":
@@ -134,7 +134,7 @@ func TestDisabledWorkersAndWorkersWithoutUserNeverMatch(t *testing.T) {
 	noUser := worker("nouser", 0, "", create, []string{"File"}, "")
 	noUser.HasUser = false
 	matcher := load(t, &fakeEvaluator{}, disabled, noUser, worker("ok", 0, "", create, []string{"File"}, ""))
-	if got := ids(matcher.Match(request(EventPostCreate, "File")).Matches); got != "ok[]" {
+	if got := ids(matcher.Match(request(EventCreate, "File")).Matches); got != "ok[]" {
 		t.Fatalf("got %q", got)
 	}
 }
@@ -147,7 +147,7 @@ func TestRulesAreEvaluatedInOneCallAndErrorsDoNotMatch(t *testing.T) {
 		worker("no", 3, "", create, []string{"File"}, "false"),
 		worker("broken", 2, "", create, []string{"File"}, "error"),
 	)
-	response := matcher.Match(request(EventPostCreate, "File"))
+	response := matcher.Match(request(EventCreate, "File"))
 	if got := ids(response.Matches); got != "norule[] yes[]" {
 		t.Fatalf("got %q", got)
 	}
@@ -161,7 +161,7 @@ func TestRulesAreEvaluatedInOneCallAndErrorsDoNotMatch(t *testing.T) {
 
 func TestRulesGetTheParameters(t *testing.T) {
 	matcher := load(t, &fakeEvaluator{}, worker("a", 0, "", create, []string{"File"}, "uses:flag"))
-	r := request(EventPostCreate, "File")
+	r := request(EventCreate, "File")
 	r.Parameters = map[string]any{"flag": true}
 	if got := ids(matcher.Match(r).Matches); got != "a[]" {
 		t.Fatalf("got %q", got)
@@ -175,7 +175,7 @@ func TestRulesGetTheParameters(t *testing.T) {
 func TestWorkersWithoutRulesDoNotCallTheEvaluator(t *testing.T) {
 	evaluator := &fakeEvaluator{}
 	matcher := load(t, evaluator, worker("a", 0, "", create, []string{"File"}, ""))
-	matcher.Match(request(EventPostCreate, "File"))
+	matcher.Match(request(EventCreate, "File"))
 	if evaluator.calls != 0 {
 		t.Fatal("the evaluator must not be called without rules")
 	}
@@ -190,7 +190,7 @@ func TestExclusiveKey(t *testing.T) {
 		worker("free", 2, "", create, []string{"File"}, ""),
 		worker("free2", 2, "", create, []string{"File"}, ""),
 	)
-	if got := ids(matcher.Match(request(EventPostCreate, "File")).Matches); got != "special[core,fallback] other[] free[] free2[]" {
+	if got := ids(matcher.Match(request(EventCreate, "File")).Matches); got != "special[core,fallback] other[] free[] free2[]" {
 		t.Fatalf("got %q", got)
 	}
 }
@@ -200,7 +200,7 @@ func TestExclusiveKeyFallsToTheNextWhenTheSpecialisedRuleFails(t *testing.T) {
 		worker("special", 10, "thumbs", create, []string{"File"}, "false"),
 		worker("core", 5, "thumbs", create, []string{"File"}, ""),
 	)
-	if got := ids(matcher.Match(request(EventPostCreate, "File")).Matches); got != "core[]" {
+	if got := ids(matcher.Match(request(EventCreate, "File")).Matches); got != "core[]" {
 		t.Fatalf("got %q", got)
 	}
 }
@@ -209,16 +209,16 @@ func TestDisabledSpecialisedWorkerLetsTheNextOneReceiveJobs(t *testing.T) {
 	special := worker("special", 10, "thumbs", create, []string{"File"}, "")
 	special.Enabled = false
 	matcher := load(t, &fakeEvaluator{}, special, worker("core", 5, "thumbs", create, []string{"File"}, ""))
-	if got := ids(matcher.Match(request(EventPostCreate, "File")).Matches); got != "core[]" {
+	if got := ids(matcher.Match(request(EventCreate, "File")).Matches); got != "core[]" {
 		t.Fatalf("got %q", got)
 	}
 }
 
 func TestPreviousWorkersOnlyMatchInTheRequest(t *testing.T) {
-	previous := worker("previous", 0, "", []string{EventPostUpdate}, []string{"File"}, "true")
+	previous := worker("previous", 0, "", []string{EventUpdate}, []string{"File"}, "true")
 	previous.UsesPrevious = true
-	matcher := load(t, &fakeEvaluator{}, previous, worker("plain", 0, "", []string{EventPostUpdate}, []string{"File"}, ""))
-	r := request(EventPostUpdate, "File")
+	matcher := load(t, &fakeEvaluator{}, previous, worker("plain", 0, "", []string{EventUpdate}, []string{"File"}, ""))
+	r := request(EventUpdate, "File")
 	if got := ids(matcher.Match(r).Matches); got != "plain[] previous[]" {
 		t.Fatalf("in request: %q", got)
 	}
@@ -237,7 +237,7 @@ func TestLoadOfTheSameVersionKeepsTheSnapshot(t *testing.T) {
 	if err := matcher.Load(LoadRequest{Version: 7}); err != nil {
 		t.Fatal(err)
 	}
-	if got := ids(matcher.Match(request(EventPostCreate, "File")).Matches); got != "a[]" {
+	if got := ids(matcher.Match(request(EventCreate, "File")).Matches); got != "a[]" {
 		t.Fatalf("got %q", got)
 	}
 	if err := matcher.Load(LoadRequest{Version: 8}); err != nil {
@@ -264,7 +264,7 @@ func TestConcurrentMatchAndLoad(t *testing.T) {
 		close(done)
 	}()
 	for i := 0; i < 2000; i++ {
-		r := request(EventPostCreate, "File")
+		r := request(EventCreate, "File")
 		r.Version = matcher.Version()
 		matcher.Match(r)
 	}
@@ -333,13 +333,13 @@ func TestSelectorStatesAreSeparatePerWorker(t *testing.T) {
 func TestProbeOnlyReportsCandidatesWithoutEvaluatingRules(t *testing.T) {
 	evaluator := &fakeEvaluator{}
 	matcher := load(t, evaluator, worker("a", 0, "", create, []string{"File"}, "true"))
-	r := request(EventPostCreate, "File")
+	r := request(EventCreate, "File")
 	r.ProbeOnly = true
 	response := matcher.Match(r)
 	if !response.HasCandidates || len(response.Matches) != 0 || evaluator.calls != 0 {
 		t.Fatalf("response = %+v, calls = %d", response, evaluator.calls)
 	}
-	r = request(EventPostCreate, "Other")
+	r = request(EventCreate, "Other")
 	r.ProbeOnly = true
 	if matcher.Match(r).HasCandidates {
 		t.Fatal("expected no candidates")

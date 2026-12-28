@@ -63,7 +63,7 @@ trait WorkerTestTrait
         $body = [
             'name' => $name,
             'enabled' => true,
-            'events' => ['postCreate', 'postUpdate'],
+            'events' => ['create', 'update'],
             'types' => [$type],
             'user' => self::RUNNER_ID,
             ...$worker,

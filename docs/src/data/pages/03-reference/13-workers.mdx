@@ -20,19 +20,42 @@ Workers are managed with the `/worker` endpoints, which need the capability `wor
 | `enabled`      | Disabled workers get no new jobs, the tokens of their running jobs are rejected. Default `true`.                  |
 | `priority`     | Integer, higher wins between workers with the same `exclusiveKey`. Default `0`.                                   |
 | `exclusiveKey` | Workers with the same key do the same work: only the one with the highest priority gets the job.                  |
-| `events`       | `postCreate`, `postUpdate` and/or `postDelete`.                                                                   |
+| `events`       | `create`, `update` and/or `delete`.                                                                   |
 | `types`        | Type patterns, see [matching](#matching).                                                                         |
 | `rule`         | Optional [Expr](/reference/formats-and-languages/expr-lang) expression which has to return `true`.               |
-| `user`         | The user which the worker runs as, see below. `null` removes it.                                                  |
+| `user`         | The user which the worker runs as, see below. `null` for none.                                                    |
 
 - [`PUT /worker/<id|name>`](/api/put-worker) creates or replaces a worker and answers 201 or 204. Properties which are
-  not sent are reset. This includes `user`: a missing or `null` user removes the `RUNS_AS` relation, a different user
-  replaces it, the same user keeps it.
+  not sent are reset. `user` is required: `null` removes the `RUNS_AS` relation, a different user replaces it, the same
+  user keeps it.
 - [`PATCH /worker/<id|name>`](/api/patch-worker) changes the named properties (JSON merge patch).
 - [`GET /worker/<id|name>`](/api/get-worker), [`GET /worker`](/api/get-worker-collection) and
   [`DELETE /worker/<id|name>`](/api/delete-worker).
 
-Workers support ETags and `If-Match`, like schemas.
+Workers support ETags and `If-Match`, like schemas. Like schemas, they are returned in the shape of elements, while the
+bodies of `PUT` and `PATCH` are the properties alone. The collection is a `_PartialCollection`.
+
+```json
+{
+  "type": "Worker",
+  "id": "<worker id>",
+  "data": {
+    "name": "thumbnails",
+    "description": null,
+    "enabled": true,
+    "priority": 0,
+    "exclusiveKey": null,
+    "events": ["create", "update"],
+    "types": ["File"],
+    "rule": null,
+    "user": "<user id>",
+    "createdAt": "2026-12-20T13:30:00+00:00",
+    "createdBy": "<user id>",
+    "updatedAt": "2026-12-20T13:30:00+00:00",
+    "updatedBy": "<user id>"
+  }
+}
+```
 
 **`worker.define` is an administrator capability.** Its holder decides which user a worker runs as, including
 themselves, and which types it handles, including types like `User`. Every job token can read, change and delete the
@@ -40,7 +63,7 @@ element of its job, regardless of the access of the user.
 
 **Deleting a worker deletes its queues and all its jobs**, this can't be undone. To pause a worker and keep its queued
 jobs, disable it. A new worker catches up with [`worker:run <id|name> --all`](#command-line), which visits the elements
-which exist, so pending `postDelete` jobs are lost for good. This includes jobs which would have gone to another worker
+which exist, so pending `delete` jobs are lost for good. This includes jobs which would have gone to another worker
 with the same `exclusiveKey`. If RabbitMQ can't be reached during the deletion,
 [`cron:worker-jobs`](/command/cron-worker-jobs) removes the queues later.
 
@@ -51,12 +74,12 @@ existing user, which is not the anonymous user. **A worker without user is disab
 
 ## Lifecycle events
 
-Writes of nodes and relations which are persisted emit `postCreate`, `postUpdate` or `postDelete`:
+Writes of nodes and relations which are persisted emit `create`, `update` or `delete`:
 
 - The HTTP API and the background tasks which write elements (finalizing uploads, deleting and copying descendants)
   emit events. Loading backups, migrations, `schema:sync`, `user:create` and `token:create` do not.
-- A finished file upload is a `postUpdate` with `file` in `changes`. Creating a file over WebDAV is a `postCreate`,
-  followed by a `postUpdate` for its content.
+- A finished file upload is a `update` with `file` in `changes`. Creating a file over WebDAV is a `create`,
+  followed by a `update` for its content.
 - Writes which only touch internal properties (names starting with `_`, e.g. renditions) emit nothing.
 - Elements of the types `User`, `Token`, `Worker`, `RUNS_AS`, `Group`, `SavedSearch`, schema types and other internal
   types are never matched by wildcards, they match only when a pattern names them exactly. The same applies to the
@@ -101,7 +124,8 @@ Events use `normal`, [`worker:run`](/command/worker-run) `--all` uses `low`.
 ### Fetching jobs
 
 [`POST /worker/<id|name>/next`](/api/post-worker-next) hands out one job. Only the user which the worker runs as may
-call it, with a normal token; everyone else, and the token of a job, gets 403. The queue is chosen with smooth weighted
+call it, with a normal token; everyone else, and the token of a job, gets 403, as does everybody for a worker without
+user. A disabled worker gets `204`. The queue is chosen with smooth weighted
 round robin over the non-empty queues (`workers.priorityWeights`). Jobs which waited longer than
 `workers.startWindowInSeconds` and jobs whose element does not exist anymore are dropped. The job is the response
 (200). If there is none the answer is `204 No Content`; there is no long polling, the worker decides when to ask again.
@@ -117,16 +141,16 @@ it becomes a dead letter.
   "worker": "<worker id>",
   "attempt": 1,
   "priority": "normal",
-  "definedAt": "2026-12-20T13:37:00Z",
-  "startedAt": "2026-12-20T13:39:12Z",
-  "expiresAt": "2026-12-20T14:09:12Z",
-  "event": { "type": "postUpdate", "changes": ["file", "name"] },
+  "definedAt": "2026-12-20T13:37:00+00:00",
+  "startedAt": "2026-12-20T13:39:12+00:00",
+  "expiresAt": "2026-12-20T14:09:12+00:00",
+  "event": { "type": "update", "changes": ["file", "name"] },
   "element": { "type": "File", "id": "<element id>", "data": {} },
   "token": "<jwt>"
 }
 ```
 
-`element` is the whole element. For `postDelete` it has only `type` and `id`. `event.type` is `manual` for jobs of the
+`element` is the whole element. For `delete` it has only `type` and `id`. `event.type` is `manual` for jobs of the
 CLI.
 
 ### Working on a job
@@ -267,4 +291,5 @@ ember_nexus:
 
 [`worker:run <id|name> (--element <id> | --all) [--priority high|normal|low]`](/command/worker-run) creates jobs without
 an event: one for one element (merging applies), or for all elements with a matching type and a satisfied rule, page by
-page, pausing while the queue is longer than `enqueueAllPauseThreshold`.
+page, pausing while the queue is longer than `enqueueAllPauseThreshold`. Nothing was written, so rules
+with `--all` see every property of the element in `changes`, `operation` is `update` and `event.type` is `manual`.

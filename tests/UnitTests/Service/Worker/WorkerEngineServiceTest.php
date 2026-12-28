@@ -32,7 +32,7 @@ class WorkerEngineServiceTest extends TestCase
 
     public function testWithoutTheExtensionNothingMatches(): void
     {
-        $result = $this->buildEngineWithoutExtension()->match(1, 'postCreate', 'File', WorkerEngineService::MODE_ALL);
+        $result = $this->buildEngineWithoutExtension()->match(1, 'create', 'File', WorkerEngineService::MODE_ALL);
 
         self::assertSame(['hasCandidates' => false, 'matches' => [], 'errors' => []], $result);
     }

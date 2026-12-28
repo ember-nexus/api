@@ -9,9 +9,9 @@ import (
 
 // Events a worker can listen to.
 const (
-	EventPostCreate = "postCreate"
-	EventPostUpdate = "postUpdate"
-	EventPostDelete = "postDelete"
+	EventCreate = "create"
+	EventUpdate = "update"
+	EventDelete = "delete"
 )
 
 // Worker is the definition of a worker as the matching needs it.

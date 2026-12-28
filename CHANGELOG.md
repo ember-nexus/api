@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Workers and jobs** ([#587](https://github.com/ember-nexus/api/issues/587)): workers react to created, changed and
   deleted elements. They fetch jobs with `POST /worker/<id|name>/next` and work on them with short-lived Ed25519 job
-  tokens.
+  tokens. Signing them needs an Ed25519 key, see the installation page for the new setup script.
 
 ## 0.3.1 - 2026-12-17
 ### Added

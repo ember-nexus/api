@@ -25,7 +25,7 @@ class WorkerJobEnqueueServiceTest extends TestCase
 {
     use ProphecyTrait;
 
-    private const array SOURCE = ['elementId' => 'element-1', 'elementType' => 'File', 'event' => 'postUpdate', 'changes' => ['file']];
+    private const array SOURCE = ['elementId' => 'element-1', 'elementType' => 'File', 'event' => 'update', 'changes' => ['file']];
 
     private function buildConfiguration(): EmberNexusConfiguration
     {
@@ -42,7 +42,7 @@ class WorkerJobEnqueueServiceTest extends TestCase
         $queue = $this->prophesize(WorkerQueueService::class);
         $queue->publishJob('worker-1', 'normal', Argument::that(static fn (array $message): bool => 'element-1' === $message['elementId']
             && 'File' === $message['elementType']
-            && ['type' => 'postUpdate', 'changes' => ['file']] === $message['event']
+            && ['type' => 'update', 'changes' => ['file']] === $message['event']
             && 1 === $message['attempt']
             && ['worker-2'] === $message['candidates']
             && 'normal' === $message['priority']
@@ -65,7 +65,7 @@ class WorkerJobEnqueueServiceTest extends TestCase
 
         $service = new WorkerJobEnqueueService($redis->reveal(), $queue->reveal(), $metrics->reveal(), $this->buildConfiguration(), new NullLogger());
 
-        self::assertCount(1, $service->enqueue([...self::SOURCE, 'event' => 'postDelete'], [['workerId' => 'worker-1', 'candidates' => []]]));
+        self::assertCount(1, $service->enqueue([...self::SOURCE, 'event' => 'delete'], [['workerId' => 'worker-1', 'candidates' => []]]));
     }
 
     public function testAJobForAWaitingElementIsMerged(): void

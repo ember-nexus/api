@@ -2,6 +2,6 @@
   "type": "http://api/error/400/bad-content",
   "title": "Bad content",
   "status": 400,
-  "instance": "urn:uuid:02IiNrRdmu231kNiPfzes1P3sgkZMAkzQwOFJ",
-  "detail": "Endpoint expects property 'events' to be list of postCreate, postUpdate or postDelete, got array with one element."
+  "instance": "urn:uuid:02IiNrUa7BFwtlGBVvLKmGQ4MuTh8Ly2YH07P",
+  "detail": "The property 'user' is required, use null for a worker without user."
 }

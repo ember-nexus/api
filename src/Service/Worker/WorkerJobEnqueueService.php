@@ -40,7 +40,7 @@ class WorkerJobEnqueueService
     {
         $key = RedisPrefixType::WORKERS_PENDING->value.$workerId.':'.$elementId;
 
-        return WorkerDefinition::EVENT_POST_DELETE === $event ? $key.':delete' : $key;
+        return WorkerDefinition::EVENT_DELETE === $event ? $key.':delete' : $key;
     }
 
     /**
@@ -89,7 +89,7 @@ class WorkerJobEnqueueService
                 'event' => ['type' => $source['event'], 'changes' => $source['changes']],
                 'priority' => $priority,
                 'attempt' => 1,
-                'definedAt' => gmdate('Y-m-d\TH:i:s\Z', null === $definedAt ? time() : strtotime($definedAt)),
+                'definedAt' => gmdate(DATE_ATOM, null === $definedAt ? time() : strtotime($definedAt)),
                 'candidates' => $candidates,
             ]);
         } catch (Throwable $throwable) {

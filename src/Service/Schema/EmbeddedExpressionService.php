@@ -87,7 +87,7 @@ class EmbeddedExpressionService
             'changes' => new stdClass(),
             'user' => ['id' => '00000000000000000000000000000'],
             'file' => null,
-            'event' => ['type' => 'postUpdate'],
+            'event' => ['type' => 'update'],
         ]) as $index => $result) {
             if ($result->isFailure() && 'compile' === $result->getKind()) {
                 $errors[$index] = (string) $result->getError();

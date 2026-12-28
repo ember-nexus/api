@@ -341,7 +341,7 @@ class WorkerJobService
             return null;
         }
         $element = null;
-        if (WorkerDefinition::EVENT_POST_DELETE !== $eventType) {
+        if (WorkerDefinition::EVENT_DELETE !== $eventType) {
             $element = $this->elementManager->getElement(Uuid::fromString($elementId));
             if (null === $element) {
                 $this->logger->info('A job is obsolete, its element does not exist anymore.', ['job' => $jobId, 'worker' => $workerId, 'element' => $elementId]);
@@ -493,7 +493,7 @@ class WorkerJobService
             $this->workerJobEnqueueService->enqueueForWorker([
                 'elementId' => $job['element'] ?? '',
                 'elementType' => $job['elementType'] ?? '',
-                'event' => is_string($event['type'] ?? null) ? $event['type'] : WorkerDefinition::EVENT_POST_UPDATE,
+                'event' => is_string($event['type'] ?? null) ? $event['type'] : WorkerDefinition::EVENT_UPDATE,
                 'changes' => $changes,
             ], $candidateId, $candidates, is_string($job['priority'] ?? null) ? $job['priority'] : WorkersConfiguration::PRIORITY_NORMAL, self::formatTime((int) ($job['definedAt'] ?? time())));
 
@@ -626,6 +626,6 @@ class WorkerJobService
 
     public static function formatTime(int $time): string
     {
-        return gmdate('Y-m-d\TH:i:s\Z', $time);
+        return gmdate(DATE_ATOM, $time);
     }
 }

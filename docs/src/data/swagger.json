@@ -14910,7 +14910,7 @@
                       "type": "_FailResponse",
                       "next": "retry",
                       "attempt": 2,
-                      "retryAt": "2026-12-21T13:17:06Z"
+                      "retryAt": "2026-12-21T13:17:06+00:00"
                     }
                   }
                 }
@@ -15331,7 +15331,7 @@
                     "x-ember-nexus-recording": "api-endpoints/job/post-job-heartbeat/200-response-body.json",
                     "value": {
                       "type": "_HeartbeatResponse",
-                      "expiresAt": "2026-12-21T13:18:05Z",
+                      "expiresAt": "2026-12-21T13:18:05+00:00",
                       "token": "eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiSldUIiwia2lkIjoidGVzdC1hIn0.eyJpc3MiOiJlbWJlci1uZXh1cyIsInN1YiI6IjAySWlOcjBHUUhNc2RqNVFrR2FxQXFmTzhOaDA4VlBXVWpualMiLCJ3b3JrZXIiOiIwMklpTnIwR1FIUjI0SjNuSUVJcEJWNEtoakRDaFpncHQ1ZGYzIiwiam9iIjoiMDJJaU5yMEdRSFIzMzduWm1VTXRDT0N4ZGQ5SkNHR1JKZ3N4NiIsImF0dGVtcHQiOjEsInNjb3BlIjp7ImVsZW1lbnRzIjpbIjAySWlOcjBHUUhSMzFhS2lqYWF4czcxTHBaem5EekZOZGs5QWciXX0sImlhdCI6MTc5Nzg1OTAyNSwiZXhwIjoxNzk3ODU5MDg1fQ.DUK75LAGJn1RpvaSK-7jlDOeCD8hwzv5Y_NqDs9An-wjnS19FXQ7UmXIj3id7HAFgtHfVVzebIXnNzUYsDy8Cg"
                     }
                   }
@@ -37264,21 +37264,27 @@
                   "default": {
                     "x-ember-nexus-recording": "api-endpoints/worker/get-worker/200-response-body.json",
                     "value": {
-                      "type": "_Worker",
-                      "id": "02IiNr0GQHR1QMwg4LYOuVPFJvzFE239A8hZF",
-                      "name": "example-get",
-                      "description": null,
-                      "enabled": true,
-                      "priority": 0,
-                      "exclusiveKey": null,
-                      "events": [
-                        "postCreate"
-                      ],
-                      "types": [
-                        "ExampleDocument"
-                      ],
-                      "rule": null,
-                      "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS"
+                      "type": "Worker",
+                      "id": "02IiNr0GQcmsxjoIjIkgQer1D5p8le0lkpW6F",
+                      "data": {
+                        "name": "example-get",
+                        "description": null,
+                        "enabled": true,
+                        "priority": 0,
+                        "exclusiveKey": null,
+                        "events": [
+                          "create"
+                        ],
+                        "types": [
+                          "ExampleDocument"
+                        ],
+                        "rule": null,
+                        "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS",
+                        "createdAt": "2026-12-28T14:11:13+00:00",
+                        "createdBy": "02IiNr0GQHMsdgSpajDmrOyzIYHJyfsHhdCKd",
+                        "updatedAt": "2026-12-28T14:11:13+00:00",
+                        "updatedBy": "02IiNr0GQHMsdgSpajDmrOyzIYHJyfsHhdCKd"
+                      }
                     }
                   }
                 }
@@ -38029,9 +38035,9 @@
                     "items": {
                       "type": "string",
                       "enum": [
-                        "postCreate",
-                        "postUpdate",
-                        "postDelete"
+                        "create",
+                        "update",
+                        "delete"
                       ]
                     }
                   },
@@ -38619,9 +38625,9 @@
                     "items": {
                       "type": "string",
                       "enum": [
-                        "postCreate",
-                        "postUpdate",
-                        "postDelete"
+                        "create",
+                        "update",
+                        "delete"
                       ]
                     }
                   },
@@ -38640,9 +38646,14 @@
                   "user": {
                     "type": "string",
                     "nullable": true,
-                    "description": "Id of the user which the worker runs as."
+                    "description": "Id of the user which the worker runs as, `null` for none."
                   }
-                }
+                },
+                "required": [
+                  "events",
+                  "types",
+                  "user"
+                ]
               }
             }
           }
@@ -38669,7 +38680,7 @@
               "bodySize": -1,
               "postData": {
                 "mimeType": "application/json",
-                "text": "{\"name\": \"thumbnails\", \"events\": [\"postCreate\", \"postUpdate\"], \"types\": [\"Image*\"], \"rule\": \"file != nil\", \"user\": \"02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS\"}"
+                "text": "{\"name\": \"thumbnails\", \"events\": [\"create\", \"update\"], \"types\": [\"Image*\"], \"rule\": \"\\\"file\\\" in keys(changes)\", \"user\": \"02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS\"}"
               }
             }
           }
@@ -38757,7 +38768,7 @@
                   "default": {
                     "x-ember-nexus-recording": "api-endpoints/worker/get-worker-collection/200-response-body.json",
                     "value": {
-                      "type": "_WorkerCollection",
+                      "type": "_PartialCollection",
                       "id": "/worker",
                       "totalNodes": 1,
                       "links": {
@@ -38768,21 +38779,27 @@
                       },
                       "nodes": [
                         {
-                          "type": "_Worker",
-                          "id": "02IiNr0GQKNvFhR4kGlj6912mRVTiUFHcHmK1",
-                          "name": "example-collection",
-                          "description": null,
-                          "enabled": true,
-                          "priority": 0,
-                          "exclusiveKey": null,
-                          "events": [
-                            "postCreate"
-                          ],
-                          "types": [
-                            "ExampleDocument"
-                          ],
-                          "rule": null,
-                          "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS"
+                          "type": "Worker",
+                          "id": "02IiNr0GQcmsuEOjHyvevNiRkLolWKVq85zn9",
+                          "data": {
+                            "name": "example-collection",
+                            "description": null,
+                            "enabled": true,
+                            "priority": 0,
+                            "exclusiveKey": null,
+                            "events": [
+                              "create"
+                            ],
+                            "types": [
+                              "ExampleDocument"
+                            ],
+                            "rule": null,
+                            "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS",
+                            "createdAt": "2026-12-28T14:11:13+00:00",
+                            "createdBy": "02IiNr0GQHMsdgSpajDmrOyzIYHJyfsHhdCKd",
+                            "updatedAt": "2026-12-28T14:11:13+00:00",
+                            "updatedBy": "02IiNr0GQHMsdgSpajDmrOyzIYHJyfsHhdCKd"
+                          }
                         }
                       ],
                       "relations": []
@@ -39467,31 +39484,31 @@
                     "x-ember-nexus-recording": "api-endpoints/worker/post-worker-next/200-response-body.json",
                     "value": {
                       "type": "_Job",
-                      "id": "02IiNr0GQKP9LSlIXOpKsc3a0xuzlleO6SLGq",
-                      "worker": "02IiNr0GQKP9KKgunuYR51RxTmUPivYLgcW6I",
+                      "id": "02IiNr0GQcmtTZ80UIJC2hNaLzGuKddLHIH9b",
+                      "worker": "02IiNr0GQcmtSbSRzRayc5xXBlpZAG3N2y7BO",
                       "attempt": 1,
                       "priority": "normal",
-                      "definedAt": "2026-12-22T12:46:23Z",
-                      "startedAt": "2026-12-22T12:46:23Z",
-                      "expiresAt": "2026-12-22T12:47:23Z",
+                      "definedAt": "2026-12-28T14:11:17+00:00",
+                      "startedAt": "2026-12-28T14:11:17+00:00",
+                      "expiresAt": "2026-12-28T14:12:17+00:00",
                       "event": {
-                        "type": "postCreate",
+                        "type": "create",
                         "changes": [
                           "name"
                         ]
                       },
                       "element": {
                         "type": "ExampleDocument",
-                        "id": "02IiNr0GQKP9Kxdg0rIdbdmZvUmMWFbZscGfs",
+                        "id": "02IiNr0GQcmtT1v3qfGf5yS5F8DgGUvLjCQDF",
                         "data": {
                           "name": "Quarterly report",
-                          "createdAt": "2026-12-22T12:46:23+00:00",
+                          "createdAt": "2026-12-28T14:11:17+00:00",
                           "createdBy": "02IiNr0GQHMsdhVOm6I0atqkXswSARndqDicr",
-                          "updatedAt": "2026-12-22T12:46:23+00:00",
+                          "updatedAt": "2026-12-28T14:11:17+00:00",
                           "updatedBy": "02IiNr0GQHMsdhVOm6I0atqkXswSARndqDicr"
                         }
                       },
-                      "token": "eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiSldUIiwia2lkIjoidGVzdC1hIn0.eyJpc3MiOiJlbWJlci1uZXh1cyIsInN1YiI6IjAySWlOcjBHUUhNc2RqNVFrR2FxQXFmTzhOaDA4VlBXVWpualMiLCJ3b3JrZXIiOiIwMklpTnIwR1FLUDlLS2d1bnVZUjUxUnhUbVVQaXZZTGdjVzZJIiwiam9iIjoiMDJJaU5yMEdRS1A5TFNsSVhPcEtzYzNhMHh1emxsZU82U0xHcSIsImF0dGVtcHQiOjEsInNjb3BlIjp7ImVsZW1lbnRzIjpbIjAySWlOcjBHUUtQOUt4ZGcwcklkYmRtWnZVbU1XRmJac2NHZnMiXX0sImlhdCI6MTc5Nzk0MzU4MywiZXhwIjoxNzk3OTQzNjQzfQ.Jo81-G8VYhKZbKq7MzNp9cPFjBGcDDOauGU9UUz4cSxe879oTZKDOysXTso7IeiQhlRFrmldqPFPr2OMIMJoAw"
+                      "token": "eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiSldUIiwia2lkIjoidGVzdC1hIn0.eyJpc3MiOiJlbWJlci1uZXh1cyIsInN1YiI6IjAySWlOcjBHUUhNc2RqNVFrR2FxQXFmTzhOaDA4VlBXVWpualMiLCJ3b3JrZXIiOiIwMklpTnIwR1FjbXRTYlNSelJheWM1eFhCbHBaQUczTjJ5N0JPIiwiam9iIjoiMDJJaU5yMEdRY210VFo4MFVJSkMyaE5hTHpHdUtkZExISUg5YiIsImF0dGVtcHQiOjEsInNjb3BlIjp7ImVsZW1lbnRzIjpbIjAySWlOcjBHUWNtdFQxdjNxZkdmNXlTNUY4RGdHVXZMakNRREYiXX0sImlhdCI6MTc5ODQ2NzA3NywiZXhwIjoxNzk4NDY3MTM3fQ.U-VmcPH74nRdf4xfqLgtRrVxzyAm1hV7Rq1O8J7CPBoGW6H9ywOsKegVfrtfZ1sgbL9WctRbXjGEGx4NjQ7UAA"
                     }
                   }
                 }

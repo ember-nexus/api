@@ -37,7 +37,7 @@ class GetWorkerCollectionController extends AbstractController
         $currentPage = $this->collectionService->getCurrentPage();
 
         return new CollectionResponse([
-            'type' => '_WorkerCollection',
+            'type' => '_PartialCollection',
             'id' => $this->collectionService->getPageLink(),
             'totalNodes' => $page['total'],
             'links' => [

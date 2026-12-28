@@ -20,7 +20,7 @@ class WorkerLifecycleEventTest extends TestCase
     {
         $id = Uuid::generate();
         $event = new WorkerLifecycleEvent(
-            'postUpdate',
+            'update',
             $id,
             'File',
             ['title' => 'secret'],
@@ -32,7 +32,7 @@ class WorkerLifecycleEventTest extends TestCase
         self::assertSame([
             'elementId' => $id->toString(),
             'elementType' => 'File',
-            'event' => 'postUpdate',
+            'event' => 'update',
             'changes' => ['title', 'file'],
             'file' => ['sha256' => 'abc', 'size' => 12, 'mimeType' => 'image/png'],
         ], $event->toMessage());
@@ -40,18 +40,10 @@ class WorkerLifecycleEventTest extends TestCase
 
     public function testMessageWithoutFile(): void
     {
-        $message = (new WorkerLifecycleEvent('postDelete', Uuid::generate(), 'Data'))->toMessage();
+        $message = (new WorkerLifecycleEvent('delete', Uuid::generate(), 'Data'))->toMessage();
 
         self::assertNull($message['file']);
         self::assertSame([], $message['changes']);
-    }
-
-    public function testOperationNames(): void
-    {
-        $id = Uuid::generate();
-        self::assertSame('create', (new WorkerLifecycleEvent('postCreate', $id, 'Data'))->getOperation());
-        self::assertSame('update', (new WorkerLifecycleEvent('postUpdate', $id, 'Data'))->getOperation());
-        self::assertSame('delete', (new WorkerLifecycleEvent('postDelete', $id, 'Data'))->getOperation());
     }
 
     public function testJobScopeContainsItsElementsOnly(): void

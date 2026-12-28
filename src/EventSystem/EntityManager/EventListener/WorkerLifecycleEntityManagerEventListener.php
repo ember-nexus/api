@@ -16,7 +16,7 @@ use App\Type\Worker\WorkerLifecycleEvent;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
- * Turns the writes of a flush into lifecycle events of workers, `postCreate`, `postUpdate` and `postDelete`. Writes
+ * Turns the writes of a flush into lifecycle events of workers, `create`, `update` and `delete`. Writes
  * which only touch internal properties (`_` prefix, e.g. renditions) and writes without validated request (backup
  * loading, migrations, `user:create`, ...) emit nothing.
  */
@@ -37,7 +37,7 @@ class WorkerLifecycleEntityManagerEventListener
             if (null === $entry) {
                 continue;
             }
-            $this->emit(WorkerDefinition::EVENT_POST_CREATE, $element, $entry['changes'], [], $event->hasFileChanged($element));
+            $this->emit(WorkerDefinition::EVENT_CREATE, $element, $entry['changes'], [], $event->hasFileChanged($element));
         }
         foreach ($event->getMerged() as $element) {
             $entry = $this->take($element);
@@ -49,10 +49,10 @@ class WorkerLifecycleEntityManagerEventListener
             if ([] === $changes) {
                 continue;
             }
-            $this->emit(WorkerDefinition::EVENT_POST_UPDATE, $element, $changes, $entry['previous'] ?? [], false);
+            $this->emit(WorkerDefinition::EVENT_UPDATE, $element, $changes, $entry['previous'] ?? [], false);
         }
         foreach ($event->getDeleted() as $element) {
-            $this->emit(WorkerDefinition::EVENT_POST_DELETE, $element, [], $element->getProperties(), false);
+            $this->emit(WorkerDefinition::EVENT_DELETE, $element, [], $element->getProperties(), false);
         }
     }
 
@@ -87,7 +87,7 @@ class WorkerLifecycleEntityManagerEventListener
             $type,
             $id,
             $elementType,
-            WorkerDefinition::EVENT_POST_DELETE === $type ? [] : $document,
+            WorkerDefinition::EVENT_DELETE === $type ? [] : $document,
             WorkerMatchingService::withoutInternalProperties($previous),
             $changes,
             $this->schemaRuleService->describeFile($document['file'] ?? null),

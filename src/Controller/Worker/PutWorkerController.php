@@ -30,8 +30,8 @@ class PutWorkerController extends AbstractController
     }
 
     /**
-     * Creates or replaces a worker. Optional properties which are missing are reset to their defaults, `user` creates,
-     * replaces (or with `null` removes) the `RUNS_AS` relation and is left alone if it is missing.
+     * Creates or replaces a worker. Optional properties which are missing are reset to their defaults. `user` is
+     * required, it creates, replaces (or with `null` removes) the `RUNS_AS` relation.
      */
     #[Route(
         '/worker/{idOrName}',

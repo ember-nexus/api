@@ -21,7 +21,7 @@ class WorkerDefinitionTest extends BaseRequestTestCase
             'description' => 'creates renditions',
             'priority' => 5,
             'exclusiveKey' => 'renditions',
-            'events' => ['postCreate'],
+            'events' => ['create'],
             'types' => [$type, 'Image*'],
             'rule' => 'document.name != ""',
             'user' => self::RUNNER_ID,
@@ -32,36 +32,43 @@ class WorkerDefinitionTest extends BaseRequestTestCase
         foreach ([$name, $id] as $key) {
             $response = $this->runGetRequest('/worker/'.$key, self::ADMIN_TOKEN);
             $this->assertSame(200, $response->getStatusCode());
+            $body = $this->getBody($response);
+            $this->assertSame(['type', 'id', 'data'], array_keys($body));
+            $this->assertSame('Worker', $body['type']);
+            $this->assertSame($id, $body['id']);
+            $data = $body['data'];
+            foreach (['createdAt', 'createdBy', 'updatedAt', 'updatedBy'] as $property) {
+                $this->assertNotEmpty($data[$property], $property);
+                unset($data[$property]);
+            }
             $this->assertSame([
-                'type' => '_Worker',
-                'id' => $id,
                 'name' => $name,
                 'description' => 'creates renditions',
                 'enabled' => true,
                 'priority' => 5,
                 'exclusiveKey' => 'renditions',
-                'events' => ['postCreate'],
+                'events' => ['create'],
                 'types' => [$type, 'Image*'],
                 'rule' => 'document.name != ""',
                 'user' => self::RUNNER_ID,
-            ], $this->getBody($response));
+            ], $data);
         }
 
         $patched = $this->runPatchRequest('/worker/'.$name, self::ADMIN_TOKEN, ['enabled' => false, 'priority' => 7]);
         $this->assertNoContentResponse($patched);
-        $body = $this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN));
+        $body = $this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN))['data'];
         $this->assertFalse($body['enabled']);
         $this->assertSame(7, $body['priority']);
         $this->assertSame('renditions', $body['exclusiveKey'], 'PATCH keeps what it does not name.');
 
-        $replaced = $this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, ['name' => $name, 'events' => ['postDelete'], 'types' => [$type]]);
+        $replaced = $this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, ['name' => $name, 'events' => ['delete'], 'types' => [$type], 'user' => null]);
         $this->assertNoContentResponse($replaced);
-        $body = $this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN));
+        $body = $this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN))['data'];
         $this->assertNull($body['exclusiveKey'], 'PUT resets what it does not name.');
-        $this->assertNull($body['user'], 'PUT without user removes the RUNS_AS relation.');
+        $this->assertNull($body['user'], 'PUT with the user null removes the RUNS_AS relation.');
 
         $list = $this->getBody($this->runGetRequest('/worker', self::ADMIN_TOKEN));
-        $this->assertSame('_WorkerCollection', $list['type']);
+        $this->assertSame('_PartialCollection', $list['type']);
         $this->assertContains($id, array_column($list['nodes'], 'id'));
 
         $this->assertNoContentResponse($this->runDeleteRequest('/worker/'.$name, self::ADMIN_TOKEN));
@@ -78,7 +85,7 @@ class WorkerDefinitionTest extends BaseRequestTestCase
         foreach ([self::ADMIN_NO_CAPABILITY_TOKEN, self::OUTSIDER_TOKEN, self::RUNNER_TOKEN] as $token) {
             $this->assertIsProblemResponse($this->runGetRequest('/worker', $token), 403);
             $this->assertIsProblemResponse($this->runGetRequest('/worker/'.$name, $token), 403);
-            $this->assertIsProblemResponse($this->runPutRequest('/worker/'.$name, $token, ['name' => $name, 'events' => ['postCreate'], 'types' => [$type]]), 403);
+            $this->assertIsProblemResponse($this->runPutRequest('/worker/'.$name, $token, ['name' => $name, 'events' => ['create'], 'types' => [$type]]), 403);
             $this->assertIsProblemResponse($this->runPatchRequest('/worker/'.$name, $token, ['enabled' => false]), 403);
             $this->assertIsProblemResponse($this->runDeleteRequest('/worker/'.$name, $token), 403);
         }
@@ -91,16 +98,16 @@ class WorkerDefinitionTest extends BaseRequestTestCase
     public static function invalidDefinitions(): array
     {
         return [
-            'name differs from the path' => [['name' => 'other', 'events' => ['postCreate'], 'types' => ['Data']]],
-            'name which is too long' => [['name' => str_repeat('a', 37), 'events' => ['postCreate'], 'types' => ['Data']]],
+            'name differs from the path' => [['name' => 'other', 'events' => ['create'], 'types' => ['Data']]],
+            'name which is too long' => [['name' => str_repeat('a', 37), 'events' => ['create'], 'types' => ['Data']]],
             'unknown event' => [['events' => ['postFoo'], 'types' => ['Data']]],
             'no events' => [['events' => [], 'types' => ['Data']]],
-            'no types' => [['events' => ['postCreate'], 'types' => []]],
-            'invalid type pattern' => [['events' => ['postCreate'], 'types' => ['not a type']]],
-            'rule which does not compile' => [['events' => ['postCreate'], 'types' => ['Data'], 'rule' => 'document.name ==']],
-            'unknown property' => [['events' => ['postCreate'], 'types' => ['Data'], 'speed' => 1]],
-            'user which does not exist' => [['events' => ['postCreate'], 'types' => ['Data'], 'user' => '02IiNr0GPDtGWrHvgiE8vdPpWcd4fF7R80Sqx']],
-            'anonymous user' => [['events' => ['postCreate'], 'types' => ['Data'], 'user' => self::ANONYMOUS_USER_ID]],
+            'no types' => [['events' => ['create'], 'types' => []]],
+            'invalid type pattern' => [['events' => ['create'], 'types' => ['not a type']]],
+            'rule which does not compile' => [['events' => ['create'], 'types' => ['Data'], 'rule' => 'document.name ==']],
+            'unknown property' => [['events' => ['create'], 'types' => ['Data'], 'speed' => 1]],
+            'user which does not exist' => [['events' => ['create'], 'types' => ['Data'], 'user' => '02IiNr0GPDtGWrHvgiE8vdPpWcd4fF7R80Sqx']],
+            'anonymous user' => [['events' => ['create'], 'types' => ['Data'], 'user' => self::ANONYMOUS_USER_ID]],
         ];
     }
 
@@ -111,7 +118,7 @@ class WorkerDefinitionTest extends BaseRequestTestCase
     public function testInvalidDefinitionsAreRejected(array $body): void
     {
         $name = $this->uniqueName('invalid');
-        $response = $this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, ['name' => $name, ...$body]);
+        $response = $this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, ['name' => $name, 'user' => null, ...$body]);
 
         $this->assertContains($response->getStatusCode(), [400, 404], (string) $response->getBody());
         $this->assertIsProblemResponse($response, $response->getStatusCode());
@@ -135,8 +142,8 @@ class WorkerDefinitionTest extends BaseRequestTestCase
     {
         $name = $this->uniqueName('putuser');
         $type = $this->uniqueType('PutUser');
-        $body = ['name' => $name, 'events' => ['postCreate'], 'types' => [$type]];
-        $user = fn (): mixed => $this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN))['user'];
+        $body = ['name' => $name, 'events' => ['create'], 'types' => [$type]];
+        $user = fn (): mixed => $this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN))['data']['user'];
 
         $this->assertIsCreatedResponse($this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, [...$body, 'user' => self::RUNNER_ID]));
         $this->assertSame(self::RUNNER_ID, $user());
@@ -150,12 +157,12 @@ class WorkerDefinitionTest extends BaseRequestTestCase
         $this->assertSame(self::RUNNER_TWO_ID, $user());
         $this->assertIsProblemResponse($this->runPostRequest('/worker/'.$name.'/next', self::RUNNER_TOKEN, []), 403);
 
-        // null removes the user, as does leaving it out
+        // null removes the user, leaving it out is rejected
         $this->assertNoContentResponse($this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, [...$body, 'user' => null]));
         $this->assertNull($user());
         $this->assertNoContentResponse($this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, [...$body, 'user' => self::RUNNER_ID]));
-        $this->assertNoContentResponse($this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, $body));
-        $this->assertNull($user());
+        $this->assertIsProblemResponse($this->runPutRequest('/worker/'.$name, self::ADMIN_TOKEN, $body), 400);
+        $this->assertSame(self::RUNNER_ID, $user());
 
         // PATCH keeps the user if it does not name it, and checks it if it does
         $this->assertNoContentResponse($this->runPatchRequest('/worker/'.$name, self::ADMIN_TOKEN, ['user' => self::RUNNER_ID]));
@@ -182,8 +189,8 @@ class WorkerDefinitionTest extends BaseRequestTestCase
         $this->assertIsProblemResponse($this->runPatchRequest('/'.$workerId, self::ADMIN_TOKEN, ['enabled' => false]), 404);
         $this->assertIsProblemResponse($this->runPutRequest('/'.$workerId, self::ADMIN_TOKEN, ['name' => 'generic']), 404);
         $this->assertIsProblemResponse($this->runDeleteRequest('/'.$workerId, self::ADMIN_TOKEN), 404);
-        $this->assertSame(self::RUNNER_ID, $this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN))['user']);
-        $this->assertTrue($this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN))['enabled']);
+        $this->assertSame(self::RUNNER_ID, $this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN))['data']['user']);
+        $this->assertTrue($this->getBody($this->runGetRequest('/worker/'.$name, self::ADMIN_TOKEN))['data']['enabled']);
     }
 
     public function testQueueShowsTheStateOfTheWorker(): void

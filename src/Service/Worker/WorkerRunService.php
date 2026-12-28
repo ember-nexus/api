@@ -152,7 +152,8 @@ class WorkerRunService
             'elementType' => $type,
             'document' => [] === $document ? new stdClass() : $document,
             'previous' => new stdClass(),
-            'changes' => new stdClass(),
+            // nothing was written, rules which look at changes see every property as changed
+            'changes' => [] === $document ? new stdClass() : $document,
             'user' => ['id' => $this->schemaRuleService->getUserId()],
             'file' => $this->schemaRuleService->describeFile($document['file'] ?? null),
             'event' => ['type' => self::EVENT_MANUAL],

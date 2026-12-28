@@ -11,14 +11,15 @@ use App\Type\Uuid;
  */
 final readonly class WorkerDefinition
 {
-    public const string EVENT_POST_CREATE = 'postCreate';
-    public const string EVENT_POST_UPDATE = 'postUpdate';
-    public const string EVENT_POST_DELETE = 'postDelete';
-    public const array EVENTS = [self::EVENT_POST_CREATE, self::EVENT_POST_UPDATE, self::EVENT_POST_DELETE];
+    public const string EVENT_CREATE = 'create';
+    public const string EVENT_UPDATE = 'update';
+    public const string EVENT_DELETE = 'delete';
+    public const array EVENTS = [self::EVENT_CREATE, self::EVENT_UPDATE, self::EVENT_DELETE];
 
     /**
-     * @param list<string> $events
-     * @param list<string> $types  type patterns, see {@see \App\Service\Worker\WorkerTypePatternService}
+     * @param list<string>         $events
+     * @param list<string>         $types      type patterns, see {@see \App\Service\Worker\WorkerTypePatternService}
+     * @param array<string, mixed> $serverData the properties which the API sets on every element, e.g. `createdAt`
      */
     public function __construct(
         public Uuid $id,
@@ -32,6 +33,7 @@ final readonly class WorkerDefinition
         public ?string $rule,
         public ?Uuid $userId = null,
         public bool $ruleUsesPrevious = false,
+        public array $serverData = [],
     ) {
     }
 
@@ -44,13 +46,23 @@ final readonly class WorkerDefinition
     }
 
     /**
-     * @return array<string, mixed> the representation of the endpoints
+     * @return array<string, mixed> the representation of the endpoints, in the shape of elements
      */
     public function toResponseArray(): array
     {
         return [
-            'type' => '_Worker',
+            'type' => 'Worker',
             'id' => $this->id->toString(),
+            'data' => [...$this->toDefinitionArray(), ...$this->serverData],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed> the properties which `PUT` and `PATCH` write
+     */
+    public function toDefinitionArray(): array
+    {
+        return [
             'name' => $this->name,
             'description' => $this->description,
             'enabled' => $this->enabled,

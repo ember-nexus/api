@@ -55,9 +55,9 @@
                     "items": {
                       "type": "string",
                       "enum": [
-                        "postCreate",
-                        "postUpdate",
-                        "postDelete"
+                        "create",
+                        "update",
+                        "delete"
                       ]
                     }
                   },

@@ -8,13 +8,31 @@ from PDFs. This guide shows the parts and the loop of a worker, the [reference](
 
 ## Concepts
 
-- A **worker definition** is an element which says *what* a worker handles: events (`postCreate`, `postUpdate`,
-  `postDelete`), types and an optional rule.
+- A **worker definition** is an element which says *what* a worker handles: events (`create`, `update`,
+  `delete`), types and an optional rule.
 - A **worker instance** is your program. It runs as the user of the definition (`RUNS_AS`) and may exist several times.
 - A **job** is one element which needs handling, with an **attempt** counter. It waits in a queue until an instance
   fetches it.
 - Workers with the same **exclusive key** do the same work, e.g. a generic and a specialized converter: the one with the
   highest priority gets the job, and passes it on when it declines or fails.
+
+## Signing keys
+
+Jobs carry a short-lived token, which the API signs with an Ed25519 key. Without a key, `next` answers `503`. Create the
+key pair in the key folder and name it in the configuration:
+
+```bash
+openssl genpkey -algorithm ed25519 -out jwt/key-1.private.pem
+openssl pkey -in jwt/key-1.private.pem -pubout -out jwt/key-1.public.pem
+```
+
+```yaml
+ember_nexus:
+  jwt:
+    signingKid: key-1
+```
+
+The [installation](/getting-started/installation#setup-script) shows where both belong.
 
 ## Defining a worker
 
@@ -29,17 +47,20 @@ curl -X PUT \
   -d '{
         "name": "thumbnails",
         "events": [
-          "postCreate",
-          "postUpdate"
+          "create",
+          "update"
         ],
         "types": [
           "File"
         ],
-        "rule": "file != nil",
+        "rule": "\"file\" in keys(changes)",
         "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS"
       }' \
   https://api.example.com/worker/thumbnails
 ```
+
+The rule lets the worker react to new and changed files only, not to other writes, so that writing a result onto the
+element does not trigger it again. Save thumbnails with a type which the worker does not listen to.
 
 ## The loop of a worker
 

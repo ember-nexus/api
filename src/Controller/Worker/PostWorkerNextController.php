@@ -47,7 +47,10 @@ class PostWorkerNextController extends AbstractController
             throw $this->client403ForbiddenExceptionFactory->createFromTemplate('Workers do not run as the anonymous user.');
         }
         $worker = $this->workerService->getOrFail($idOrName);
-        if (null !== $worker->userId && !$worker->userId->equals($userId)) {
+        if (null === $worker->userId) {
+            throw $this->client403ForbiddenExceptionFactory->createFromTemplate('The worker has no user, so nobody can fetch its jobs.');
+        }
+        if (!$worker->userId->equals($userId)) {
             throw $this->client403ForbiddenExceptionFactory->createFromTemplate('Only the user which the worker runs as can ask for its jobs.');
         }
 

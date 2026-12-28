@@ -9,14 +9,14 @@ class PutWorkerTest extends WorkerExampleTestCase
     public function testPutWorkerSuccess201(): void
     {
         $this->runDeleteRequest('/worker/example-put', self::ADMIN_TOKEN);
-        $response = $this->runPutRequest('/worker/example-put', self::ADMIN_TOKEN, ['name' => 'example-put', 'events' => ['postCreate', 'postUpdate'], 'types' => ['Image*'], 'rule' => 'file != nil', 'user' => self::RUNNER_ID]);
+        $response = $this->runPutRequest('/worker/example-put', self::ADMIN_TOKEN, ['name' => 'example-put', 'events' => ['create', 'update'], 'types' => ['Image*'], 'rule' => '"file" in keys(changes)', 'user' => self::RUNNER_ID]);
         $this->assertRecorded($response, 'worker/put-worker', 201);
     }
 
     public function testPutWorkerSuccess204(): void
     {
-        $this->runPutRequest('/worker/example-put-again', self::ADMIN_TOKEN, ['name' => 'example-put-again', 'events' => ['postCreate', 'postUpdate'], 'types' => ['Image*'], 'rule' => 'file != nil', 'user' => self::RUNNER_ID]);
-        $response = $this->runPutRequest('/worker/example-put-again', self::ADMIN_TOKEN, ['name' => 'example-put-again', 'events' => ['postCreate', 'postUpdate'], 'types' => ['Image*'], 'rule' => 'file != nil', 'user' => self::RUNNER_ID]);
+        $this->runPutRequest('/worker/example-put-again', self::ADMIN_TOKEN, ['name' => 'example-put-again', 'events' => ['create', 'update'], 'types' => ['Image*'], 'rule' => '"file" in keys(changes)', 'user' => self::RUNNER_ID]);
+        $response = $this->runPutRequest('/worker/example-put-again', self::ADMIN_TOKEN, ['name' => 'example-put-again', 'events' => ['create', 'update'], 'types' => ['Image*'], 'rule' => '"file" in keys(changes)', 'user' => self::RUNNER_ID]);
         $this->assertRecorded($response, 'worker/put-worker', 204);
     }
 
@@ -41,9 +41,9 @@ class PutWorkerTest extends WorkerExampleTestCase
     public function testPutWorkerFailure409(): void
     {
         $this->defineWorker('example-taken');
-        $this->runPutRequest('/worker/example-taker', self::ADMIN_TOKEN, ['name' => 'example-taker', 'events' => ['postCreate', 'postUpdate'], 'types' => ['Image*'], 'rule' => 'file != nil', 'user' => self::RUNNER_ID]);
+        $this->runPutRequest('/worker/example-taker', self::ADMIN_TOKEN, ['name' => 'example-taker', 'events' => ['create', 'update'], 'types' => ['Image*'], 'rule' => '"file" in keys(changes)', 'user' => self::RUNNER_ID]);
         $id = json_decode((string) $this->runGetRequest('/worker/example-taker', self::ADMIN_TOKEN)->getBody(), true)['id'];
-        $response = $this->runPutRequest('/worker/'.$id, self::ADMIN_TOKEN, ['name' => 'example-taken', 'events' => ['postCreate', 'postUpdate'], 'types' => ['Image*'], 'rule' => 'file != nil', 'user' => self::RUNNER_ID]);
+        $response = $this->runPutRequest('/worker/'.$id, self::ADMIN_TOKEN, ['name' => 'example-taken', 'events' => ['create', 'update'], 'types' => ['Image*'], 'rule' => '"file" in keys(changes)', 'user' => self::RUNNER_ID]);
         $this->assertRecorded($response, 'worker/put-worker', 409, true);
     }
 }

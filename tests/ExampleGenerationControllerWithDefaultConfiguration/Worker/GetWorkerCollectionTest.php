@@ -10,7 +10,7 @@ class GetWorkerCollectionTest extends WorkerExampleTestCase
     {
         $this->defineWorker('example-collection');
         $response = $this->runGetRequest('/worker', self::ADMIN_TOKEN);
-        $this->assertRecorded($response, 'worker/get-worker-collection', 200, true, array_merge(self::VOLATILE, ['"totalNodes"', '"self"', '"first"', '"last"', '"next"', '"previous"', '"events"', '"types"', '"rule"', '"enabled"', '"priority"', '"user"', '"description"', '"exclusiveKey"', '"postCreate"', '"ExampleDocument"']));
+        $this->assertRecorded($response, 'worker/get-worker-collection', 200, true, array_merge(self::VOLATILE, ['"totalNodes"', '"self"', '"first"', '"last"', '"next"', '"previous"', '"events"', '"types"', '"rule"', '"enabled"', '"priority"', '"user"', '"description"', '"exclusiveKey"', '"create"', '"ExampleDocument"']));
     }
 
     public function testGetWorkerCollectionFailure401(): void

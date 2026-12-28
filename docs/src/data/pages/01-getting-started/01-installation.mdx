@@ -46,6 +46,41 @@ Contact: mailto:security@your-domain.com
 Expires: 2030-01-01T00:00:00.000Z
 ```
 
+## Setup script
+
+The Docker Compose files below mount three things from their folder, which have to exist before the first start -
+otherwise Docker creates empty folders in their place:
+
+- `well-known-security.txt`, see above,
+- `jwt/`, the Ed25519 key pair which signs the tokens of [worker](/guide/workers) jobs,
+- `ember_nexus.yaml`, the [configuration](/reference/configuration), which names the signing key.
+
+The following script creates them and keeps files which exist already. It needs `openssl`, and `sudo` if your user id is
+not 1000, so that the API can read the private key.
+
+import setupScript from "../../../../public/setup.sh?raw"
+
+<Code code={setupScript} lang="sh" />
+
+This file can be <Link link={{ url: '/setup.sh', name: 'downloaded directly' }} download />.
+
+To create a key pair by hand:
+
+```bash
+openssl genpkey -algorithm ed25519 -out jwt/key-1.private.pem
+openssl pkey -in jwt/key-1.private.pem -pubout -out jwt/key-1.public.pem
+```
+
+```yaml
+# ember_nexus.yaml
+ember_nexus:
+  jwt:
+    signingKid: key-1
+```
+
+All API containers need the same keys and configuration, distributing them is the task of your orchestrator. Recreate
+the containers after changing the configuration.
+
 ## Docker Compose
 
 import dockerCompose from "../../../../public/docker-compose.yml?raw"

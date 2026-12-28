@@ -95,7 +95,7 @@ class WorkerJobServiceTest extends TestCase
 
     private function createWorker(): WorkerDefinition
     {
-        return new WorkerDefinition(Uuid::fromString(self::WORKER_ID), 'worker', null, true, 0, null, ['postUpdate'], ['File'], null, Uuid::fromString(self::USER_ID));
+        return new WorkerDefinition(Uuid::fromString(self::WORKER_ID), 'worker', null, true, 0, null, ['update'], ['File'], null, Uuid::fromString(self::USER_ID));
     }
 
     /**
@@ -111,7 +111,7 @@ class WorkerJobServiceTest extends TestCase
             'jobId' => 'job-1',
             'elementId' => self::ELEMENT_ID,
             'elementType' => 'File',
-            'event' => ['type' => 'postUpdate', 'changes' => []],
+            'event' => ['type' => 'update', 'changes' => []],
             'definedAt' => gmdate('Y-m-d\TH:i:s\Z'),
             'attempt' => 1,
             ...$overrides,

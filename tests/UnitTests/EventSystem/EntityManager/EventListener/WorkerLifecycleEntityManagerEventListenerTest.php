@@ -76,10 +76,10 @@ class WorkerLifecycleEntityManagerEventListenerTest extends TestCase
             ->onElementsFlushedEvent(new ElementsFlushedEvent([], [$updated], [$deleted], []));
 
         $this->assertCount(2, $events);
-        $this->assertSame('postUpdate', $events[0]->type);
+        $this->assertSame('update', $events[0]->type);
         $this->assertSame(['name' => 'Report'], $events[0]->changes);
         $this->assertSame(['name' => 'Old'], $events[0]->previous);
-        $this->assertSame('postDelete', $events[1]->type);
+        $this->assertSame('delete', $events[1]->type);
         $this->assertSame([], $events[1]->document);
     }
 }

@@ -8,7 +8,7 @@ See [workers](/reference/workers) for the mechanics.
 
 ## Avoid loops
 
-The API does not protect against loops. A worker which listens to `postUpdate` and writes to the element it handles
+The API does not protect against loops. A worker which listens to `update` and writes to the element it handles
 triggers its own job again. Prevent it with the rule of the definition or with the worker itself:
 
 - Check for the result first: a thumbnail worker skips elements which have a thumbnail for the current hash of the file.
@@ -17,8 +17,8 @@ triggers its own job again. Prevent it with the rule of the definition or with t
 
 ## File events
 
-Files are uploaded after an element is created, so listen to `postCreate` **and** `postUpdate`. Check that the element has
-a file, and that it is new or changed: on `postCreate` the file may be missing, on `postUpdate` `file` is part of
+Files are uploaded after an element is created, so listen to `create` **and** `update`. Check that the element has
+a file, and that it is new or changed: on `create` the file may be missing, on `update` `file` is part of
 `changes` when the content changed. The hash of the file in the job is the key for your results.
 
 ## Idempotency

@@ -27,7 +27,7 @@ class WorkerJobCycleTest extends BaseRequestTestCase
         $this->assertSame($workerId, $job['worker']);
         $this->assertSame(1, $job['attempt']);
         $this->assertSame('normal', $job['priority']);
-        $this->assertSame('postCreate', $job['event']['type']);
+        $this->assertSame('create', $job['event']['type']);
         $this->assertContains('title', $job['event']['changes']);
         $this->assertSame($type, $job['element']['type']);
         $this->assertSame($elementId, $job['element']['id']);
@@ -117,21 +117,21 @@ class WorkerJobCycleTest extends BaseRequestTestCase
         $this->assertNoContentResponse($this->runPatchRequest('/'.$elementId, self::WRITER_TOKEN, ['title' => 'v4']));
         $second = $this->waitForJob($name);
         $this->assertNotSame($job['id'], $second['id']);
-        $this->assertSame('postUpdate', $second['event']['type']);
+        $this->assertSame('update', $second['event']['type']);
     }
 
     public function testDeletionsAreNotLostInWaitingJobs(): void
     {
         $name = $this->uniqueName('deleted');
         $type = $this->uniqueType('Deleted');
-        $this->defineWorker($name, $type, ['events' => ['postCreate', 'postDelete']]);
+        $this->defineWorker($name, $type, ['events' => ['create', 'delete']]);
         $elementId = $this->createTyped($type);
         $this->assertNoContentResponse($this->runDeleteRequest('/'.$elementId, self::WRITER_TOKEN));
 
         // the job of the creation is obsolete and dropped, the one of the deletion is handed out
         $job = $this->waitForJob($name);
 
-        $this->assertSame('postDelete', $job['event']['type']);
+        $this->assertSame('delete', $job['event']['type']);
         $this->assertSame($elementId, $job['element']['id']);
         $this->assertNull($this->next($name));
     }
@@ -143,10 +143,10 @@ class WorkerJobCycleTest extends BaseRequestTestCase
         $wildcard = $this->uniqueName('wild');
         $rule = $this->uniqueName('rule');
         $deleted = $this->uniqueName('deleted');
-        $this->defineWorker($events, $prefix.'A', ['events' => ['postUpdate']]);
-        $this->defineWorker($wildcard, $prefix.'*', ['events' => ['postCreate']]);
-        $this->defineWorker($rule, $prefix.'A', ['events' => ['postCreate', 'postUpdate'], 'rule' => 'document.size > 10 && event.type == "postCreate" && operation == "create"']);
-        $this->defineWorker($deleted, $prefix.'*', ['events' => ['postDelete']]);
+        $this->defineWorker($events, $prefix.'A', ['events' => ['update']]);
+        $this->defineWorker($wildcard, $prefix.'*', ['events' => ['create']]);
+        $this->defineWorker($rule, $prefix.'A', ['events' => ['create', 'update'], 'rule' => 'document.size > 10 && event.type == "create" && operation == "create"']);
+        $this->defineWorker($deleted, $prefix.'*', ['events' => ['delete']]);
 
         $small = $this->createTyped($prefix.'A', ['size' => 5]);
         $big = $this->createTyped($prefix.'B', ['size' => 50]);
@@ -171,7 +171,7 @@ class WorkerJobCycleTest extends BaseRequestTestCase
         // the worker for postDelete gets the id, the type and the changes only
         $this->assertNoContentResponse($this->runDeleteRequest('/'.$big, self::WRITER_TOKEN));
         $job = $this->waitForJob($deleted);
-        $this->assertSame('postDelete', $job['event']['type']);
+        $this->assertSame('delete', $job['event']['type']);
         $this->assertSame(['type' => $prefix.'B', 'id' => $big], $job['element']);
         // the elements of other types never reached any worker
         $this->assertNull($this->next($deleted));
@@ -189,7 +189,8 @@ class WorkerJobCycleTest extends BaseRequestTestCase
         $this->runWorkerCron();
         $this->assertNull($this->next($disabled));
         // a worker without user can not be asked, it has nobody to run as
-        $this->assertNull($this->getBody($this->runGetRequest('/worker/'.$noUser, self::ADMIN_TOKEN))['user']);
+        $this->assertNull($this->getBody($this->runGetRequest('/worker/'.$noUser, self::ADMIN_TOKEN))['data']['user']);
+        $this->assertIsProblemResponse($this->runPostRequest('/worker/'.$noUser.'/next', self::RUNNER_TOKEN, []), 403);
 
         // enabling gives it jobs for new events only
         $this->assertNoContentResponse($this->runPatchRequest('/worker/'.$disabled, self::ADMIN_TOKEN, ['enabled' => true]));
@@ -243,7 +244,7 @@ class WorkerJobCycleTest extends BaseRequestTestCase
     {
         $name = $this->uniqueName('previous');
         $type = $this->uniqueType('Previous');
-        $this->defineWorker($name, $type, ['events' => ['postUpdate'], 'rule' => 'previous.title != document.title']);
+        $this->defineWorker($name, $type, ['events' => ['update'], 'rule' => 'previous.title != document.title']);
         $elementId = $this->createTyped($type, ['title' => 'a']);
 
         $this->assertNoContentResponse($this->runPatchRequest('/'.$elementId, self::WRITER_TOKEN, ['title' => 'b'], ['Prefer' => 'workers=deferred']));
