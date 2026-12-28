@@ -26,7 +26,7 @@ use function Safe\preg_match;
 
 class CreateElementFromRawDataService
 {
-    public const array RESERVED_TYPES = ['User', 'Token', 'Upload', 'Schema', 'SchemaRevision', 'Migration', 'HAS_REVISION', 'HAS_MIGRATION', 'default'];
+    public const array RESERVED_TYPES = ['User', 'Token', 'Upload', 'Schema', 'SchemaRevision', 'Migration', 'HAS_REVISION', 'HAS_MIGRATION', 'Worker', 'RUNS_AS', 'default'];
 
     public function __construct(
         private ElementManager $elementManager,

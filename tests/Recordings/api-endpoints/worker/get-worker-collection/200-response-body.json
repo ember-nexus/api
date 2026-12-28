@@ -1,0 +1,37 @@
+{
+  "type": "_PartialCollection",
+  "id": "/worker",
+  "totalNodes": 1,
+  "links": {
+    "first": "/worker",
+    "previous": null,
+    "next": null,
+    "last": "/worker"
+  },
+  "nodes": [
+    {
+      "type": "Worker",
+      "id": "02IiNr0GQcmsuEOjHyvevNiRkLolWKVq85zn9",
+      "data": {
+        "name": "example-collection",
+        "description": null,
+        "enabled": true,
+        "priority": 0,
+        "exclusiveKey": null,
+        "events": [
+          "create"
+        ],
+        "types": [
+          "ExampleDocument"
+        ],
+        "rule": null,
+        "user": "02IiNr0GQHMsdj5QkGaqAqfO8Nh08VPWUjnjS",
+        "createdAt": "2026-12-28T14:11:13+00:00",
+        "createdBy": "02IiNr0GQHMsdgSpajDmrOyzIYHJyfsHhdCKd",
+        "updatedAt": "2026-12-28T14:11:13+00:00",
+        "updatedBy": "02IiNr0GQHMsdgSpajDmrOyzIYHJyfsHhdCKd"
+      }
+    }
+  ],
+  "relations": []
+}

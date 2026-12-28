@@ -73,6 +73,12 @@ tasks:
       # the whole repository is mounted: the tests compare the inventory and the examples with the documentation in docs/
       - docker run --rm -v "$(pwd):/src" -w /src/lib/Expr -e GOTOOLCHAIN=auto golang:alpine sh -c "go vet ./... && GOOS=js GOARCH=wasm go vet ./cmd/expr-wasm && go test ./..."
 
+  test:unit:go:workers:
+    desc: Run vet and the unit tests of the Go module lib/Workers (the matching of workers; without its cgo extension module, which is compiled by the Docker build, see test:unit:go:expr) in a throwaway Go container.
+    dir: ./lib/Workers
+    cmds:
+      - docker run --rm -v "$(pwd):/src" -w /src -e GOTOOLCHAIN=auto golang:alpine sh -c "go vet ./workers/... && go test ./workers/..."
+
   expr:inventory:generate:
     desc: Regenerate docs/src/data/expr/inventory.json, the list of builtins, functions and operators of Expr which the documentation reads; the Go unit tests fail while it is outdated.
     cmds:

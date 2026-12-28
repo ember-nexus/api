@@ -358,6 +358,16 @@ RUN set -eux; \
     docker-php-source delete; \
     ls /usr/local/src/expr/extension
 
+# The `EmberNexus\Workers` PHP extension (./lib/Workers/extension) holds the workers in process and decides which of
+# them get a job for an event. The pure Go module ./lib/Workers does not know Expr; the extension is the glue to
+# ./lib/Expr, which is why that module has to be there as well (the extension maps it with a relative `replace`).
+COPY ./lib/Workers /usr/local/src/workers
+RUN set -eux; \
+    docker-php-source extract; \
+    GEN_STUB_SCRIPT=/usr/src/php/build/gen_stub.php extgen-cli /usr/local/src/workers/extension/workers.go; \
+    docker-php-source delete; \
+    ls /usr/local/src/workers/extension
+
 
 # compiles the Go sources of both extensions (cgo, against the PHP headers of php_base) and runs the unit tests of the
 # pure Go libraries, without building Caddy; not part of the image, only a fast feedback loop for changes to ./lib
@@ -369,6 +379,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     export GOFLAGS="-tags=nobadger,nomysql,nopgx,nomercure,nowatcher,nobrotli" CGO_ENABLED=1 CGO_CFLAGS="-DFRANKENPHP_VERSION=${FRANKENPHP_VERSION} $(php-config --includes) $PHP_CFLAGS" CGO_CPPFLAGS="$PHP_CPPFLAGS" CGO_LDFLAGS="$(php-config --ldflags) $(php-config --libs) -lssl -lcrypto -largon2 -lcurl -lz $PHP_LDFLAGS"; \
     cd /usr/local/src/expr && go test ./... && cd extension && \
     go mod edit -replace github.com/dunglas/frankenphp=/go/src/app && go mod tidy && go vet ./ && go build ./ ; \
+    cd /usr/local/src/workers && go test ./workers/... && cd extension && \
+    go mod edit -replace github.com/dunglas/frankenphp=/go/src/app -replace github.com/ember-nexus/api/lib/Expr=/usr/local/src/expr && go mod tidy && go vet ./ && go build ./ ; \
     cd /usr/local/src/mphf/extension && \
     go mod edit -replace github.com/dunglas/frankenphp=/go/src/app && go mod tidy && go vet ./ && go build ./
 
@@ -402,6 +414,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         --with github.com/ember-nexus/api/lib/UuidToTypeMphfLookup=/usr/local/src/mphf \
         --with github.com/ember-nexus/api/lib/Expr/extension=/usr/local/src/expr/extension \
         --with github.com/ember-nexus/api/lib/Expr=/usr/local/src/expr \
+        --with github.com/ember-nexus/api/lib/Workers/extension=/usr/local/src/workers/extension \
+        --with github.com/ember-nexus/api/lib/Workers=/usr/local/src/workers \
     && /usr/local/bin/frankenphp version \
     && /usr/local/bin/frankenphp version | grep -q "Caddy v${CADDY_VERSION} " \
     && /usr/local/bin/frankenphp build-info \

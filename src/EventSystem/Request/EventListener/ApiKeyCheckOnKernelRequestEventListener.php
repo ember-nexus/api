@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\EventSystem\Request\EventListener;
 
+use App\Exception\InvalidJwtException;
 use App\Factory\Exception\Client401UnauthorizedExceptionFactory;
 use App\Factory\Exception\Server500LogicErrorExceptionFactory;
 use App\Security\AuthorizationHeaderParser;
 use App\Security\AuthProvider;
 use App\Security\TokenGenerator;
 use App\Service\ElementManager;
+use App\Service\Jwt\JwtService;
+use App\Type\RedisPrefixType;
 use App\Type\TokenStateType;
 use App\Type\UserIdAndTokenIdObject;
 use App\Type\Uuid;
+use App\Type\Worker\JobScope;
 use JsonException;
 use Laudis\Neo4j\Databags\Statement;
 use Laudis\Neo4j\Types\DateTime as LaudisDateTime;
@@ -33,6 +37,7 @@ class ApiKeyCheckOnKernelRequestEventListener
         private RedisClient $redisClient,
         private AuthProvider $authProvider,
         private ElementManager $elementManager,
+        private JwtService $jwtService,
         private Client401UnauthorizedExceptionFactory $client401UnauthorizedExceptionFactory,
         private Server500LogicErrorExceptionFactory $server500LogicErrorExceptionFactory,
     ) {
@@ -54,6 +59,13 @@ class ApiKeyCheckOnKernelRequestEventListener
             return;
         }
 
+        $bearer = $this->authorizationHeaderParser->extractBearerCredentials($event->getRequest()->headers->get('Authorization') ?? '');
+        if (null !== $bearer && JwtService::looksLikeJwt($bearer)) {
+            $this->authenticateWithJwt($event->getRequest(), $bearer);
+
+            return;
+        }
+
         $token = $this->extractTokenFromRequest($event->getRequest());
 
         $userIdAndTokenIdObject = $this->getUserIdAndTokenIdFromTokenObjectFromRedis($token);
@@ -69,6 +81,93 @@ class ApiKeyCheckOnKernelRequestEventListener
             false,
             $userIdAndTokenIdObject->getTokenCapabilities()
         );
+    }
+
+    /**
+     * Authenticates a request with the JWT of a job: the worker user acts, with the scope of the job and without
+     * capabilities. Job endpoints check the state of the job themselves (409), all other endpoints need a job which
+     * is in progress in the attempt of the token.
+     */
+    private function authenticateWithJwt(Request $request, string $jwt): void
+    {
+        try {
+            ['header' => $header, 'claims' => $claims] = $this->jwtService->verify($jwt);
+            // the key which signed this token is added by the API, so a forger can not leave it out
+            $kids = $this->jwtService->getOriginKids($claims);
+            if (is_string($header['kid'] ?? null)) {
+                $kids = array_values(array_unique([...$kids, $header['kid']]));
+            }
+        } catch (InvalidJwtException) {
+            throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
+        }
+        $scope = $this->buildJobScope($claims, $kids);
+        if (null === $scope) {
+            throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
+        }
+        if (!$this->isWorkerActiveForUser($scope) || !$this->isScopeOfJob($scope, !str_starts_with($request->getPathInfo(), '/job/'))) {
+            throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
+        }
+        $this->authProvider->setUserAndToken($scope->userId)->setJobScope($scope);
+    }
+
+    /**
+     * Disabling or deleting a worker, changing its user or deleting that user revokes its job tokens at once.
+     */
+    private function isWorkerActiveForUser(JobScope $scope): bool
+    {
+        $result = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
+            'MATCH (worker:Worker {id: $worker})-[:RUNS_AS]->(:User {id: $user}) WHERE coalesce(worker.enabled, true) RETURN worker.id',
+            ['worker' => $scope->workerId, 'user' => $scope->userId->toString()]
+        ));
+
+        return 0 !== count($result);
+    }
+
+    /**
+     * The claims have to be the ones of the job which was handed out. Job endpoints check the state of the job
+     * themselves; for all other endpoints it has to be in progress.
+     */
+    private function isScopeOfJob(JobScope $scope, bool $mustBeInProgress): bool
+    {
+        /** @var array<string, string> $job */
+        $job = $this->redisClient->hgetall(RedisPrefixType::WORKERS_JOB->value.$scope->jobId);
+        if ([] === $job) {
+            return !$mustBeInProgress;
+        }
+        if (($job['worker'] ?? null) !== $scope->workerId || ($job['user'] ?? null) !== $scope->userId->toString() || [$job['element'] ?? null] !== $scope->elementIds) {
+            return false;
+        }
+
+        // a job which is not in progress anymore, e.g. because it failed or timed out, does not work anymore
+        return !$mustBeInProgress || ('started' === ($job['state'] ?? null) && (string) $scope->attempt === ($job['attempt'] ?? null));
+    }
+
+    /**
+     * @param array<string, mixed> $claims
+     * @param list<string>         $kids
+     */
+    private function buildJobScope(array $claims, array $kids): ?JobScope
+    {
+        $sub = $claims['sub'] ?? null;
+        $worker = $claims['worker'] ?? null;
+        $job = $claims['job'] ?? null;
+        $attempt = $claims['attempt'] ?? null;
+        /** @psalm-suppress MixedAssignment */
+        $scope = $claims['scope'] ?? null;
+        $elements = is_array($scope) ? ($scope['elements'] ?? null) : null;
+        if (!is_string($sub) || !Uuid::isValid($sub) || !is_string($worker) || !is_string($job) || !is_int($attempt) || !is_array($elements)) {
+            return null;
+        }
+        $elementIds = [];
+        /** @psalm-suppress MixedAssignment */
+        foreach ($elements as $elementId) {
+            if (!is_string($elementId) || !Uuid::isValid($elementId)) {
+                return null;
+            }
+            $elementIds[] = $elementId;
+        }
+
+        return new JobScope($job, $worker, $attempt, Uuid::fromString($sub), $elementIds, $kids);
     }
 
     private function getUserIdAndTokenIdObjectFromTokenFromCypher(string $token): UserIdAndTokenIdObject

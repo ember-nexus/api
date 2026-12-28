@@ -1,0 +1,10 @@
+---
+endpoint: post-job-complete
+group: job
+method: post
+name: Post job complete
+endpointUrl: /job/<id>/complete
+swaggerUrl: /job/{jobId}/complete
+---
+
+Finishes the job. The request has no body. Needs the token of the job, which has to be in progress in its attempt, otherwise `409 Conflict`.

@@ -837,6 +837,26 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             maxSynchronousBytes?: int|Param, // Copies whose files are larger than this in total are done by cron:copy-descendants. // Default: 536870912
  *         },
  *     },
+ *     workers?: array{ // Configures workers, which process elements in the background, and their jobs.
+ *         matchInRequest?: bool|Param, // Whether workers are matched during the write request. If false, the matching is done in the background; clients may also ask for that per request. // Default: true
+ *         tokenTtlInSeconds?: int|Param, // Lifetime of the JWT of a job; heartbeats issue a new one. // Default: 1800
+ *         maxJobDurationInSeconds?: int|Param, // Hard limit of the duration of a job, including heartbeats. // Default: 86400
+ *         startWindowInSeconds?: int|Param, // Jobs which were not handed out to a worker within this time are dropped. // Default: 1209600
+ *         maxAttempts?: int|Param, // Number of attempts of a job before it is dead lettered or passed to the next candidate. // Default: 5
+ *         backoffInSeconds?: list<int|Param>,
+ *         deadLetterReplayInSeconds?: list<int|Param>,
+ *         priorityWeights?: array{ // Relative frequency in which the endpoint next takes jobs of the priorities.
+ *             high?: int|Param, // Default: 6
+ *             normal?: int|Param, // Default: 3
+ *             low?: int|Param, // Default: 1
+ *         },
+ *         timeoutCheckIntervalInSeconds?: int|Param, // Time until the reminder of a job is checked. Crashed jobs are detected this long (plus the start delay of the background job) after their deadline. // Default: 180
+ *         enqueueAllPauseThreshold?: int|Param, // worker:run --all pauses while the low priority queue of the worker holds more jobs than this. // Default: 1000
+ *     },
+ *     jwt?: array{ // Configures the JWTs which the API issues, e.g. for the jobs of workers.
+ *         signingKid?: scalar|Param|null, // kid of the key in the JWT key folder which signs new JWTs. Without it, no JWTs are issued. Every key of the folder verifies. // Default: null
+ *         issuer?: scalar|Param|null, // Value of the iss claim of issued JWTs, which is also required when verifying them. // Default: "ember-nexus"
+ *     },
  *     token?: array{ // Configures token settings.
  *         minLifetimeInSeconds?: int|Param, // Minimum lifetime of created tokens. // Default: 1800
  *         defaultLifetimeInSeconds?: int|Param, // Default lifetime of created tokens. // Default: 10800

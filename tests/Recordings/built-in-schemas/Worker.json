@@ -1,0 +1,56 @@
+{
+    "name": "Worker",
+    "kind": "node",
+    "mode": "partial",
+    "properties": {
+        "name": {
+            "type": "string",
+            "required": true,
+            "index": "exact"
+        },
+        "description": {
+            "type": "string",
+            "required": false
+        },
+        "enabled": {
+            "type": "boolean",
+            "required": true
+        },
+        "priority": {
+            "type": "integer",
+            "required": true
+        },
+        "exclusiveKey": {
+            "type": "string",
+            "required": false
+        },
+        "events": {
+            "type": "list",
+            "required": true,
+            "items": {
+                "type": "string",
+                "nullable": false
+            }
+        },
+        "types": {
+            "type": "list",
+            "required": true,
+            "items": {
+                "type": "string",
+                "nullable": false
+            }
+        },
+        "rule": {
+            "type": "string",
+            "required": false
+        },
+        "rulePrevious": {
+            "type": "boolean",
+            "required": false,
+            "visibility": "internal"
+        }
+    },
+    "files": null,
+    "rules": [],
+    "placement": null
+}

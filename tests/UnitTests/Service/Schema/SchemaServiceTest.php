@@ -735,9 +735,9 @@ class SchemaServiceTest extends TestCase
         });
 
         $builtInCount = count(array_filter($this->database, static fn (SchemaDefinition $definition): bool => $definition->isBuiltIn()));
-        $this->assertSame(10, $builtInCount);
+        $this->assertSame(12, $builtInCount);
         $this->assertSame(['Data', 'RELATED', 'OWNS'], $progress);
-        $this->assertSame(['created' => 14, 'updated' => 0, 'unchanged' => 0], $result);
+        $this->assertSame(['created' => 16, 'updated' => 0, 'unchanged' => 0], $result);
         $this->assertSame(ElementKind::RELATION, $this->database['OWNS']->getKind());
         $this->assertSame(ElementKind::NODE, $this->database['Data']->getKind());
     }
@@ -755,7 +755,7 @@ class SchemaServiceTest extends TestCase
         $result = $service->sync();
 
         $this->assertSame(1, $result['updated']);
-        $this->assertSame(9, $result['unchanged']);
+        $this->assertSame(11, $result['unchanged']);
         $this->assertSame(0, $result['created']);
         $this->assertCount(1, $this->merged);
         $this->assertSame('partial', $this->merged[0]->getProperty('mode'));
@@ -773,7 +773,7 @@ class SchemaServiceTest extends TestCase
 
         $result = $service->sync();
 
-        $this->assertSame(['created' => 0, 'updated' => 0, 'unchanged' => 10], $result);
+        $this->assertSame(['created' => 0, 'updated' => 0, 'unchanged' => 12], $result);
         $this->assertSame([], $this->created);
         $this->assertSame([], $this->merged);
         $this->assertSame($generation, $this->redisData['schema-generation'] ?? null, 'the compiled caches stay valid');

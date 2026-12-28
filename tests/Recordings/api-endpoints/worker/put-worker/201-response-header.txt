@@ -1,0 +1,13 @@
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
+Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, PUT
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Location
+Allow: DELETE, GET, HEAD, OPTIONS, PATCH, PUT
+Cache-Control: no-cache, private
+Content-Length: 0
+Content-Type: text/html; charset=UTF-8
+Date: Mon, 21 Dec 2026 13:17:06 GMT
+Etag: "bgkl9RNXIZ8"
+Location: /worker/02IiNr0GQHR3Q1yNJA6p2sWR0501C5NBYiseB
+Vary: Authorization, Accept-Encoding
+X-Powered-By: Ember Nexus API

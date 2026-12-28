@@ -7,6 +7,7 @@ namespace App\Tests\EndToEndTests\Endpoint\Schema;
 use App\Service\Schema\BuiltInSchemaProvider;
 use App\Tests\EndToEndTests\BaseRequestTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The properties which the API defines are part of every schema and can't be redefined: `created`, `updated`,
@@ -106,6 +107,7 @@ class DefaultPropertiesTest extends BaseRequestTestCase
         $this->assertGreaterThan(10, $checked);
     }
 
+    #[Group('serial')]
     public function testAnIndexCanBeAddedToBuiltInPropertiesOfBuiltInTypes(): void
     {
         $checked = 0;

@@ -1,0 +1,10 @@
+---
+endpoint: delete-worker
+group: worker
+method: delete
+name: Delete worker
+endpointUrl: /worker/<id|name>
+swaggerUrl: /worker/{idOrName}
+---
+
+Deletes the worker and its `RUNS_AS` relation. Jobs which are queued stay in their queues. Requires the capability `worker.define`. `If-Match` is supported.

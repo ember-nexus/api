@@ -19,6 +19,7 @@
     <stubs>
         <file name="../stubs/mphf.stub.php"/>
         <file name="../stubs/expr.stub.php"/>
+        <file name="../stubs/workers.stub.php"/>
     </stubs>
     <issueHandlers>
         <PropertyNotSetInConstructor>

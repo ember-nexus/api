@@ -1,0 +1,18 @@
+---
+command: cron:worker-jobs
+name: cron:worker-jobs
+helpCommand: php bin/console cron:worker-jobs --help
+helpOutput: cron-worker-jobs-help.html
+exampleCommand: php bin/console cron:worker-jobs --drain
+exampleOutput: cron-worker-jobs.html
+---
+
+Does the background work of [workers](/reference/workers):
+
+- Matches the events which were queued for [deferred matching](/reference/workers#deferred-matching) with the workers and
+  creates their jobs.
+- Checks the deadlines and retries of jobs, which come back through the reminder queue.
+- Replays dead letters after the delays of `workers.deadLetterReplayInSeconds`.
+
+Without options the command stays attached to its queues for most of the 3 minutes between two runs, so new work starts
+right away. With `--drain` it ends as soon as nothing is left to do.

@@ -1,0 +1,10 @@
+---
+endpoint: get-well-known-jwks
+group: system
+method: get
+name: Get JWKS
+endpointUrl: /.well-known/jwks.json
+swaggerUrl: /.well-known/jwks.json
+---
+
+Returns the public keys of the key folder as a JSON Web Key Set (`OKP`, `Ed25519`), so that other services can verify [job tokens](/reference/workers#job-tokens). Needs no authentication.

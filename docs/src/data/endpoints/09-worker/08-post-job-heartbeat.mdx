@@ -1,0 +1,10 @@
+---
+endpoint: post-job-heartbeat
+group: job
+method: post
+name: Post job heartbeat
+endpointUrl: /job/<id>/heartbeat
+swaggerUrl: /job/{jobId}/heartbeat
+---
+
+Extends the deadline of the job by `workers.tokenTtlInSeconds`, capped at `workers.maxJobDurationInSeconds` after its start, and answers a new token. Needs the token of the job, which has to be in progress in its attempt, otherwise `409 Conflict`.

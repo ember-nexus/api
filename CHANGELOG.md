@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Breaking changes
+- **RabbitMQ 4.4 or newer is required.** Upgrade RabbitMQ before the API, and follow the upgrade path of RabbitMQ when
+  coming from 3.x.
+
+### Added
+- **Workers and jobs** ([#587](https://github.com/ember-nexus/api/issues/587)): workers react to created, changed and
+  deleted elements. They fetch jobs with `POST /worker/<id|name>/next` and work on them with short-lived Ed25519 job
+  tokens. Signing them needs an Ed25519 key, see the installation page for the new setup script.
+
+### Changed
+- **Docker Compose examples:** secrets and passwords are read from `.env`, which the new `setup.sh` writes, database
+  ports are no longer published and MinIO uses the `pgsty` images. When you take over the new file for an existing
+  installation, write your current passwords into `.env` first.
 
 ## 0.3.1 - 2026-12-17
 ### Added

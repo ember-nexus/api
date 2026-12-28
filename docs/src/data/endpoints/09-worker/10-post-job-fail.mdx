@@ -1,0 +1,10 @@
+---
+endpoint: post-job-fail
+group: job
+method: post
+name: Post job fail
+endpointUrl: /job/<id>/fail
+swaggerUrl: /job/{jobId}/fail
+---
+
+Reports a failure. `retryable` (default `true`) decides whether another attempt is made. The response names what happens next: `retry`, `candidate` or `deadLetter`, see [failures](/reference/workers#failures-timeouts-and-dead-letters). Needs the token of the job.

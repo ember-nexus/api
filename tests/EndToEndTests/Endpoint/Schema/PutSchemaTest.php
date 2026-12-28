@@ -6,6 +6,7 @@ namespace App\Tests\EndToEndTests\Endpoint\Schema;
 
 use App\Tests\EndToEndTests\BaseRequestTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 class PutSchemaTest extends BaseRequestTestCase
 {
@@ -85,6 +86,7 @@ class PutSchemaTest extends BaseRequestTestCase
         $this->assertSame('Data', $this->getSchemaData('Data')['name']);
     }
 
+    #[Group('serial')]
     public function testBuiltInSchemasCanBeExtended(): void
     {
         $definition = $this->getSchemaData('SavedSearch');
@@ -103,6 +105,7 @@ class PutSchemaTest extends BaseRequestTestCase
         $this->assertSame(204, $this->runDeleteRequest('/schema/SavedSearch', $this->getSchemaAdminToken())->getStatusCode());
     }
 
+    #[Group('serial')]
     public function testBuiltInPropertiesAreAddedAgain(): void
     {
         $response = $this->putSchema('SavedSearch', ['mode' => 'partial', 'properties' => ['tag' => ['type' => 'string']]]);
@@ -112,6 +115,7 @@ class PutSchemaTest extends BaseRequestTestCase
         $this->runDeleteRequest('/schema/SavedSearch', $this->getSchemaAdminToken());
     }
 
+    #[Group('serial')]
     public function testSettingsOfBuiltInPropertiesWhichAreLeftOutAreAddedAutomatically(): void
     {
         $identifier = array_key_first($this->getSchemaData('User')['properties']);

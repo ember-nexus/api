@@ -1,0 +1,186 @@
+---
+type: guide
+title: Workers
+---
+
+Workers let programs outside of the API react to changes: a worker creates previews for images, another one extracts text
+from PDFs. This guide shows the parts and the loop of a worker, the [reference](/reference/workers) has the details.
+
+## Concepts
+
+- A **worker definition** is an element which says *what* a worker handles: events (`create`, `update`,
+  `delete`), types and an optional rule.
+- A **worker instance** is your program. It runs as the user of the definition (`RUNS_AS`) and may exist several times.
+- A **job** is one element which needs handling, with an **attempt** counter. It waits in a queue until an instance
+  fetches it.
+
+## What you build
+
+In this guide you build a worker which counts the words of text files and saves the number on the element.
+
+You need a running instance with a signing key, as set up by the [installation](/getting-started/installation), plus
+`curl` and `jq`. Without a key, `next` answers `503`. In all commands, replace `https://api.example.com` with the address
+of your instance, e.g. `http://localhost`.
+
+export const job = {
+  type: "_Job",
+  id: "02IiNr0GQcrtG4ptZrppjOJQsUFmCQWNvI36M",
+  worker: "02IiNr0GQcrt2D3iByxbJIldhCT0PHnSXVX8I",
+  attempt: 1,
+  priority: "normal",
+  definedAt: "2026-12-28T14:49:32+00:00",
+  startedAt: "2026-12-28T14:49:32+00:00",
+  expiresAt: "2026-12-28T15:19:32+00:00",
+  event: { type: "update", changes: ["file"] },
+  element: {
+    type: "Document",
+    id: "02IiNr0GQcrtAmNMuHOeuJSJEEY0aPP3y9nI1",
+    data: { name: "notes.txt", hasFile: true },
+    file: { contentLength: 45, extension: "bin", mimeType: "text/plain" },
+  },
+  token: "<jwt>",
+}
+
+## 1. Create the users
+
+A worker runs as a user of its own. Defining workers needs an administrator. Create both on the server:
+
+```bash
+docker compose exec api php bin/console user:create --role admin admin@example.com a-long-password
+docker compose exec api php bin/console user:create word-count@example.com another-long-password
+```
+
+The second command prints the id of the worker user, you need it in step 3. See
+[`user:create`](/command/user-create).
+
+## 2. Get the tokens
+
+The administrator token has to request the capability `worker.define`:
+
+```bash
+ADMIN_TOKEN=$(curl -s -H 'Content-Type: application/json' \
+  -d '{"type": "Token", "uniqueUserIdentifier": "admin@example.com", "password": "a-long-password",
+       "capabilities": ["worker.define"]}' \
+  https://api.example.com/token | jq -r .token)
+
+WORKER_TOKEN=$(curl -s -H 'Content-Type: application/json' \
+  -d '{"type": "Token", "uniqueUserIdentifier": "word-count@example.com", "password": "another-long-password",
+       "lifetimeInSeconds": 2592000}' \
+  https://api.example.com/token | jq -r .token)
+```
+
+The worker token is valid for 30 days here.
+
+Whoever has `worker.define` can reach any element through workers, so treat it like administrator access.
+
+## 3. Define the worker
+
+Set the id which step 1 printed:
+
+```bash
+WORKER_USER_ID='<worker user id>'
+
+curl -i -X PUT -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{
+        "events": ["create", "update"],
+        "types": ["Document"],
+        "rule": "file != nil && \"file\" in keys(changes)",
+        "user": "'$WORKER_USER_ID'"
+      }' \
+  https://api.example.com/worker/word-count
+```
+
+```http
+HTTP/1.1 201 Created
+Location: /worker/02IiNr0GQcrt2D3iByxbJIldhCT0PHnSXVX8I
+```
+
+The rule selects new and changed files. Writing the word count later is not a change of the file, so the worker does not
+trigger itself.
+
+## 4. Upload a text file
+
+```bash
+ID=$(curl -si -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"type": "Document", "data": {"name": "notes.txt"}}' https://api.example.com/ \
+  | grep -i '^location' | sed 's@.*/@@' | tr -d '\r')
+
+echo 'Ember Nexus stores elements and their files.' | curl -X PUT -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/octet-stream' --data-binary @- https://api.example.com/$ID/file
+```
+
+## 5. Fetch the job
+
+```bash
+JOB=$(curl -s -X POST -H "Authorization: Bearer $WORKER_TOKEN" https://api.example.com/worker/word-count/next)
+printf '%s' "$JOB" | jq
+```
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(job, null, 2)} />
+
+Without a job the answer is `204 No Content`: wait and ask again.
+
+## 6. Do the work
+
+The `token` of the job is all you need for this element, even though the worker user has no access to it:
+
+```bash
+TOKEN=$(printf '%s' "$JOB" | jq -r .token)
+
+WORDS=$(curl -s -H "Authorization: Bearer $TOKEN" https://api.example.com/$ID/file | wc -w)
+
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"words\": $WORDS}" https://api.example.com/$ID
+```
+
+## 7. Complete the job
+
+```bash
+JOB_ID=$(printf '%s' "$JOB" | jq -r .id)
+
+curl -X POST -H "Authorization: Bearer $TOKEN" https://api.example.com/job/$JOB_ID/complete
+```
+
+Both requests answer `204 No Content`. The element now has `"words": 7` in its `data`.
+
+For long work send `POST /job/<id>/heartbeat` before `expiresAt` and continue with the new token. Report errors with
+`fail`, and use `decline` for elements which the worker can't handle.
+
+## The whole worker
+
+Save this as `word-count.sh` and start it with
+`API=https://api.example.com WORKER_TOKEN=$WORKER_TOKEN sh word-count.sh`:
+
+```sh
+#!/bin/sh
+# Counts the words of text files. Needs curl and jq.
+API="${API:?set API to the address of your instance}"
+: "${WORKER_TOKEN:?set WORKER_TOKEN to a token of the worker user}"
+file=$(mktemp)
+
+while true; do
+  job=$(curl -sSf -X POST -H "Authorization: Bearer $WORKER_TOKEN" "$API/worker/word-count/next")
+  if [ -z "$job" ]; then
+    sleep 5
+    continue
+  fi
+  token="Authorization: Bearer $(printf '%s' "$job" | jq -r .token)"
+  job_id=$(printf '%s' "$job" | jq -r .id)
+  id=$(printf '%s' "$job" | jq -r .element.id)
+
+  if curl -sSf -H "$token" -o "$file" "$API/$id/file" &&
+    curl -sSf -X PATCH -H "$token" -H 'Content-Type: application/json' -d "{\"words\": $(wc -w < "$file")}" "$API/$id"; then
+    curl -sSf -X POST -H "$token" "$API/job/$job_id/complete"
+  else
+    curl -sSf -X POST -H "$token" -H 'Content-Type: application/json' \
+      -d '{"retryable": true, "error": {"title": "Counting failed"}}' "$API/job/$job_id/fail"
+  fi
+done
+```
+
+Errors are printed and the worker tries again. After 30 days the token from step 2 expires, create a new one then.
+
+To process more jobs in parallel, start the same worker several times. If different workers can do the same job, e.g. a
+generic and a specialized converter, see [exclusive keys](/reference/workers#matching).
+
+Before you write your own, read the [best practices](/guide/worker-best-practices).

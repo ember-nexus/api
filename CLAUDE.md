@@ -43,10 +43,17 @@ touches (`--filter`, a single test file) while iterating, the full set once at t
   `task expr:inventory:generate` and document it with `<ExprSignature>`, an **Errors** paragraph and `<ExprExample>`
   on the Expr pages; `task test:unit:go:expr` runs every documented example. The docs build compiles `lib/Expr` to
   WebAssembly for the playground, so the docs container needs Go and the `/lib/Expr` mount (rebuild it after pulling).
+- **Workers have their own Go module** `lib/Workers` (pure Go, matching and the weighted round robin) plus the glue
+  extension `lib/Workers/extension` (PHP namespace `EmberNexus\Workers`, exports prefixed `workers…`). Tests:
+  `task test:unit:go:workers`. The e2e and example generation containers mount `tests/EndToEndTests/jwt` as the key
+  folder; the worker scenario of the reference dataset needs a release before CI can run those tests.
 - Groups `anonymous-readonly-*` and the different-configuration suites need extra API containers that exist only in CI.
 
 ## Database state
 
+- End-to-end tests run in parallel and share all data. A test which successfully writes or deletes something global,
+  e.g. the stored schema of a built-in type, gets `#[Group('serial')]` (on the method, to keep the group small); it then
+  runs one at a time after the parallel tests, together with the group `command`, without a new database prepare.
 - `bin/test-end-to-end-prepare` drops all databases and loads the reference dataset (`REFERENCE_DATASET_VERSION` in
   `.env`). Never pipe its output to `/dev/null`: when it failed silently, later suites ran against the wrong data.
 - Tests under `tests/EndToEndTests/Endpoint` consume fixtures, a second run without prepare fails more tests.

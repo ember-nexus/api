@@ -5,27 +5,29 @@ services:
     image: embernexus/api:latest
     volumes:
       - ./well-known-security.txt:/well-known-security.txt:ro
+      # configuration and keys, see the installation page; create them before the first start
+      - ./ember_nexus.yaml:/var/www/html/config/packages/ember_nexus.yaml:ro
+      - ./jwt:/etc/ember-nexus/jwt:ro
     expose:
       - 80
     environment:
       - APP_ENV=prod
-      # The image contains no default .env file, both values have to be set.
-      # Secret of the Symfony kernel: replace it with your own random string (e.g. `openssl rand -hex 16`) and keep it
-      # private. Do not use the value of this example.
-      - APP_SECRET=f762ce98c98b7579d2d6a6c0e5eb1d39
+      # secrets and passwords are read from the file .env, which setup.sh writes
+      - APP_SECRET=${APP_SECRET:?run setup.sh first}
       # Id of the user which is used for requests without a token, see the anonymous user in the documentation. The value
       # is the anonymous user of the reference dataset; replace it with the id of your own anonymous user.
       - ANONYMOUS_USER_UUID=02IiNr0GOoKiPMLSxpKrArvUWmaEqZ5h7Uybr
-      - CYPHER_AUTH=bolt://neo4j:password@neo4j
-      - MONGO_AUTH=mongodb://mongodb:password@mongodb:27017
+      - CYPHER_AUTH=bolt://neo4j:${NEO4J_PASSWORD:?run setup.sh first}@neo4j
+      - MONGO_AUTH=mongodb://mongodb:${MONGO_PASSWORD:?run setup.sh first}@mongodb:27017
       - ELASTIC_AUTH=elasticsearch:9200
-      - REDIS_AUTH=tcp://redis?password=redis-password
-      - RABBITMQ_AUTH=amqp://user:password@rabbitmq:5672
+      - REDIS_AUTH=tcp://redis?password=${REDIS_PASSWORD:?run setup.sh first}
+      - RABBITMQ_AUTH=amqp://user:${RABBITMQ_PASSWORD:?run setup.sh first}@rabbitmq:5672
       - S3_ENDPOINT=http://minio:9000
       - S3_ACCESS_KEY_ID=ROOTNAME
-      - S3_SECRET_ACCESS_KEY=CHANGEME123
+      - S3_SECRET_ACCESS_KEY=${S3_SECRET_KEY:?run setup.sh first}
     depends_on:
-      - minio-init
+      minio-init:
+        condition: service_completed_successfully
     networks:
       - default   # to reach neo4j, mongodb, elasticsearch, redis, rabbitmq, minio
       - traefik   # to be reachable by traefik
@@ -46,7 +48,7 @@ services:
       - ./volumes/neo4j/data:/data
       - ./volumes/neo4j/logs:/logs
     environment:
-      - NEO4J_AUTH=neo4j/password
+      - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:?run setup.sh first}
 
   mongodb:
     container_name: mongodb
@@ -57,7 +59,7 @@ services:
       - ./volumes/mongodb:/data/db
     environment:
       - MONGO_INITDB_ROOT_USERNAME=mongodb
-      - MONGO_INITDB_ROOT_PASSWORD=password
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_PASSWORD:?run setup.sh first}
       # see https://github.com/docker-library/mongo/discussions/748#discussioncomment-15927486
       - GLIBC_TUNABLES=glibc.cpu.hwcaps=-SHSTK
 
@@ -70,6 +72,8 @@ services:
       - ./volumes/elasticsearch:/usr/share/elasticsearch/data
     environment:
       - discovery.type=single-node
+      # without a limit Elasticsearch takes half of the memory of the server, raise it for large instances
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
       - xpack.security.enabled=false
 
   redis:
@@ -79,11 +83,11 @@ services:
       - 6379
     volumes:
       - ./volumes/redis:/data
-    command: redis-server --save 20 1 --appendonly yes --maxmemory-policy noeviction --loglevel warning --requirepass redis-password
+    command: redis-server --save 20 1 --appendonly yes --maxmemory-policy noeviction --loglevel warning --requirepass ${REDIS_PASSWORD:?run setup.sh first}
 
   rabbitmq:
     container_name: rabbitmq
-    image: rabbitmq:4-management
+    image: rabbitmq:4.4-management
     expose:
       - 5672
       - 15672
@@ -91,11 +95,11 @@ services:
       - ./volumes/rabbitmq:/var/lib/rabbitmq
     environment:
       - RABBITMQ_DEFAULT_USER=user
-      - RABBITMQ_DEFAULT_PASS=password
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:?run setup.sh first}
 
   minio:
     container_name: minio
-    image: quay.io/minio/minio:latest
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     expose:
       - 9000
       - 9001
@@ -103,7 +107,7 @@ services:
       - ./volumes/minio:/data
     environment:
       - MINIO_ROOT_USER=ROOTNAME
-      - MINIO_ROOT_PASSWORD=CHANGEME123
+      - MINIO_ROOT_PASSWORD=${S3_SECRET_KEY:?run setup.sh first}
     command: server /data --console-address ":9001"
 
   # one-shot container that creates the three S3 buckets Ember Nexus expects (file.S3StorageBucket,
@@ -111,12 +115,12 @@ services:
   # does not create these on its own
   minio-init:
     container_name: minio-init
-    image: quay.io/minio/mc:latest
+    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
     depends_on:
       - minio
     entrypoint: >
       /bin/sh -c "
-      until mc alias set local http://minio:9000 ROOTNAME CHANGEME123; do sleep 1; done;
+      until mc alias set local http://minio:9000 ROOTNAME ${S3_SECRET_KEY:?run setup.sh first}; do sleep 1; done;
       mc mb --ignore-existing local/api-storage;
       mc mb --ignore-existing local/api-upload;
       mc mb --ignore-existing local/ember-nexus-system;

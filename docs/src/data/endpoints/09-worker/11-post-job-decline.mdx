@@ -1,0 +1,10 @@
+---
+endpoint: post-job-decline
+group: job
+method: post
+name: Post job decline
+endpointUrl: /job/<id>/decline
+swaggerUrl: /job/{jobId}/decline
+---
+
+Says that the worker can not handle the element. This is not a failure: the job goes to the next candidate or ends as declined. Needs the token of the job.

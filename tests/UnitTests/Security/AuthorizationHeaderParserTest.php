@@ -49,4 +49,16 @@ class AuthorizationHeaderParserTest extends TestCase
     {
         $this->assertSame($expectedToken, (new AuthorizationHeaderParser())->extractToken($header));
     }
+
+    public function testBearerCredentialsAreReturnedForEverySecretOnlyForBearer(): void
+    {
+        $parser = new AuthorizationHeaderParser();
+
+        self::assertSame('a.b.c', $parser->extractBearerCredentials('Bearer a.b.c'));
+        self::assertSame('secret-token:x', $parser->extractBearerCredentials('bearer secret-token:x'));
+        self::assertNull($parser->extractBearerCredentials('Basic dXNlcjpwYXNz'));
+        self::assertNull($parser->extractBearerCredentials('Bearer'));
+        self::assertNull($parser->extractBearerCredentials('Bearer a b'));
+        self::assertNull($parser->extractBearerCredentials(''));
+    }
 }

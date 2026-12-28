@@ -12,6 +12,7 @@ use App\Service\Mphf\MphfStorageService;
 use App\Service\Mphf\SystemBucketService;
 use App\Service\Schema\Neo4jMigrationPlanner;
 use App\Service\Schema\SchemaCacheService;
+use App\Service\Worker\WorkerQueueService;
 use App\Style\EmberNexusStyle;
 use App\Trait\CommandInputTrait;
 use App\Type\MaintenanceLock;
@@ -356,6 +357,10 @@ class DatabaseDropCommand extends Command
         $channel = $this->amqpStreamConnection->channel();
         foreach (RabbitMQQueueType::cases() as $queue) {
             $channel->queue_delete($queue->value);
+        }
+        // the reminders of jobs would otherwise outlive the jobs, which are gone with Redis
+        foreach ([WorkerQueueService::JOB_TIMEOUT_QUEUE, WorkerQueueService::JOB_TIMEOUT_EXPIRED_QUEUE] as $queue) {
+            $channel->queue_delete($queue);
         }
         $channel->close();
         $this->io->stopSection('Successfully deleted RabbitMQ data.');

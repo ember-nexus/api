@@ -28,6 +28,8 @@
       <file>ExampleGenerationCommand/Cron/FinalizeUploadsTest.php</file>
       <file>ExampleGenerationCommand/Cron/ReindexFilesTest.php</file>
       <file>ExampleGenerationCommand/Cron/UpdateOwnershipTest.php</file>
+      <file>ExampleGenerationCommand/Cron/WorkerJobsTest.php</file>
+      <file>ExampleGenerationCommand/Worker/WorkerRunTest.php</file>
       <file>ExampleGenerationCommand/Backup/BackupFilesRoundTripTest.php</file>
       <!-- everything from here on expects an empty database -->
       <file>ExampleGenerationCommand/Database/DatabaseDropTest.php</file>

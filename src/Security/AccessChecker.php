@@ -161,6 +161,12 @@ class AccessChecker
      */
     public function hasAccessToElement(Uuid $userId, Uuid $elementId, AccessType $accessType): bool
     {
+        // the scope of a job adds the elements of the job to the access of its worker user; not remembered, as it is no
+        // result of the access graph
+        $jobScope = $this->authProvider->getJobScope();
+        if (null !== $jobScope && $jobScope->userId->equals($userId) && $jobScope->contains($elementId)) {
+            return true;
+        }
         $remembered = $this->accessResultCacheService->get($userId, $elementId, $accessType);
         if (null !== $remembered) {
             return $remembered;

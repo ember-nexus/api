@@ -6,6 +6,7 @@ parameters:
   scanFiles:
     - ../stubs/mphf.stub.php
     - ../stubs/expr.stub.php
+    - ../stubs/workers.stub.php
   ignoreErrors:
     -
       identifier: missingType.generics

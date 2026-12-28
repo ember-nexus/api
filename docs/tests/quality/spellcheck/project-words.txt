@@ -123,3 +123,8 @@ Reichstag
 # Unicode normalization forms
 nfc
 nfd
+genpkey
+pkey
+pubout
+embernexus
+mktemp

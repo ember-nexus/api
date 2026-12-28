@@ -19,3 +19,15 @@ ember_nexus:
         dimensions: 384
         batchSize: 16
         timeoutInSeconds: 20
+  # short durations, so the tests of workers wait for seconds and not for minutes
+  workers:
+    tokenTtlInSeconds: 60
+    maxJobDurationInSeconds: 600
+    maxAttempts: 3
+    backoffInSeconds: [1, 1]
+    deadLetterReplayInSeconds: [3600]
+    timeoutCheckIntervalInSeconds: 2
+    enqueueAllPauseThreshold: 1000
+  # key A signs, key B only verifies, see tests/EndToEndTests/jwt which is mounted into /etc/ember-nexus/jwt
+  jwt:
+    signingKid: 'test-a'

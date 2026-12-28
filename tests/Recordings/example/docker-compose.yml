@@ -72,7 +72,7 @@ services:
 
   ember-nexus-rabbitmq:
     container_name: ember-nexus-rabbitmq
-    image: rabbitmq:3-management
+    image: rabbitmq:4.4-management
     ports:
       - "5672:5672"
       - "15672:15672"

@@ -21,4 +21,6 @@
    0   */3  *   *   *   *   *   MAX_WORK_TIME_IN_S=165 php bin/console cron:delete-descendants
    # copies which were too large for their request, see cron:delete-descendants
    0   */3  *   *   *   *   *   MAX_WORK_TIME_IN_S=165 php bin/console cron:copy-descendants
+   # matches deferred events with workers, checks the deadlines of jobs and replays dead letters
+   0   */3  *   *   *   *   *   MAX_WORK_TIME_IN_S=165 php bin/console cron:worker-jobs
    0   */15 *   *   *   *   *   php bin/console migration:run

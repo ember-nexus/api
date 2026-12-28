@@ -17,6 +17,8 @@ enum EtagType: string
     case MIGRATION_COLLECTION = 'migration-collection';
     /** the schema of the type in the route attribute `type` */
     case SCHEMA = 'schema';
+    /** the worker with the route attribute `idOrName` */
+    case WORKER = 'worker';
     /** the migration with the route attribute `id` */
     case MIGRATION = 'migration';
 }

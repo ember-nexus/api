@@ -139,7 +139,7 @@ class SchemaRuleService
     /**
      * @return array<string, mixed>|null the file as rules see it, null if there is no file
      */
-    private function describeFile(mixed $file): ?array
+    public function describeFile(mixed $file): ?array
     {
         if (!is_array($file)) {
             return null;
@@ -199,7 +199,7 @@ class SchemaRuleService
         throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("The rule '%s' of the schema '%s' rejected the request: %s", $name, $schema->getName(), $message));
     }
 
-    private function getUserId(): ?string
+    public function getUserId(): ?string
     {
         try {
             return $this->authProvider->getUserId()->toString();

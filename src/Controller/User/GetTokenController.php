@@ -29,7 +29,8 @@ class GetTokenController extends AbstractController
     )]
     public function getToken(): ElementResponse
     {
-        if ($this->authProvider->isAnonymous()) {
+        // job tokens are no token elements
+        if ($this->authProvider->isAnonymous() || null !== $this->authProvider->getJobScope()) {
             throw $this->client403ForbiddenExceptionFactory->createFromTemplate();
         }
 
