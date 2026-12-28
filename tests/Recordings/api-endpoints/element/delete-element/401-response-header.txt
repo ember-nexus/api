@@ -1,7 +1,7 @@
-Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Prefer
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Idempotency-Key, Prefer
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Preference-Applied
+Access-Control-Expose-Headers: ETag, Idempotent-Replayed, Preference-Applied
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Cache-Control: no-store, private
 Content-Length: 374

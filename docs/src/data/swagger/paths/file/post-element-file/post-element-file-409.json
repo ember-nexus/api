@@ -4,7 +4,7 @@
       "post": {
         "responses": {
           "409": {
-            "description": "The element already has a file attached. Delete the existing file first, or replace it with `PUT`.",
+            "description": "The element already has a file attached. Delete the existing file first, or replace it with `PUT`. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

@@ -4,7 +4,7 @@
       "patch": {
         "responses": {
           "409": {
-            "description": "The transition is not allowed: `queued` needs a `pending` or `failed` migration, `cancelled` a `pending`, `queued` or `failed` one. Also returned if the schema of the type was changed after the migration was generated, generate a new migration then.",
+            "description": "The transition is not allowed: `queued` needs a `pending` or `failed` migration, `cancelled` a `pending`, `queued` or `failed` one. Also returned if the schema of the type was changed after the migration was generated, generate a new migration then. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

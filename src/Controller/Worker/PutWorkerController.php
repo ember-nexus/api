@@ -6,6 +6,7 @@ namespace App\Controller\Worker;
 
 use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Attribute\RequiresCapability;
 use App\Service\EtagService;
 use App\Service\RequestUtilService;
@@ -33,6 +34,7 @@ class PutWorkerController extends AbstractController
      * Creates or replaces a worker. Optional properties which are missing are reset to their defaults. `user` is
      * required, it creates, replaces (or with `null` removes) the `RUNS_AS` relation.
      */
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/worker/{idOrName}',
         name: 'put-worker',

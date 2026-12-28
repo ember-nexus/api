@@ -1,0 +1,34 @@
+{
+  "components": {
+    "parameters": {
+      "Idempotency-Key": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "example": "\"8e03978e-40d5-43e8-bc93-6894a57f9324\"",
+        "description": "Makes it safe to send a request again, e.g. after a timeout: the request is only executed once, repetitions get the response of the first successful one. A unique key of 16 to 128 printable ASCII characters, such as a UUID, in double quotes. Keys are kept for at least 24 hours by default.",
+        "x-ember-nexus-links": [
+          {
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Idempotency-Key",
+            "name": "MDN"
+          },
+          {
+            "url": "https://http.dev/idempotency-key",
+            "name": "HTTP.dev"
+          },
+          {
+            "url": "https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/",
+            "name": "IETF draft"
+          },
+          {
+            "url": "/guide/caching-and-conditional-requests#safe-retries-with-idempotency-key",
+            "name": "Retry guide"
+          }
+        ],
+        "schema": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

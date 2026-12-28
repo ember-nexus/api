@@ -6,6 +6,7 @@ namespace App\Controller\Element;
 
 use App\Attribute\EndpointRespectsElementLock;
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Contract\RelationElementInterface;
 use App\Helper\Regex;
 use App\Security\AuthProvider;
@@ -37,6 +38,7 @@ class PutElementController extends AbstractController
     }
 
     #[EndpointRespectsElementLock(true)]
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/{id}',
         name: 'put-element',

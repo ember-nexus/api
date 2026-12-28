@@ -148,6 +148,94 @@ curl -X PATCH \
 
 Fetch the element again to see the current state and its new `ETag`, then decide whether to repeat the update.
 
+## Safe retries with `Idempotency-Key`
+
+If a request times out or the connection is lost, a client does not know whether its change was applied. Sending a
+`POST` again could create a second element. With the `Idempotency-Key` header, a request can be repeated safely: it is
+executed once, and every repetition gets the response of the first execution.
+
+### Sending a request with a key
+
+The client creates a new key for every change it wants to make, e.g. a random UUID, and sends the same key again when
+it repeats that change:
+
+```bash /Idempotency-Key: .[\w-]+./
+curl \
+  -H 'Authorization: Bearer secret-token:M3WHIDj4q62EY0XiZFMLnv' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"' \
+  -i \
+  -d '{
+        "type": "Data"
+      }' \
+  https://api.example.com/
+```
+
+```http
+HTTP/1.1 201 Created
+Location: /02IiNr0EPf9nVLAeSXQS6b16IfFg9aNoX8Vj4
+```
+
+Sending exactly this request again does not create another element. The stored response is returned, marked with
+`Idempotent-Replayed`:
+
+```http /Idempotent-Replayed: true/
+HTTP/1.1 201 Created
+Location: /02IiNr0EPf9nVLAeSXQS6b16IfFg9aNoX8Vj4
+Idempotent-Replayed: true
+```
+
+A replay is answered before element locks and preconditions are checked. A repeated `PATCH` with `If-Match`, or a
+repeated `DELETE`, therefore succeeds, although the first execution has changed or removed the element.
+
+### Rules for keys
+
+- A key has 16 to 128 printable ASCII characters. Use a random value like a UUID, do not derive it from the content of
+  the request.
+- The header is a string in double quotes, as defined by the draft. A value without quotes is rejected.
+- Keys are scoped to the user: two users can not collide with each other. All anonymous requests share one scope.
+- Keys are kept for at least 24 hours and at most twice as long, see the configuration value `IDEMPOTENCY_KEY_TTL`.
+  After that, a request with the key is executed again.
+- If the response of a successful request can not be stored, the request is still answered, and a repetition executes it
+  again.
+
+### Errors
+
+| Status | Reason                                                                                   |
+| ------ | ---------------------------------------------------------------------------------------- |
+| `400`  | The header is not a valid key.                                                           |
+| `409`  | A request with the same key is still being processed. Repeat it once it has finished.    |
+| `422`  | The key was already used for a different request. Use a new key for every change.        |
+
+Only successful responses are stored. After any error the key is free again, so the request can be corrected or simply
+repeated with the same key.
+
+### What makes two requests the same
+
+Ember Nexus compares the method, the path, the query string, a hash of the body and the headers which change what a
+request does (`Content-Type`, `Content-Disposition`, `Content-Digest`, `Repr-Digest`, `Upload-Complete`,
+`Upload-Length` and `Prefer`). Preconditions like `If-Match` are not compared. The body is compared byte by byte, so a
+client has to repeat the request exactly as it sent it.
+
+The bodies of file and rendition uploads are not read for this, only the headers above and `Content-Length` are
+compared. Send a `Content-Digest` header if a reused key with other content of the same length has to be detected.
+
+### Supported endpoints
+
+The header is supported by the endpoints which create, change or delete elements, files, renditions, schemas,
+migrations, workers and user roles; their endpoint documentation lists it. All other requests
+ignore it, among them:
+
+- `GET`, `HEAD` and `OPTIONS` requests, which are safe to repeat anyway.
+- Endpoints for tokens, registration and passwords, and the endpoints which hand out and report jobs, so that no
+  secrets are stored.
+- `PATCH` and `DELETE /upload/<uuid>`: a [resumable upload](/guide/managing-big-files) is continued from the offset
+  which the server reports.
+- WebDAV, which has [locks](/reference/webdav) for concurrent changes.
+
+A replayed response of a resumable upload creation reports the `Upload-Offset` of the time of its creation. Ask for the
+current one with [`HEAD /upload/<uuid>`](/api/head-upload).
+
 ## How Ember Nexus calculates the ETag
 
 The value of the `Etag` header is calculated as the [XXH3 hash](https://xxhash.com/) from the identifiers and

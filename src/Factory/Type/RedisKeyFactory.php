@@ -88,6 +88,25 @@ class RedisKeyFactory
         );
     }
 
+    /**
+     * Held while a request with an `Idempotency-Key` is processed, see {@see \App\Service\IdempotencyKeyService}.
+     */
+    public function getIdempotencyLockRedisKey(string $hashedKey): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::LOCK_IDEMPOTENCY,
+            $hashedKey
+        );
+    }
+
+    public function getIdempotencyFilterRedisKey(int $epoch): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::IDEMPOTENCY_FILTER,
+            (string) $epoch
+        );
+    }
+
     public function getRewrittenQueryCypherPathSubsetRedisKey(string $cypherQuery): RedisKey
     {
         $hashedCypherQuery = hash('sha256', $cypherQuery);

@@ -8,6 +8,10 @@ enum RedisPrefixType: string
 {
     case TOKEN = 'token:';
     case USER_ROLES = 'user-roles:';
+    /** held while a request with an `Idempotency-Key` is processed, holds its fingerprint */
+    case LOCK_IDEMPOTENCY = 'lock:idempotency:';
+    /** `idempotency-filter:{epoch}`, Bloom filter of the keys with a stored response, see {@see \App\Service\IdempotencyResponseStore} */
+    case IDEMPOTENCY_FILTER = 'idempotency-filter:';
     case VALIDATED_QUERY_CYPHER_PATH_SUBSET = 'validated-query:cypher-path-subset:';
     case GRAPH_STRUCTURE = 'graph-structure:';
     case SCHEMA_GENERATION = 'schema-generation';

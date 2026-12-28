@@ -7,6 +7,7 @@ namespace App\Controller\Rendition;
 use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\EndpointRespectsElementLock;
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Helper\Regex;
 use App\Service\Rendition\RenditionDefinitionService;
 use App\Service\Rendition\RenditionPermissionService;
@@ -35,6 +36,7 @@ class PutElementRenditionController extends AbstractController
         requestHeaders: ['Content-Disposition', 'Content-Digest', 'Repr-Digest'],
         exposedHeaders: ['ETag'],
     )]
+    #[EndpointSupportsIdempotencyKey(fingerprintBody: false)]
     #[Route(
         '/{id}/rendition/{name}',
         name: 'put-element-rendition',

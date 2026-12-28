@@ -123,6 +123,7 @@ class DatabaseDropCommandTest extends TestCase
         $this->systemBucket = $this->prophesize(SystemBucketService::class);
         $this->systemBucket->list('mphf/')->willReturn(['mphf/20260101-0000.mphf']);
         $this->systemBucket->delete('mphf/20260101-0000.mphf');
+        $this->systemBucket->deleteByPrefix('idempotency/')->willReturn(0);
 
         $command = new DatabaseDropCommand(
             $cypherEntityManager->reveal(),

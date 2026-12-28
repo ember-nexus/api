@@ -24,6 +24,7 @@
       <file>ExampleGenerationCommand/Cron/CopyDescendantsTest.php</file>
       <file>ExampleGenerationCommand/Cron/DeleteDescendantsTest.php</file>
       <file>ExampleGenerationCommand/Cron/DeleteExpiredUploadsTest.php</file>
+      <file>ExampleGenerationCommand/Cron/DeleteIdempotencyResponsesTest.php</file>
       <file>ExampleGenerationCommand/Cron/ExpireTokensTest.php</file>
       <file>ExampleGenerationCommand/Cron/FinalizeUploadsTest.php</file>
       <file>ExampleGenerationCommand/Cron/ReindexFilesTest.php</file>

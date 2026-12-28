@@ -6,6 +6,9 @@
           "201": {
             "description": "The role was assigned, the response has no body. `Location` points to the roles of the user. Assigning an already held role from the same issuer replaces the earlier assignment.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },

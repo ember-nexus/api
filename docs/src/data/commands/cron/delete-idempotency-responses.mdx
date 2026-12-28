@@ -1,0 +1,20 @@
+---
+command: cron:delete-idempotency-responses
+name: cron:delete-idempotency-responses
+helpCommand: php bin/console cron:delete-idempotency-responses --help
+helpOutput: cron-delete-idempotency-responses-help.html
+exampleCommand: php bin/console cron:delete-idempotency-responses
+exampleOutput: cron-delete-idempotency-responses.html
+---
+
+Deletes the stored responses of requests with an
+[`Idempotency-Key`](/guide/caching-and-conditional-requests#safe-retries-with-idempotency-key) which have expired. They
+are objects below `idempotency/` in the system bucket.
+
+Takes no arguments or options.
+
+<Info>
+    Expired responses are never replayed, independent of this command - it only frees storage. Every API instance
+    schedules it once per hour on its own (see [Background tasks](/reference/configuration#background-tasks)), so it
+    does not need to be invoked manually.
+</Info>

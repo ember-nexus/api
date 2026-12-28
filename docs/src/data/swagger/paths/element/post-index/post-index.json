@@ -14,7 +14,11 @@
           },
           {}
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {

@@ -50,6 +50,7 @@ Every API container instance schedules [`cron:update-ownership`](/command/cron-u
 attached to its queue for most of the 3 minutes between two runs, so completed uploads are finalized as soon as they
 arrive), [`cron:delete-expired-uploads`](/command/cron-delete-expired-uploads),
 [`cron:expire-tokens`](/command/cron-expire-tokens),
+[`cron:delete-idempotency-responses`](/command/cron-delete-idempotency-responses),
 [`cron:delete-descendants`](/command/cron-delete-descendants) (stays attached to its queue like
 `cron:finalize-uploads`), [`cron:copy-descendants`](/command/cron-copy-descendants) (likewise), [`index:ensure`](/command/index-ensure),
 [`schema:sync`](/command/schema-sync), [`migration:listen`](/command/migration-listen) (stays attached to its queue
@@ -134,6 +135,9 @@ Environment variables, all optional:
 - `ELEMENT_ID_FILTER_ENABLED`: set to `false` to not build or use the Bloom filter of element ids (needs Redis 8 or the
   RedisBloom module; without it the filter is skipped automatically). Default `true`.
 - `ELEMENT_ID_FILTER_ERROR_RATE`: false positive rate of the filter. Default `0.001`.
+- `IDEMPOTENCY_KEY_TTL`: seconds for which at least (and at most twice as long) the response of a request with an
+  [`Idempotency-Key`](/guide/caching-and-conditional-requests#safe-retries-with-idempotency-key) is kept. Default
+  86400 (24 hours).
 - `MAINTENANCE_LOCK_TTL`: seconds until a maintenance lock expires if its owner dies. Default 10800.
 
 ## Embedding providers
