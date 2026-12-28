@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\EndToEndTests\Endpoint\Worker;
 
 use App\Tests\EndToEndTests\BaseRequestTestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The verification of job tokens. The tokens are signed here with the keys of tests/EndToEndTests: key A is the signing
@@ -93,6 +94,7 @@ class WorkerJwtTest extends BaseRequestTestCase
         $this->assertNoContentResponse($this->runWithJwt('POST', '/job/'.$job['id'].'/complete', $job['token']));
     }
 
+    #[Group('serial')]
     public function testKillSwitchOfAKeyRejectsItsTokensOnly(): void
     {
         [$job, $elementId] = $this->startJob();
@@ -169,6 +171,7 @@ class WorkerJwtTest extends BaseRequestTestCase
         $this->assertSame(0, $redis->exists('workers:job:'.$job['id']));
     }
 
+    #[Group('serial')]
     public function testKilledKeysAreNotPublished(): void
     {
         $redis = $this->getRedis();
@@ -186,6 +189,81 @@ class WorkerJwtTest extends BaseRequestTestCase
         [$job] = $this->startJob();
 
         $this->assertIsProblemResponse($this->runWithJwt('GET', '/token', $job['token']), 403);
+    }
+
+    public function testJobTokensCanNotFetchFurtherJobs(): void
+    {
+        $name = $this->uniqueName('further');
+        $type = $this->uniqueType('Further');
+        $this->defineWorker($name, $type);
+        $this->createTyped($type);
+        $job = $this->waitForJob($name);
+        $this->createTyped($type);
+
+        $this->assertIsProblemResponse($this->runPostRequest('/worker/'.$name.'/next', $job['token'], []), 403);
+    }
+
+    #[Group('serial')]
+    public function testKillingAKeyRejectsTheTokensIssuedForItsTokens(): void
+    {
+        [$job, $elementId] = $this->startJob();
+        $tokenB = $this->signJwt($this->jobClaims($job), 'test-b');
+        $heartbeat = $this->getBody($this->runWithJwt('POST', '/job/'.$job['id'].'/heartbeat', $tokenB));
+        $this->assertSame(['test-b'], $this->claimsOf($heartbeat['token'])['kids']);
+        $second = $this->getBody($this->runWithJwt('POST', '/job/'.$job['id'].'/heartbeat', $heartbeat['token']));
+        $redis = $this->getRedis();
+
+        $redis->set('jwt:kill:kid:test-b', '1');
+        try {
+            $this->assertIsProblemResponse($this->runWithJwt('GET', '/'.$elementId, $heartbeat['token']), 401);
+            $this->assertIsProblemResponse($this->runWithJwt('GET', '/'.$elementId, $second['token']), 401);
+            $this->assertSame(200, $this->runWithJwt('GET', '/'.$elementId, $job['token'])->getStatusCode());
+        } finally {
+            $redis->del(['jwt:kill:kid:test-b']);
+        }
+    }
+
+    #[Group('serial')]
+    public function testTheKillSwitchOfAllRejectsEveryTokenAndStopsIssuingThem(): void
+    {
+        $name = $this->uniqueName('killall');
+        $type = $this->uniqueType('KillAll');
+        $this->defineWorker($name, $type);
+        $elementId = $this->createTyped($type);
+        $job = $this->waitForJob($name);
+        $this->createTyped($type);
+        $redis = $this->getRedis();
+
+        $redis->set('jwt:kill:all', '1');
+        try {
+            $this->assertIsProblemResponse($this->runWithJwt('GET', '/'.$elementId, $job['token']), 401);
+            $this->assertIsProblemResponse($this->runWithJwt('POST', '/job/'.$job['id'].'/heartbeat', $job['token']), 401);
+            $this->assertSame(503, $this->runPostRequest('/worker/'.$name.'/next', self::RUNNER_TOKEN, [])->getStatusCode());
+            $this->assertSame([], $this->getBody($this->runGetRequest('/.well-known/jwks.json', null))['keys']);
+        } finally {
+            $redis->del(['jwt:kill:all']);
+        }
+        $this->assertNotNull($this->next($name), 'The waiting job was not lost.');
+    }
+
+    public function testDeletingTheUserOfAWorkerRevokesItsTokens(): void
+    {
+        $email = $this->uniqueName('worker-user').'@worker.localhost.dev';
+        $register = $this->runPostRequest('/register', null, ['type' => 'User', 'password' => '1234', 'uniqueUserIdentifier' => $email]);
+        $this->assertIsCreatedResponse($register);
+        $userId = $this->getUuidFromLocation($register);
+        $userToken = $this->getBody($this->runPostRequest('/token', null, ['type' => 'Token', 'password' => '1234', 'uniqueUserIdentifier' => $email]))['token'];
+        $name = $this->uniqueName('orphan');
+        $type = $this->uniqueType('Orphan');
+        $this->defineWorker($name, $type, ['user' => $userId]);
+        $elementId = $this->createTyped($type);
+        $job = $this->waitForJob($name, $userToken);
+        $this->assertSame(200, $this->runWithJwt('GET', '/'.$elementId, $job['token'])->getStatusCode());
+
+        $this->assertNoContentResponse($this->runDeleteRequest('/'.$userId, $userToken));
+
+        $this->assertIsProblemResponse($this->runWithJwt('GET', '/'.$elementId, $job['token']), 401);
+        $this->assertIsProblemResponse($this->runWithJwt('POST', '/job/'.$job['id'].'/complete', $job['token']), 401);
     }
 
     public function testTokensDoNotCarryCapabilitiesAndCanNotDefineWorkers(): void

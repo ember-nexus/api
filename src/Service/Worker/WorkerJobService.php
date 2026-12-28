@@ -142,7 +142,7 @@ class WorkerJobService
         return [
             'type' => '_HeartbeatResponse',
             'expiresAt' => self::formatTime($newDeadline),
-            'token' => $this->signJobToken($scope->userId, $scope->workerId, $scope->jobId, $scope->attempt, $scope->elementIds, $newDeadline),
+            'token' => $this->signJobToken($scope->userId, $scope->workerId, $scope->jobId, $scope->attempt, $scope->elementIds, $newDeadline, $scope->kids),
         ];
     }
 
@@ -585,8 +585,9 @@ class WorkerJobService
 
     /**
      * @param list<string> $elementIds
+     * @param list<string> $kids       the keys which signed the tokens this one is issued for
      */
-    private function signJobToken(Uuid $userId, string $workerId, string $jobId, int $attempt, array $elementIds, int $expires): string
+    private function signJobToken(Uuid $userId, string $workerId, string $jobId, int $attempt, array $elementIds, int $expires, array $kids = []): string
     {
         return $this->jwtService->sign([
             'sub' => $userId->toString(),
@@ -594,6 +595,7 @@ class WorkerJobService
             'job' => $jobId,
             'attempt' => $attempt,
             'scope' => ['elements' => $elementIds],
+            ...([] === $kids ? [] : ['kids' => $kids]),
         ], $expires);
     }
 

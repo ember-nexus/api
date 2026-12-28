@@ -38,6 +38,10 @@ class PostWorkerNextController extends AbstractController
     )]
     public function postWorkerNext(string $idOrName): JsonResponse|NoContentResponse
     {
+        // a job token is limited to its job, it must not be usable to fetch further ones
+        if (null !== $this->authProvider->getJobScope()) {
+            throw $this->client403ForbiddenExceptionFactory->createFromTemplate('Jobs can not be fetched with the token of a job.');
+        }
         $userId = $this->authProvider->getUserId();
         if ($this->authProvider->isAnonymous() || $this->userRoleService->isAnonymousUser($userId)) {
             throw $this->client403ForbiddenExceptionFactory->createFromTemplate('Workers do not run as the anonymous user.');

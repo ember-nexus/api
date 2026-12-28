@@ -82,6 +82,12 @@ class JwtServiceTest extends TestCase
     {
         return [
             'none' => [['alg' => 'none', 'typ' => 'JWT', 'kid' => '2026-12-a']],
+            'None' => [['alg' => 'None', 'typ' => 'JWT', 'kid' => '2026-12-a']],
+            'NONE' => [['alg' => 'NONE', 'typ' => 'JWT', 'kid' => '2026-12-a']],
+            'lower case' => [['alg' => 'ed25519', 'typ' => 'JWT', 'kid' => '2026-12-a']],
+            'missing alg' => [['typ' => 'JWT', 'kid' => '2026-12-a']],
+            'alg null' => [['alg' => null, 'typ' => 'JWT', 'kid' => '2026-12-a']],
+            'alg as array' => [['alg' => ['Ed25519'], 'typ' => 'JWT', 'kid' => '2026-12-a']],
             'EdDSA' => [['alg' => 'EdDSA', 'typ' => 'JWT', 'kid' => '2026-12-a']],
             'HS256' => [['alg' => 'HS256', 'typ' => 'JWT', 'kid' => '2026-12-a']],
             'RS256' => [['alg' => 'RS256', 'typ' => 'JWT', 'kid' => '2026-12-a']],
@@ -101,8 +107,14 @@ class JwtServiceTest extends TestCase
     public function testRejectedHeaders(array $header): void
     {
         $jwt = $this->handSigned($header, $this->claims(), '2026-12-a');
+        $reason = match (true) {
+            'Ed25519' !== ($header['alg'] ?? null) => 'algorithm',
+            'JWT' !== $header['typ'] || isset($header['crit']) => 'header',
+            default => 'kid',
+        };
 
         $this->expectException(InvalidJwtException::class);
+        $this->expectExceptionMessage($reason);
         $this->createService('2026-12-a')->verify($jwt);
     }
 
@@ -114,6 +126,7 @@ class JwtServiceTest extends TestCase
         $signature = JwtService::base64UrlEncode(hash_hmac('sha256', $header.'.'.$payload, (string) $key?->publicKey, true));
 
         $this->expectException(InvalidJwtException::class);
+        $this->expectExceptionMessage('algorithm');
         $this->createService('2026-12-a')->verify($header.'.'.$payload.'.'.$signature);
     }
 
@@ -243,6 +256,56 @@ class JwtServiceTest extends TestCase
         $jwt = $service->sign(['sub' => 'user', 'iss' => 'someone-else'], time() + 60);
 
         self::assertSame('ember-nexus', $service->verify($jwt)['claims']['iss']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function embeddedKeyHeaders(): array
+    {
+        return ['jwk' => ['jwk'], 'jku' => ['jku']];
+    }
+
+    #[DataProvider('embeddedKeyHeaders')]
+    public function testKeysOfTheHeaderAreNotUsed(string $name): void
+    {
+        // signed with B, claiming A and bringing B along
+        $jwt = $this->handSigned(['alg' => 'Ed25519', 'typ' => 'JWT', 'kid' => '2026-12-a', $name => 'https://example.com/key-b'], $this->claims(), '2026-12-b');
+
+        $this->expectException(InvalidJwtException::class);
+        $this->expectExceptionMessage('signature');
+        $this->createService('2026-12-a')->verify($jwt);
+    }
+
+    public function testAKilledKeyOfAnEarlierTokenRejectsTheNewOne(): void
+    {
+        $service = $this->createService('2026-12-a');
+        $jwt = $service->sign(['sub' => 'user', 'kids' => ['2026-12-b']], time() + 60);
+        self::assertSame(['2026-12-b'], $service->getOriginKids($service->verify($jwt)['claims']));
+
+        $this->killedKids = ['2026-12-b'];
+
+        $this->expectExceptionMessage('kill switch');
+        $service->verify($jwt);
+    }
+
+    public function testInvalidKidsAreRejected(): void
+    {
+        $service = $this->createService('2026-12-a');
+        $jwt = $service->sign(['sub' => 'user', 'kids' => 'a'], time() + 60);
+
+        $this->expectExceptionMessage('kids');
+        $service->verify($jwt);
+    }
+
+    public function testKeyPairsWhichDoNotMatchAndOtherKeyTypesAreIgnored(): void
+    {
+        $this->writeKey('mismatch', true);
+        copy($this->folder.'/2026-12-a.public.pem', $this->folder.'/mismatch.public.pem');
+        // an RSA-like key: the PEM is fine, the content is not Ed25519
+        file_put_contents($this->folder.'/other.public.pem', $this->pem('PUBLIC KEY', random_bytes(90)));
+
+        self::assertSame(['2026-12-a', '2026-12-b'], array_keys($this->createKeyService()->getKeys()));
     }
 
     public function testBrokenKeyFilesAreIgnored(): void

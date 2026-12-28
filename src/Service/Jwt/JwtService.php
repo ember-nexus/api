@@ -21,7 +21,7 @@ use function Safe\preg_match;
  * was signed with a public key as a HMAC secret never reaches a verifier. The kid has to name a key of the key folder.
  *
  * Verification checks the format, the header, the signature, the issuer, the times (`iat`, `exp`) and the presence of
- * `sub`, then the kill switches. What the claims of a specific kind of JWT mean, e.g. `job`, is up to the caller.
+ * `sub`, then the kill switches, also for the keys of the claim `kids`. What the claims of a specific kind of JWT mean, e.g. `job`, is up to the caller.
  */
 class JwtService
 {
@@ -122,11 +122,39 @@ class JwtService
         if ($this->jwtKillSwitchService->isEverythingKilled()) {
             throw new InvalidJwtException('All JWTs are rejected, a kill switch is active.');
         }
-        if ($this->jwtKillSwitchService->isKidKilled($kid)) {
-            throw new InvalidJwtException('JWTs of this key are rejected, a kill switch is active.');
+        foreach ([$kid, ...$this->getOriginKids($claims)] as $usedKid) {
+            if ($this->jwtKillSwitchService->isKidKilled($usedKid)) {
+                throw new InvalidJwtException('JWTs of this key are rejected, a kill switch is active.');
+            }
         }
 
         return ['header' => $header, 'claims' => $claims];
+    }
+
+    /**
+     * The claim `kids` of a token which was issued in exchange for another one: the keys which signed its
+     * predecessors. Killing one of them rejects the token too.
+     *
+     * @param array<string, mixed> $claims
+     *
+     * @return list<string>
+     *
+     * @throws InvalidJwtException
+     */
+    public function getOriginKids(array $claims): array
+    {
+        $kids = $claims['kids'] ?? [];
+        if (!is_array($kids) || !array_is_list($kids)) {
+            throw new InvalidJwtException('The kids of the JWT are invalid.');
+        }
+        foreach ($kids as $kid) {
+            if (!is_string($kid) || !JwtKeyService::isValidKid($kid)) {
+                throw new InvalidJwtException('The kids of the JWT are invalid.');
+            }
+        }
+
+        /** @var list<string> $kids */
+        return $kids;
     }
 
     /**

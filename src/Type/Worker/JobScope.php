@@ -14,6 +14,7 @@ final readonly class JobScope
 {
     /**
      * @param list<string> $elementIds
+     * @param list<string> $kids       the keys which signed the token of the request and its predecessors
      */
     public function __construct(
         public string $jobId,
@@ -21,6 +22,7 @@ final readonly class JobScope
         public int $attempt,
         public Uuid $userId,
         public array $elementIds,
+        public array $kids = [],
     ) {
     }
 

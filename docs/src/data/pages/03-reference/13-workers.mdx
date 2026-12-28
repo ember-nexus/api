@@ -40,7 +40,9 @@ element of its job, regardless of the access of the user.
 
 **Deleting a worker deletes its queues and all its jobs**, this can't be undone. To pause a worker and keep its queued
 jobs, disable it. A new worker catches up with [`worker:run <id|name> --all`](#command-line), which visits the elements
-which exist, so pending `postDelete` jobs are lost for good.
+which exist, so pending `postDelete` jobs are lost for good. This includes jobs which would have gone to another worker
+with the same `exclusiveKey`. If RabbitMQ can't be reached during the deletion,
+[`cron:worker-jobs`](/command/cron-worker-jobs) removes the queues later.
 
 The generic element endpoints can neither create, change nor delete workers or their `RUNS_AS` relation, both are
 [managed types](/reference/schemas/built-in-schemas/runs-as). The user is part of the worker (`user`) and is written with
@@ -84,7 +86,7 @@ For every event, every enabled worker with a user is checked:
 
 By default matching happens during the write request (`workers.matchInRequest`). A client may ask to do it later with
 the header `Prefer: workers=deferred`; the response then has `Preference-Applied: workers=deferred`. The event goes to
-the queue `ember-nexus.worker-matching`, which the background task [`cron:worker-jobs`](/command/cron-worker-jobs)
+the queue `ember-nexus.worker-matching`, which the background task `cron:worker-jobs`
 handles, typically within seconds and at most after about 6 minutes. The message has the id and type of the element, the
 event, the names of the changed properties and the hash, size and MIME type of a file, never values. Rules therefore see
 the stored element as `document` and `changes` with the current values, and no `previous`. If matching in the request
@@ -99,7 +101,7 @@ Events use `normal`, [`worker:run`](/command/worker-run) `--all` uses `low`.
 ### Fetching jobs
 
 [`POST /worker/<id|name>/next`](/api/post-worker-next) hands out one job. Only the user which the worker runs as may
-call it (with a normal token, or the token of a job); everyone else gets 403. The queue is chosen with smooth weighted
+call it, with a normal token; everyone else, and the token of a job, gets 403. The queue is chosen with smooth weighted
 round robin over the non-empty queues (`workers.priorityWeights`). Jobs which waited longer than
 `workers.startWindowInSeconds` and jobs whose element does not exist anymore are dropped. The job is the response
 (200). If there is none the answer is `204 No Content`; there is no long polling, the worker decides when to ask again.
@@ -190,6 +192,7 @@ including `EdDSA`, `none` and `HS256`, are rejected). It is sent as `Authorizati
 | `job`      | Id of the job.                                       |
 | `attempt`  | Attempt which the token belongs to.                  |
 | `scope`    | `{"elements": ["<id>"]}`, the element of the job.    |
+| `kids`       | Only after a heartbeat: the keys of earlier tokens.  |
 | `iat`, `exp` | Issue and expiration time.                         |
 
 The token acts as the worker user, **without capabilities**, plus its scope:
@@ -221,7 +224,8 @@ Keys are PEM files in the folder `/etc/ember-nexus/jwt` of the container (mount 
 underscores and dashes. Only the key `jwt.signingKid` signs, every public key verifies.
 
 Redis keys revoke immediately, they are read for every request: `jwt:kill:all` rejects all JWTs and stops minting them,
-`jwt:kill:kid:<kid>` rejects the tokens of one key. For [key rotation](/guide/worker-best-practices#key-rotation) see the
+`jwt:kill:kid:<kid>` rejects the tokens of one key, including the ones
+which a heartbeat issued for them. For [key rotation](/guide/worker-best-practices#key-rotation) see the
 guide.
 
 ## Configuration

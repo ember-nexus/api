@@ -7,6 +7,7 @@ namespace App\Command\Cron;
 use App\Service\CronExecutionGateService;
 use App\Service\CronTimeBudgetService;
 use App\Service\QueueService;
+use App\Service\Worker\WorkerCleanupService;
 use App\Service\Worker\WorkerJobService;
 use App\Service\Worker\WorkerMatchingService;
 use App\Service\Worker\WorkerQueueService;
@@ -43,6 +44,7 @@ class WorkerJobsCommand extends Command
         private WorkerMatchingService $workerMatchingService,
         private WorkerJobService $workerJobService,
         private WorkerService $workerService,
+        private WorkerCleanupService $workerCleanupService,
     ) {
         parent::__construct();
     }
@@ -73,6 +75,7 @@ class WorkerJobsCommand extends Command
             if (time() - $lastDeadLetterRun >= self::DEAD_LETTER_INTERVAL_IN_SECONDS || $drain) {
                 $lastDeadLetterRun = time();
                 $handled += $this->replayDeadLetters();
+                $this->cleanDeletedWorkers();
             }
             $total += $handled;
             if (0 === $handled) {
@@ -119,6 +122,13 @@ class WorkerJobsCommand extends Command
         }
 
         return $handled;
+    }
+
+    private function cleanDeletedWorkers(): void
+    {
+        foreach ($this->workerCleanupService->getDeletedWorkerIds() as $workerId) {
+            $this->workerCleanupService->cleanDeletedWorker($workerId);
+        }
     }
 
     private function replayDeadLetters(): int

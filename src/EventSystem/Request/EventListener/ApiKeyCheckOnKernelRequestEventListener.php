@@ -91,11 +91,16 @@ class ApiKeyCheckOnKernelRequestEventListener
     private function authenticateWithJwt(Request $request, string $jwt): void
     {
         try {
-            $claims = $this->jwtService->verify($jwt)['claims'];
+            ['header' => $header, 'claims' => $claims] = $this->jwtService->verify($jwt);
+            // the key which signed this token is added by the API, so a forger can not leave it out
+            $kids = $this->jwtService->getOriginKids($claims);
+            if (is_string($header['kid'] ?? null)) {
+                $kids = array_values(array_unique([...$kids, $header['kid']]));
+            }
         } catch (InvalidJwtException) {
             throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
         }
-        $scope = $this->buildJobScope($claims);
+        $scope = $this->buildJobScope($claims, $kids);
         if (null === $scope) {
             throw $this->client401UnauthorizedExceptionFactory->createFromTemplate();
         }
@@ -139,8 +144,9 @@ class ApiKeyCheckOnKernelRequestEventListener
 
     /**
      * @param array<string, mixed> $claims
+     * @param list<string>         $kids
      */
-    private function buildJobScope(array $claims): ?JobScope
+    private function buildJobScope(array $claims, array $kids): ?JobScope
     {
         $sub = $claims['sub'] ?? null;
         $worker = $claims['worker'] ?? null;
@@ -161,7 +167,7 @@ class ApiKeyCheckOnKernelRequestEventListener
             $elementIds[] = $elementId;
         }
 
-        return new JobScope($job, $worker, $attempt, Uuid::fromString($sub), $elementIds);
+        return new JobScope($job, $worker, $attempt, Uuid::fromString($sub), $elementIds, $kids);
     }
 
     private function getUserIdAndTokenIdObjectFromTokenFromCypher(string $token): UserIdAndTokenIdObject

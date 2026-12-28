@@ -147,17 +147,14 @@ class WorkerQueueService
         return $counts;
     }
 
+    /**
+     * @throws Throwable if RabbitMQ can't be reached
+     */
     public function deleteWorkerQueues(string $workerId): void
     {
         $channel = $this->amqpStreamConnection->channel();
         foreach ([...array_map(static fn (string $priority): string => self::getJobQueueName($workerId, $priority), WorkersConfiguration::PRIORITIES), self::getDeadQueueName($workerId)] as $queue) {
-            try {
-                $channel->queue_delete($queue);
-            } catch (Throwable $throwable) {
-                $this->logger->warning(sprintf("The queue '%s' of a deleted worker could not be deleted.", $queue), ['exception' => $throwable->getMessage()]);
-
-                return;
-            }
+            $channel->queue_delete($queue);
         }
         $channel->close();
     }

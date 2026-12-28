@@ -58,7 +58,7 @@ class WorkerService
         private CapabilityService $capabilityService,
         private UserRoleService $userRoleService,
         private RedisClient $redisClient,
-        private WorkerQueueService $workerQueueService,
+        private WorkerCleanupService $workerCleanupService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
         private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
@@ -198,11 +198,11 @@ class WorkerService
     public function delete(string $idOrName): void
     {
         $this->assertMayDefine();
-        $this->withLock(function () use ($idOrName): void {
+        $workerId = $this->withLock(function () use ($idOrName): ?string {
             $existing = $this->getOrFail($idOrName);
             $worker = $this->elementManager->getNode($existing->id);
             if (null === $worker) {
-                return;
+                return null;
             }
             $relation = $this->findRunsAsRelation($existing->id);
             if (null !== $relation) {
@@ -210,28 +210,13 @@ class WorkerService
             }
             $this->elementManager->delete($worker);
             $this->elementManager->flush();
-            $this->removeQueuesAndState($existing->id->toString());
-        });
-    }
 
-    /**
-     * Nobody can fetch the jobs of a deleted worker anymore. Its marks of waiting jobs are removed too, so that a worker
-     * which is created with the same id does not merge events into them. The state of its jobs is removed once their
-     * reminders come back.
-     */
-    private function removeQueuesAndState(string $workerId): void
-    {
-        $this->workerQueueService->deleteWorkerQueues($workerId);
-        $cursor = '0';
-        do {
-            /** @var array{0: string, 1: list<string>} $result */
-            $result = $this->redisClient->scan($cursor, ['MATCH' => RedisPrefixType::WORKERS_PENDING->value.$workerId.':*', 'COUNT' => 1000]);
-            [$cursor, $keys] = $result;
-            if ([] !== $keys) {
-                $this->redisClient->del($keys);
-            }
-        } while ('0' !== $cursor);
-        $this->redisClient->del([RedisPrefixType::WORKERS_INPROGRESS->value.$workerId, RedisPrefixType::WORKERS_METRICS_JOBS->value.$workerId]);
+            return $existing->id->toString();
+        });
+        // outside of the lock, this can take a while
+        if (null !== $workerId) {
+            $this->workerCleanupService->workerDeleted($workerId);
+        }
     }
 
     /**
@@ -424,7 +409,12 @@ class WorkerService
         $node->addProperty('types', $definition->types);
         $node->addProperty('rule', $definition->rule);
         $node->addProperty('rulePrevious', $definition->ruleUsesPrevious);
-        null === $existing ? $this->elementManager->create($node) : $this->elementManager->merge($node);
+        if (null === $existing) {
+            $this->workerCleanupService->workerCreated($definition->id->toString());
+            $this->elementManager->create($node);
+        } else {
+            $this->elementManager->merge($node);
+        }
 
         if ($userGiven && !(null !== $userId && true === $existing?->userId?->equals($userId))) {
             $relation = $this->findRunsAsRelation($definition->id);

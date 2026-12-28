@@ -35,6 +35,7 @@ class WorkerRunService
         private EmbeddedExpressionService $embeddedExpressionService,
         private SchemaRuleService $schemaRuleService,
         private CypherEntityManager $cypherEntityManager,
+        private WorkerService $workerService,
         private EmberNexusConfiguration $emberNexusConfiguration,
     ) {
     }
@@ -83,6 +84,9 @@ class WorkerRunService
                         break;
                     }
                     $cursor = $ids[array_key_last($ids)];
+                    if (null === $this->workerService->find($worker->id->toString())) {
+                        return $result; // deleted in the meantime, its queues must not be created again
+                    }
                     while ($this->workerQueueService->count(WorkerQueueService::getJobQueueName($worker->id->toString(), $priority)) > $threshold) {
                         null === $onPause || $onPause();
                         sleep($pauseInSeconds);

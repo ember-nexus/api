@@ -54,6 +54,9 @@ enum RedisPrefixType: string
     /** `workers:metrics:jobs:{workerId}`, hash with the number of jobs by outcome */
     case WORKERS_METRICS_JOBS = 'workers:metrics:jobs:';
 
+    /** sorted set of the ids of deleted workers, by time of deletion, see {@see \App\Service\Worker\WorkerCleanupService} */
+    case WORKERS_DELETED = 'workers:deleted';
+
     /** set to reject all JWTs and to issue none, see {@see \App\Service\Jwt\JwtKillSwitchService} */
     case JWT_KILL_ALL = 'jwt:kill:all';
     case JWT_KILL_KID = 'jwt:kill:kid:';
