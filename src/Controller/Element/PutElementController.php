@@ -43,7 +43,7 @@ class PutElementController extends AbstractController
         '/{id}',
         name: 'put-element',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
         ],
         methods: ['PUT']
     )]

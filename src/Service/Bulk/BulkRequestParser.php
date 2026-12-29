@@ -9,8 +9,10 @@ use App\Exception\ProblemJsonException;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client400MissingPropertyExceptionFactory;
 use App\Helper\JsonObjectHelper;
+use App\Service\ExternalId\ExternalIdParser;
 use App\Type\Bulk\BulkLine;
 use App\Type\Bulk\BulkMethod;
+use App\Type\ExternalId;
 use App\Type\Uuid;
 use JsonException;
 
@@ -23,14 +25,15 @@ class BulkRequestParser
     public const int MAX_LINES = 10000;
 
     private const array ALLOWED_FIELDS = [
-        'POST' => ['method', 'type', 'id', 'start', 'end', 'data'],
-        'PUT' => ['method', 'id', 'data'],
-        'PATCH' => ['method', 'id', 'data'],
-        'DELETE' => ['method', 'id'],
+        'POST' => ['method', 'type', 'id', 'externalId', 'start', 'end', 'data'],
+        'PUT' => ['method', 'id', 'externalId', 'data'],
+        'PATCH' => ['method', 'id', 'externalId', 'data'],
+        'DELETE' => ['method', 'id', 'externalId'],
     ];
 
     public function __construct(
         private BulkProblemService $bulkProblemService,
+        private ExternalIdParser $externalIdParser,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client400MissingPropertyExceptionFactory $client400MissingPropertyExceptionFactory,
     ) {
@@ -39,9 +42,11 @@ class BulkRequestParser
     /**
      * Empty lines are ignored, the number of a line is its position in the body.
      *
+     * @param Uuid|null $parentId the node of `POST /<id>`, the default collection of external ids
+     *
      * @return list<BulkLine>
      */
-    public function parse(string $body): array
+    public function parse(string $body, ?Uuid $parentId = null): array
     {
         $lines = [];
         /** @var array<string, int> $targets line number by element id */
@@ -60,7 +65,7 @@ class BulkRequestParser
             $line = new BulkLine($number, $offset, $end - $offset);
             $lines[] = $line;
             try {
-                $this->parseLine($line, $raw);
+                $this->parseLine($line, $raw, $parentId);
             } catch (ProblemJsonException $exception) {
                 $this->bulkProblemService->failLine($line, $exception);
             }
@@ -98,10 +103,10 @@ class BulkRequestParser
      */
     private function assertTargetedOnce(BulkLine $line, array &$targets): void
     {
-        if (null === $line->id) {
+        $id = $line->externalId?->toString() ?? $line->id?->toString();
+        if (null === $id) {
             return;
         }
-        $id = $line->id->toString();
         if (isset($targets[$id])) {
             throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("An element can only be targeted once per request, the element with id '%s' is already targeted by line %d.", $id, $targets[$id]));
         }
@@ -112,7 +117,7 @@ class BulkRequestParser
      * @SuppressWarnings("PHPMD.CyclomaticComplexity")
      * @SuppressWarnings("PHPMD.NPathComplexity")
      */
-    private function parseLine(BulkLine $line, string $raw): void
+    private function parseLine(BulkLine $line, string $raw, ?Uuid $parentId): void
     {
         try {
             $content = JsonObjectHelper::decode($raw, 2);
@@ -131,13 +136,7 @@ class BulkRequestParser
         }
         $line->method = $method;
         // an element id is read first, so that a line which is invalid otherwise still counts as targeting it
-        if (array_key_exists('id', $content)) {
-            $line->id = $this->getUuid($content, 'id');
-        } elseif (BulkMethod::POST === $method) {
-            $line->id = Uuid::generate();
-        } else {
-            throw $this->client400MissingPropertyExceptionFactory->createFromTemplate('id', 'uuid');
-        }
+        $this->parseTarget($line, $method, $content, $parentId);
         foreach (array_keys($content) as $field) {
             if (!in_array($field, self::ALLOWED_FIELDS[$method->value], true)) {
                 throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("The field '%s' is not allowed in lines with the method %s.", $field, $method->value));
@@ -155,6 +154,23 @@ class BulkRequestParser
         if (BulkMethod::POST !== $method) {
             return;
         }
+        $line->startId = null;
+        $line->endId = null;
+        foreach (['start', 'end'] as $field) {
+            if (!array_key_exists($field, $content)) {
+                continue;
+            }
+            $reference = $this->externalIdParser->parseReference($content[$field], $field);
+            if ('start' === $field) {
+                [$line->startId, $line->startExternalId] = $reference instanceof ExternalId ? [null, $reference] : [$reference, null];
+            } else {
+                [$line->endId, $line->endExternalId] = $reference instanceof ExternalId ? [null, $reference] : [$reference, null];
+            }
+        }
+        // the collection of an external id decides the type
+        if (!array_key_exists('type', $content) && null !== $line->externalId) {
+            return;
+        }
         if (!array_key_exists('type', $content)) {
             throw $this->client400MissingPropertyExceptionFactory->createFromTemplate('type', 'a valid type');
         }
@@ -162,8 +178,40 @@ class BulkRequestParser
             throw $this->client400BadContentExceptionFactory->createFromTemplate('type', 'string', $content['type']);
         }
         $line->type = $content['type'];
-        $line->startId = array_key_exists('start', $content) ? $this->getUuid($content, 'start') : null;
-        $line->endId = array_key_exists('end', $content) ? $this->getUuid($content, 'end') : null;
+    }
+
+    /**
+     * Reads which element a line creates or targets. Lines which create an element with an external id get their id
+     * once it is claimed, lines which target one once it is resolved.
+     *
+     * @param array<array-key, mixed> $content
+     */
+    private function parseTarget(BulkLine $line, BulkMethod $method, array $content, ?Uuid $parentId): void
+    {
+        $hasId = array_key_exists('id', $content);
+        if (array_key_exists('externalId', $content)) {
+            if ($hasId) {
+                throw $this->client400BadContentExceptionFactory->createFromDetail("The fields 'id' and 'externalId' can't be combined.");
+            }
+            $line->externalId = $this->externalIdParser->parseObject($content['externalId'], 'externalId', $parentId);
+
+            return;
+        }
+        if (BulkMethod::POST === $method) {
+            $line->id = $hasId ? $this->getUuid($content, 'id') : Uuid::generate();
+
+            return;
+        }
+        if (!$hasId) {
+            throw $this->client400MissingPropertyExceptionFactory->createFromTemplate('id', 'uuid');
+        }
+        $reference = $this->externalIdParser->parseReference($content['id'], 'id', $parentId);
+        if ($reference instanceof ExternalId) {
+            $line->externalId = $reference;
+
+            return;
+        }
+        $line->id = $reference;
     }
 
     /**

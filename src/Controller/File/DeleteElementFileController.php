@@ -39,7 +39,7 @@ class DeleteElementFileController extends AbstractController
         '/{id}/file',
         name: 'delete-element-file',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
         ],
         methods: ['DELETE']
     )]

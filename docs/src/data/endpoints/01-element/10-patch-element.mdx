@@ -7,7 +7,9 @@ endpointUrl: /<uuid>
 swaggerUrl: /{uuid}
 ---
 
-Updates properties of the referenced element.
+Updates properties of the referenced element. The element can be addressed by its
+[external id](/reference/elements/external-identifiers) too, which never changes. The endpoint never creates elements:
+unknown ids and external ids are answered with `404 Not Found`.
 
 Properties with the value `null` will be deleted.
 

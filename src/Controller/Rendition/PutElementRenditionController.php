@@ -41,7 +41,7 @@ class PutElementRenditionController extends AbstractController
         '/{id}/rendition/{name}',
         name: 'put-element-rendition',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
             'name' => '[a-z0-9][a-z0-9._-]*',
         ],
         methods: ['PUT']

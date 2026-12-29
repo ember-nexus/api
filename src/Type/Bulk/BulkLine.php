@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Type\Bulk;
 
+use App\Type\ExternalId;
+use App\Type\ExternalIdClaim;
 use App\Type\Uuid;
 
 /**
@@ -20,6 +22,16 @@ class BulkLine
     public ?string $type = null;
     public ?Uuid $startId = null;
     public ?Uuid $endId = null;
+    /**
+     * External id of the element which the line creates or targets, if it was sent with one.
+     */
+    public ?ExternalId $externalId = null;
+    public ?ExternalId $startExternalId = null;
+    public ?ExternalId $endExternalId = null;
+    /**
+     * Held from before the element is created until the line is processed.
+     */
+    public ?ExternalIdClaim $claim = null;
 
     private ?int $status = null;
     private ?string $location = null;
@@ -37,7 +49,8 @@ class BulkLine
 
     public function isRelationCreation(): bool
     {
-        return BulkMethod::POST === $this->method && (null !== $this->startId || null !== $this->endId);
+        return BulkMethod::POST === $this->method
+            && (null !== $this->startId || null !== $this->endId || null !== $this->startExternalId || null !== $this->endExternalId);
     }
 
     public function isDone(): bool
@@ -73,6 +86,9 @@ class BulkLine
     public function toResult(): array
     {
         $result = ['line' => $this->number, 'status' => $this->status];
+        if (null !== $this->externalId) {
+            $result['externalId'] = $this->externalId->toArray();
+        }
         if (null !== $this->location) {
             $result['location'] = $this->location;
         }

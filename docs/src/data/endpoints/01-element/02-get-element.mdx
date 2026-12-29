@@ -7,7 +7,8 @@ endpointUrl: /<uuid>
 swaggerUrl: /{uuid}
 ---
 
-Endpoint returns a single element, which can be a node:
+Endpoint returns a single element. Instead of the UUID, the URL can contain the
+[external id](/reference/elements/external-identifiers) of the element, if it has one. The element can be a node:
 
 <g6-graph mode="manual" layout="antv-dagre-TB">
     <script type="application/json">{`

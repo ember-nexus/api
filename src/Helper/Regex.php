@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Helper;
 
+use App\Type\ExternalId;
+
 class Regex
 {
     /**
@@ -12,6 +14,11 @@ class Regex
      */
     public const string UUID_CONTROLLER = '[0-9A-Za-z]{37}|[0-9a-fA-F]{8}\-[0-9a-fA-F]{8}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{4}\-[0-9a-fA-F]{12}\-[0-9a-fA-F]{14}|[0-9a-fA-F]{54}';
     public const string UUID = '/^(?:'.self::UUID_CONTROLLER.')$/';
+
+    /**
+     * Routes of elements also accept external ids, see {@see \App\EventSystem\Request\EventListener\ExternalIdRequestEventListener}.
+     */
+    public const string ELEMENT_ID_CONTROLLER = ExternalId::PATTERN.'|'.self::UUID_CONTROLLER;
 
     /**
      * Node labels and relation types. Letters, digits and underscores only, so a type is a valid, unquoted identifier

@@ -32,7 +32,7 @@ class GetElementController extends AbstractController
         '/{id}',
         name: 'get-element',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
         ],
         methods: ['GET']
     )]

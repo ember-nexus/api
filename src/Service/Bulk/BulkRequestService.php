@@ -56,6 +56,7 @@ class BulkRequestService
         private AccessChecker $accessChecker,
         private RequestContentService $requestContentService,
         private BulkRequestParser $bulkRequestParser,
+        private BulkExternalIdService $bulkExternalIdService,
         private BulkCreationService $bulkCreationService,
         private BulkUpdateService $bulkUpdateService,
         private BulkDeletionService $bulkDeletionService,
@@ -85,11 +86,18 @@ class BulkRequestService
         $preferences = ResponsePreferenceService::parse(implode(',', $request->headers->all('Prefer')));
         $rejectOrphans = self::PREFERENCE_ORPHANS_REJECT === ($preferences[self::PREFERENCE_ORPHANS] ?? null);
         $bulkRequest = new BulkRequest($this->requestContentService->getContent($request), $userId, $parentId, $rejectOrphans);
-        $lines = $this->bulkRequestParser->parse($bulkRequest->body);
+        $lines = $this->bulkRequestParser->parse($bulkRequest->body, $parentId);
+        $this->bulkExternalIdService->resolveTargets($lines);
         if (null !== $parentId) {
             $this->restrictToChildren($bulkRequest, $parentId, $lines);
         }
-        $this->process($bulkRequest, $lines);
+        try {
+            $this->bulkExternalIdService->claim($bulkRequest, $lines);
+            $this->bulkExternalIdService->resolveEnds($lines);
+            $this->process($bulkRequest, $lines);
+        } finally {
+            $this->bulkExternalIdService->finish($lines);
+        }
         $this->log($lines);
 
         $response = new BulkResponse($lines);
@@ -200,10 +208,14 @@ class BulkRequestService
         }
 
         foreach ($this->chunk($nodes) as $chunk) {
+            $this->bulkExternalIdService->refresh($lines);
             $this->bulkCreationService->createNodes($request, $chunk);
+            $this->bulkExternalIdService->finish($chunk);
         }
         foreach ($this->chunk($this->withoutFailedDependencies($request, $relations)) as $chunk) {
+            $this->bulkExternalIdService->refresh($lines);
             $this->bulkCreationService->createRelations($request, $chunk);
+            $this->bulkExternalIdService->finish($chunk);
         }
         foreach ($this->chunk($updates, self::STORED_CHUNK_SIZE) as $chunk) {
             $this->bulkUpdateService->update($request, $chunk);

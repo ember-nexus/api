@@ -1,0 +1,38 @@
+{
+  "components": {
+    "schemas": {
+      "ExternalIdInput": {
+        "type": "object",
+        "description": "External id in requests. The key is not normalized: every part has to be a non-empty string in Unicode normalization form C without control characters.",
+        "additionalProperties": false,
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "collection": {
+            "$ref": "#/components/schemas/ElementId",
+            "description": "UUID of the `ExternalCollection`. May only be omitted for the field `externalId`, and the `id` of bulk lines, of requests to `POST /<collectionUuid>`."
+          },
+          "key": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Key of the record in the other system, one string per part.",
+            "example": [
+              "MUG-01"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z]{37}-[0-9A-Za-z]{43}$",
+            "example": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d-LraD9jFSkDEXDSL78l2yKFei8Pc2N7weSSfMyRi1fLw",
+            "description": "Optional, as in responses. Has to belong to the collection and the key."
+          }
+        }
+      }
+    }
+  }
+}

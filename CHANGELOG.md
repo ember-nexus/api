@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   content type `application/x-ndjson` create, change and delete up to 10000 elements with one request. The response
   `207 Multi-Status` counts the successful and failed lines and contains one result per line,
   `Prefer: orphans=reject` refuses deletions which would leave elements without an owner.
+- **External identifiers** ([#619](https://github.com/ember-nexus/api/issues/619)): elements can be created with the key
+  which they have in another system, `"externalId": {"collection": "<uuid>", "key": ["42", "DE"]}`, so clients which
+  import data do not have to store element ids.
+  - The new built-in type `ExternalCollection` represents one external data set, usually a table. Its property
+    `elementType` defines the type of its elements, and it owns all nodes which are created with its external ids.
+    Existing nodes with this label have to follow the built-in schema from now on when they are written.
+  - The external id `<collectionUuid>-<hash>` can be used instead of the UUID in the URLs of elements, their files and
+    renditions, and in `start` and `end` of new relations. Responses contain it in the field `externalId`.
+  - Bulk requests accept `externalId` in all methods. `PUT` and `PATCH` never create elements, an external id which is in
+    use already is answered with `409 Conflict`.
 - **Idempotency keys** ([#591](https://github.com/ember-nexus/api/issues/591)): writing endpoints accept the header
   `Idempotency-Key`. A repeated request is executed once and gets the stored response, marked with
   `Idempotent-Replayed`. Responses are stored in the system bucket for at least 24 hours (`IDEMPOTENCY_KEY_TTL`), and

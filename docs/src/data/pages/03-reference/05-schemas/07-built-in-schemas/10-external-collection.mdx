@@ -1,0 +1,20 @@
+---
+type: reference
+title: ExternalCollection
+---
+
+import schema from '../../../../../../../tests/Recordings/built-in-schemas/ExternalCollection.json';
+
+`ExternalCollection` is the built-in node label of external data sets, usually one table of another system, see
+[external identifiers](/reference/elements/external-identifiers). Its elements can be addressed by the keys which they
+have in that system. External collections are created, changed, shared and deleted like any other node.
+
+- `name` is optional and can be chosen freely.
+- `elementType` is the node label or relation type of the elements in the collection. It has to be a type which clients
+  can create, so [reserved data types](/reference/security#reserved-data-types) are refused. It can not be changed once
+  the collection has elements.
+
+The definition below is generated from the code of the API. Schemas of built-in types can extend it, but never overrule
+it, see [built-in schemas](/reference/schemas/built-in-schemas).
+
+<Code lang="json" class="scrollable-code" code={JSON.stringify(schema, null, 2)} />

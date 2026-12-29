@@ -41,7 +41,7 @@ class PatchElementController extends AbstractController
         '/{id}',
         name: 'patch-element',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
         ],
         methods: ['PATCH']
     )]

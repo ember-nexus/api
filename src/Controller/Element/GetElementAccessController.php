@@ -40,7 +40,7 @@ class GetElementAccessController extends AbstractController
         '/{id}/access',
         name: 'get-element-access',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
         ],
         methods: ['GET']
     )]

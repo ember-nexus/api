@@ -38,7 +38,7 @@ class GetElementRenditionController extends AbstractController
         '/{id}/rendition/{name}',
         name: 'get-element-rendition',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
             'name' => '[a-z0-9][a-z0-9._-]*',
         ],
         methods: ['GET']

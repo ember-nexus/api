@@ -6,26 +6,39 @@ title: High-throughput data synchronization
 This guide shows how to keep the data of another system up to date in Ember Nexus with
 [bulk requests](/guide/bulk-requests). The example is an online shop which copies its product catalog every night.
 
-## 1. Give every product an id
+## 1. Create a collection for every table
 
-Let your client generate the [element ids](/reference/elements/element-id), and store them next to your own keys:
+Every product has a key in the shop already, its article number. With
+[external ids](/reference/elements/external-identifiers), Ember Nexus remembers which element belongs to which key, so
+your client does not have to store any [element ids](/reference/elements/element-id).
 
-| Product in the shop | Element id                              |
-| ------------------- | --------------------------------------- |
-| `MUG-01`            | `02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf` |
-| `MUG-02`            | `02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA` |
+Create one `ExternalCollection` for every table which you copy, here for the products, the categories, and the relations
+between them. This is done once, by sending these lines to [`POST /`](/api/post-index):
 
-You can then update or delete a product without searching for it. Sending a product twice does not create a duplicate
-either, because an id can only be used once.
+```json
+{"type": "ExternalCollection", "id": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "data": {"name": "Products", "elementType": "Product"}}
+{"type": "ExternalCollection", "id": "02IiNr0GQfxxQrJGeYmgjgHmZNzFbCkHzEM3y", "data": {"name": "Categories", "elementType": "Category"}}
+{"type": "ExternalCollection", "id": "02IiNr0GQfxxQrIOu7xQTR1MclOfBltMDhzcE", "data": {"name": "Products in categories", "elementType": "IS_IN_CATEGORY"}}
+```
+
+Store the ids of the three collections in the configuration of your client. The collections own their nodes, so sharing
+a collection shares everything in it.
 
 ## 2. Load the catalog
 
-Create the categories first, here "Mugs" with the id `02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN`. Then send the products of
-each category to it:
+Send the categories and products with the keys of the shop. The type comes from the collection:
 
 ```json
-{"type": "Product", "id": "02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf", "data": {"name": "Blue mug", "price": 12.5}}
-{"type": "Product", "id": "02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA", "data": {"name": "Red mug", "price": 9}}
+{"externalId": {"collection": "02IiNr0GQfxxQrJGeYmgjgHmZNzFbCkHzEM3y", "key": ["mugs"]}, "data": {"name": "Mugs"}}
+{"externalId": {"collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "key": ["MUG-01"]}, "data": {"name": "Blue mug", "price": 12.5}}
+{"externalId": {"collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "key": ["MUG-02"]}, "data": {"name": "Red mug", "price": 9}}
+```
+
+Then send the relations. They refer to their nodes by external id, and have one themselves, made of both keys:
+
+```json
+{"externalId": {"collection": "02IiNr0GQfxxQrIOu7xQTR1MclOfBltMDhzcE", "key": ["MUG-01", "mugs"]}, "start": {"collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "key": ["MUG-01"]}, "end": {"collection": "02IiNr0GQfxxQrJGeYmgjgHmZNzFbCkHzEM3y", "key": ["mugs"]}}
+{"externalId": {"collection": "02IiNr0GQfxxQrIOu7xQTR1MclOfBltMDhzcE", "key": ["MUG-02", "mugs"]}, "start": {"collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "key": ["MUG-02"]}, "end": {"collection": "02IiNr0GQfxxQrJGeYmgjgHmZNzFbCkHzEM3y", "key": ["mugs"]}}
 ```
 
 ```bash
@@ -33,17 +46,19 @@ curl \
   -H 'Authorization: Bearer secret-token:M3WHIDj4q62EY0XiZFMLnv' \
   -H 'Content-Type: application/x-ndjson' \
   -H 'Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"' \
-  --data-binary @mugs-0001.ndjson \
-  https://api.example.com/02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN
+  --data-binary @catalog-0001.ndjson \
+  https://api.example.com/
 ```
 
 - Split large catalogs into batches. About 1000 lines per request are a good start.
 - Keep batches below about 10 MB, and send large texts in smaller batches.
-- Give relations an `id` as well, so that sending a batch again does not create them a second time.
 - Batches which do not depend on each other can be sent in parallel. Send relations after the batches which create their
-  nodes.
-- Use categories or similar groups instead of putting everything into one element, see
-  [organizing data](/guide/organizing-data).
+  nodes, or in the same one.
+- Always write a key in the same way: `MUG-01` and `mug-01` are different products.
+- Large collections have very many children. Address products by their external ids instead of listing the children of
+  the collection.
+
+If the import crashes, just start it again. Lines which were already saved fail with `409`, the others are created.
 
 ## 3. Send the changes every night
 
@@ -51,38 +66,51 @@ Send only what has changed since the last run. Tonight the blue mug got cheaper,
 green mug is new:
 
 ```json
-{"method": "PATCH", "id": "02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf", "data": {"price": 10}}
-{"method": "DELETE", "id": "02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA"}
-{"method": "POST", "type": "Product", "id": "02IiNr0GOnGDqcho5adnseWkNNcoz7fA7tFnO", "data": {"name": "Green mug", "price": 11}}
+{"method": "PATCH", "externalId": {"collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "key": ["MUG-01"]}, "data": {"price": 10}}
+{"method": "DELETE", "externalId": {"collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "key": ["MUG-02"]}}
+{"method": "POST", "externalId": {"collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "key": ["MUG-03"]}, "data": {"name": "Green mug", "price": 11}}
 ```
 
 `PATCH` keeps properties which were added in Ember Nexus, e.g. a rating. Use `PUT` if the product should look exactly
 like in the shop: properties which are not sent are removed.
 
-There is no "create or update" method. Your table of ids tells you which products exist already.
+There is no "create or update" method. If you do not know which products exist already, send `PATCH` for all of them, with
+all properties. Then send `POST` for the lines which failed with `404`.
+
+<Note title="Deleting a product can delete more">
+    If somebody added a note to the red mug which only this product owns, the note is deleted with it. Send the header
+    `Prefer: orphans=reject` to prevent this: such a `DELETE` line then fails with `409`, and the product stays.
+</Note>
+
+A product which was deleted can be created again with the same key. It is a new element with a new `id` though, and the
+relations and shares of the old one are lost. If products disappear only for some time, update a property like `active`
+instead of deleting them.
 
 ## 4. Check the results
 
 If `failed` in the response is not `0`, look at the `status` of the lines in `results`:
 
-| Status        | Meaning                                              | What to do                        |
-| ------------- | ---------------------------------------------------- | --------------------------------- |
-| `201`, `204`  | The change was saved.                                | Nothing.                          |
-| `409`, `423`  | The element is in use or locked.                     | Send the line again later.        |
-| `500`         | The server had an error, the line may be saved partly. | See below.                        |
-| `424`         | A node of this relation is missing or gets deleted.  | Fix the node, then send both.     |
-| Other `4xx`   | The line can not be processed as it is.              | Fix the line before sending it.   |
+| Status             | Meaning                                                                    | What to do                                    |
+| ------------------ | -------------------------------------------------------------------------- | --------------------------------------------- |
+| `201`, `204`       | The change was saved.                                                      | Nothing.                                      |
+| `404`              | The product, or a node of the relation, does not exist or is not readable. | `PATCH` or `PUT`: send a `POST` instead.      |
+| `409` for `POST`   | The external id exists already, or is being created by another request.    | Send a `PATCH` or `PUT` if data has changed.  |
+| `409` for `DELETE` | Other elements would lose their owner, or the element is in use.           | Read the `detail` of the problem.             |
+| `409` for others   | The element is in use.                                                     | Send the line again later.                    |
+| `423`              | The element or its type is locked.                                         | Send the line again later.                    |
+| `424`              | A node of this relation could not be created or gets deleted.              | Fix the node, then send both.                 |
+| `500`              | The server had an error, the line may be saved partly.                     | See below.                                    |
+| Other `4xx`        | The line can not be processed as it is.                                    | Fix the line before sending it.               |
 
 A line which failed with `500` may have changed the element already, so do not just send it again:
 
 - For `POST`, `PUT` and `PATCH`, send a `PUT` with all properties of a node or relation which exists, and a `POST` if it
-  does not. A second `POST` alone repairs nothing: it fails with
-  [`400 Reserved identifier`](/api/get-error-400-reserved-identifier), even if only a part of the element was saved. An
+  does not. A second `POST` alone repairs nothing: it fails with `409`, even if only a part of the element was saved. An
   element which was created partly may stay missing in the search, delete and create it again in this case.
 - A `DELETE` can not be repeated: if the element is gone, it fails with `404`.
 
-If you send a line again after you have lost its response, `400 Reserved identifier` and `404` usually mean that the
-first attempt did work.
+If you send a line again after you have lost its response, `409` for a `POST` and `404` for a `DELETE` usually mean that
+the first attempt did work.
 
 ## 5. Repeat a request after a lost connection
 
@@ -101,3 +129,28 @@ body with the same key within 24 hours:
     A `207` response is stored even if some of its lines failed, so the same key always returns the same failures. Send
     the failed lines in a new request with a new key.
 </Note>
+
+## Alternative: generate the element ids yourself
+
+If you do not want to use external collections, e.g. because the products should be owned by their category, your client
+can generate the `id` of every element and store it next to its own key:
+
+| Product in the shop | Element id                              |
+| ------------------- | --------------------------------------- |
+| `MUG-01`            | `02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf` |
+| `MUG-02`            | `02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA` |
+
+Send the products of each category to [`POST /<uuid>`](/api/post-element) with the id of the category, and use the `id`
+in all lines:
+
+```json
+{"type": "Product", "id": "02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf", "data": {"name": "Blue mug", "price": 12.5}}
+{"method": "PATCH", "id": "02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA", "data": {"price": 8}}
+```
+
+- Store the ids before you send the first request. Without the table, you can not find the elements again.
+- Give relations an `id` as well, so that sending a batch again does not create them a second time.
+- An `id` which exists already fails with [`400 Reserved identifier`](/api/get-error-400-reserved-identifier) instead of
+  `409`. Ids of deleted elements should not be used again, generate a new one.
+- Use categories or similar groups instead of putting everything into one element, see
+  [organizing data](/guide/organizing-data).

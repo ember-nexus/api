@@ -28,6 +28,8 @@ enum RedisPrefixType: string
     case LOCK_FILE_CREATION = 'lock:file-creation:';
     case FILE_REPLACEMENT = 'file-replacement:';
     case LOCK_ELEMENT_REQUEST = 'lock:element-request:';
+    /** held while an element with this external id is created */
+    case LOCK_EXTERNAL_ID = 'lock:external-id:';
     case LOCK_RENDITION = 'lock:rendition:';
     case RENDITION_METRICS_REQUESTS = 'rendition:metrics:requests';
     case LOCK_WEBDAV_CREATION = 'lock:webdav-creation:';

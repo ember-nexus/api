@@ -112,6 +112,10 @@ class BuiltInSchemaProvider
                 'finalizationError' => $this->property('string'),
             ]),
             $this->node('Group'),
+            $this->node('ExternalCollection', [
+                'name' => $this->property('string'),
+                'elementType' => $this->property('string', required: true),
+            ]),
             $this->node('SavedSearch', [
                 'query' => $this->property('object'),
             ]),
