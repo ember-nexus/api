@@ -25,6 +25,8 @@ class NoContentResponseFactory
         $headers->set('Upload-Offset', sprintf('%d', $upload->getUploadOffset()));
 
         if (null !== $location) {
+            // PHP refuses header values with line breaks, so the value of a request cannot add headers
+            /** @psalm-suppress TaintedHeader */
             $headers->set('Location', $location);
         }
 
@@ -34,6 +36,8 @@ class NoContentResponseFactory
         }
         $finalizationError = $upload->getFinalizationError();
         if (null !== $finalizationError) {
+            // line breaks are removed, the header cannot add further headers
+            /** @psalm-suppress TaintedHeader */
             $headers->set('Upload-Finalization-Error', trim(str_replace(["\r", "\n"], ' ', $finalizationError)));
         }
         $uploadLength = $upload->getUploadLength();

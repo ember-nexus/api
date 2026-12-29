@@ -59,7 +59,7 @@ class IfMatchControllerEventListener
             return;
         }
         $rawEtags = $event->getRequest()->headers->get('If-Match');
-        if (null == $rawEtags) {
+        if (null === $rawEtags || '' === $rawEtags) {
             return;
         }
         $rawEtags = explode(',', $rawEtags);
@@ -90,7 +90,7 @@ class IfMatchControllerEventListener
                 }
             } while ($changed);
         }
-        if (!in_array($currentRequestEtag->getEtag(), $etags)) {
+        if (!in_array($currentRequestEtag->getEtag(), $etags, true)) {
             throw $this->client412PreconditionFailedExceptionFactory->createFromTemplate();
         }
     }

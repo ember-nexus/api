@@ -1,0 +1,26 @@
+---
+endpoint: get-error-424-failed-dependency
+group: error
+method: get
+name: 424 failed dependency
+endpointUrl: /error/424/failed-dependency
+swaggerUrl: /error/424/failed-dependency
+---
+
+General error response. As this endpoint is static, it can not return specific details or logs for a previously sent
+error response.
+
+Returned for single lines of [bulk requests](/api/post-index) which depend on another line of the same request, e.g. a
+relation whose start or end node could not be created, or is deleted by the same request.
+
+Example problem object of a line:
+
+```json
+{
+  "type": "https://api.example.com/error/424/failed-dependency",
+  "title": "Failed Dependency",
+  "status": 424,
+  "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+  "detail": "The element of 'start' could not be created."
+}
+```

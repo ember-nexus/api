@@ -33,6 +33,69 @@ class ElementLockTreeService
     }
 
     /**
+     * The ancestors of many elements, with one query per label.
+     *
+     * @param list<Uuid> $elementIds
+     *
+     * @return array<string, list<string>> ancestor ids by element id, elements without ancestors are left out
+     */
+    public function getAncestorIdsMany(array $elementIds): array
+    {
+        return $this->getIdsMany('UNWIND $elementIds AS elementId MATCH (:%s {id: elementId})<-[:OWNS*1..]-(other) RETURN elementId, collect(DISTINCT other.id) AS ids', $elementIds);
+    }
+
+    /**
+     * The descendants of many elements, with one query per label.
+     *
+     * @param list<Uuid>        $elementIds
+     * @param list<string>|null $candidates if given, only these are returned
+     *
+     * @return array<string, list<string>> descendant ids by element id, elements without descendants are left out
+     */
+    public function getDescendantIdsMany(array $elementIds, ?array $candidates = null): array
+    {
+        if ([] === $candidates) {
+            return [];
+        }
+        $filter = null === $candidates ? '' : ' WHERE other.id IN $candidates';
+
+        return $this->getIdsMany('UNWIND $elementIds AS elementId MATCH (:%s {id: elementId})-[:OWNS*1..]->(other)'.$filter.' RETURN elementId, collect(DISTINCT other.id) AS ids', $elementIds, $candidates ?? []);
+    }
+
+    /**
+     * @param list<Uuid>   $elementIds
+     * @param list<string> $candidates
+     *
+     * @return array<string, list<string>>
+     */
+    private function getIdsMany(string $query, array $elementIds, array $candidates = []): array
+    {
+        $idsByLabel = [];
+        foreach ($this->elementTypeService->resolveMany($elementIds) as $id => $resolved) {
+            // relations have no `OWNS` neighbourhood
+            if (null !== $resolved && $resolved->isNode()) {
+                $idsByLabel[$resolved->getType()][] = $id;
+            }
+        }
+        $idsByElement = [];
+        foreach ($idsByLabel as $label => $ids) {
+            $result = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
+                sprintf($query, CypherHelper::escapeIdentifier($label)),
+                ['elementIds' => $ids, 'candidates' => $candidates]
+            ));
+            foreach ($result as $row) {
+                $elementId = $row->get('elementId');
+                $otherIds = $row->get('ids');
+                if (is_string($elementId) && $otherIds instanceof Traversable) {
+                    $idsByElement[$elementId] = array_values(array_filter(iterator_to_array($otherIds), is_string(...)));
+                }
+            }
+        }
+
+        return $idsByElement;
+    }
+
+    /**
      * @param list<string>|null $candidates if given, only these are returned
      *
      * @return list<string>

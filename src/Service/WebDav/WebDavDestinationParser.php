@@ -27,7 +27,7 @@ class WebDavDestinationParser
 
     public function parse(Request $request): WebDavDestination
     {
-        $overwrite = strtoupper(trim((string) $request->headers->get('Overwrite', 'T')));
+        $overwrite = strtoupper(trim($request->headers->get('Overwrite', 'T')));
         if ('T' !== $overwrite && 'F' !== $overwrite) {
             throw $this->client400BadContentExceptionFactory->createFromDetail("Header 'Overwrite' has to be 'T' or 'F'.");
         }

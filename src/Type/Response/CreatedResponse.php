@@ -21,6 +21,8 @@ class CreatedResponse extends Response
         if (null !== $location) {
             $headers['Location'] = $location;
         }
+        // PHP refuses header values with line breaks, so the value of a request cannot add headers
+        /** @psalm-suppress TaintedHeader */
         parent::__construct(null, $status, $headers);
     }
 

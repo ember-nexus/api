@@ -108,6 +108,57 @@ class AccessChecker
     }
 
     /**
+     * Checks the access of the user to many nodes of one label with one query and remembers the granted ones for the
+     * rest of the request, see {@see hasAccessToElement()}. Only access without any condition is found, everything
+     * else stays unknown and is checked by {@see hasAccessToElement()} on its own, so that this never changes an answer.
+     *
+     * @param list<string> $nodeIds
+     *
+     * @return list<string> the ids of the nodes to which the user holds the access without any condition
+     */
+    public function rememberUnconditionalAccessToNodes(Uuid $userId, string $label, array $nodeIds, AccessType $accessType): array
+    {
+        if ([] === $nodeIds) {
+            return [];
+        }
+        $match = "MATCH (user:User {id: \$userId})\n".
+            "UNWIND \$ids AS elementId\n".
+            'MATCH (element:'.CypherHelper::escapeIdentifier($label)." {id: elementId})\n";
+        if (AccessType::READ === $accessType) {
+            $query = $match.
+                ReadAccessCypherHelper::unconditionalReadPathMatch('element').
+                "WITH user, element, path\n".
+                "WHERE user.id = element.id OR path IS NOT NULL\n".
+                'RETURN DISTINCT element.id AS elementId';
+        } else {
+            $accessRelation = sprintf('HAS_%s_ACCESS', $accessType->value);
+            $query = $match.
+                sprintf("WHERE user.id = element.id OR EXISTS {\n  MATCH path=(element)<-[:OWNS|%s*%d..]-()<-[:IS_IN_GROUP*0..]-(user)\n", $accessRelation, $this->getMinimumAccessRelationsHops($accessType)).
+                "  WHERE ALL(relation IN relationships(path) WHERE\n".
+                "    type(relation) IN ['IS_IN_GROUP', 'OWNS']\n".
+                "    OR (type(relation) = '".$accessRelation."' AND relation.onLabel IS NULL AND relation.onParentLabel IS NULL AND relation.onState IS NULL AND relation.onCreatedByUser IS NULL)\n".
+                "  )\n".
+                "}\n".
+                'RETURN DISTINCT element.id AS elementId';
+        }
+        $result = $this->cypherEntityManager->getClient()->runStatement(Statement::create($query, [
+            'userId' => $userId->toString(),
+            'ids' => $nodeIds,
+        ]));
+        $grantedIds = [];
+        foreach ($result as $row) {
+            $rawElementId = $row->get('elementId');
+            if (!is_string($rawElementId)) {
+                throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected cypher response to return property elementId as string, not %s.', get_debug_type($rawElementId))); // @codeCoverageIgnore
+            }
+            $grantedIds[] = $rawElementId;
+            $this->accessResultCacheService->set($userId, Uuid::fromString($rawElementId), $accessType, true);
+        }
+
+        return $grantedIds;
+    }
+
+    /**
      * Whether the user holds the access on the node without any condition (onLabel, onParentLabel, onState,
      * onCreatedByUser): through their own user node, ownership, group membership and unconditional access relations
      * only. Access which depends on a condition may only cover a part of what the node owns, so it must not be passed

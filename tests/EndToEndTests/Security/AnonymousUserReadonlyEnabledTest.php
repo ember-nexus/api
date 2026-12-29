@@ -27,6 +27,16 @@ class AnonymousUserReadonlyEnabledTest extends BaseRequestTestCase
         $this->assertIsProblemResponse($response, 403);
     }
 
+    public function testAnonymousUserCanNotSendBulkRequestsWithoutToken(): void
+    {
+        $ownId = $this->getBody($this->runGetRequest('/me', null))['id'];
+
+        foreach (['/', '/'.$ownId] as $path) {
+            $response = $this->runUploadRequest('POST', $path, '{"type":"Data"}', null, ['Content-Type' => 'application/x-ndjson']);
+            $this->assertIsProblemResponse($response, 403);
+        }
+    }
+
     public function testAnonymousUserCanStillSearchWithoutToken(): void
     {
         $response = $this->runPostRequest('/search', null, ['steps' => []]);

@@ -1,0 +1,103 @@
+---
+type: guide
+title: High-throughput data synchronization
+---
+
+This guide shows how to keep the data of another system up to date in Ember Nexus with
+[bulk requests](/guide/bulk-requests). The example is an online shop which copies its product catalog every night.
+
+## 1. Give every product an id
+
+Let your client generate the [element ids](/reference/elements/element-id), and store them next to your own keys:
+
+| Product in the shop | Element id                              |
+| ------------------- | --------------------------------------- |
+| `MUG-01`            | `02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf` |
+| `MUG-02`            | `02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA` |
+
+You can then update or delete a product without searching for it. Sending a product twice does not create a duplicate
+either, because an id can only be used once.
+
+## 2. Load the catalog
+
+Create the categories first, here "Mugs" with the id `02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN`. Then send the products of
+each category to it:
+
+```json
+{"type": "Product", "id": "02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf", "data": {"name": "Blue mug", "price": 12.5}}
+{"type": "Product", "id": "02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA", "data": {"name": "Red mug", "price": 9}}
+```
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:M3WHIDj4q62EY0XiZFMLnv' \
+  -H 'Content-Type: application/x-ndjson' \
+  -H 'Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"' \
+  --data-binary @mugs-0001.ndjson \
+  https://api.example.com/02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN
+```
+
+- Split large catalogs into batches. About 1000 lines per request are a good start.
+- Keep batches below about 10 MB, and send large texts in smaller batches.
+- Give relations an `id` as well, so that sending a batch again does not create them a second time.
+- Batches which do not depend on each other can be sent in parallel. Send relations after the batches which create their
+  nodes.
+- Use categories or similar groups instead of putting everything into one element, see
+  [organizing data](/guide/organizing-data).
+
+## 3. Send the changes every night
+
+Send only what has changed since the last run. Tonight the blue mug got cheaper, the red mug was discontinued, and a
+green mug is new:
+
+```json
+{"method": "PATCH", "id": "02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf", "data": {"price": 10}}
+{"method": "DELETE", "id": "02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA"}
+{"method": "POST", "type": "Product", "id": "02IiNr0GOnGDqcho5adnseWkNNcoz7fA7tFnO", "data": {"name": "Green mug", "price": 11}}
+```
+
+`PATCH` keeps properties which were added in Ember Nexus, e.g. a rating. Use `PUT` if the product should look exactly
+like in the shop: properties which are not sent are removed.
+
+There is no "create or update" method. Your table of ids tells you which products exist already.
+
+## 4. Check the results
+
+If `failed` in the response is not `0`, look at the `status` of the lines in `results`:
+
+| Status        | Meaning                                              | What to do                        |
+| ------------- | ---------------------------------------------------- | --------------------------------- |
+| `201`, `204`  | The change was saved.                                | Nothing.                          |
+| `409`, `423`  | The element is in use or locked.                     | Send the line again later.        |
+| `500`         | The server had an error, the line may be saved partly. | See below.                        |
+| `424`         | A node of this relation is missing or gets deleted.  | Fix the node, then send both.     |
+| Other `4xx`   | The line can not be processed as it is.              | Fix the line before sending it.   |
+
+A line which failed with `500` may have changed the element already, so do not just send it again:
+
+- For `POST`, `PUT` and `PATCH`, send a `PUT` with all properties of a node or relation which exists, and a `POST` if it
+  does not. A second `POST` alone repairs nothing: it fails with
+  [`400 Reserved identifier`](/api/get-error-400-reserved-identifier), even if only a part of the element was saved. An
+  element which was created partly may stay missing in the search, delete and create it again in this case.
+- A `DELETE` can not be repeated: if the element is gone, it fails with `404`.
+
+If you send a line again after you have lost its response, `400 Reserved identifier` and `404` usually mean that the
+first attempt did work.
+
+## 5. Repeat a request after a lost connection
+
+If the connection breaks, you do not know whether the batch was processed. This is what the
+[`Idempotency-Key`](/guide/caching-and-conditional-requests#safe-retries-with-idempotency-key) in the request above is
+for. Use a new key for every batch, and keep the batch until you have its response. To repeat it, send exactly the same
+body with the same key within 24 hours:
+
+- If the batch was processed, it is not executed again and you get the stored response.
+- If it failed with a server error (`5xx`), you get the same error again, as parts of the batch may have been written.
+  Check the current state, and send what is missing with a new key.
+- If it is still running, you get `409`. Try again a little later.
+- If it never arrived, it is executed now.
+
+<Note title="Use a new key for failed lines">
+    A `207` response is stored even if some of its lines failed, so the same key always returns the same failures. Send
+    the failed lines in a new request with a new key.
+</Note>

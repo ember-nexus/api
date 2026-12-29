@@ -15,7 +15,17 @@ class ElementPreDeleteEvent implements EventInterface
 
     public function __construct(
         private NodeElementInterface|RelationElementInterface $element,
+        private bool $batched = false,
     ) {
+    }
+
+    /**
+     * Whether the element is part of a bulk write, whose ETags and search access are handled for all elements at once
+     * by the writer instead of by the listeners of this event.
+     */
+    public function isBatched(): bool
+    {
+        return $this->batched;
     }
 
     public function getElement(): RelationElementInterface|NodeElementInterface

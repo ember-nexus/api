@@ -53,7 +53,7 @@ class DeleteDescendantsCommand extends Command
         }
 
         $deadline = $this->cronTimeBudgetService->getDeadline();
-        $drain = (bool) $input->getOption('drain');
+        $drain = $input->getOption('drain');
         if (null === $deadline) {
             $this->io->writeln('  Running interactively; no time limit applied, terminating once the queue is empty.');
         }

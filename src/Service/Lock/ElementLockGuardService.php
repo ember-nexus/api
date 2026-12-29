@@ -34,7 +34,80 @@ class ElementLockGuardService
             return;
         }
 
-        throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("The element with id '%s' is locked, wait until it is unlocked or the lock expires.", $elementId->toString()));
+        throw $this->createLockedException($elementId);
+    }
+
+    /**
+     * Like assertNotLocked() for many elements at once.
+     *
+     * @param list<Uuid> $elementIds
+     *
+     * @return array<string, Client423LockedException> by the id of every element which must not be changed
+     */
+    public function getLockedRefusals(array $elementIds): array
+    {
+        if ([] === $elementIds || !$this->elementLockService->hasAnyLocks()) {
+            return [];
+        }
+        $refusals = [];
+        foreach (array_keys($this->elementLockService->getLockedIds($elementIds)) as $id) {
+            $refusals[(string) $id] = $this->createLockedException(Uuid::fromString((string) $id));
+        }
+
+        return $refusals;
+    }
+
+    /**
+     * Like assertCanBeRemoved(), assertNoDescendantLocked() and assertNotLocked() for many elements at once.
+     *
+     * @param list<Uuid>                $elementIds
+     * @param array<string, list<Uuid>> $folderIdsById the folders which lose a member, by element id
+     *
+     * @return array<string, Client423LockedException> by the id of every element which must not be deleted
+     */
+    public function getRemovalRefusals(array $elementIds, array $folderIdsById): array
+    {
+        if ([] === $elementIds || !$this->elementLockService->hasAnyLocks()) {
+            return [];
+        }
+        $allFolderIds = [];
+        foreach ($folderIdsById as $folderIds) {
+            foreach ($folderIds as $folderId) {
+                $allFolderIds[$folderId->toString()] = $folderId;
+            }
+        }
+        $lockedFolderIds = $this->elementLockService->getLockedIds(array_values($allFolderIds));
+        $withLockedDescendants = $this->elementLockService->getIdsWithLockedDescendants($elementIds);
+        $refusals = $this->getLockedRefusals($elementIds);
+        foreach ($elementIds as $elementId) {
+            $id = $elementId->toString();
+            foreach ($folderIdsById[$id] ?? [] as $folderId) {
+                if (isset($lockedFolderIds[$folderId->toString()])) {
+                    $refusals[$id] = $this->createFolderLockedException($elementId);
+                    continue 2;
+                }
+            }
+            if (isset($withLockedDescendants[$id])) {
+                $refusals[$id] = $this->createDescendantLockedException($elementId);
+            }
+        }
+
+        return $refusals;
+    }
+
+    private function createLockedException(Uuid $elementId): Client423LockedException
+    {
+        return $this->client423LockedExceptionFactory->createFromDetail(sprintf("The element with id '%s' is locked, wait until it is unlocked or the lock expires.", $elementId->toString()));
+    }
+
+    private function createFolderLockedException(Uuid $elementId): Client423LockedException
+    {
+        return $this->client423LockedExceptionFactory->createFromDetail(sprintf("The element with id '%s' is part of a locked folder, wait until it is unlocked or the lock expires.", $elementId->toString()));
+    }
+
+    private function createDescendantLockedException(Uuid $elementId): Client423LockedException
+    {
+        return $this->client423LockedExceptionFactory->createFromDetail(sprintf("An element below the element with id '%s' is locked, wait until it is unlocked or the lock expires.", $elementId->toString()));
     }
 
     /**
@@ -49,7 +122,7 @@ class ElementLockGuardService
     {
         foreach ($folderIds as $folderId) {
             if ([] !== $this->elementLockService->getEffectiveLocks($folderId)) {
-                throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("The element with id '%s' is part of a locked folder, wait until it is unlocked or the lock expires.", $elementId->toString()));
+                throw $this->createFolderLockedException($elementId);
             }
         }
     }
@@ -119,7 +192,7 @@ class ElementLockGuardService
             return;
         }
 
-        throw $this->client423LockedExceptionFactory->createFromDetail(sprintf("An element below the element with id '%s' is locked, wait until it is unlocked or the lock expires.", $elementId->toString()));
+        throw $this->createDescendantLockedException($elementId);
     }
 
     /**

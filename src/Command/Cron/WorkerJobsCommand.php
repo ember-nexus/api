@@ -66,7 +66,7 @@ class WorkerJobsCommand extends Command
         }
 
         $deadline = $this->cronTimeBudgetService->getDeadline();
-        $drain = (bool) $input->getOption('drain') || null === $deadline;
+        $drain = $input->getOption('drain') || null === $deadline;
         $lastDeadLetterRun = 0;
         $total = 0;
         do {

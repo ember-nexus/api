@@ -79,6 +79,71 @@ class ElementLockService
     }
 
     /**
+     * Like getEffectiveLocks() for many elements at once.
+     *
+     * @param list<Uuid> $elementIds
+     *
+     * @return array<string, true> ids of the elements which are locked
+     */
+    public function getLockedIds(array $elementIds): array
+    {
+        $locked = array_fill_keys(array_keys($this->getLocksMany($elementIds)), true);
+        if (!$this->hasIndexedElements(true)) {
+            return $locked;
+        }
+
+        return $locked + $this->filterByLocks($this->elementLockTreeService->getAncestorIdsMany($elementIds), true);
+    }
+
+    /**
+     * Like getDescendantLocks() for many elements at once.
+     *
+     * @param list<Uuid> $elementIds
+     *
+     * @return array<string, true> ids of the elements which have a locked element below them
+     */
+    public function getIdsWithLockedDescendants(array $elementIds): array
+    {
+        $indexKey = (string) $this->redisKeyFactory->getElementLockIndexRedisKey(false);
+        $size = $this->redisClient->hlen($indexKey);
+        if (0 === $size) {
+            return [];
+        }
+        $candidates = null;
+        if ($size <= self::LOOKUP_BATCH_SIZE) {
+            /** @var list<string> $candidates */
+            $candidates = $this->redisClient->hkeys($indexKey);
+        }
+
+        return $this->filterByLocks($this->elementLockTreeService->getDescendantIdsMany($elementIds, $candidates), false);
+    }
+
+    /**
+     * @param array<string, list<string>> $otherIdsById
+     *
+     * @return array<string, true> ids for which at least one of the other elements is locked
+     */
+    private function filterByLocks(array $otherIdsById, bool $onlyInfinite): array
+    {
+        if ([] === $otherIdsById) {
+            return [];
+        }
+        $locks = $this->getIndexedLocks(array_values(array_unique(array_merge(...array_values($otherIdsById)))), $onlyInfinite);
+
+        $matches = array_filter($otherIdsById, static fn (array $otherIds): bool => [] !== array_intersect_key($locks, array_flip($otherIds)));
+
+        return array_fill_keys(array_keys($matches), true);
+    }
+
+    /**
+     * Whether any element is locked at all, so that bulk writes can skip the per element checks if there is none.
+     */
+    public function hasAnyLocks(): bool
+    {
+        return $this->hasIndexedElements(false);
+    }
+
+    /**
      * @return array<string, list<ElementLock>> the locks of depth infinity which the children of an element get through
      *                                          their other owners, by child id
      */

@@ -62,8 +62,8 @@ class IndexEnsureCommand extends Command
             return Command::SUCCESS;
         }
 
-        $nodesOnly = (bool) $input->getOption('nodes-only');
-        $relationsOnly = (bool) $input->getOption('relations-only');
+        $nodesOnly = $input->getOption('nodes-only');
+        $relationsOnly = $input->getOption('relations-only');
         if ($nodesOnly && $relationsOnly) {
             $io->error('The options --nodes-only and --relations-only exclude each other.');
 
@@ -78,6 +78,7 @@ class IndexEnsureCommand extends Command
             nodes: !$relationsOnly,
             relations: !$nodesOnly,
             awaitSeconds: $awaitSeconds,
+            /** @psalm-suppress RedundantCast phpstan only knows mixed here */
             dryRun: (bool) $input->getOption('dry-run'),
             skipReason: $skipReason,
         );

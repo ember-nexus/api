@@ -26,6 +26,9 @@ class CalculateSearchAccessEventListener
     #[AsEventListener]
     public function onElementPostCreate(ElementPostCreateEvent $event): void
     {
+        if ($event->isBatched()) {
+            return;
+        }
         if (AppStateType::LOADING_BACKUP === $this->appStateService->getAppState()) {
             // calculating search access on partial data does not make sense, backup:load does it once all is loaded
             return;

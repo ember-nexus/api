@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upgrade, otherwise the health check fails.
 
 ### Added
+- **Bulk requests** ([#618](https://github.com/ember-nexus/api/issues/618)): `POST /` and `POST /<uuid>` with the
+  content type `application/x-ndjson` create, change and delete up to 10000 elements with one request. The response
+  `207 Multi-Status` counts the successful and failed lines and contains one result per line,
+  `Prefer: orphans=reject` refuses deletions which would leave elements without an owner.
 - **Idempotency keys** ([#591](https://github.com/ember-nexus/api/issues/591)): writing endpoints accept the header
   `Idempotency-Key`. A repeated request is executed once and gets the stored response, marked with
   `Idempotent-Replayed`. Responses are stored in the system bucket for at least 24 hours (`IDEMPOTENCY_KEY_TTL`), and

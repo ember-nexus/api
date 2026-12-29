@@ -1,0 +1,121 @@
+---
+type: guide
+title: Bulk requests
+---
+
+A bulk request creates, changes and deletes many elements at once, which is much faster than sending one request per
+element. This guide uses a small book library as its example.
+
+## Adding books
+
+Write one JSON object per line into a file. This one, `books.ndjson`, adds an author, a book, and the relation between
+them:
+
+```json
+{"type": "Author", "id": "02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN", "data": {"name": "Jane Austen"}}
+{"type": "Book", "id": "02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf", "data": {"name": "Emma"}}
+{"type": "WROTE", "start": "02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN", "end": "02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf"}
+```
+
+The author and the book have an [`id` chosen by the client](/reference/elements/element-id), so that the relation can
+refer to them. Without an `id`, as for the relation, the server creates one.
+
+Send the file to [`POST /`](/api/post-index) with the content type `application/x-ndjson`:
+
+```bash
+curl \
+  -H 'Authorization: Bearer secret-token:M3WHIDj4q62EY0XiZFMLnv' \
+  -H 'Content-Type: application/x-ndjson' \
+  --data-binary @books.ndjson \
+  https://api.example.com/
+```
+
+Use `--data-binary`, because `-d` removes the line breaks. The response has the status `207 Multi-Status`. It counts the lines
+which succeeded and failed, and contains one result per line in the same order:
+
+```json
+{
+  "type": "_BulkResponse",
+  "total": 3,
+  "succeeded": 3,
+  "failed": 0,
+  "results": [
+    { "line": 1, "status": 201, "location": "/02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN" },
+    { "line": 2, "status": 201, "location": "/02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf" },
+    { "line": 3, "status": 201, "location": "/02IiNr0GQeBxcU0CWqaLRdbz8dVNUj9CqjBXi" }
+  ]
+}
+```
+
+## Changing and deleting books
+
+Lines create elements unless they name another `method`. This request adds the year to "Emma", and deletes a book which
+somebody else has already deleted:
+
+```json
+{"method": "PATCH", "id": "02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf", "data": {"year": 1815}}
+{"method": "DELETE", "id": "02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA"}
+```
+
+The first line succeeds, the second one fails (its `problem` is shortened here):
+
+```json
+{
+  "type": "_BulkResponse",
+  "total": 2,
+  "succeeded": 1,
+  "failed": 1,
+  "results": [
+    { "line": 1, "status": 204 },
+    { "line": 2, "status": 404, "problem": { "title": "Not found", "status": 404 } }
+  ]
+}
+```
+
+<Note title="Always check the results">
+    A bulk request is not atomic: "Emma" keeps its new year although the other line failed. The status `207` only means
+    that the lines were processed, not that all of them succeeded: look at `failed`.
+</Note>
+
+## Available methods
+
+| Method   | What it does                                                     | Fields                                        |
+| -------- | ---------------------------------------------------------------- | --------------------------------------------- |
+| `POST`   | Creates a node, or a relation if `start` and `end` are given.    | `type`, optional `id`, `data`, `start`, `end` |
+| `PUT`    | Replaces all properties.                                         | `id`, `data`                                  |
+| `PATCH`  | Changes only the given properties, `null` removes a property.    | `id`, `data`                                  |
+| `DELETE` | Deletes the element, like [`DELETE /<uuid>`](/api/delete-element). | `id`                                          |
+
+Every line follows the same rules as a single request, e.g. for access and [schemas](/reference/schemas).
+
+## Order of processing
+
+The order of the lines does not matter. Ember Nexus always works in this order:
+
+1. create nodes
+2. create relations
+3. replace and update elements
+4. delete elements
+
+If "Emma" can not be created, the relation to it fails too, with the status
+[`424 Failed Dependency`](/api/get-error-424-failed-dependency).
+
+Each element can be changed by only one line per request. Further lines with the same `id` fail with `400`.
+
+## Adding books to a shelf
+
+With `POST /`, new nodes belong to you. To put them into another element, e.g. a shelf, send the lines to
+[`POST /<uuid>`](/api/post-element) with the id of the shelf. Such a request can only create nodes in the shelf, and
+change or delete nodes which are directly in it. Create relations with `POST /`.
+
+## Limits
+
+- A request can have up to 10000 lines. A request with more lines is rejected as a whole, and nothing is changed.
+- The body can have up to 101 MiB. Requests of a few MB are processed best, as the server holds the whole body in
+  memory.
+- Files can not be sent in bulk. Create the elements first, then
+  [upload their files](/guide/working-with-files) one by one.
+- The headers `If-Match` and `If-None-Match` are not supported.
+
+To keep larger amounts of data up to date, and to repeat requests safely, continue with
+[high-throughput data synchronization](/guide/high-throughput-data-synchronization).

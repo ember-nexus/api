@@ -50,4 +50,42 @@ class ElementLockParentService
 
         return $folderIds;
     }
+
+    /**
+     * Like getFolderIds() for many elements at once.
+     *
+     * @param list<Uuid> $elementIds
+     *
+     * @return array<string, list<Uuid>> folder ids by element id, elements without folder are left out
+     */
+    public function getFolderIdsMany(array $elementIds): array
+    {
+        $idsByPattern = [];
+        foreach ($this->elementTypeService->resolveMany($elementIds) as $id => $resolved) {
+            if (null === $resolved) {
+                continue;
+            }
+            if ($resolved->isNode()) {
+                $idsByPattern[sprintf('(folder)-[:OWNS]->(:%s {id: elementId})', CypherHelper::escapeIdentifier($resolved->getType()))][] = $id;
+            } elseif ('OWNS' === $resolved->getType()) {
+                $idsByPattern['(folder)-[:OWNS {id: elementId}]->()'][] = $id;
+            }
+        }
+        $folderIds = [];
+        foreach ($idsByPattern as $pattern => $ids) {
+            $result = $this->cypherEntityManager->getClient()->runStatement(Statement::create(
+                sprintf('UNWIND $elementIds AS elementId MATCH %s WHERE folder:File OR folder:Folder RETURN DISTINCT elementId, folder.id AS id', $pattern),
+                ['elementIds' => $ids]
+            ));
+            foreach ($result as $row) {
+                $elementId = $row->get('elementId');
+                $folderId = $row->get('id');
+                if (is_string($elementId) && is_string($folderId)) {
+                    $folderIds[$elementId][] = Uuid::fromString($folderId);
+                }
+            }
+        }
+
+        return $folderIds;
+    }
 }
