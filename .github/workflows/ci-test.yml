@@ -421,11 +421,13 @@ jobs:
       - cs-lint
       - test-mess-detector
     strategy:
+      # a failure with one database must not hide the results of the others
+      fail-fast: false
       matrix:
         dockerCompose:
-          - "neo4j-5.9-minio"
-          - "neo4j-5.20-seaweedfs"
-          - "neo4j-latest-versitygw"
+          - "neo4j-5.9-minio-valkey"
+          - "neo4j-5.20-seaweedfs-dragonfly"
+          - "neo4j-latest-versitygw-redis"
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/load-docker-image

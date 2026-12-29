@@ -7,15 +7,21 @@ An S3 compatible object storage is the primary database of [files](/reference/el
 the file of every element, never its properties; the metadata of a file, e.g. its size and hash, is a property of the
 element. Resumable [uploads](/reference/elements/upload) store their chunks in S3 until they are merged.
 
+<SupportedDatabases category="object-storage" />
+
 ## Supported services
 
 The API is tested against these S3 compatible services, each with the complete end-to-end test suite:
 
-| Service                                             | Notes                                                                                       |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [MinIO](https://github.com/minio/minio)             | The service of the development setup and of the Docker Compose example.                     |
-| [Versity Gateway](https://github.com/versity/versitygw) | Lifecycle policies are not implemented, see [file storage buckets](/reference/configuration#file-storage-buckets). |
-| [SeaweedFS](https://github.com/seaweedfs/seaweedfs) | Uses its S3 gateway.                                                                        |
+| Service                                                 | Notes                                                                                                                                                                                                                         |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Versity Gateway](https://github.com/versity/versitygw) | The service of the Docker Compose example. Lifecycle policies are not implemented, see [file storage buckets](/reference/configuration#file-storage-buckets). Its posix backend needs a file system with extended attributes. |
+| [SeaweedFS](https://github.com/seaweedfs/seaweedfs)     | Uses its S3 gateway.                                                                                                                                                                                                          |
+| [MinIO](https://github.com/minio/minio)                 | The service of the development setup.                                                                                                                                                                                         |
+
+Earlier versions of the Docker Compose example used MinIO. If your instance was set up with it, do not just replace
+your `docker-compose.yml`: the new storage starts empty. Keep your `minio` services and `S3_ENDPOINT`, or copy all
+buckets first, e.g. with `mc mirror`.
 
 Other services which implement the S3 API, including AWS S3, are likely to work, but are not tested. The
 [`healthcheck`](/command/healthcheck) command shows which provider the API is connected to.

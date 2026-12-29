@@ -152,6 +152,9 @@ export default defineConfig({
   // pages which moved, so that links to their old URLs keep working
   redirects: {
     '/guide/migrating-to-0-2-0': '/guide/migration/migrating-to-0-2-0',
+    '/reference/databases/neo4j': '/reference/databases/graph-databases',
+    '/reference/databases/mongodb': '/reference/databases/document-databases',
+    '/reference/databases/elasticsearch': '/reference/databases/search-engines',
   },
   integrations: [
     trailingSlashRedirect(),

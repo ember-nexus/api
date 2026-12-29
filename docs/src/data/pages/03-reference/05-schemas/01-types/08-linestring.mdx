@@ -39,7 +39,7 @@ The [settings of every property](/reference/schemas#properties) apply as well.
 | Neo4j | not supported | Neo4j has no native type for it, `"storage": "graph"` is rejected with `400 Bad Request` |
 | Elasticsearch | `geo_shape` | search copy |
 
-The [search copy](/reference/databases/elasticsearch) is written unless the property or the type sets `"search": false`.
+The [search copy](/reference/databases/search-engines) is written unless the property or the type sets `"search": false`.
 Where a property is stored is explained in [placement](/reference/schemas/placement).
 
 ## Indices
@@ -50,7 +50,7 @@ Where a property is stored is explained in [placement](/reference/schemas/placem
 
 Positions are `[longitude, latitude]` in WGS 84 (longitude -180 to 180, latitude -90 to 90), longitude first, unlike
 most map UIs, which show latitude first. Lines need at least two positions. Neo4j only stores points, see above. MongoDB
-documents are limited to 16 MB, which limits the number of positions, see [MongoDB](/reference/databases/mongodb).
+documents are limited to 16 MB, which limits the number of positions, see [MongoDB](/reference/databases/document-databases).
 
 ## Example
 

@@ -399,7 +399,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: ./.github/actions/compose-stack-up
         with:
-          compose-file: ./tests/EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+          compose-file: ./tests/EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
           exec-container: api-dev
           prepare-script: ./bin/test-end-to-end-prepare
       - name: End To End Test
@@ -408,7 +408,7 @@ jobs:
       - uses: ./.github/actions/collect-docker-logs
         if: always()
         with:
-          compose-file: ./tests/EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+          compose-file: ./tests/EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
           artifact-name: docker-logs-release-e2e-amd
 
   e2e-test-arm:
@@ -438,7 +438,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: ./.github/actions/compose-stack-up
         with:
-          compose-file: ./tests/EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+          compose-file: ./tests/EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
           exec-container: api-dev
           prepare-script: ./bin/test-end-to-end-prepare
       - name: End To End Test
@@ -447,7 +447,7 @@ jobs:
       - uses: ./.github/actions/collect-docker-logs
         if: always()
         with:
-          compose-file: ./tests/EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+          compose-file: ./tests/EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
           artifact-name: docker-logs-release-e2e-arm
 
 

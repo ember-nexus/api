@@ -10,7 +10,7 @@ x-api-environment: &api-environment
   ELASTIC_AUTH: elasticsearch:9200
   REDIS_AUTH: tcp://redis?password=redis-password
   RABBITMQ_AUTH: amqp://user:password@rabbitmq:5672
-  S3_ENDPOINT: http://minio:9000
+  S3_ENDPOINT: http://seaweedfs:9000
   S3_ACCESS_KEY_ID: accessKey
   S3_SECRET_ACCESS_KEY: secretKey
   # cron commands would otherwise run whenever the scheduler triggers them during the test run; the tty-bypass
@@ -28,11 +28,14 @@ services:
       - elasticsearch
       - redis
       - rabbitmq
-      - minio
+      - seaweedfs
     expose:
       - "80"
     environment:
       DISABLE_CRON: 'true'
+      # overrides the mounted repository's own .env(.test), which point at the "minio" service name used by the
+      # default local dev stack; this scenario's S3-compatible service is named after what it actually runs instead
+      S3_ENDPOINT: http://seaweedfs:9000
       # path container-log-collector forwards api-prod's full container log to; a dedicated volume, kept well away
       # from the repository bind mount above to avoid any collision with its own var/log files
       API_PROD_CONTAINER_LOG_PATH: /shared-logs/container.log
@@ -52,7 +55,7 @@ services:
       - elasticsearch
       - redis
       - rabbitmq
-      - minio
+      - seaweedfs
     expose:
       - "80"
     environment: *api-environment
@@ -63,7 +66,7 @@ services:
       - ./jwt:/etc/ember-nexus/jwt:ro
 
   # dedicated instance for the explicit ANONYMOUS_USER_READONLY=true end-to-end test scenario (as opposed to the
-  # unset default fallback tested against api-prod above); also exercises the "TRUE" casing of the boolean parsing
+  # unset default fallback tested against api-prod above); also exercises the "1" casing of the boolean parsing
   api-anonymous-readonly-true:
     container_name: api-anonymous-readonly-true
     image: api:prod
@@ -73,19 +76,19 @@ services:
       - elasticsearch
       - redis
       - rabbitmq
-      - minio
+      - seaweedfs
     expose:
       - "80"
     environment:
       <<: *api-environment
-      ANONYMOUS_USER_READONLY: 'TRUE'
+      ANONYMOUS_USER_READONLY: '1'
     volumes:
       - ./well-known-security.txt:/well-known-security.txt
       # not related to anonymous users: the group anonymous-readonly-true also covers webdav.implicitElements: readOnly
       - ./configuration-anonymous-readonly-true.yml:/var/www/html/config/packages/ember_nexus.yaml:ro
 
   # dedicated instance for the explicit ANONYMOUS_USER_READONLY=false end-to-end test scenario, i.e. anonymous
-  # write access restored; also exercises the "false" casing of the boolean parsing
+  # write access restored; also exercises the "FALSE" casing of the boolean parsing
   api-anonymous-readonly-false:
     container_name: api-anonymous-readonly-false
     image: api:prod
@@ -95,12 +98,12 @@ services:
       - elasticsearch
       - redis
       - rabbitmq
-      - minio
+      - seaweedfs
     expose:
       - "80"
     environment:
       <<: *api-environment
-      ANONYMOUS_USER_READONLY: 'false'
+      ANONYMOUS_USER_READONLY: 'FALSE'
     volumes:
       - ./well-known-security.txt:/well-known-security.txt
 
@@ -136,7 +139,7 @@ services:
 
   neo4j:
     container_name: neo4j
-    image: neo4j:5.9
+    image: neo4j:5.20
     expose:
       - "7474"
       - "7687"
@@ -165,10 +168,14 @@ services:
 
   redis:
     container_name: redis
-    image: redis:8-alpine
+    # Dragonfly instead of Redis, the service keeps its name so that REDIS_AUTH is the same everywhere
+    image: docker.dragonflydb.io/dragonflydb/dragonfly:v2.2.1
     expose:
       - "6379"
-    command: redis-server --save 20 1 --maxmemory-policy noeviction --loglevel warning --requirepass redis-password
+    command: dragonfly --logtostderr --requirepass redis-password --proactor_threads=2 --maxmemory=1gb
+    # the healthcheck of the image does not know the password, and `compose up --wait` would wait for it
+    healthcheck:
+      disable: true
 
   rabbitmq:
     container_name: rabbitmq
@@ -180,43 +187,17 @@ services:
       - RABBITMQ_DEFAULT_USER=user
       - RABBITMQ_DEFAULT_PASS=password
 
-  minio:
-    container_name: minio
-    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+  seaweedfs:
+    container_name: seaweedfs
+    image: chrislusf/seaweedfs:latest
     expose:
       - "9000"
-      - "9001"
+      - "8888"
     environment:
-      - MINIO_ROOT_USER=ROOTNAME
-      - MINIO_ROOT_PASSWORD=CHANGEME123
-    command: server /data --console-address ":9001"
-
-  minio-init:
-    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
-    depends_on:
-      - minio
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set minio http://minio:9000 ROOTNAME CHANGEME123; do
-        echo 'Waiting for MinIO...';
-        sleep 1;
-      done;
-
-      mc mb --ignore-existing minio/api-storage;
-      mc mb --ignore-existing minio/api-upload;
-      mc mb --ignore-existing minio/api-renditions;
-      mc mb --ignore-existing minio/ember-nexus-system;
-
-      mc anonymous set none minio/api-storage;
-      mc anonymous set none minio/api-upload;
-      mc anonymous set none minio/api-renditions;
-      mc anonymous set none minio/ember-nexus-system;
-
-      mc admin user add minio accessKey secretKey || true;
-      mc admin policy attach minio readwrite --user accessKey;
-
-      echo 'MinIO buckets and user configured';
-      "
+      - AWS_ACCESS_KEY_ID=accessKey
+      - AWS_SECRET_ACCESS_KEY=secretKey
+      - S3_BUCKET=api-storage,api-upload,api-renditions,ember-nexus-system
+    command: ["mini", "-dir=/data", "-s3.port=9000"]
 
 volumes:
   container-log:

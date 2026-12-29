@@ -1,0 +1,151 @@
+---
+import DatabaseCard from './DatabaseCard.astro';
+import { type CategoryId, selectCategories } from './supportedDatabases.ts';
+
+interface Props {
+    category?: CategoryId;
+}
+
+const categories = selectCategories(Astro.props.category);
+---
+<div class="supported-databases not-prose">
+    {categories.map(({ purpose, primary, alternatives }) => (
+        <section class="database-category">
+            <p class="database-purpose">{purpose}</p>
+            <div class="database-row">
+                <DatabaseCard database={primary} primary />
+                {[
+                    { label: 'Alternatives', databases: alternatives.filter((database) => !database.planned) },
+                    { label: 'Planned', databases: alternatives.filter((database) => database.planned) },
+                ].filter((group) => group.databases.length > 0).map(({ label, databases }) => (
+                    <div class="database-alternatives">
+                        <p class="database-label"><i aria-hidden="true"></i><span>{label}</span><i aria-hidden="true"></i></p>
+                        <div class="database-cards">
+                            {databases.map((database) => <DatabaseCard database={database} />)}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </section>
+    ))}
+</div>
+
+<style>
+    .supported-databases {
+        display: flex;
+        flex-direction: column;
+        margin-block: 1.5rem;
+    }
+    .database-category {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding-block: 1rem;
+    }
+    /* rotated by 90 degrees counter clockwise, left of the databases */
+    .database-purpose {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        white-space: nowrap;
+        text-align: center;
+        line-height: 1rem;
+        margin: 0;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        opacity: 0.7;
+    }
+    /* narrow screens: alternatives below the default database, wider ones: right of it */
+    .database-row {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .database-alternatives {
+        display: flex;
+        align-items: stretch;
+        gap: 0.5rem;
+    }
+    /* a vertical line with the label in its middle, splitting it into an upper and a lower part; its ends bend by 45
+       degrees to the right, towards the databases which the label belongs to */
+    .database-label {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        width: 1rem;
+        margin: 0;
+        font-size: 0.75rem;
+        line-height: 1rem;
+    }
+    .database-label::before,
+    .database-label::after {
+        content: "";
+        flex: 1;
+        min-height: 0.5rem;
+        border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    }
+    .database-label i {
+        position: absolute;
+        left: calc(50% - 0.5px);
+        width: 0.4rem;
+        border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    }
+    .database-label i:first-of-type {
+        top: 0;
+        transform-origin: 0 0;
+        transform: rotate(-45deg);
+    }
+    .database-label i:last-of-type {
+        bottom: 0;
+        transform-origin: 0 100%;
+        transform: rotate(45deg);
+    }
+    .database-label span {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        white-space: nowrap;
+        opacity: 0.6;
+    }
+    .database-cards {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+    /* narrow screens, stacked: the alternatives shrink so that two of them fit beside each other, further ones wrap */
+    @media (max-width: 429.98px) {
+        .database-alternatives {
+            align-self: stretch;
+        }
+        .database-cards {
+            flex: 1;
+        }
+        .database-cards > :global(.database-card) {
+            flex: 1 1 5rem;
+            width: auto;
+            min-width: 0;
+            max-width: 8rem;
+        }
+    }
+    /* otherwise one line: the default database and two alternatives share the width, further ones wrap */
+    @media (min-width: 430px) {
+        .database-row {
+            container-type: inline-size;
+            flex-direction: row;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        .database-row :global(.database-card) {
+            width: min(8rem, calc((100cqw - 3rem) / 3));
+        }
+        .database-cards {
+            justify-content: flex-start;
+        }
+    }
+</style>

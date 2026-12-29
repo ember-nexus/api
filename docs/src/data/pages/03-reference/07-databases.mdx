@@ -9,16 +9,23 @@ primary or secondary:
 - A **primary database** holds the original copy of a piece of data, nothing else generates or supplies it.
 - A **secondary database** holds data which is derived from the primary databases, and which can be rebuilt from them.
 
-| Database                                            | Kind      | Holds                                                                    |
-| --------------------------------------------------- | --------- | ------------------------------------------------------------------------ |
-| [Neo4j](/reference/databases/neo4j)                 | primary   | The graph: nodes, relations, ownership and access, scalar properties     |
-| [MongoDB](/reference/databases/mongodb)             | primary   | Objects, lists, vectors, geo values and long strings                     |
-| [Elasticsearch](/reference/databases/elasticsearch) | secondary | A copy of the properties for the search                                  |
-| [S3](/reference/databases/s3)                       | primary   | The files of elements                                                    |
+| Database                                             | Kind      | Holds                                                                |
+| ---------------------------------------------------- | --------- | -------------------------------------------------------------------- |
+| [Neo4j](/reference/databases/graph-databases)        | primary   | The graph: nodes, relations, ownership and access, scalar properties |
+| [MongoDB](/reference/databases/document-databases)   | primary   | Objects, lists, vectors, geo values and long strings                 |
+| [Elasticsearch](/reference/databases/search-engines) | secondary | A copy of the properties for the search                              |
+| [S3](/reference/databases/s3)                        | primary   | The files of elements                                                |
+
+Besides these, the API needs a [key-value store](/reference/databases/key-value-stores) for caches, locks and other
+short lived state, and RabbitMQ as message broker.
 
 Every property is stored in exactly one primary database. Which one is decided by the
 [placement](/reference/schemas/placement) of the schema, and every [type](/reference/schemas/types) lists the databases
 which can store it.
+
+## Supported databases
+
+<SupportedDatabases />
 
 ## Why Elasticsearch is secondary
 

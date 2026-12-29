@@ -28,7 +28,7 @@ index can replace the generic mapping.
 | MongoDB | `string` | (default above 1024 characters), shorter strings with `"storage": "document"` or the [placement role](/reference/schemas/placement#placement-roles) `scalar` moved to MongoDB |
 | Elasticsearch | `text` with a `keyword` sub-field, `keyword` for enums (the mapping depends on the [index](/reference/indices/fulltext)) | search copy, see below |
 
-The [search copy](/reference/databases/elasticsearch) is written unless the property or the type sets `"search": false`.
+The [search copy](/reference/databases/search-engines) is written unless the property or the type sets `"search": false`.
 Where a property is stored is explained in [placement](/reference/schemas/placement).
 
 ## Enums

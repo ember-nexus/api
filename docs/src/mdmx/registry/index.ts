@@ -20,6 +20,7 @@ import { Missing } from "./Missing.ts";
 import { Note } from "./Note.ts";
 import { SchemaList } from "./SchemaList.ts";
 import { SearchResponseCard } from "./SearchResponseCard.ts";
+import { SupportedDatabases } from "./SupportedDatabases.ts";
 import { TwoColumn } from "./TwoColumn.ts";
 
 export const mdComponents = {
@@ -41,5 +42,6 @@ export const mdComponents = {
   Note,
   SchemaList,
   SearchResponseCard,
+  SupportedDatabases,
   TwoColumn,
 };

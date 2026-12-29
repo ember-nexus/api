@@ -84,7 +84,7 @@ provide is rejected:
 Elasticsearch needs no intent for most properties. This is intended: as the search engine of the API it is optimized for
 common search queries, which should work without a schema. It maps every `string` so that full text and exact lookups
 both work (a text field with a `keyword` sub-field, like Elasticsearch does for dynamic mappings, see
-[its limits](/reference/databases/elasticsearch#limits)), and the other types by their own. It only maps a `string` more
+[its limits](/reference/databases/search-engines#limits)), and the other types by their own. It only maps a `string` more
 narrowly if the definition names `elasticsearch`: `fulltext` maps text only, `exact` maps a keyword only and both
 together map the text field with its `keyword` sub-field. An existing field can not be changed in place, see
 [migrations](/reference/schemas/migrations).

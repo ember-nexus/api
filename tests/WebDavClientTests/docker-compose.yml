@@ -4,7 +4,7 @@ services:
 
   api-dev:
     extends:
-      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
       service: api-dev
 
   api:
@@ -38,37 +38,37 @@ services:
 
   neo4j:
     extends:
-      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
       service: neo4j
 
   mongodb:
     extends:
-      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
       service: mongodb
 
   elasticsearch:
     extends:
-      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
       service: elasticsearch
 
   redis:
     extends:
-      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
       service: redis
 
   rabbitmq:
     extends:
-      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
       service: rabbitmq
 
   versitygw:
     extends:
-      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
       service: versitygw
 
   versitygw-init:
     extends:
-      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw.yml
+      file: ../EndToEndTests/docker-compose-neo4j-latest-versitygw-redis.yml
       service: versitygw-init
 
 volumes:

@@ -41,8 +41,10 @@ class IdempotencyResponseStore
         return found
         LUA;
 
+    // BF.RESERVE and BF.ADD instead of BF.INSERT, which Dragonfly does not have
     private const string ADD_SCRIPT = <<<'LUA'
-        redis.call('BF.INSERT', KEYS[1], 'CAPACITY', ARGV[2], 'ERROR', ARGV[3], 'ITEMS', ARGV[1])
+        if redis.call('EXISTS', KEYS[1]) == 0 then redis.call('BF.RESERVE', KEYS[1], ARGV[3], ARGV[2]) end
+        redis.call('BF.ADD', KEYS[1], ARGV[1])
         redis.call('EXPIREAT', KEYS[1], ARGV[4])
         return 1
         LUA;

@@ -1,0 +1,33 @@
+---
+type: reference
+title: Key-value stores
+---
+
+A key-value store holds the fast moving state of the API, e.g. caches, locks, the progress of uploads, the state of
+[jobs](/reference/workers) and the overlay of the [element type index](/reference/configuration#element-type-index).
+It is configured with [`REDIS_AUTH`](/reference/configuration), which is the same for all supported services.
+
+<SupportedDatabases category="key-value-store" />
+
+## Supported services
+
+The API is tested against these services, each with the complete end-to-end test suite:
+
+| Service                                 | Version                       | Notes                                                                     |
+| --------------------------------------- | ----------------------------- | ------------------------------------------------------------------------- |
+| [Redis](https://redis.io)               | 8 or newer                    | The service of the development setup and of the Docker Compose example.   |
+| [Valkey](https://valkey.io)             | 9.0 or newer, tested with 9.2 | Needs the Bloom filter module, e.g. use the image `valkey/valkey-bundle`. |
+| [Dragonfly](https://www.dragonflydb.io) | tested with 2.2.1             | Has no append-only file, only snapshots, see below.                       |
+
+The plain image `valkey/valkey` does not have Bloom filters. Other services which speak the Redis protocol are not
+tested. They need Bloom filters, without them requests with an
+[`Idempotency-Key`](/guide/caching-and-conditional-requests#safe-retries-with-idempotency-key) do not work.
+
+## Persistence and full memory
+
+Keys must not be evicted, and should survive restarts:
+
+- **Redis and Valkey**: run them with `--appendonly yes` and `--maxmemory-policy noeviction`.
+- **Dragonfly**: it does not evict keys unless `--cache_mode` is enabled, so keep that disabled. For persistence, set
+  `--dir` to a mounted directory, `--dbfilename` and `--snapshot_cron`. After a crash, everything written since the
+  last snapshot is lost.

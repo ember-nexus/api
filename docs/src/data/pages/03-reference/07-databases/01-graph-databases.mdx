@@ -1,20 +1,22 @@
 ---
 type: reference
-title: Neo4j
+title: Graph databases
 ---
 
 [Neo4j](https://neo4j.com) is a primary database. It stores the graph itself: every node and relation, the ownership
 and access relations which the [access model](/reference/access-model) is based on, and the scalar properties of
 elements. Neo4j is needed for every request, see [databases](/reference/databases#why-neo4j-is-always-needed).
 
+<SupportedDatabases category="graph" />
+
 ## What it stores
 
-| Values                                                    | Stored as                       |
-| --------------------------------------------------------- | ------------------------------- |
-| `boolean`, `integer`, `number`, `datetime`, `elementId`   | native values, by default       |
-| `string` of up to 1024 characters                         | `STRING`, by default            |
-| `vector`                                                  | list of numbers, if placed here |
-| `point`                                                   | native `POINT` (WGS 84), if placed here |
+| Values                                                  | Stored as                               |
+| ------------------------------------------------------- | --------------------------------------- |
+| `boolean`, `integer`, `number`, `datetime`, `elementId` | native values, by default               |
+| `string` of up to 1024 characters                       | `STRING`, by default                    |
+| `vector`                                                | list of numbers, if placed here         |
+| `point`                                                 | native `POINT` (WGS 84), if placed here |
 
 Neo4j has no nested values, so objects and lists are stored in MongoDB. It has no native type for lines and areas
 either: `linestring`, `polygon` and the multi geometries can not be stored in Neo4j, a schema which asks for it is
