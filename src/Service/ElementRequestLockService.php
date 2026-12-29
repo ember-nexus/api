@@ -8,6 +8,8 @@ use App\Factory\Type\RedisKeyFactory;
 use App\Type\Uuid;
 use Predis\Client as RedisClient;
 use Predis\ClientContextInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
 
 class ElementRequestLockService
 {
@@ -19,6 +21,7 @@ class ElementRequestLockService
         private RedisClient $redisClient,
         private RedisKeyFactory $redisKeyFactory,
         private RequestIdService $requestIdService,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -64,12 +67,57 @@ class ElementRequestLockService
     }
 
     /**
+     * Restarts the lifetime of locks which are still held.
+     *
+     * @param array<string, string> $tokens lock token by element id, as returned by {@see acquireMany()}
+     *
+     * @return array<string, string> the tokens of the locks which are still held
+     */
+    public function refreshMany(array $tokens, int $ttlInMilliseconds): array
+    {
+        if ([] === $tokens) {
+            return [];
+        }
+        $keys = array_map(fn (string $id): string => (string) $this->redisKeyFactory->getElementRequestLockRedisKey(Uuid::fromString($id)), array_keys($tokens));
+        /** @var list<mixed> $holders */
+        $holders = $this->redisClient->pipeline(static function (ClientContextInterface $pipe) use ($keys): void {
+            foreach ($keys as $key) {
+                $pipe->get($key);
+            }
+        });
+        $held = [];
+        $heldKeys = [];
+        foreach (array_keys($tokens) as $index => $elementId) {
+            if ($holders[$index] === $tokens[$elementId]) {
+                $held[$elementId] = $tokens[$elementId];
+                $heldKeys[] = $keys[$index];
+            }
+        }
+        if ([] !== $heldKeys) {
+            // same race as in release(), accepted for the same reasons
+            $this->redisClient->pipeline(static function (ClientContextInterface $pipe) use ($heldKeys, $ttlInMilliseconds): void {
+                foreach ($heldKeys as $key) {
+                    $pipe->pexpire($key, $ttlInMilliseconds);
+                }
+            });
+        }
+
+        return $held;
+    }
+
+    /**
+     * Never throws: it runs after elements were written, and the locks expire by themselves.
+     *
      * @param array<string, string> $tokens lock token by element id, as returned by {@see acquireMany()}
      */
     public function releaseMany(array $tokens): void
     {
-        foreach ($tokens as $elementId => $token) {
-            $this->release(Uuid::fromString($elementId), $token);
+        try {
+            foreach ($tokens as $elementId => $token) {
+                $this->release(Uuid::fromString($elementId), $token);
+            }
+        } catch (Throwable $throwable) {
+            $this->logger->error('Unable to release element locks of a bulk request.', ['exception' => $throwable]);
         }
     }
 

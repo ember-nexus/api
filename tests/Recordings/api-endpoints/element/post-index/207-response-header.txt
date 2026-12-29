@@ -4,8 +4,8 @@ Access-Control-Allow-Origin: *
 Access-Control-Expose-Headers: Idempotent-Replayed, Preference-Applied
 Allow: GET, HEAD, OPTIONS, POST
 Cache-Control: no-cache, private
-Content-Type: application/x-ndjson; charset=utf-8
-Date: Tue, 29 Dec 2026 01:15:03 GMT
+Content-Type: application/json; charset=utf-8
+Date: Tue, 29 Dec 2026 16:50:18 GMT
 Transfer-Encoding: chunked
 Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

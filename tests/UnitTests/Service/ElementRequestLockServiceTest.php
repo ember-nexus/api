@@ -14,6 +14,7 @@ use PHPUnit\Framework\TestCase;
 use Predis\Client;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
+use RuntimeException;
 
 #[Small]
 #[CoversClass(ElementRequestLockService::class)]
@@ -43,7 +44,7 @@ class ElementRequestLockServiceTest extends TestCase
             'NX'
         )->shouldBeCalledOnce()->willReturn('OK');
 
-        $token = (new ElementRequestLockService($redis->reveal(), new RedisKeyFactory(), $this->buildRequestIdService()))->acquire($elementId);
+        $token = (new ElementRequestLockService($redis->reveal(), new RedisKeyFactory(), $this->buildRequestIdService(), $this->createStub(\Psr\Log\LoggerInterface::class)))->acquire($elementId);
 
         $this->assertSame(self::REQUEST_ID, $token);
     }
@@ -53,7 +54,7 @@ class ElementRequestLockServiceTest extends TestCase
         $redis = $this->prophesize(Client::class);
         $redis->set(Argument::cetera())->willReturn(null);
 
-        $this->assertNull((new ElementRequestLockService($redis->reveal(), new RedisKeyFactory(), $this->buildRequestIdService()))->acquire(Uuid::generate()));
+        $this->assertNull((new ElementRequestLockService($redis->reveal(), new RedisKeyFactory(), $this->buildRequestIdService(), $this->createStub(\Psr\Log\LoggerInterface::class)))->acquire(Uuid::generate()));
     }
 
     public function testReleaseComparesTokenBeforeDeleting(): void
@@ -64,7 +65,7 @@ class ElementRequestLockServiceTest extends TestCase
         $redis->get($key)->shouldBeCalledOnce()->willReturn('my-token');
         $redis->del([$key])->shouldBeCalledOnce();
 
-        (new ElementRequestLockService($redis->reveal(), new RedisKeyFactory(), $this->buildRequestIdService()))->release($elementId, 'my-token');
+        (new ElementRequestLockService($redis->reveal(), new RedisKeyFactory(), $this->buildRequestIdService(), $this->createStub(\Psr\Log\LoggerInterface::class)))->release($elementId, 'my-token');
     }
 
     public function testReleaseDoesNotDeleteWhenTokenDoesNotMatch(): void
@@ -75,6 +76,26 @@ class ElementRequestLockServiceTest extends TestCase
         $redis->get($key)->shouldBeCalledOnce()->willReturn('someone-elses-token');
         $redis->del(Argument::cetera())->shouldNotBeCalled();
 
-        (new ElementRequestLockService($redis->reveal(), new RedisKeyFactory(), $this->buildRequestIdService()))->release($elementId, 'my-token');
+        (new ElementRequestLockService($redis->reveal(), new RedisKeyFactory(), $this->buildRequestIdService(), $this->createStub(\Psr\Log\LoggerInterface::class)))->release($elementId, 'my-token');
+    }
+
+    public function testRefreshManyOnlyExtendsTheLocksWhichAreStillHeld(): void
+    {
+        [$held, $lost] = [Uuid::generate()->toString(), Uuid::generate()->toString()];
+        $redis = $this->prophesize(Client::class);
+        $redis->pipeline(Argument::any())->willReturn(['my-token', 'someone-elses-token'], [1]);
+        $service = new ElementRequestLockService($redis->reveal(), new RedisKeyFactory(), $this->buildRequestIdService(), $this->createStub(\Psr\Log\LoggerInterface::class));
+
+        $this->assertSame([$held => 'my-token'], $service->refreshMany([$held => 'my-token', $lost => 'my-token'], 1000));
+    }
+
+    public function testReleaseManyDoesNotThrowIfRedisIsGone(): void
+    {
+        $redis = $this->prophesize(Client::class);
+        $redis->get(Argument::any())->willThrow(new RuntimeException('redis is gone'));
+        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+        $logger->expects($this->once())->method('error');
+
+        (new ElementRequestLockService($redis->reveal(), new RedisKeyFactory(), $this->buildRequestIdService(), $logger))->releaseMany([Uuid::generate()->toString() => 'my-token']);
     }
 }

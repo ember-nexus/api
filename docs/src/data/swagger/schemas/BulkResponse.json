@@ -1,0 +1,69 @@
+{
+  "components": {
+    "schemas": {
+      "BulkResponse": {
+        "type": "object",
+        "description": "Response of a bulk request.",
+        "required": [
+          "type",
+          "total",
+          "succeeded",
+          "failed",
+          "results"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_BulkResponse"
+            ],
+            "example": "_BulkResponse"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of lines of the request.",
+            "example": 2
+          },
+          "succeeded": {
+            "type": "integer",
+            "description": "Number of lines which succeeded.",
+            "example": 1
+          },
+          "failed": {
+            "type": "integer",
+            "description": "Number of lines which failed.",
+            "example": 1
+          },
+          "results": {
+            "type": "array",
+            "description": "One result per line of the request, in the same order.",
+            "items": {
+              "type": "object",
+              "required": [
+                "line",
+                "status"
+              ],
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "description": "Line of the request, starting at 1."
+                },
+                "status": {
+                  "type": "integer",
+                  "description": "HTTP status which a single request would have had."
+                },
+                "location": {
+                  "type": "string",
+                  "description": "Path of the created element."
+                },
+                "problem": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

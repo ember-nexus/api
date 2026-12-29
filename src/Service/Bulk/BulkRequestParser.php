@@ -61,9 +61,16 @@ class BulkRequestParser
             $lines[] = $line;
             try {
                 $this->parseLine($line, $raw);
-                $this->assertTargetedOnce($line, $targets);
             } catch (ProblemJsonException $exception) {
                 $this->bulkProblemService->failLine($line, $exception);
+            }
+            // an invalid line targets its element as well, a later line must not act as if it had not been sent
+            try {
+                $this->assertTargetedOnce($line, $targets);
+            } catch (ProblemJsonException $exception) {
+                if (!$line->isDone()) {
+                    $this->bulkProblemService->failLine($line, $exception);
+                }
             }
         }
         if ([] === $lines) {
@@ -123,12 +130,6 @@ class BulkRequestParser
             throw $this->client400BadContentExceptionFactory->createFromTemplate('method', 'one of POST, PUT, PATCH or DELETE', $rawMethod);
         }
         $line->method = $method;
-        foreach (array_keys($content) as $field) {
-            if (!in_array($field, self::ALLOWED_FIELDS[$method->value], true)) {
-                throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("The field '%s' is not allowed in lines with the method %s.", $field, $method->value));
-            }
-        }
-
         // an element id is read first, so that a line which is invalid otherwise still counts as targeting it
         if (array_key_exists('id', $content)) {
             $line->id = $this->getUuid($content, 'id');
@@ -137,6 +138,12 @@ class BulkRequestParser
         } else {
             throw $this->client400MissingPropertyExceptionFactory->createFromTemplate('id', 'uuid');
         }
+        foreach (array_keys($content) as $field) {
+            if (!in_array($field, self::ALLOWED_FIELDS[$method->value], true)) {
+                throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("The field '%s' is not allowed in lines with the method %s.", $field, $method->value));
+            }
+        }
+
         if (array_key_exists('data', $content)) {
             $data = $content['data'];
             if (!is_array($data) || ([] !== $data && array_is_list($data))) {

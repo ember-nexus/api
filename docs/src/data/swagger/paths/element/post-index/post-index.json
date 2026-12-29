@@ -3,7 +3,7 @@
     "/": {
       "post": {
         "summary": "Post index",
-        "description": "Creates a new element - either a new root level element, or a new relation. With the content type `application/x-ndjson` many elements are created, replaced, updated and deleted at once. With the content type `application/x-ndjson` many elements are created, replaced, updated and deleted at once.",
+        "description": "Creates a new element - either a new root level element, or a new relation. With the content type `application/x-ndjson` many elements are created, replaced, updated and deleted at once.",
         "operationId": "post-index",
         "tags": [
           "Element"

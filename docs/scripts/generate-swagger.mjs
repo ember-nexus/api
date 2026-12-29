@@ -118,18 +118,17 @@ function normalizeProblemRecording(parsed) {
   };
 }
 
-// The lines of a bulk response: their problems get the same placeholders as recorded problem bodies.
-function normalizeLineRecording(raw) {
-  return raw
-    .trim()
-    .split('\n')
-    .map((line) => {
-      const parsed = JSON.parse(line);
-      return JSON.stringify(
-        parsed.problem ? { ...parsed, problem: normalizeProblemRecording(parsed.problem) } : parsed,
-      );
-    })
-    .join('\n');
+// The results of a bulk response: their problems get the same placeholders as recorded problem bodies.
+function normalizeBulkRecording(parsed) {
+  if (!isPlainObject(parsed) || parsed.type !== '_BulkResponse') {
+    return parsed;
+  }
+  return {
+    ...parsed,
+    results: parsed.results.map((result) =>
+      result.problem ? { ...result, problem: normalizeProblemRecording(result.problem) } : result,
+    ),
+  };
 }
 
 // Pulls a single header's value out of a recorded `*-response-header.txt` file (one "Name:
@@ -176,13 +175,9 @@ function injectRecordings(node) {
     } else {
       // A JSON recording becomes a structured example value; anything else (e.g. the .txt
       // recordings behind the static text/plain error pages) is used as the literal string value.
-      if (recordingPath.endsWith('.ndjson')) {
-        node.value = normalizeLineRecording(raw);
-      } else {
-        node.value = recordingPath.endsWith('.json')
-          ? normalizeProblemRecording(JSON.parse(raw))
-          : raw;
-      }
+      node.value = recordingPath.endsWith('.json')
+        ? normalizeBulkRecording(normalizeProblemRecording(JSON.parse(raw)))
+        : raw;
     }
   }
 

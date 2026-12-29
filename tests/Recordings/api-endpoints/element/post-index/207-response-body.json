@@ -1,0 +1,34 @@
+{
+  "type": "_BulkResponse",
+  "total": 4,
+  "succeeded": 3,
+  "failed": 1,
+  "results": [
+    {
+      "line": 1,
+      "status": 201,
+      "location": "/02IiNr0GQeBxcU1QHWNrNeb0173Ev0T4piVFQ"
+    },
+    {
+      "line": 2,
+      "status": 201,
+      "location": "/02IiNr0GQeBxcU1G3WEqnNYJBaBqE4i5rqqyu"
+    },
+    {
+      "line": 3,
+      "status": 201,
+      "location": "/02IiNr0GQeBxcU0CWqaLRdbz8dVNUj9CqjBXi"
+    },
+    {
+      "line": 4,
+      "status": 404,
+      "problem": {
+        "type": "http://api/error/404/not-found",
+        "title": "Not found",
+        "status": 404,
+        "instance": "urn:uuid:02IiNrN7pjjl5KDiCk3DTv5lXLIWOR0sS7YnG",
+        "detail": "Requested element was not found."
+      }
+    }
+  ]
+}

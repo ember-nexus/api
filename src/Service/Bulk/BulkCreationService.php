@@ -80,6 +80,72 @@ class BulkCreationService
      */
     public function createNodes(BulkRequest $request, array $lines): void
     {
+        try {
+            $this->writeNodes($request, $lines);
+        } catch (Throwable $throwable) {
+            $this->failUnwritten($lines, $throwable);
+        } finally {
+            $this->cleanUp();
+        }
+        foreach ($lines as $line) {
+            if ($line->isFailed() && null !== $line->id) {
+                $request->failedNodeIds[$line->id->toString()] = true;
+            }
+        }
+    }
+
+    /**
+     * @param list<BulkLine> $lines `POST` lines with start or end
+     */
+    public function createRelations(BulkRequest $request, array $lines): void
+    {
+        try {
+            $this->writeRelations($request, $lines);
+        } catch (Throwable $throwable) {
+            $this->failUnwritten($lines, $throwable);
+        } finally {
+            $this->cleanUp();
+        }
+    }
+
+    /**
+     * @param list<BulkLine> $lines
+     */
+    private function writeRelations(BulkRequest $request, array $lines): void
+    {
+        // only nodes can be granted access to here, and the graph just returned them
+        $this->elementTypeService->assumeExisting($this->primeAccess($request->userId, $lines));
+        $items = [];
+        foreach ($lines as $line) {
+            try {
+                /** @var Uuid $id */
+                $id = $line->id;
+                $type = (string) $line->type;
+                $this->relationCreationGuardService->assertMayCreate($request->userId, $type, $line->startId, $line->endId, false);
+                $relation = $this->createElementFromRawDataService->createElementFromRawData($id, $type, $line->startId, $line->endId, $this->bulkRequestParser->getData($request->body, $line));
+                $items[] = ['line' => $line, 'elements' => [$relation]];
+            } catch (Throwable $throwable) {
+                $this->bulkProblemService->failLine($line, $throwable);
+            }
+        }
+        // if one is deleted from now on, the statement which writes its relation does not find it
+        $this->elementTypeService->assumeExisting([]);
+
+        $this->write(
+            $items,
+            fn (array $batch): array => $this->bulkStatementFactory->createRelations(array_map(
+                static fn (array $item): FragmentGroup => $item['fragments'][0],
+                $batch
+            )),
+            fn () => $this->failOwnershipOfLockedFolders($items)
+        );
+    }
+
+    /**
+     * @param list<BulkLine> $lines
+     */
+    private function writeNodes(BulkRequest $request, array $lines): void
+    {
         $ownerId = $request->parentId ?? $request->userId;
         $items = [];
         // the same for every line, and the lock check can walk all ancestors of the parent
@@ -111,44 +177,27 @@ class BulkCreationService
             )),
             fn () => $this->failIfParentLocked($request->parentId, $items)
         );
+    }
+
+    /**
+     * Writing handles its own errors, so whatever ends up here happened before anything was written.
+     *
+     * @param list<BulkLine> $lines
+     */
+    private function failUnwritten(array $lines, Throwable $throwable): void
+    {
         foreach ($lines as $line) {
-            if ($line->isFailed() && null !== $line->id) {
-                $request->failedNodeIds[$line->id->toString()] = true;
+            if (!$line->isDone()) {
+                $this->bulkProblemService->failLine($line, $throwable, 'The element was not written.');
             }
         }
     }
 
-    /**
-     * @param list<BulkLine> $lines `POST` lines with start or end
-     */
-    public function createRelations(BulkRequest $request, array $lines): void
+    private function cleanUp(): void
     {
-        // only nodes can be granted access to here, and the graph just returned them
-        $this->elementTypeService->assumeExisting($this->primeAccess($request->userId, $lines));
-        $items = [];
-        foreach ($lines as $line) {
-            try {
-                /** @var Uuid $id */
-                $id = $line->id;
-                $type = (string) $line->type;
-                $this->relationCreationGuardService->assertMayCreate($request->userId, $type, $line->startId, $line->endId, false);
-                $relation = $this->createElementFromRawDataService->createElementFromRawData($id, $type, $line->startId, $line->endId, $this->bulkRequestParser->getData($request->body, $line));
-                $items[] = ['line' => $line, 'elements' => [$relation]];
-            } catch (Throwable $throwable) {
-                $this->bulkProblemService->failLine($line, $throwable);
-            }
-        }
-        // if one is deleted from now on, the statement which writes its relation does not find it
         $this->elementTypeService->assumeExisting([]);
-
-        $this->write(
-            $items,
-            fn (array $batch): array => $this->bulkStatementFactory->createRelations(array_map(
-                static fn (array $item): FragmentGroup => $item['fragments'][0],
-                $batch
-            )),
-            fn () => $this->failOwnershipOfLockedFolders($items)
-        );
+        $this->pendingSearchDocumentService->reset();
+        $this->accessResultCacheService->forget();
     }
 
     /**
@@ -255,9 +304,6 @@ class BulkCreationService
                     $this->bulkProblemService->failLine($item['line'], $throwable, 'The element may have been written only partially.');
                 }
             }
-        } finally {
-            $this->pendingSearchDocumentService->reset();
-            $this->accessResultCacheService->forget();
         }
     }
 

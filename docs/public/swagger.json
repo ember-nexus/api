@@ -598,7 +598,7 @@
         "in": "header",
         "required": false,
         "example": "\"8e03978e-40d5-43e8-bc93-6894a57f9324\"",
-        "description": "Makes it safe to send a request again, e.g. after a timeout: the request is only executed once, repetitions get the response of the first successful one. A unique key of 16 to 128 printable ASCII characters, such as a UUID, in double quotes. Keys are kept for at least 24 hours by default.",
+        "description": "Makes it safe to send a request again, e.g. after a timeout: the request is only executed once, repetitions get the response of the first one, including a server error (5xx). After a client error (4xx) the key is free again. A unique key of 16 to 128 printable ASCII characters, such as a UUID, in double quotes. Keys are kept for at least 24 hours by default.",
         "x-ember-nexus-links": [
           {
             "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Idempotency-Key",
@@ -749,30 +749,65 @@
       }
     },
     "schemas": {
-      "BulkResult": {
-        "type": "array",
-        "description": "Result lines of a bulk request: one JSON object per line.",
-        "items": {
-          "type": "object",
-          "required": [
-            "line",
-            "status"
-          ],
-          "properties": {
-            "line": {
-              "type": "integer",
-              "description": "Line of the request, starting at 1."
-            },
-            "status": {
-              "type": "integer",
-              "description": "HTTP status which a single request would have had."
-            },
-            "location": {
-              "type": "string",
-              "description": "Path of the created element."
-            },
-            "problem": {
-              "$ref": "#/components/schemas/Problem"
+      "BulkResponse": {
+        "type": "object",
+        "description": "Response of a bulk request.",
+        "required": [
+          "type",
+          "total",
+          "succeeded",
+          "failed",
+          "results"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "_BulkResponse"
+            ],
+            "example": "_BulkResponse"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of lines of the request.",
+            "example": 2
+          },
+          "succeeded": {
+            "type": "integer",
+            "description": "Number of lines which succeeded.",
+            "example": 1
+          },
+          "failed": {
+            "type": "integer",
+            "description": "Number of lines which failed.",
+            "example": 1
+          },
+          "results": {
+            "type": "array",
+            "description": "One result per line of the request, in the same order.",
+            "items": {
+              "type": "object",
+              "required": [
+                "line",
+                "status"
+              ],
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "description": "Line of the request, starting at 1."
+                },
+                "status": {
+                  "type": "integer",
+                  "description": "HTTP status which a single request would have had."
+                },
+                "location": {
+                  "type": "string",
+                  "description": "Path of the created element."
+                },
+                "problem": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
             }
           }
         }
@@ -4361,7 +4396,7 @@
             ]
           },
           "207": {
-            "description": "Bulk mode: the lines were processed. The body has one result per line of the request, in the same order.",
+            "description": "Bulk mode: the lines were processed. The body counts the successful and failed lines and has one result per line of the request, in the same order.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -4426,14 +4461,37 @@
               }
             },
             "content": {
-              "application/x-ndjson": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BulkResult"
+                  "$ref": "#/components/schemas/BulkResponse"
                 },
                 "examples": {
                   "Results": {
-                    "x-ember-nexus-recording": "api-endpoints/element/post-element/207-response-body.ndjson",
-                    "value": "{\"line\":1,\"status\":201,\"location\":\"/02IiNr0GQeBxcU0qnHYJcIgw6qMmNCRAu53rn\"}\n{\"line\":2,\"status\":400,\"problem\":{\"type\":\"https://api.example.com/error/400/bad-content\",\"title\":\"Bad content\",\"status\":400,\"instance\":\"urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI\",\"detail\":\"The element with id '02IiNr0GQeBxcU1G3WEqnNYJBaBqE4i5rqqyu' is not a direct child of the element with id '02IiNr0GQeBxcU1QHWNrNeb0173Ev0T4piVFQ'.\"}}"
+                    "x-ember-nexus-recording": "api-endpoints/element/post-element/207-response-body.json",
+                    "value": {
+                      "type": "_BulkResponse",
+                      "total": 2,
+                      "succeeded": 1,
+                      "failed": 1,
+                      "results": [
+                        {
+                          "line": 1,
+                          "status": 201,
+                          "location": "/02IiNr0GQeBxcU0qnHYJcIgw6qMmNCRAu53rn"
+                        },
+                        {
+                          "line": 2,
+                          "status": 400,
+                          "problem": {
+                            "type": "https://api.example.com/error/400/bad-content",
+                            "title": "Bad content",
+                            "status": 400,
+                            "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                            "detail": "The element with id '02IiNr0GQeBxcU1G3WEqnNYJBaBqE4i5rqqyu' is not a direct child of the element with id '02IiNr0GQeBxcU1QHWNrNeb0173Ev0T4piVFQ'."
+                          }
+                        }
+                      ]
+                    }
                   }
                 }
               }
@@ -7539,7 +7597,7 @@
             ]
           },
           "207": {
-            "description": "Bulk mode: the lines were processed. The body has one result per line of the request, in the same order.",
+            "description": "Bulk mode: the lines were processed. The body counts the successful and failed lines and has one result per line of the request, in the same order.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -7604,14 +7662,47 @@
               }
             },
             "content": {
-              "application/x-ndjson": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BulkResult"
+                  "$ref": "#/components/schemas/BulkResponse"
                 },
                 "examples": {
                   "Results": {
-                    "x-ember-nexus-recording": "api-endpoints/element/post-index/207-response-body.ndjson",
-                    "value": "{\"line\":1,\"status\":201,\"location\":\"/02IiNr0GQeBxcU1QHWNrNeb0173Ev0T4piVFQ\"}\n{\"line\":2,\"status\":201,\"location\":\"/02IiNr0GQeBxcU1G3WEqnNYJBaBqE4i5rqqyu\"}\n{\"line\":3,\"status\":201,\"location\":\"/02IiNr0GQeBxcU0CWqaLRdbz8dVNUj9CqjBXi\"}\n{\"line\":4,\"status\":404,\"problem\":{\"type\":\"https://api.example.com/error/404/not-found\",\"title\":\"Not found\",\"status\":404,\"instance\":\"urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI\",\"detail\":\"Requested element was not found.\"}}"
+                    "x-ember-nexus-recording": "api-endpoints/element/post-index/207-response-body.json",
+                    "value": {
+                      "type": "_BulkResponse",
+                      "total": 4,
+                      "succeeded": 3,
+                      "failed": 1,
+                      "results": [
+                        {
+                          "line": 1,
+                          "status": 201,
+                          "location": "/02IiNr0GQeBxcU1QHWNrNeb0173Ev0T4piVFQ"
+                        },
+                        {
+                          "line": 2,
+                          "status": 201,
+                          "location": "/02IiNr0GQeBxcU1G3WEqnNYJBaBqE4i5rqqyu"
+                        },
+                        {
+                          "line": 3,
+                          "status": 201,
+                          "location": "/02IiNr0GQeBxcU0CWqaLRdbz8dVNUj9CqjBXi"
+                        },
+                        {
+                          "line": 4,
+                          "status": 404,
+                          "problem": {
+                            "type": "https://api.example.com/error/404/not-found",
+                            "title": "Not found",
+                            "status": 404,
+                            "instance": "urn:uuid:02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
+                            "detail": "Requested element was not found."
+                          }
+                        }
+                      ]
+                    }
                   }
                 }
               }
@@ -8138,7 +8229,7 @@
           }
         },
         "summary": "Post index",
-        "description": "Creates a new element - either a new root level element, or a new relation. With the content type `application/x-ndjson` many elements are created, replaced, updated and deleted at once. With the content type `application/x-ndjson` many elements are created, replaced, updated and deleted at once.",
+        "description": "Creates a new element - either a new root level element, or a new relation. With the content type `application/x-ndjson` many elements are created, replaced, updated and deleted at once.",
         "operationId": "post-index",
         "tags": [
           "Element"

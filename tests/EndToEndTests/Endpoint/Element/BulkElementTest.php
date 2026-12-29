@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\EndToEndTests\Endpoint\Element;
 
+use App\Factory\Type\RedisKeyFactory;
 use App\Tests\EndToEndTests\BaseRequestTestCase;
 use App\Tests\EndToEndTests\Security\AuditFindings\AuditHelperTrait;
 use App\Type\Uuid;
+use Predis\Client as RedisClient;
 use Psr\Http\Message\ResponseInterface;
 use stdClass;
 
@@ -255,6 +257,46 @@ class BulkElementTest extends BaseRequestTestCase
         $this->assertSame(['name' => 'locked'], $this->getData($token, $lockedId));
     }
 
+    public function testElementsWhichAnotherRequestModifiesAreNotTouched(): void
+    {
+        $token = $this->registerUser('bulk')['token'];
+        $heldId = $this->createNodeAs($token);
+        $freeId = $this->createNodeAs($token);
+        $redis = new RedisClient($_ENV['REDIS_AUTH']);
+        $key = (string) (new RedisKeyFactory())->getElementRequestLockRedisKey(Uuid::fromString($heldId));
+        $redis->set($key, 'test', 'PX', 60_000);
+        try {
+            foreach (['PATCH', 'DELETE'] as $method) {
+                $lines = array_map(static fn (string $id): array => 'DELETE' === $method ? ['method' => $method, 'id' => $id] : ['method' => $method, 'id' => $id, 'data' => ['name' => 'changed']], [$heldId, $freeId]);
+                $this->assertSame([409, 204], array_column($this->bulk($token, $lines), 'status'), $method);
+            }
+            $this->assertSame('test', $redis->get($key), 'The lock of the other request has to stay.');
+        } finally {
+            $redis->del([$key]);
+        }
+        $this->assertSame(['name' => 'audit node'], $this->getData($token, $heldId));
+    }
+
+    public function testElementsOfATypeWhoseSchemaIsWrittenAreLocked(): void
+    {
+        $token = $this->registerUser('bulk')['token'];
+        // a type of its own, so that the lock affects no other test
+        $type = 'BulkLocked'.bin2hex(random_bytes(6));
+        $id = $this->createNodeAs($token, $type);
+        $redis = new RedisClient($_ENV['REDIS_AUTH']);
+        $key = (string) (new RedisKeyFactory())->getTypeWriteLockRedisKey($type);
+        $redis->set($key, 'test', 'PX', 60_000);
+        try {
+            $results = $this->bulk($token, [['type' => $type], ['type' => 'Data']]);
+            $this->assertSame([423, 201], array_column($results, 'status'));
+            $this->assertSame(423, $this->bulk($token, [['method' => 'PATCH', 'id' => $id, 'data' => ['name' => 'changed']]])[0]['status']);
+            $this->assertSame(423, $this->bulk($token, [['method' => 'DELETE', 'id' => $id]])[0]['status']);
+        } finally {
+            $redis->del([$key]);
+        }
+        $this->assertSame(['name' => 'audit node'], $this->getData($token, $id));
+    }
+
     public function testRecursiveLocksAreRespectedLikeByTheSingleEndpoints(): void
     {
         $user = $this->registerUser('bulk');
@@ -406,6 +448,72 @@ class BulkElementTest extends BaseRequestTestCase
         }
     }
 
+    public function testSendingABatchAgainStillCreatesItsRelations(): void
+    {
+        $token = $this->registerUser('bulk')['token'];
+        [$firstId, $secondId] = [Uuid::generate()->toString(), Uuid::generate()->toString()];
+        $lines = [
+            ['type' => 'Data', 'id' => $firstId],
+            ['type' => 'Data', 'id' => $firstId],
+            ['type' => 'Data', 'id' => $secondId],
+            ['type' => 'RELATED', 'start' => $firstId, 'end' => $secondId],
+        ];
+
+        $this->assertSame([201, 400, 201, 201], array_column($this->bulk($token, $lines), 'status'));
+        $this->assertSame([400, 400, 400, 201], array_column($this->bulk($token, $lines), 'status'));
+    }
+
+    public function testChangesExpireTheEtag(): void
+    {
+        $token = $this->registerUser('bulk')['token'];
+        $id = $this->createNodeAs($token);
+        $etag = $this->runRequest('GET', '/'.$id, $token)->getHeaderLine('ETag');
+        $this->assertNotSame('', $etag);
+
+        $this->assertSame(204, $this->bulk($token, [['method' => 'PATCH', 'id' => $id, 'data' => ['name' => 'changed']]])[0]['status']);
+
+        $this->assertNotSame($etag, $this->runRequest('GET', '/'.$id, $token)->getHeaderLine('ETag'));
+    }
+
+    public function testTheLastOwnershipCanNotBeRemovedWithConditionalDeleteAccess(): void
+    {
+        $owner = $this->registerUser('bulk');
+        $user = $this->registerUser('bulk');
+        $parentId = $this->createNodeAs($owner['token'], 'Folder');
+        $childId = $this->createNodeAs($owner['token'], 'Data', 'child', '/'.$parentId);
+        $ownsId = $this->getParentRelationId($owner['token'], $childId);
+        foreach ([$parentId, $childId] as $id) {
+            $this->grantInGraph('HAS_READ_ACCESS', $user['id'], $id);
+        }
+        $this->grantInGraph('HAS_DELETE_ACCESS', $user['id'], $parentId, ['onLabel' => 'Folder']);
+
+        $results = $this->bulk($user['token'], [['method' => 'DELETE', 'id' => $parentId]]);
+        $this->assertSame(403, $results[0]['status']);
+        $results = $this->bulk($user['token'], [['method' => 'DELETE', 'id' => $ownsId]]);
+        $this->assertNotSame(204, $results[0]['status']);
+        $this->assertSame(200, $this->runRequest('GET', '/'.$ownsId, $owner['token'])->getStatusCode());
+    }
+
+    public function testBulkBelowARelationIsRejected(): void
+    {
+        $token = $this->registerUser('bulk')['token'];
+        $nodeId = $this->createNodeAs($token, 'Folder');
+        $childId = $this->createNodeAs($token, 'Data', 'child', '/'.$nodeId);
+
+        $this->assertIsProblemResponse($this->sendBulk($token, '{"type":"Data"}', '/'.$this->getParentRelationId($token, $childId)), 400);
+    }
+
+    public function testBigLinesAreProcessedInSeveralChunks(): void
+    {
+        $token = $this->registerUser('bulk')['token'];
+        $text = str_repeat('a', 100_000);
+
+        $results = $this->bulk($token, array_fill(0, 100, ['type' => 'Data', 'data' => ['bulkBigText' => $text]]));
+
+        $this->assertSame([201 => 100], array_count_values(array_column($results, 'status')));
+        $this->assertSame($text, $this->getData($token, substr($results[99]['location'], 1))['bulkBigText']);
+    }
+
     public function testMoreElementsThanOneChunk(): void
     {
         $token = $this->registerUser('bulk')['token'];
@@ -456,12 +564,14 @@ class BulkElementTest extends BaseRequestTestCase
     private function getResults(ResponseInterface $response): array
     {
         $this->assertSame(207, $response->getStatusCode(), (string) $response->getBody());
-        $this->assertStringStartsWith('application/x-ndjson', $response->getHeaderLine('Content-Type'));
+        $this->assertSame('application/json; charset=utf-8', $response->getHeaderLine('Content-Type'));
+        $body = $this->getBody($response);
+        $this->assertSame('_BulkResponse', $body['type']);
+        $results = $body['results'];
+        $failed = count(array_filter($results, static fn (array $result): bool => isset($result['problem'])));
+        $this->assertSame([count($results), count($results) - $failed, $failed], [$body['total'], $body['succeeded'], $body['failed']]);
 
-        return array_map(
-            static fn (string $line): array => \Safe\json_decode($line, true),
-            explode("\n", trim((string) $response->getBody()))
-        );
+        return $results;
     }
 
     /**

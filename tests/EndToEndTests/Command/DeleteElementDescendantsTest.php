@@ -71,6 +71,29 @@ class DeleteElementDescendantsTest extends BaseCronTestCase
         $this->assertSame(404, $this->runGetRequest(sprintf('/%s', $relation), self::TOKEN)->getStatusCode());
     }
 
+    public function testBulkDeletionDeletesDescendantsAndFiles(): void
+    {
+        $root = $this->createOwnedNode('Data');
+        $child = $this->createOwnedNode('Data', $root);
+        $leaf = $this->createOwnedNode('Data', $child);
+        $other = $this->createOwnedNode('Data');
+        foreach ([$leaf, $other] as $id) {
+            $this->assertIsCreatedResponse($this->runUploadRequest('POST', sprintf('/%s/file', $id), 'content', self::TOKEN, [
+                'Upload-Complete' => '?1',
+                'Content-Type' => 'application/octet-stream',
+            ]), false);
+            $this->assertFileExistsInStorage($id);
+        }
+
+        $response = $this->runUploadRequest('POST', '/', sprintf('{"method":"DELETE","id":"%s"}', $root)."\n".sprintf('{"method":"DELETE","id":"%s"}', $other), self::TOKEN, ['Content-Type' => 'application/x-ndjson']);
+        $this->assertSame([204, 204], array_column($this->getBody($response)['results'], 'status'));
+        $this->assertFileDoesNotExistInStorage($other);
+        $this->runDeletion();
+
+        $this->assertNodes(0, $root, $child, $leaf, $other);
+        $this->assertFileDoesNotExistInStorage($leaf);
+    }
+
     public function testElementsWhichAreStillOwnedStayWithTheirContent(): void
     {
         $deleted = $this->createOwnedNode('Data');

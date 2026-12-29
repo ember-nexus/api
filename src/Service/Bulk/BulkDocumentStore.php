@@ -11,6 +11,7 @@ use App\Type\FragmentGroup;
 use Elastic\Elasticsearch\Response\Elasticsearch;
 use MongoDB\Collection;
 use MongoDB\Driver\Exception\BulkWriteException;
+use MongoDB\Driver\Exception\ConnectionException;
 use MongoDB\Driver\WriteError;
 use Psr\Log\LoggerInterface;
 use Syndesi\ElasticDataStructures\Contract\DocumentInterface as ElasticDocumentInterface;
@@ -24,6 +25,10 @@ use Throwable;
  */
 class BulkDocumentStore
 {
+    private const int DUPLICATE_KEY = 11000;
+    // the client builds one string of the whole request, so big documents have to be sent in several ones
+    private const int SEARCH_REQUEST_BYTES = 8_388_608;
+
     public function __construct(
         private MongoEntityManager $mongoEntityManager,
         private ElasticEntityManager $elasticEntityManager,
@@ -180,6 +185,14 @@ class BulkDocumentStore
                 foreach ($errors as $error) {
                     $failed[$ids[$error->getIndex()]] = true;
                 }
+                if ([] === $errors) {
+                    // e.g. a write concern error: which documents are safe is unknown
+                    $failed += array_fill_keys($ids, true);
+                }
+            } catch (ConnectionException $exception) {
+                // writing them one by one would only wait for the same timeout once per document
+                $this->logger->error('Unable to write documents of a bulk request.', ['exception' => $exception]);
+                $failed += array_fill_keys($ids, true);
             } catch (Throwable $exception) {
                 // e.g. a single document which is too big is refused by the driver before anything is sent
                 $this->logger->error('Unable to write documents of a bulk request, writing them one by one.', ['exception' => $exception]);
@@ -189,6 +202,9 @@ class BulkDocumentStore
                         // @phpstan-ignore argument.type
                         $this->getCollection($collection)->bulkWrite([$operation]);
                     } catch (Throwable $singleException) {
+                        if ($this->wasInsertedBefore($operation, $singleException)) {
+                            continue;
+                        }
                         $this->logger->error(sprintf("Unable to write the document of element '%s'.", $id), ['exception' => $singleException]);
                         $failed[$id] = true;
                     }
@@ -197,6 +213,22 @@ class BulkDocumentStore
         }
 
         return $failed;
+    }
+
+    /**
+     * The failed bulk write may have inserted the document already.
+     *
+     * @param array<string, mixed> $operation
+     */
+    private function wasInsertedBefore(array $operation, Throwable $exception): bool
+    {
+        if (!isset($operation['insertOne']) || !($exception instanceof BulkWriteException)) {
+            return false;
+        }
+        /** @var list<WriteError> $errors */
+        $errors = $exception->getWriteResult()->getWriteErrors();
+
+        return [] !== $errors && self::DUPLICATE_KEY === $errors[0]->getCode();
     }
 
     private function getCollection(string $collection): Collection
@@ -221,15 +253,53 @@ class BulkDocumentStore
      */
     private function sendElasticBulk(array $body): array
     {
-        if ([] === $body) {
-            return [];
+        $failed = [];
+        $request = [];
+        $bytes = 0;
+        /** @psalm-suppress MixedAssignment */
+        foreach ($body as $entry) {
+            // a request may only end in front of an action, its document has to follow it
+            if ($bytes >= self::SEARCH_REQUEST_BYTES && $this->isAction($entry)) {
+                $failed += $this->sendElasticRequest($request);
+                $request = [];
+                $bytes = 0;
+            }
+            /** @psalm-suppress MixedAssignment */
+            $request[] = $entry;
+            $bytes += strlen(\Safe\json_encode($entry, JSON_PARTIAL_OUTPUT_ON_ERROR));
         }
-        /** @psalm-suppress InvalidArgument */
-        $response = ElasticsearchClientHelper::requireClient($this->elasticEntityManager->getClient())->bulk(['body' => $body]);
-        if (!($response instanceof Elasticsearch)) {
-            throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected Elasticsearch response, not %s.', get_debug_type($response))); // @codeCoverageIgnore
+        if ([] !== $request) {
+            $failed += $this->sendElasticRequest($request);
         }
-        $result = $response->asArray();
+
+        return $failed;
+    }
+
+    private function isAction(mixed $entry): bool
+    {
+        return is_array($entry) && [] !== array_intersect_key($entry, ['index' => true, 'update' => true, 'delete' => true]);
+    }
+
+    /**
+     * @param list<mixed> $body
+     *
+     * @return array<string, true>
+     */
+    private function sendElasticRequest(array $body): array
+    {
+        try {
+            /** @psalm-suppress InvalidArgument */
+            $response = ElasticsearchClientHelper::requireClient($this->elasticEntityManager->getClient())->bulk(['body' => $body]);
+            if (!($response instanceof Elasticsearch)) {
+                throw $this->server500LogicErrorExceptionFactory->createFromTemplate(sprintf('Expected Elasticsearch response, not %s.', get_debug_type($response))); // @codeCoverageIgnore
+            }
+            $result = $response->asArray();
+        } catch (Throwable $exception) {
+            // the graph is written already, so the caller has to finish its work: report instead of throwing
+            $this->logger->error('Unable to write search documents of a bulk request.', ['exception' => $exception]);
+
+            return $this->getIdsOfBody($body);
+        }
         if (false === ($result['errors'] ?? false)) {
             return [];
         }
@@ -245,5 +315,27 @@ class BulkDocumentStore
         }
 
         return $failed;
+    }
+
+    /**
+     * @param list<mixed> $body
+     *
+     * @return array<string, true> ids of all elements which the body writes
+     */
+    private function getIdsOfBody(array $body): array
+    {
+        $ids = [];
+        foreach ($body as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            foreach (['index', 'update', 'delete'] as $action) {
+                if (isset($entry[$action]) && is_array($entry[$action]) && is_string($entry[$action]['_id'] ?? null)) {
+                    $ids[$entry[$action]['_id']] = true;
+                }
+            }
+        }
+
+        return $ids;
     }
 }

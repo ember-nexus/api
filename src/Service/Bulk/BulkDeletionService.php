@@ -92,6 +92,7 @@ class BulkDeletionService
         try {
             $targets = [];
             foreach (array_chunk($lines, BulkRequestService::CHUNK_SIZE) as $chunk) {
+                $this->refreshLocks($request);
                 $targets = [...$targets, ...$this->check($request, $chunk)];
             }
             // as late as possible, the locks of ancestors can be taken while the request runs. Not per chunk: whether
@@ -101,8 +102,8 @@ class BulkDeletionService
             usort($targets, static fn (array $a, array $b): int => $a['isNode'] <=> $b['isNode']);
             /** @var array<string, true> $scheduled orphans whose deletion is queued */
             $scheduled = [];
-            foreach (array_chunk($targets, BulkRequestService::CHUNK_SIZE) as $chunk) {
-                $this->deleteChunk($chunk, $scheduled);
+            foreach (array_chunk($targets, BulkRequestService::STORED_CHUNK_SIZE) as $chunk) {
+                $this->deleteChunk($this->failUnlocked($request, $chunk), $scheduled);
             }
         } catch (Throwable $throwable) {
             foreach ($lines as $line) {
@@ -115,6 +116,34 @@ class BulkDeletionService
             $request->requestLocks = [];
             $this->accessResultCacheService->forget();
         }
+    }
+
+    /**
+     * The locks are held while all deletions of the request are checked and executed, which can take long.
+     */
+    private function refreshLocks(BulkRequest $request): void
+    {
+        $request->requestLocks = $this->elementRequestLockService->refreshMany($request->requestLocks, BulkRequestService::REQUEST_LOCK_TTL_IN_MILLISECONDS);
+    }
+
+    /**
+     * @param list<Target> $targets
+     *
+     * @return list<Target> the targets whose request lock is still held
+     */
+    private function failUnlocked(BulkRequest $request, array $targets): array
+    {
+        $this->refreshLocks($request);
+        $locked = [];
+        foreach ($targets as $target) {
+            if (!isset($request->requestLocks[$target['id']])) {
+                $this->bulkProblemService->failLine($target['line'], $this->client409ConflictExceptionFactory->createFromDetail(sprintf("The lock of the element with id '%s' expired, please retry.", $target['id'])));
+                continue;
+            }
+            $locked[] = $target;
+        }
+
+        return $locked;
     }
 
     /**
@@ -403,13 +432,19 @@ class BulkDeletionService
         if ([] === $deleted) {
             return;
         }
+        // neither the queueing of follow-up work may stop the cleanup of what is already gone
+        $unqueued = $this->scheduleDescendantDeletion($deletedBundles, $scheduled);
         $deletedFragmentGroups = array_values(array_intersect_key($fragmentGroups, $deleted));
         $failed = $this->bulkDocumentStore->delete($deletedFragmentGroups);
         $failed += $this->bulkDocumentStore->deleteSearchDocuments(array_map(static fn (FragmentGroup $fragmentGroup) => $fragmentGroup->getElasticFragment(), $deletedFragmentGroups));
         $this->accessResultCacheService->forget();
         $this->bulkElementEventService->expire($etagKeys);
-        foreach ($deleted as $element) {
-            $this->eventDispatcher->dispatch(new ElementPostDeleteEvent($element, true));
+        foreach ($deleted as $id => $element) {
+            try {
+                $this->eventDispatcher->dispatch(new ElementPostDeleteEvent($element, true));
+            } catch (Throwable $throwable) {
+                $unqueued[$id] = $throwable;
+            }
         }
         $this->cypherEntityManager->flush();
         $this->mongoEntityManager->flush();
@@ -426,24 +461,67 @@ class BulkDeletionService
         $this->deleteUploads(array_map(strval(...), array_keys($deleted)));
 
         foreach ($deletedBundles as $bundle) {
+            foreach ($bundle['elements'] as $element) {
+                $id = (string) $element->getId()?->toString();
+                if (isset($unqueued[$id])) {
+                    $this->bulkProblemService->failLine($bundle['target']['line'], $unqueued[$id], 'The element was deleted, but not all follow-up work could be queued.');
+                    continue 2;
+                }
+                if (isset($failed[$id])) {
+                    $this->bulkProblemService->failLine($bundle['target']['line'], $this->server500InternalServerErrorExceptionFactory->createFromTemplate('The element was deleted only partially.'));
+                    continue 2;
+                }
+            }
+            $bundle['target']['line']->succeed(204);
+        }
+    }
+
+    /**
+     * Queues the deletion of what may have lost its owner. Right after the graph write: once an element is gone, no
+     * later request can queue it again.
+     *
+     * @param list<array{target: Target, elements: list<NodeElementInterface|RelationElementInterface>}> $deletedBundles
+     * @param array<string, true>                                                                        $scheduled
+     *
+     * @return array<string, Throwable> by id of the elements whose descendants could not be queued
+     *
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     */
+    private function scheduleDescendantDeletion(array $deletedBundles, array &$scheduled): array
+    {
+        $failures = [];
+        foreach ($deletedBundles as $bundle) {
             $target = $bundle['target'];
             $orphanCandidates = $target['childIds'];
-            if (!$target['isNode']) {
+            if ($target['isNode']) {
+                // includes children which were added after the checks
+                foreach ($bundle['elements'] as $element) {
+                    if ($element instanceof RelationElementInterface && 'OWNS' === $element->getType() && $element->getStart()?->toString() === $target['id']) {
+                        $orphanCandidates[] = (string) $element->getEnd()?->toString();
+                    }
+                }
+                $orphanCandidates = array_values(array_unique($orphanCandidates));
+            } else {
                 $endId = $target['endId'];
                 $orphanCandidates = 'OWNS' === $target['type'] && null !== $endId && !isset($scheduled[$endId]) ? [$endId] : [];
                 foreach ($orphanCandidates as $candidate) {
                     $scheduled[$candidate] = true;
                 }
             }
-            $this->descendantDeletionService->scheduleDeletion(Uuid::fromString($target['id']), true, $orphanCandidates);
-            foreach ($bundle['elements'] as $element) {
-                if (isset($failed[(string) $element->getId()?->toString()])) {
-                    $this->bulkProblemService->failLine($target['line'], $this->server500InternalServerErrorExceptionFactory->createFromTemplate('The element was deleted only partially.'));
-                    continue 2;
+            try {
+                $this->descendantDeletionService->scheduleDeletion(Uuid::fromString($target['id']), true, $orphanCandidates);
+            } catch (Throwable $throwable) {
+                $failures[$target['id']] = $throwable;
+                // another relation to the same end node may still queue it
+                if (!$target['isNode']) {
+                    foreach ($orphanCandidates as $candidate) {
+                        unset($scheduled[$candidate]);
+                    }
                 }
             }
-            $target['line']->succeed(204);
         }
+
+        return $failures;
     }
 
     /**

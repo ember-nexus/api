@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\EventSystem\Controller\EventListener;
 
 use App\Controller\Element\PostBulkElementController;
-use App\Type\Response\NdjsonResponse;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 
@@ -15,6 +14,8 @@ use Symfony\Component\HttpKernel\Event\ControllerEvent;
  */
 class BulkContentTypeControllerEventListener
 {
+    public const string CONTENT_TYPE = 'application/x-ndjson';
+
     private const array ROUTES = ['post-index', 'post-element'];
 
     public function __construct(
@@ -33,7 +34,7 @@ class BulkContentTypeControllerEventListener
             return;
         }
         $mediaType = strtolower(trim(explode(';', (string) $request->headers->get('Content-Type'))[0]));
-        if (NdjsonResponse::CONTENT_TYPE !== $mediaType) {
+        if (self::CONTENT_TYPE !== $mediaType) {
             return;
         }
         // read by the CORS listeners

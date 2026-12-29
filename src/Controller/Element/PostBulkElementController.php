@@ -7,7 +7,7 @@ namespace App\Controller\Element;
 use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Service\Bulk\BulkRequestService;
-use App\Type\Response\NdjsonResponse;
+use App\Type\Response\BulkResponse;
 use App\Type\Uuid;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +25,7 @@ class PostBulkElementController extends AbstractController
 
     #[EndpointCorsHeaders(requestHeaders: ['Prefer'], exposedHeaders: ['Preference-Applied'])]
     #[EndpointSupportsIdempotencyKey]
-    public function postBulk(Request $request): NdjsonResponse
+    public function postBulk(Request $request): BulkResponse
     {
         // only set on `POST /<id>`
         $parentId = $request->attributes->has('id') ? Uuid::fromString($request->attributes->getString('id')) : null;

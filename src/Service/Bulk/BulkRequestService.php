@@ -21,12 +21,13 @@ use App\Type\AccessType;
 use App\Type\Bulk\BulkLine;
 use App\Type\Bulk\BulkMethod;
 use App\Type\Bulk\BulkRequest;
-use App\Type\Response\NdjsonResponse;
+use App\Type\Response\BulkResponse;
 use App\Type\Uuid;
 use Laudis\Neo4j\Databags\Statement;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
+use Throwable;
 
 /**
  * Handles `POST /` and `POST /<id>` with an NDJSON body. Lines are processed by phase, not in the order of the body:
@@ -37,8 +38,12 @@ use Syndesi\CypherEntityManager\Type\EntityManager as CypherEntityManager;
 class BulkRequestService
 {
     public const int CHUNK_SIZE = 1000;
-    // as long as a request can run at most, see `max_execution_time`
-    public const int REQUEST_LOCK_TTL_IN_MILLISECONDS = 900_000;
+    // the data of a chunk is held several times while it is written, so big lines have to be split into smaller chunks
+    public const int CHUNK_BYTES = 4_194_304;
+    // updates and deletions load the stored elements, whose size the request says nothing about
+    public const int STORED_CHUNK_SIZE = 100;
+    // request locks are refreshed before every chunk, so this only has to outlast the work on one chunk
+    public const int REQUEST_LOCK_TTL_IN_MILLISECONDS = 300_000;
 
     private const string PREFERENCE_ORPHANS = 'orphans';
     private const string PREFERENCE_ORPHANS_REJECT = 'reject';
@@ -67,7 +72,7 @@ class BulkRequestService
     /**
      * @param Uuid|null $parentId owner of new nodes for `POST /<id>`, null for `POST /`
      */
-    public function handle(Request $request, ?Uuid $parentId): NdjsonResponse
+    public function handle(Request $request, ?Uuid $parentId): BulkResponse
     {
         foreach (['If-Match', 'If-None-Match'] as $header) {
             if ($request->headers->has($header)) {
@@ -87,7 +92,7 @@ class BulkRequestService
         $this->process($bulkRequest, $lines);
         $this->log($lines);
 
-        $response = new NdjsonResponse(array_map(static fn (BulkLine $line): array => $line->toResult(), $lines));
+        $response = new BulkResponse($lines);
         if ($rejectOrphans) {
             $response->headers->set('Preference-Applied', sprintf('%s=%s', self::PREFERENCE_ORPHANS, self::PREFERENCE_ORPHANS_REJECT));
         }
@@ -177,14 +182,14 @@ class BulkRequestService
         $updates = [];
         $deletions = [];
         foreach ($lines as $line) {
-            if (BulkMethod::DELETE === $line->method && null !== $line->id) {
-                $request->deletedIds[$line->id->toString()] = true;
-            }
             if ($line->isDone()) {
                 if (BulkMethod::POST === $line->method && null !== $line->id && !$line->isRelationCreation()) {
                     $request->failedNodeIds[$line->id->toString()] = true;
                 }
                 continue;
+            }
+            if (BulkMethod::DELETE === $line->method && null !== $line->id) {
+                $request->deletedIds[$line->id->toString()] = true;
             }
             match (true) {
                 $line->isRelationCreation() => $relations[] = $line,
@@ -194,13 +199,13 @@ class BulkRequestService
             };
         }
 
-        foreach (array_chunk($nodes, self::CHUNK_SIZE) as $chunk) {
+        foreach ($this->chunk($nodes) as $chunk) {
             $this->bulkCreationService->createNodes($request, $chunk);
         }
-        foreach (array_chunk($this->withoutFailedDependencies($request, $relations), self::CHUNK_SIZE) as $chunk) {
+        foreach ($this->chunk($this->withoutFailedDependencies($request, $relations)) as $chunk) {
             $this->bulkCreationService->createRelations($request, $chunk);
         }
-        foreach (array_chunk($updates, self::CHUNK_SIZE) as $chunk) {
+        foreach ($this->chunk($updates, self::STORED_CHUNK_SIZE) as $chunk) {
             $this->bulkUpdateService->update($request, $chunk);
         }
         if ([] !== $deletions) {
@@ -211,24 +216,70 @@ class BulkRequestService
     /**
      * @param list<BulkLine> $lines
      *
+     * @return list<list<BulkLine>> chunks of at most $size lines and, unless a single line is bigger, CHUNK_BYTES
+     */
+    private function chunk(array $lines, int $size = self::CHUNK_SIZE): array
+    {
+        $chunks = [];
+        $chunk = [];
+        $bytes = 0;
+        foreach ($lines as $line) {
+            if ([] !== $chunk && (count($chunk) >= $size || $bytes + $line->length > self::CHUNK_BYTES)) {
+                $chunks[] = $chunk;
+                $chunk = [];
+                $bytes = 0;
+            }
+            $chunk[] = $line;
+            $bytes += $line->length;
+        }
+        if ([] !== $chunk) {
+            $chunks[] = $chunk;
+        }
+
+        return $chunks;
+    }
+
+    /**
+     * A relation fails if one of its nodes gets deleted, or could not be created and does not exist either: a creation
+     * also fails if the node is there already, e.g. because a request is sent again.
+     *
+     * @param list<BulkLine> $lines
+     *
      * @return list<BulkLine>
      */
     private function withoutFailedDependencies(BulkRequest $request, array $lines): array
     {
         $remaining = [];
+        // a request which is sent again has many relations to the same nodes, each is looked up only once
+        $exists = [];
         foreach ($lines as $line) {
-            foreach (['start' => $line->startId, 'end' => $line->endId] as $field => $id) {
-                $key = (string) $id?->toString();
-                if (isset($request->failedNodeIds[$key]) || isset($request->deletedIds[$key])) {
-                    $reason = isset($request->deletedIds[$key]) ? 'is deleted by the same request' : 'could not be created';
-                    $this->bulkProblemService->failLine($line, $this->client424FailedDependencyExceptionFactory->createFromDetail(sprintf("The element of '%s' %s.", $field, $reason)));
-                    continue 2;
-                }
+            try {
+                $this->assertDependencies($request, $line, $exists);
+                $remaining[] = $line;
+            } catch (Throwable $throwable) {
+                $this->bulkProblemService->failLine($line, $throwable, 'The element was not written.');
             }
-            $remaining[] = $line;
         }
 
         return $remaining;
+    }
+
+    /**
+     * @param array<string, bool> $exists answers of earlier lines by element id
+     */
+    private function assertDependencies(BulkRequest $request, BulkLine $line, array &$exists): void
+    {
+        foreach (['start' => $line->startId, 'end' => $line->endId] as $field => $id) {
+            if (null === $id) {
+                continue;
+            }
+            if (isset($request->deletedIds[$id->toString()])) {
+                throw $this->client424FailedDependencyExceptionFactory->createFromDetail(sprintf("The element of '%s' is deleted by the same request.", $field));
+            }
+            if (isset($request->failedNodeIds[$id->toString()]) && !($exists[$id->toString()] ??= $this->elementTypeService->elementExists($id))) {
+                throw $this->client424FailedDependencyExceptionFactory->createFromDetail(sprintf("The element of '%s' could not be created.", $field));
+            }
+        }
     }
 
     /**

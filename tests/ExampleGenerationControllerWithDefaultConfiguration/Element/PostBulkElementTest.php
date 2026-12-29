@@ -55,9 +55,9 @@ class PostBulkElementTest extends BaseRequestTestCase
         // failed lines identify their request, which differs every time
         $this->assertBodyInDocumentationIsIdenticalToBodyFromRequest(
             self::PATH_TO_ROOT,
-            sprintf('tests/Recordings/api-endpoints/element/%s/207-response-body.ndjson', $endpoint),
+            sprintf('tests/Recordings/api-endpoints/element/%s/207-response-body.json', $endpoint),
             $response,
-            false,
+            true,
             ['urn:uuid:']
         );
     }

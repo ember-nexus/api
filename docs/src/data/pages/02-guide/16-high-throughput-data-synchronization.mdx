@@ -38,6 +38,8 @@ curl \
 ```
 
 - Split large catalogs into batches. About 1000 lines per request are a good start.
+- Keep batches below about 10 MB, and send large texts in smaller batches.
+- Give relations an `id` as well, so that sending a batch again does not create them a second time.
 - Batches which do not depend on each other can be sent in parallel. Send relations after the batches which create their
   nodes.
 - Use categories or similar groups instead of putting everything into one element, see
@@ -61,20 +63,26 @@ There is no "create or update" method. Your table of ids tells you which product
 
 ## 4. Check the results
 
-Look at the `status` of every line in the response:
+If `failed` in the response is not `0`, look at the `status` of the lines in `results`:
 
-| Status              | Meaning                                                      | What to do                       |
-| ------------------- | ------------------------------------------------------------ | -------------------------------- |
-| `201`, `204`        | The change was saved.                                        | Nothing.                         |
-| `409`, `423`, `500` | The element is in use or locked, or the server had an error. | Send the line again later.       |
-| `424`               | A node of this relation could not be created.                | Fix the node, then send both.    |
-| Other `4xx`         | The line can not be processed as it is.                      | Fix the line before sending it.  |
+| Status        | Meaning                                              | What to do                        |
+| ------------- | ---------------------------------------------------- | --------------------------------- |
+| `201`, `204`  | The change was saved.                                | Nothing.                          |
+| `409`, `423`  | The element is in use or locked.                     | Send the line again later.        |
+| `500`         | The server had an error, the line may be saved partly. | See below.                        |
+| `424`         | A node of this relation is missing or gets deleted.  | Fix the node, then send both.     |
+| Other `4xx`   | The line can not be processed as it is.              | Fix the line before sending it.   |
 
-Two answers are common when a line is sent again, and usually mean that the first attempt did work:
+A line which failed with `500` may have changed the element already, so do not just send it again:
 
-- `POST` fails with [`400 Reserved identifier`](/api/get-error-400-reserved-identifier): the product exists already. Use
-  `PUT` or `PATCH` to change it.
-- `DELETE` fails with `404`: the product is already gone.
+- For `POST`, `PUT` and `PATCH`, send a `PUT` with all properties of a node or relation which exists, and a `POST` if it
+  does not. A second `POST` alone repairs nothing: it fails with
+  [`400 Reserved identifier`](/api/get-error-400-reserved-identifier), even if only a part of the element was saved. An
+  element which was created partly may stay missing in the search, delete and create it again in this case.
+- A `DELETE` can not be repeated: if the element is gone, it fails with `404`.
+
+If you send a line again after you have lost its response, `400 Reserved identifier` and `404` usually mean that the
+first attempt did work.
 
 ## 5. Repeat a request after a lost connection
 
