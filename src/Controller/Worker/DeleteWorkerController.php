@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Worker;
 
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Attribute\RequiresCapability;
 use App\Service\Worker\WorkerService;
 use App\Type\EtagType;
@@ -23,6 +24,7 @@ class DeleteWorkerController extends AbstractController
     /**
      * Deletes the worker and its `RUNS_AS` relation. Jobs which are queued stay in their queues.
      */
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/worker/{idOrName}',
         name: 'delete-worker',

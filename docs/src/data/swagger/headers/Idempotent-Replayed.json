@@ -1,0 +1,20 @@
+{
+  "components": {
+    "headers": {
+      "Idempotent-Replayed": {
+        "description": "Only sent, with the value `true`, if the response was not created by this request, but is the stored one of an earlier request with the same `Idempotency-Key`.",
+        "schema": {
+          "type": "string",
+          "example": "true"
+        },
+        "x-ember-nexus-links": [
+          {
+            "url": "/guide/caching-and-conditional-requests#safe-retries-with-idempotency-key",
+            "name": "Retry guide"
+          }
+        ],
+        "required": false
+      }
+    }
+  }
+}

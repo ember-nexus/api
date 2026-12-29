@@ -4,7 +4,7 @@
       "put": {
         "responses": {
           "409": {
-            "description": "The body is based on an older `version` of the schema, the schema is changed by another request right now, or the request changes where existing values are stored (`placement`, or `storage` or `search` of a property with values). Moving the data of existing elements is not supported yet, see [placement](/reference/schemas/placement). The detail starts with what would change, e.g. `properties.year (storage, search): ...`.",
+            "description": "The body is based on an older `version` of the schema, the schema is changed by another request right now, or the request changes where existing values are stored (`placement`, or `storage` or `search` of a property with values). Moving the data of existing elements is not supported yet, see [placement](/reference/schemas/placement). The detail starts with what would change, e.g. `properties.year (storage, search): ...`. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

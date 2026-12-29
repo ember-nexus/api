@@ -396,6 +396,20 @@
         "x-ember-nexus-important": true,
         "required": true
       },
+      "Idempotent-Replayed": {
+        "description": "Only sent, with the value `true`, if the response was not created by this request, but is the stored one of an earlier request with the same `Idempotency-Key`.",
+        "schema": {
+          "type": "string",
+          "example": "true"
+        },
+        "x-ember-nexus-links": [
+          {
+            "url": "/guide/caching-and-conditional-requests#safe-retries-with-idempotency-key",
+            "name": "Retry guide"
+          }
+        ],
+        "required": false
+      },
       "Location-created": {
         "description": "URL of the newly created resource.",
         "schema": {
@@ -579,6 +593,34 @@
       }
     },
     "parameters": {
+      "Idempotency-Key": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "example": "\"8e03978e-40d5-43e8-bc93-6894a57f9324\"",
+        "description": "Makes it safe to send a request again, e.g. after a timeout: the request is only executed once, repetitions get the response of the first one, including a server error (5xx). After a client error (4xx) the key is free again. A unique key of 16 to 128 printable ASCII characters, such as a UUID, in double quotes. Keys are kept for at least 24 hours by default.",
+        "x-ember-nexus-links": [
+          {
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Idempotency-Key",
+            "name": "MDN"
+          },
+          {
+            "url": "https://http.dev/idempotency-key",
+            "name": "HTTP.dev"
+          },
+          {
+            "url": "https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/",
+            "name": "IETF draft"
+          },
+          {
+            "url": "/guide/caching-and-conditional-requests#safe-retries-with-idempotency-key",
+            "name": "Retry guide"
+          }
+        ],
+        "schema": {
+          "type": "string"
+        }
+      },
       "If-Match": {
         "name": "If-Match",
         "in": "header",
@@ -2271,6 +2313,9 @@
           "204": {
             "description": "Element was deleted successfully.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -2603,7 +2648,7 @@
             }
           },
           "409": {
-            "description": "The request prefers `orphans=reject`, and the deletion would leave elements without an owner. Nothing was deleted.",
+            "description": "The request prefers `orphans=reject`, and the deletion would leave elements without an owner. Nothing was deleted. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -2774,6 +2819,53 @@
               }
             }
           },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "423": {
             "description": "Elements of the type are locked while the databases of the type are prepared for its schema (schema save, running migration). Repeat the request later.",
             "headers": {
@@ -2875,6 +2967,9 @@
           {}
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "uuid",
             "in": "path",
@@ -3424,6 +3519,9 @@
           "204": {
             "description": "Element's data was updated successfully.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -3822,6 +3920,53 @@
               }
             }
           },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "412": {
             "description": "Precondition failed. `If-Match` or `If-None-Match` condition not met.",
             "headers": {
@@ -3899,6 +4044,53 @@
                 "examples": {
                   "preconditionFailed": {
                     "$ref": "#/components/examples/PreconditionFailedProblemExample"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
                   }
                 }
               }
@@ -4006,6 +4198,9 @@
         ],
         "parameters": [
           {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
+          {
             "name": "uuid",
             "in": "path",
             "required": true,
@@ -4064,6 +4259,9 @@
           "201": {
             "description": "Node was created successfully.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -4462,6 +4660,100 @@
               }
             }
           },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "423": {
             "description": "Elements of the type are locked while the databases of the type are prepared for its schema (schema save, running migration). Repeat the request later.",
             "headers": {
@@ -4564,6 +4856,9 @@
         ],
         "parameters": [
           {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
+          {
             "name": "uuid",
             "in": "path",
             "required": true,
@@ -4642,6 +4937,9 @@
           "204": {
             "description": "Element's data was replaced successfully.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -5040,6 +5338,53 @@
               }
             }
           },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "412": {
             "description": "Precondition failed. `If-Match` or `If-None-Match` condition not met.",
             "headers": {
@@ -5117,6 +5462,53 @@
                 "examples": {
                   "preconditionFailed": {
                     "$ref": "#/components/examples/PreconditionFailedProblemExample"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
                   }
                 }
               }
@@ -5223,6 +5615,9 @@
           {}
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "uuid",
             "in": "path",
@@ -6793,6 +7188,9 @@
           "201": {
             "description": "Element was created successfully.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -7191,6 +7589,100 @@
               }
             }
           },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "423": {
             "description": "Elements of the type are locked while the databases of the type are prepared for its schema (schema save, running migration). Repeat the request later.",
             "headers": {
@@ -7291,7 +7783,11 @@
           },
           {}
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -10901,6 +11397,9 @@
           "204": {
             "description": "File was deleted successfully.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -11132,6 +11631,53 @@
               }
             }
           },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "412": {
             "description": "Precondition failed. `If-Match` or `If-None-Match` condition not met.",
             "headers": {
@@ -11213,6 +11759,53 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Delete element file",
@@ -11228,6 +11821,9 @@
           {}
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "uuid",
             "in": "path",
@@ -12039,6 +12635,9 @@
           "201": {
             "description": "The complete file was uploaded directly (`Upload-Complete: ?1`, or the header was omitted) and is now attached to the element. Returned without a response body.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -12109,6 +12708,9 @@
           "204": {
             "description": "A resumable upload (`Upload-Complete: ?0`) was created successfully. Its URL is returned in the `Location` header - continue it with `PATCH`, inspect it with `HEAD`, or abort it with `DELETE` against that URL.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -12441,7 +13043,7 @@
             }
           },
           "409": {
-            "description": "The element already has a file attached. Delete the existing file first, or replace it with `PUT`.",
+            "description": "The element already has a file attached. Delete the existing file first, or replace it with `PUT`. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -12603,6 +13205,53 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Post element file",
@@ -12618,6 +13267,9 @@
           {}
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "uuid",
             "in": "path",
@@ -12756,6 +13408,9 @@
           "201": {
             "description": "The complete file was uploaded directly (`Upload-Complete: ?1`, or the header was omitted) and is now attached to the element, replacing any previous file. Returned without a response body.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -12826,6 +13481,9 @@
           "204": {
             "description": "A resumable upload (`Upload-Complete: ?0`) was created successfully. Its URL is returned in the `Location` header - continue it with `PATCH`, inspect it with `HEAD`, or abort it with `DELETE` against that URL.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -13157,6 +13815,53 @@
               }
             }
           },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "412": {
             "description": "Precondition failed. `If-Match` or `If-None-Match` condition not met.",
             "headers": {
@@ -13238,6 +13943,53 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Put element file",
@@ -13253,6 +14005,9 @@
           {}
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "uuid",
             "in": "path",
@@ -16750,6 +17505,9 @@
           "201": {
             "description": "The migration was created, its location is in the `Location` header. It is `pending` and not run yet.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -16823,6 +17581,9 @@
           "204": {
             "description": "The database is up to date, no migration was created.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -17214,11 +17975,110 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Post migration",
         "description": "Generates a migration which applies the current schema of a type to the database. Older `pending` and `failed` migrations of the same schema are cancelled, because their steps were planned for an older state. Requires the capability `schema.manage`.",
         "operationId": "post-migration",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          }
+        ],
         "tags": [
           "Migration"
         ],
@@ -17770,6 +18630,9 @@
           "204": {
             "description": "The status was changed. A queued migration is run by the background job `migration:run`.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -18163,7 +19026,7 @@
             }
           },
           "409": {
-            "description": "The transition is not allowed: `queued` needs a `pending` or `failed` migration, `cancelled` a `pending`, `queued` or `failed` one. Also returned if the schema of the type was changed after the migration was generated, generate a new migration then.",
+            "description": "The transition is not allowed: `queued` needs a `pending` or `failed` migration, `cancelled` a `pending`, `queued` or `failed` one. Also returned if the schema of the type was changed after the migration was generated, generate a new migration then. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -18332,6 +19195,53 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Patch migration",
@@ -18346,6 +19256,9 @@
           }
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "uuid",
             "in": "path",
@@ -18417,6 +19330,9 @@
           "204": {
             "description": "The rendition was deleted.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -18778,6 +19694,53 @@
               }
             }
           },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "412": {
             "description": "Precondition failed. `If-Match` or `If-None-Match` condition not met.",
             "headers": {
@@ -18859,6 +19822,53 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Delete element rendition",
@@ -18874,6 +19884,9 @@
           {}
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "uuid",
             "in": "path",
@@ -19818,6 +20831,9 @@
           "201": {
             "description": "The rendition was created.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -19891,6 +20907,9 @@
           "204": {
             "description": "The rendition was replaced.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -20370,7 +21389,7 @@
             }
           },
           "409": {
-            "description": "The job was started for another version of the file than the current one, nothing is written.",
+            "description": "The job was started for another version of the file than the current one, nothing is written. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -20552,6 +21571,53 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Put element rendition",
@@ -20567,6 +21633,9 @@
           {}
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "uuid",
             "in": "path",
@@ -21682,6 +22751,9 @@
           "204": {
             "description": "The schema was reset.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -21986,7 +23058,7 @@
             }
           },
           "409": {
-            "description": "The schema is changed by another request right now, or resetting it would move where existing values are stored, see [placement](/reference/schemas/placement).",
+            "description": "The schema is changed by another request right now, or resetting it would move where existing values are stored, see [placement](/reference/schemas/placement). Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -22154,6 +23226,53 @@
               }
             }
           },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "423": {
             "description": "A migration of the type runs right now, the schema can be changed once it finished.",
             "headers": {
@@ -22254,6 +23373,9 @@
           }
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "type",
             "in": "path",
@@ -22685,6 +23807,9 @@
           "204": {
             "description": "The definition was changed, the response has no body, like the writes of elements.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -23088,7 +24213,7 @@
             }
           },
           "409": {
-            "description": "The body is based on an older `version` of the schema, the schema is changed by another request right now, or the request changes where existing values are stored (`placement`, or `storage` or `search` of a property with values). Moving the data of existing elements is not supported yet, see [placement](/reference/schemas/placement). The detail starts with what would change, e.g. `properties.year (storage, search): ...`.",
+            "description": "The body is based on an older `version` of the schema, the schema is changed by another request right now, or the request changes where existing values are stored (`placement`, or `storage` or `search` of a property with values). Moving the data of existing elements is not supported yet, see [placement](/reference/schemas/placement). The detail starts with what would change, e.g. `properties.year (storage, search): ...`. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -23258,6 +24383,53 @@
               }
             }
           },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "423": {
             "description": "A migration of the type runs right now, the schema can be changed once it finished.",
             "headers": {
@@ -23358,6 +24530,9 @@
           }
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "type",
             "in": "path",
@@ -23478,6 +24653,9 @@
           "201": {
             "description": "The schema did not exist and was created, its location is in the `Location` header. The response has no body, like the writes of elements.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -23551,6 +24729,9 @@
           "204": {
             "description": "The schema existed and was replaced, the response has no body, like the writes of elements.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -23872,7 +25053,7 @@
             }
           },
           "409": {
-            "description": "The body is based on an older `version` of the schema, the schema is changed by another request right now, or the request changes where existing values are stored (`placement`, or `storage` or `search` of a property with values). Moving the data of existing elements is not supported yet, see [placement](/reference/schemas/placement). The detail starts with what would change, e.g. `properties.year (storage, search): ...`.",
+            "description": "The body is based on an older `version` of the schema, the schema is changed by another request right now, or the request changes where existing values are stored (`placement`, or `storage` or `search` of a property with values). Moving the data of existing elements is not supported yet, see [placement](/reference/schemas/placement). The detail starts with what would change, e.g. `properties.year (storage, search): ...`. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -24042,6 +25223,53 @@
               }
             }
           },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "423": {
             "description": "A migration of the type runs right now, the schema can be changed once it finished.",
             "headers": {
@@ -24142,6 +25370,9 @@
           }
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "type",
             "in": "path",
@@ -29683,6 +30914,9 @@
           "204": {
             "description": "The role was removed.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -29995,6 +31229,100 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Delete user role",
@@ -30010,6 +31338,9 @@
           {}
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "uuid",
             "in": "path",
@@ -30863,6 +32194,9 @@
           "201": {
             "description": "The role was assigned, the response has no body. `Location` points to the roles of the user. Assigning an already held role from the same issuer replaces the earlier assignment.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -31268,6 +32602,100 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Post user role",
@@ -31283,6 +32711,9 @@
           {}
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "uuid",
             "in": "path",
@@ -40790,6 +42221,9 @@
           "204": {
             "description": "The worker was deleted.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -41102,6 +42536,100 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Delete worker",
@@ -41116,6 +42644,9 @@
           }
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "idOrName",
             "in": "path",
@@ -41553,6 +43084,9 @@
           "204": {
             "description": "The worker was changed.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -41947,6 +43481,100 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/409",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/409/conflict",
+                      "title": "Conflict",
+                      "status": 409,
+                      "detail": "A request with the same 'Idempotency-Key' is still being processed, please retry once it has finished."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Patch worker",
@@ -41961,6 +43589,9 @@
           }
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "idOrName",
             "in": "path",
@@ -42070,6 +43701,9 @@
           "201": {
             "description": "The worker was created.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -42143,6 +43777,9 @@
           "204": {
             "description": "The worker was replaced.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },
@@ -42457,7 +44094,7 @@
             }
           },
           "409": {
-            "description": "The name is taken.",
+            "description": "The name is taken. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -42544,6 +44181,53 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request.",
+            "headers": {
+              "Access-Control-Allow-Headers": {
+                "$ref": "#/components/headers/Access-Control-Allow-Headers"
+              },
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Access-Control-Expose-Headers": {
+                "$ref": "#/components/headers/Access-Control-Expose-Headers"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Powered-By": {
+                "$ref": "#/components/headers/X-Powered-By"
+              }
+            },
+            "x-ember-nexus-links": [
+              {
+                "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422",
+                "name": "MDN"
+              },
+              {
+                "url": "https://http.dev/422",
+                "name": "HTTP.dev"
+              }
+            ],
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "idempotencyKey": {
+                    "value": {
+                      "type": "https://api.example.com/error/422/unprocessable-content",
+                      "title": "Unprocessable content",
+                      "status": 422,
+                      "detail": "The value of header 'Idempotency-Key' was already used for a different request."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Put worker",
@@ -42558,6 +44242,9 @@
           }
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
           {
             "name": "idOrName",
             "in": "path",

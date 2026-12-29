@@ -6,6 +6,7 @@ namespace App\Controller\File;
 
 use App\Attribute\EndpointRespectsElementLock;
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Helper\Regex;
 use App\Security\AuthProvider;
@@ -33,6 +34,7 @@ class DeleteElementFileController extends AbstractController
     }
 
     #[EndpointRespectsElementLock]
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/{id}/file',
         name: 'delete-element-file',

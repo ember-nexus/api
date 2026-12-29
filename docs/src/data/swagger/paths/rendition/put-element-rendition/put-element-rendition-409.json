@@ -4,7 +4,7 @@
       "put": {
         "responses": {
           "409": {
-            "description": "The job was started for another version of the file than the current one, nothing is written.",
+            "description": "The job was started for another version of the file than the current one, nothing is written. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

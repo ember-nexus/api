@@ -4,7 +4,7 @@
       "delete": {
         "responses": {
           "409": {
-            "description": "The schema is changed by another request right now, or resetting it would move where existing values are stored, see [placement](/reference/schemas/placement).",
+            "description": "The schema is changed by another request right now, or resetting it would move where existing values are stored, see [placement](/reference/schemas/placement). Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

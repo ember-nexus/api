@@ -1,7 +1,7 @@
-Access-Control-Allow-Headers: Authorization, Content-Type
+Access-Control-Allow-Headers: Authorization, Content-Type, Idempotency-Key
 Access-Control-Allow-Methods: GET, HEAD, OPTIONS, POST
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: Location
+Access-Control-Expose-Headers: Idempotent-Replayed, Location
 Allow: GET, HEAD, OPTIONS, POST
 Cache-Control: no-cache, private
 Date: Mon, 30 Nov 2026 17:13:24 GMT

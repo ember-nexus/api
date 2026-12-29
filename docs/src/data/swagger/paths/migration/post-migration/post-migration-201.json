@@ -6,6 +6,9 @@
           "201": {
             "description": "The migration was created, its location is in the `Location` header. It is `pending` and not run yet.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },

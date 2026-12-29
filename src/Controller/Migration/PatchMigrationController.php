@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Migration;
 
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Attribute\RequiresCapability;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Helper\Regex;
@@ -38,6 +39,7 @@ class PatchMigrationController extends AbstractController
      * Every other transition is answered with `409`, the server moves a queued migration on to `running`, `succeeded`
      * or `failed`.
      */
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/migration/{id}',
         name: 'patch-migration',

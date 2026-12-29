@@ -5,6 +5,11 @@
         "summary": "Post migration",
         "description": "Generates a migration which applies the current schema of a type to the database. Older `pending` and `failed` migrations of the same schema are cancelled, because their steps were planned for an older state. Requires the capability `schema.manage`.",
         "operationId": "post-migration",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          }
+        ],
         "tags": [
           "Migration"
         ],

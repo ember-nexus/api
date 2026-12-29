@@ -6,12 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Breaking changes
+- **Redis 8 or newer is required**, it was 7.4 before.
 - **RabbitMQ 4.4 or newer is required.** Upgrade RabbitMQ before the API, and follow the upgrade path of RabbitMQ when
   coming from 3.x.
 - **A fourth S3 bucket is required**, `api-renditions` by default (`file.S3RenditionBucket`). Create it before the
   upgrade, otherwise the health check fails.
 
 ### Added
+- **Idempotency keys** ([#591](https://github.com/ember-nexus/api/issues/591)): writing endpoints accept the header
+  `Idempotency-Key`. A repeated request is executed once and gets the stored response, marked with
+  `Idempotent-Replayed`. Responses are stored in the system bucket for at least 24 hours (`IDEMPOTENCY_KEY_TTL`), and
+  deleted by the new command `cron:delete-idempotency-responses`. Server errors (5xx) are stored as well, as the change
+  may have been written partly: clients which retry them have to check the current state and use a new key.
 - **Workers and jobs** ([#587](https://github.com/ember-nexus/api/issues/587)): workers react to created, changed and
   deleted elements. They fetch jobs with `POST /worker/<id|name>/next` and work on them with short-lived Ed25519 job
   tokens. Signing them needs an Ed25519 key, see the installation page for the new setup script.

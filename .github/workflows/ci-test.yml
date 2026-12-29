@@ -463,6 +463,7 @@ jobs:
           docker exec -t --user "$(id -u):$(id -g)" api-prod php bin/console cron:reindex-files
           docker exec -t --user "$(id -u):$(id -g)" api-prod php bin/console cron:update-ownership
           docker exec -t --user "$(id -u):$(id -g)" api-prod php bin/console cron:calculate-embeddings
+          docker exec -t --user "$(id -u):$(id -g)" api-prod php bin/console cron:delete-idempotency-responses
       - uses: ./.github/actions/collect-docker-logs
         if: always()
         with:

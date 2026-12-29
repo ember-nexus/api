@@ -6,6 +6,7 @@ namespace App\Controller\Rendition;
 
 use App\Attribute\EndpointRespectsElementLock;
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Helper\Regex;
 use App\Security\AuthProvider;
@@ -34,6 +35,7 @@ class DeleteElementRenditionController extends AbstractController
     /**
      * Removes the metadata of the rendition first, then its object. Same permissions as writing.
      */
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/{id}/rendition/{name}',
         name: 'delete-element-rendition',

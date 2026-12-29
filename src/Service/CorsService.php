@@ -7,6 +7,8 @@ namespace App\Service;
 use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\EndpointSupportsEtag;
 use App\Attribute\EndpointSupportsGeometryPreference;
+use App\Attribute\EndpointSupportsIdempotencyKey;
+use App\Type\Response\IdempotentReplayResponse;
 use EmberNexusBundle\Service\EmberNexusConfiguration;
 use ReflectionException;
 use ReflectionMethod;
@@ -35,6 +37,16 @@ class CorsService
      * @var list<string>
      */
     public const array ETAG_EXPOSED_HEADERS = ['ETag'];
+
+    /**
+     * @var list<string>
+     */
+    public const array IDEMPOTENCY_REQUEST_HEADERS = [IdempotencyKeyService::HEADER_NAME];
+
+    /**
+     * @var list<string>
+     */
+    public const array IDEMPOTENCY_EXPOSED_HEADERS = [IdempotentReplayResponse::HEADER_NAME];
 
     /**
      * Methods used if no route matches, e.g. in preflight requests to unknown URLs.
@@ -116,6 +128,10 @@ class CorsService
             if (count($reflectionMethod->getAttributes(EndpointSupportsGeometryPreference::class)) > 0) {
                 $requestHeaders = [...$requestHeaders, 'Prefer'];
                 $exposedHeaders = [...$exposedHeaders, 'Preference-Applied'];
+            }
+            if (count($reflectionMethod->getAttributes(EndpointSupportsIdempotencyKey::class)) > 0) {
+                $requestHeaders = [...$requestHeaders, ...self::IDEMPOTENCY_REQUEST_HEADERS];
+                $exposedHeaders = [...$exposedHeaders, ...self::IDEMPOTENCY_EXPOSED_HEADERS];
             }
             foreach ($reflectionMethod->getAttributes(EndpointCorsHeaders::class) as $reflectionAttribute) {
                 $attribute = $reflectionAttribute->newInstance();

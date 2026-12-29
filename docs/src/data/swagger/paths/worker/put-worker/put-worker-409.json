@@ -4,7 +4,7 @@
       "put": {
         "responses": {
           "409": {
-            "description": "The name is taken.",
+            "description": "The name is taken. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

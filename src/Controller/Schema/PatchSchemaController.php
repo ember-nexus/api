@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Schema;
 
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Attribute\RequiresCapability;
 use App\Helper\JsonMergePatchHelper;
 use App\Helper\SchemaTypeNameHelper;
@@ -34,6 +35,7 @@ class PatchSchemaController extends AbstractController
      * Changes parts of the definition with a JSON Merge Patch, `null` removes a property or the file settings. Like the
      * writes of elements, the response is `204` without body.
      */
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/schema/{type}',
         name: 'patch-schema',

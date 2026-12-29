@@ -4,7 +4,7 @@
       "delete": {
         "responses": {
           "409": {
-            "description": "The request prefers `orphans=reject`, and the deletion would leave elements without an owner. Nothing was deleted.",
+            "description": "The request prefers `orphans=reject`, and the deletion would leave elements without an owner. Nothing was deleted. Also returned if a request with the same `Idempotency-Key` is still being processed.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

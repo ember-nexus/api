@@ -6,6 +6,7 @@ namespace App\Command;
 
 use App\Helper\CypherHelper;
 use App\Helper\ElasticsearchClientHelper;
+use App\Service\IdempotencyResponseStore;
 use App\Service\Index\IndexEnsurer;
 use App\Service\MaintenanceLockService;
 use App\Service\Mphf\MphfStorageService;
@@ -239,6 +240,8 @@ class DatabaseDropCommand extends Command
         $this->deleteAllObjectsFromBucket($this->emberNexusConfiguration->getFileS3StorageBucket());
         $this->deleteAllObjectsFromBucket($this->emberNexusConfiguration->getFileS3UploadBucket());
         $this->deleteAllObjectsFromBucket($this->emberNexusConfiguration->getFileS3RenditionBucket());
+        // stored responses of idempotency keys refer to the deleted data
+        $this->systemBucketService->deleteByPrefix(IdempotencyResponseStore::BUCKET_PREFIX);
         $this->io->stopSection('Successfully deleted object storage.');
     }
 

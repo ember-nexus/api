@@ -1,7 +1,7 @@
-Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match
+Access-Control-Allow-Headers: Authorization, Content-Type, If-Match, If-None-Match, Idempotency-Key
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: ETag, Location
+Access-Control-Expose-Headers: ETag, Idempotent-Replayed, Location
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, PUT
 Cache-Control: no-cache, private
 Date: Fri, 04 Dec 2026 01:36:44 GMT

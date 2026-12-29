@@ -6,6 +6,9 @@
           "201": {
             "description": "The schema did not exist and was created, its location is in the `Location` header. The response has no body, like the writes of elements.",
             "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              },
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
               },

@@ -6,6 +6,7 @@ namespace App\Controller\Schema;
 
 use App\Attribute\EndpointCorsHeaders;
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Attribute\RequiresCapability;
 use App\Helper\SchemaTypeNameHelper;
 use App\Service\RequestUtilService;
@@ -37,6 +38,7 @@ class PutSchemaController extends AbstractController
      * the schema of a type can be defined before its first element is written. Like the writes of elements, the
      * response has no body: `201` with the URL of the schema if it was created, `204` otherwise.
      */
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/schema/{type}',
         name: 'put-schema',

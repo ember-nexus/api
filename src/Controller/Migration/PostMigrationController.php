@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Migration;
 
 use App\Attribute\EndpointCorsHeaders;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Attribute\RequiresCapability;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Helper\Regex;
@@ -34,6 +35,7 @@ class PostMigrationController extends AbstractController
      * Generates a migration which applies the current schema of a type to the database. The migration is only created,
      * running it has to be requested with `PATCH /migration/<id>` and `{"status": "queued"}`. Answers with `204` if the database is up to date.
      */
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/migration',
         name: 'post-migration',

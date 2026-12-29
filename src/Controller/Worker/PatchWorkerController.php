@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Worker;
 
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Attribute\RequiresCapability;
 use App\Service\EtagService;
 use App\Service\RequestUtilService;
@@ -28,6 +29,7 @@ class PatchWorkerController extends AbstractController
     /**
      * Changes parts of a worker with a JSON Merge Patch, e.g. `{"enabled": false}`.
      */
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/worker/{idOrName}',
         name: 'patch-worker',

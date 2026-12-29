@@ -29,6 +29,10 @@ services:
   App\Contract\MphfInterface:
     factory: ['@App\Factory\MphfFactory', 'create']
 
+  App\Service\IdempotencyResponseStore:
+    arguments:
+      $idempotencyKeyTtl: '%idempotencyKeyTtl%'
+
   App\Service\MaintenanceLockService:
     arguments:
       $maintenanceLockTtl: '%maintenanceLockTtl%'

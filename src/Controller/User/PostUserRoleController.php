@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\User;
 
 use App\Attribute\EndpointCorsHeaders;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Attribute\RequiresCapability;
 use App\Helper\Regex;
 use App\Security\AuthProvider;
@@ -29,6 +30,7 @@ class PostUserRoleController extends AbstractController
     ) {
     }
 
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/user/{userId}/roles',
         name: 'post-user-role',

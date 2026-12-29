@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Schema;
 
 use App\Attribute\EndpointSupportsEtag;
+use App\Attribute\EndpointSupportsIdempotencyKey;
 use App\Attribute\RequiresCapability;
 use App\Helper\SchemaTypeNameHelper;
 use App\Service\Schema\SchemaService;
@@ -26,6 +27,7 @@ class DeleteSchemaController extends AbstractController
      * built-in types). Existing elements are not touched and every type keeps its schema node, so the schema is
      * not deleted but reset.
      */
+    #[EndpointSupportsIdempotencyKey]
     #[Route(
         '/schema/{type}',
         name: 'delete-schema',
