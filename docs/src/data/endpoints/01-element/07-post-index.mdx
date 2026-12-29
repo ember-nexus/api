@@ -57,6 +57,38 @@ Which access is needed depends on the kind of relation, see
 
 For a guide see [sharing elements](/guide/sharing-elements) and [managing groups](/guide/managing-groups).
 
+## External ids
+
+Elements which come from another system can be created with an
+[external id](/reference/elements/external-identifiers) instead of an `id`:
+
+```json
+{
+  "externalId": {
+    "collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d",
+    "key": ["MUG-01"]
+  },
+  "data": {
+    "name": "Blue mug"
+  }
+}
+```
+
+- `type` can be omitted, the external collection defines it.
+- `HAS_CREATE_ACCESS` to the collection is needed. For relations, the access to `start` and `end` described above is
+  needed as well.
+- New nodes are owned by the collection, not by the current user.
+- If the external id is in use already, the request is answered with `409 Conflict`.
+
+`start` and `end` accept external ids too, as string or as object, with or without `externalId` in the same request.
+
+## Bulk requests
+
+With the content type `application/x-ndjson`, one request creates, changes and deletes many elements, see
+[bulk requests](/guide/bulk-requests).
+
+## Restrictions
+
 <Note>
     A handful of types are reserved for internal use (`User`, `Token`, `Upload`) and can not be used as the `type` of a
     newly created element, and a handful of properties can not be set directly either - see

@@ -231,6 +231,14 @@ class RedisKeyFactory
         );
     }
 
+    public function getExternalIdLockRedisKey(string $externalId): RedisKey
+    {
+        return new RedisKey(
+            RedisPrefixType::LOCK_EXTERNAL_ID,
+            $externalId
+        );
+    }
+
     public function getCronDeleteExpiredUploadRedisKey(string $uploadId): RedisKey
     {
         return new RedisKey(

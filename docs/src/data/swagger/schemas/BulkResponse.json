@@ -52,6 +52,10 @@
                   "type": "integer",
                   "description": "HTTP status which a single request would have had."
                 },
+                "externalId": {
+                  "$ref": "#/components/schemas/ExternalId",
+                  "description": "External id of the element, if the line created or targeted it with one."
+                },
                 "location": {
                   "type": "string",
                   "description": "Path of the created element."

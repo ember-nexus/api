@@ -7,7 +7,9 @@ endpointUrl: /<uuid>
 swaggerUrl: /{uuid}
 ---
 
-Replaces the data of the specified element.
+Replaces the data of the specified element. The element can be addressed by its
+[external id](/reference/elements/external-identifiers) too, which is kept. The endpoint never creates elements: unknown
+ids and external ids are answered with `404 Not Found`.
 
 **Note**: To change a relation the current user needs update access to its start node and read access to its end node,
 see [Access to relations](/reference/access-model/access-to-elements#access-to-relations). Relations which grant access

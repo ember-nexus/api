@@ -12,6 +12,8 @@
     "dictionaries": ["project-words"],
     "ignorePaths": ["src/data/swagger.json"],
     "ignoreRegExpList": [
+        "/\\b[0-9A-Za-z]{43}\\b/g",
+        "/\\b[0-9a-f]{64}\\b/g",
         "/secret-token:\\S+/g",
         "/\\b02IiNr[0-9A-Za-z]{31}\\b/g",
         "/\\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14}\\b/g",

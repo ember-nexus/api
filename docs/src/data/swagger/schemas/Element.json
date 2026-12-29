@@ -16,6 +16,10 @@
           "id": {
             "$ref": "#/components/schemas/ElementId"
           },
+          "externalId": {
+            "$ref": "#/components/schemas/ExternalId",
+            "description": "Only present if the element was created with an external id. Never changes."
+          },
           "data": {
             "type": "object",
             "additionalProperties": true,

@@ -39,7 +39,7 @@ class GetElementFileController extends AbstractController
         '/{id}/file',
         name: 'get-element-file',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
         ],
         methods: ['GET']
     )]

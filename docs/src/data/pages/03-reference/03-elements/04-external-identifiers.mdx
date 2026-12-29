@@ -1,0 +1,192 @@
+---
+type: reference
+title: External identifiers
+---
+
+An external identifier, short external id, is the key which an element has in another system, e.g. the number of a
+customer in a CRM. Clients which import data can use it instead of the [element id](/reference/elements/element-id), so
+they do not have to store which element belongs to which record.
+
+An external id belongs to an [`ExternalCollection`](/reference/schemas/built-in-schemas/external-collection). This node
+represents one external data set, usually a table, and its property `elementType` is the type of all elements in it.
+
+External ids are optional. They are set when an element is created and never change afterwards. The `id` of the element
+stays its canonical id: `Location` headers and the `start` and `end` of returned relations always contain it.
+
+## Format
+
+The external id is a field next to `id`, not a part of `data`. Requests send the collection and the key:
+
+```json
+{
+  "externalId": {
+    "collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d",
+    "key": ["42", "DE"]
+  },
+  "data": {
+    "name": "Alice"
+  }
+}
+```
+
+Responses add the string form of the external id, `<collectionUuid>-<hash>`:
+
+```json
+{
+  "type": "Customer",
+  "id": "02IiNr0GQfxxQrIeMlHIq0A8kZ4GsJKmH3HSM",
+  "externalId": {
+    "id": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d-PKWnphmhz0ckp3RLB9w1t5ESGeSjAaTg5Ie49ceun9R",
+    "collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d",
+    "key": ["42", "DE"]
+  },
+  "data": {
+    "name": "Alice"
+  }
+}
+```
+
+The object of a response can be sent back as it is. If a request contains `externalId.id`, it has to match the
+collection and the key, otherwise the request is answered with `400 Bad Request`.
+
+### Key
+
+The key is a list, so that composite keys need no separator. Every part has to be
+
+- a string which is not empty; send the number 42 as `"42"`,
+- valid UTF-8 in Unicode normalization form C (NFC), and
+- free of the control characters `U+0000` to `U+001F` and `U+007F`.
+
+A key can have at most 16 parts, with at most 2048 bytes of UTF-8 in total.
+
+Other keys are rejected with `400 Bad Request`. Nothing is corrected, unlike the values in `data`, which are
+[normalized](/reference/limits#text-normalization).
+
+Keys are unique per collection and compared exactly: `42` and `42.0` are different keys, as are `abc` and `ABC`, or
+`["42", "DE"]` and `["DE", "42"]`. Decide on one spelling and one order, and use them in every client. Write binary
+keys as text, e.g. in hexadecimal.
+
+## Computing external ids
+
+Clients can compute the string form themselves:
+
+1. Join the parts of the key with a single line feed (`\n`), without one at the end.
+2. Compute the SHA-256 hash of the UTF-8 bytes. It is not truncated.
+3. Read the hash as a big-endian number and write it in base62, with the alphabet `0-9`, `A-Z`, `a-z` (in this order),
+   padded with `0` on the left to 43 characters.
+4. Put the base62sort form of the id of the collection and a `-` in front of it. The base16 form with dashes is not
+   accepted here.
+
+The result always has 81 characters. In Python:
+
+```python
+import hashlib
+
+ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+
+def external_id(collection: str, key: list[str]) -> str:
+    number = int.from_bytes(hashlib.sha256("\n".join(key).encode("utf-8")).digest(), "big")
+    result = ""
+    for _ in range(43):
+        number, digit = divmod(number, 62)
+        result = ALPHABET[digit] + result
+    return f"{collection}-{result}"
+```
+
+Use these values to test an implementation:
+
+| Key             | SHA-256 in hexadecimal                                             | Hash in base62                                |
+| --------------- | ------------------------------------------------------------------ | --------------------------------------------- |
+| `["1", "23"]`   | `889413ca491e745fd3c79c29b4828dc812113dff76f44f4ab3e069b9a38e3d86` | `WNzROoJ2NchcPXoec3Tbd9cl9ZTUOKP2oSkXeiDZDVO` |
+| `["12", "3"]`   | `6c794c768e4229b71d1e09c38ff4556e3bf0ba89425884010e527efcee9d489f` | `PinEFxO20lKcGZUjlJrOL97OiMaKQmmLZWnel8uOJJv` |
+| `["42"]`        | `73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049` | `RKq8YcEfnBymZxIP8t3lUgrTNNDTZsW0PEq8WHNUd9V` |
+| `["42", "DE"]`  | `6ad2c9470be73884dc505a302493bc647e507d8f3c4470b3f6c84ca5372ee64d` | `PKWnphmhz0ckp3RLB9w1t5ESGeSjAaTg5Ie49ceun9R` |
+| `["Köln"]`      | `430b4fc55e4ef14911b1e8a24f18fb804f0b6dfc6c0ba3e27d1f14d5f9276aa6` | `Ftgq56Xr9z1qyCtJtUOLlBFi31QM73zyPsANN4pqyIA` |
+
+<Info title="The hash does not hide the key">
+    Hashing makes keys short and safe to use in URLs, it does not anonymize them. Customer numbers or email addresses
+    can be found by trying all likely values, and everybody who can read the element sees its key anyway.
+</Info>
+
+## Using external ids
+
+The string form works wherever the URL of an endpoint contains the id of an element: for the
+[element endpoints](/reference/endpoints#element), including `/children`, `/parents`, `/related` and `/access`, for
+files and renditions, and for running saved searches. Endpoints for other things, e.g. users, uploads, workers and
+migrations, only accept UUIDs.
+
+`start` and `end` of new relations accept the UUID, the string form or the object form of a node's external id:
+
+```json
+{
+  "type": "IS_CUSTOMER_OF",
+  "start": {
+    "collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d",
+    "key": ["42", "DE"]
+  },
+  "end": "02IiNr0GQfxxQrpXQHTKRQuRQJ6YuPwk8MUlT"
+}
+```
+
+External ids do not grant access. An unknown external id is answered with `404 Not Found`, the same as an element which
+the current user can not read.
+
+## Creating elements
+
+Send `externalId` to [`POST /`](/api/post-index) or, for nodes, to [`POST /<uuid>`](/api/post-element) with the id of
+the collection:
+
+- Creating needs `HAS_CREATE_ACCESS` to the collection. A collection which can be read but not written is answered with
+  `403 Forbidden`, one which can not be read with `404 Not Found`.
+- `type` can be omitted, as the collection defines it. Any other type than its `elementType` is rejected with
+  `400 Bad Request`.
+- `id` and `externalId` can not be combined, the server generates the `id`.
+- With `POST /<uuid>`, `externalId.collection` can be omitted. The external id of another collection, or a parent which
+  is not a collection, is rejected with `400 Bad Request`.
+- If the external id can not be used, the answer is [`409 Conflict`](/api/get-error-409-conflict), see
+  [conflicts](#conflicts).
+- The collection has to exist already. It can not be created by the same [bulk request](/guide/bulk-requests) as its
+  elements.
+
+[`PUT /<uuid>`](/api/put-element) and [`PATCH /<uuid>`](/api/patch-element) never create elements, they answer
+`404 Not Found` for unknown external ids. Replacing an element with `PUT` keeps its external id.
+
+Many elements can be written at once with [bulk requests](/guide/bulk-requests#using-external-ids).
+
+## Conflicts
+
+The field `externalIdStatus` of the problem tells why an element was not created:
+
+| `externalIdStatus` | Meaning                                                     | What to do                                   |
+| ------------------ | ----------------------------------------------------------- | -------------------------------------------- |
+| `exists`           | An element with this external id exists.                    | Change it with `PATCH` or `PUT`, if needed.  |
+| `pending`          | Another request is creating it right now, and may fail.     | Send the same creation again a little later. |
+| `keyCollision`     | Another key has the same hash, which is not to be expected. | Use another key.                             |
+
+A request which was interrupted, e.g. by a restart of the server, can leave its external ids `pending` for up to 5
+minutes.
+
+## Ownership
+
+New nodes with an external id are always owned by their collection, also if they are created with `POST /`. Therefore:
+
+- Sharing the collection shares its nodes, see [sharing elements](/guide/sharing-elements).
+- Deleting the collection deletes its nodes, unless something else owns them too.
+- Large data sets turn the collection into a node with very many children, a
+  [supernode](/reference/databases/graph-databases#limits). Address its elements by their external ids instead of listing the children
+  of the collection.
+
+Relations have no owner. Access to them depends on their nodes, as always, and they are not deleted together with their
+collection.
+
+## Deleting and creating again
+
+Deleting an element releases its external id. If a later import creates the record again, it gets the same external id
+but a new `id`. Relations and shares of the old element are lost, and links which contain the old `id` do not work
+anymore.
+
+## Backups
+
+[Backups](/command/backup-create) contain the collection and key of every element. Loading one with
+[`backup:load`](/command/backup-load) makes all external ids available again.

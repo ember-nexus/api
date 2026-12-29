@@ -13,14 +13,12 @@ root, one level up. The `docs` service itself is defined in the repo's single de
 The `docs` container is normally already up (`task dev:up`). Run project commands inside it via
 `docker compose -f tools/docker-compose.yml exec`.
 
-**Always pass `--user astro`.** The container's default exec user is `root` (uid 0); the host bind
-mount (`../docs:/docs`) is meant to be owned by `astro` (uid 1000, set up in `docker/docs/Dockerfile`).
-Running `pnpm install` / `pnpm run dev` / `pnpm run build` etc. as root writes root-owned files
-into `node_modules/.vite`, `dist`, and similar caches — the next `astro dev` run as `astro` then
-fails with `EACCES: permission denied, unlink ...` because it can't clean up files it doesn't own.
+The development image runs as `astro` (uid and gid 1000, set up in `docker/docs/Dockerfile`), which owns the host bind
+mount (`../docs:/docs`). Don't run `pnpm` with `--user root`: it writes root-owned files into `node_modules/.vite`,
+`.astro`, `dist` and similar, the next run as `astro` then fails with `EACCES`.
 
 ```bash
-docker compose -f tools/docker-compose.yml exec --user astro docs sh -c "cd /docs && pnpm run build"
+docker compose -f tools/docker-compose.yml exec docs sh -c "cd /docs && pnpm run build"
 ```
 
 `task docs:dev:cli` opens an interactive shell in the container already as `--user astro` — prefer
@@ -29,7 +27,7 @@ that for anything interactive.
 If root-owned files already leaked in (symptom: `EACCES ... unlink` on `pnpm run dev`), fix with:
 
 ```bash
-docker compose -f tools/docker-compose.yml exec docs sh -c "chown -R astro:astro /docs"
+docker compose -f tools/docker-compose.yml exec --user root docs sh -c "chown -R astro:astro /docs"
 ```
 
 ## Taskfile shortcuts

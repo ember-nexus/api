@@ -8,6 +8,7 @@ use App\Contract\NodeElementInterface;
 use App\Contract\RelationElementInterface;
 use App\EventSystem\ElementPropertyReturn\Event\ElementPropertyReturnEvent;
 use App\EventSystem\NormalizedValueToRawValue\Event\NormalizedValueToRawValueEvent;
+use App\Helper\ExternalIdPropertyHelper;
 use App\Helper\SchemaResponseShapeHelper;
 use App\Service\Schema\BuiltInSchemaProvider;
 use App\Service\Schema\GeoValueConverter;
@@ -48,6 +49,7 @@ class ElementToRawService
         $rawData = [
             'type' => null,
             'id' => $element->getId()?->toString(),
+            'externalId' => null,
             'start' => null,
             'end' => null,
             'data' => [],
@@ -63,6 +65,14 @@ class ElementToRawService
             $rawData['type'] = $element->getType();
             $rawData['start'] = $element->getStart()?->toString();
             $rawData['end'] = $element->getEnd()?->toString();
+        }
+
+        // backups keep the stored property instead
+        $externalId = $applyPropertyBlacklist ? ExternalIdPropertyHelper::get($element) : null;
+        if (null === $externalId) {
+            unset($rawData['externalId']);
+        } else {
+            $rawData['externalId'] = $externalId->toArray();
         }
 
         if ($applyPropertyBlacklist) {

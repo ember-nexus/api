@@ -37,6 +37,9 @@ Elasticsearch and MongoDB (index, mapping, collection and validator,
 never create an index with a dynamic mapping, and the cache of the schemas is invalidated. The command takes the
 maintenance locks, so these tasks stay quiet in the meantime.
 
+The lookup of [external ids](/reference/elements/external-identifiers) is not part of backups, it is rebuilt from the
+loaded elements.
+
 Backups are loaded as they are, their content is never rewritten. Which backups can be loaded is decided by the
 `version` property of the `summary.json`: backups created before 0.2.0 use an older format and are refused, with the
 suggestion to convert them using [`backup:convert`](/command/backup-convert) first. Backups of development builds

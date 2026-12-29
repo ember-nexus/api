@@ -800,6 +800,10 @@
                   "type": "integer",
                   "description": "HTTP status which a single request would have had."
                 },
+                "externalId": {
+                  "$ref": "#/components/schemas/ExternalId",
+                  "description": "External id of the element, if the line created or targeted it with one."
+                },
                 "location": {
                   "type": "string",
                   "description": "Path of the created element."
@@ -855,6 +859,10 @@
           },
           "id": {
             "$ref": "#/components/schemas/ElementId"
+          },
+          "externalId": {
+            "$ref": "#/components/schemas/ExternalId",
+            "description": "Only present if the element was created with an external id. Never changes."
           },
           "data": {
             "type": "object",
@@ -1018,6 +1026,71 @@
         "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
         "example": "02IiNr0G8viOVKjLCfR4NIEdgVrLpaxVcZ7BI",
         "description": "Global unique identifier for any element: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, made of a 4 byte encoding block, a 6 byte millisecond timestamp and a 16 byte random part (including the version and variant markers). The canonical form is base62sort, 37 characters of 0-9, A-Z and a-z. The same 27 bytes in base16 with dashes (60 characters in the groups 8-8-4-4-4-12-14, case-insensitive) are accepted as input as well."
+      },
+      "ExternalId": {
+        "type": "object",
+        "description": "External id of an element: the key which it has in another system.",
+        "required": [
+          "id",
+          "collection"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z]{37}-[0-9A-Za-z]{43}$",
+            "example": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d-LraD9jFSkDEXDSL78l2yKFei8Pc2N7weSSfMyRi1fLw",
+            "description": "String form `<collectionUuid>-<hash>`, which can be used in URLs instead of the UUID of the element."
+          },
+          "collection": {
+            "$ref": "#/components/schemas/ElementId",
+            "description": "UUID of the `ExternalCollection`."
+          },
+          "key": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Key of the record in the other system, one string per part. Only missing in the results of bulk lines which used the string form.",
+            "example": [
+              "MUG-01"
+            ]
+          }
+        }
+      },
+      "ExternalIdInput": {
+        "type": "object",
+        "description": "External id in requests. The key is not normalized: every part has to be a non-empty string in Unicode normalization form C without control characters.",
+        "additionalProperties": false,
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "collection": {
+            "$ref": "#/components/schemas/ElementId",
+            "description": "UUID of the `ExternalCollection`. May only be omitted for the field `externalId` of requests to `POST /<collectionUuid>`."
+          },
+          "key": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Key of the record in the other system, one string per part, at most 2048 bytes of UTF-8 in total.",
+            "example": [
+              "MUG-01"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9A-Za-z]{37}-[0-9A-Za-z]{43}$",
+            "example": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d-LraD9jFSkDEXDSL78l2yKFei8Pc2N7weSSfMyRi1fLw",
+            "description": "Optional, as in responses. Has to belong to the collection and the key."
+          }
+        }
       },
       "FailResponse": {
         "type": "object",
@@ -3037,10 +3110,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the element to be deleted.",
+            "description": "Id of the element to be deleted. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -3541,10 +3614,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) is accepted as well.",
+            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) and an external id (`<collectionUuid>-<hash>`) are accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -4267,10 +4340,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the element whose data is to be updated.",
+            "description": "Id of the element whose data is to be updated. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           }
         ],
@@ -4836,7 +4909,7 @@
             }
           },
           "409": {
-            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "description": "A request with the same `Idempotency-Key` is still being processed, an element with the external id exists already, or another request is currently creating it. For external ids, `externalIdStatus` is `exists` or `pending`.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -5037,10 +5110,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the parent node, to which the new node is attached.",
+            "description": "Id of the parent node, to which the new node is attached. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -5060,20 +5133,21 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "type"
-                ],
                 "properties": {
                   "type": {
                     "type": "string",
-                    "description": "The type of element to be created.",
+                    "description": "The type of element to be created. May be omitted if `externalId` is sent, as the external collection defines the type.",
                     "example": "Demo"
                   },
                   "id": {
                     "type": "string",
                     "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                    "description": "The element's UUID. Auto-generated if not provided.",
+                    "description": "The element's UUID. Auto-generated if not provided. Can not be combined with `externalId`.",
                     "example": "02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN"
+                  },
+                  "externalId": {
+                    "$ref": "#/components/schemas/ExternalIdInput",
+                    "description": "External id of the new element. The collection may be omitted, it is the parent. Can not be combined with `id`."
                   },
                   "data": {
                     "type": "object",
@@ -5097,9 +5171,6 @@
                       "title": "Create",
                       "type": "object",
                       "additionalProperties": false,
-                      "required": [
-                        "type"
-                      ],
                       "properties": {
                         "method": {
                           "type": "string",
@@ -5110,12 +5181,17 @@
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the new element."
+                          "description": "Type of the new element. May be omitted if `externalId` is sent."
                         },
                         "id": {
                           "type": "string",
                           "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Id of the new element, generated if missing."
+                          "description": "Id of the new element, generated if missing. Can not be combined with `externalId`."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the new element. The collection may be omitted, it is the parent. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         },
                         "data": {
                           "type": "object",
@@ -5130,7 +5206,6 @@
                       "additionalProperties": false,
                       "required": [
                         "method",
-                        "id",
                         "data"
                       ],
                       "properties": {
@@ -5142,9 +5217,22 @@
                           "description": "Operation of the line."
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Element to replace."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "Element to replace: UUID, or external id as string or object."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the element, instead of `id`. The collection may be omitted, it is the parent. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         },
                         "data": {
                           "type": "object",
@@ -5159,7 +5247,6 @@
                       "additionalProperties": false,
                       "required": [
                         "method",
-                        "id",
                         "data"
                       ],
                       "properties": {
@@ -5171,9 +5258,22 @@
                           "description": "Operation of the line."
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Element to update."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "Element to update: UUID, or external id as string or object."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the element, instead of `id`. The collection may be omitted, it is the parent. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         },
                         "data": {
                           "type": "object",
@@ -5187,8 +5287,7 @@
                       "type": "object",
                       "additionalProperties": false,
                       "required": [
-                        "method",
-                        "id"
+                        "method"
                       ],
                       "properties": {
                         "method": {
@@ -5199,9 +5298,22 @@
                           "description": "Operation of the line."
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Element to delete."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "Element to delete: UUID, or external id as string or object."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the element, instead of `id`. The collection may be omitted, it is the parent. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         }
                       }
                     }
@@ -5236,6 +5348,32 @@
               "postData": {
                 "mimeType": "application/json",
                 "text": "{\"type\": \"Demo\", \"data\": {\"hello\": \"world :D\"}}"
+              }
+            }
+          },
+          {
+            "name": "External id request",
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"externalId\": {\"key\": [\"MUG-01\"]}, \"data\": {\"name\": \"Blue mug\"}}"
               }
             }
           },
@@ -5957,10 +6095,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the element whose data is to be replaced.",
+            "description": "Id of the element whose data is to be replaced. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           }
         ],
@@ -6575,10 +6713,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the parent node. Response contains its children.",
+            "description": "Id of the parent node. Response contains its children. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -7054,10 +7192,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) is accepted as well.",
+            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) and an external id (`<collectionUuid>-<hash>`) are accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -8047,7 +8185,7 @@
             }
           },
           "409": {
-            "description": "A request with the same `Idempotency-Key` is still being processed.",
+            "description": "A request with the same `Idempotency-Key` is still being processed, an element with the external id exists already, or another request is currently creating it. For external ids, `externalIdStatus` is `exists` or `pending`.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"
@@ -8261,31 +8399,48 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "type"
-                ],
                 "properties": {
                   "type": {
                     "type": "string",
-                    "description": "The type of element to be created.",
+                    "description": "The type of element to be created. May be omitted if `externalId` is sent, as the external collection defines the type.",
                     "example": "Demo"
                   },
                   "id": {
                     "type": "string",
                     "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                    "description": "The element's UUID. Auto-generated if not provided.",
+                    "description": "The element's UUID. Auto-generated if not provided. Can not be combined with `externalId`.",
                     "example": "02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN"
                   },
+                  "externalId": {
+                    "$ref": "#/components/schemas/ExternalIdInput",
+                    "description": "External id of the new element. Can not be combined with `id`."
+                  },
                   "start": {
-                    "type": "string",
-                    "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                    "description": "The start node's UUID. Required for relations.",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "Object form of an external id, see `ExternalIdInput`."
+                      }
+                    ],
+                    "description": "UUID or external id of the start node, as string or object (`ExternalIdInput`). Required for relations.",
                     "example": "02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN"
                   },
                   "end": {
-                    "type": "string",
-                    "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                    "description": "The end node's UUID. Required for relations.",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "Object form of an external id, see `ExternalIdInput`."
+                      }
+                    ],
+                    "description": "UUID or external id of the end node, as string or object (`ExternalIdInput`). Required for relations.",
                     "example": "02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf"
                   },
                   "data": {
@@ -8310,9 +8465,6 @@
                       "title": "Create",
                       "type": "object",
                       "additionalProperties": false,
-                      "required": [
-                        "type"
-                      ],
                       "properties": {
                         "method": {
                           "type": "string",
@@ -8323,12 +8475,17 @@
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the new element."
+                          "description": "Type of the new element. May be omitted if `externalId` is sent."
                         },
                         "id": {
                           "type": "string",
                           "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Id of the new element, generated if missing."
+                          "description": "Id of the new element, generated if missing. Can not be combined with `externalId`."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the new element. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         },
                         "data": {
                           "type": "object",
@@ -8336,14 +8493,30 @@
                           "description": "Properties of the element."
                         },
                         "start": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Start node, required for relations."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "UUID or external id of the start node, required for relations, as string or object."
                         },
                         "end": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "End node, required for relations."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "UUID or external id of the end node, required for relations, as string or object."
                         }
                       }
                     },
@@ -8353,7 +8526,6 @@
                       "additionalProperties": false,
                       "required": [
                         "method",
-                        "id",
                         "data"
                       ],
                       "properties": {
@@ -8365,9 +8537,22 @@
                           "description": "Operation of the line."
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Element to replace."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "Element to replace: UUID, or external id as string or object."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the element, instead of `id`. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         },
                         "data": {
                           "type": "object",
@@ -8382,7 +8567,6 @@
                       "additionalProperties": false,
                       "required": [
                         "method",
-                        "id",
                         "data"
                       ],
                       "properties": {
@@ -8394,9 +8578,22 @@
                           "description": "Operation of the line."
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Element to update."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "Element to update: UUID, or external id as string or object."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the element, instead of `id`. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         },
                         "data": {
                           "type": "object",
@@ -8410,8 +8607,7 @@
                       "type": "object",
                       "additionalProperties": false,
                       "required": [
-                        "method",
-                        "id"
+                        "method"
                       ],
                       "properties": {
                         "method": {
@@ -8422,9 +8618,22 @@
                           "description": "Operation of the line."
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Element to delete."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "Element to delete: UUID, or external id as string or object."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the element, instead of `id`. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         }
                       }
                     }
@@ -8485,6 +8694,32 @@
               "postData": {
                 "mimeType": "application/json",
                 "text": "{\"type\": \"RELATION\", \"start\": \"02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN\", \"end\": \"02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf\", \"data\": {\"hello\": \"world :D\"}}"
+              }
+            }
+          },
+          {
+            "name": "External id request",
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"externalId\": {\"collection\": \"02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d\", \"key\": [\"MUG-01\"]}, \"data\": {\"name\": \"Blue mug\"}}"
               }
             }
           },
@@ -8983,10 +9218,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) is accepted as well.",
+            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) and an external id (`<collectionUuid>-<hash>`) are accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -9532,10 +9767,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) is accepted as well.",
+            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) and an external id (`<collectionUuid>-<hash>`) are accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -12565,10 +12800,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the element whose file is to be deleted.",
+            "description": "Id of the element whose file is to be deleted. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           }
         ],
@@ -13324,10 +13559,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) is accepted as well.",
+            "description": "Element id: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) and an external id (`<collectionUuid>-<hash>`) are accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -14011,10 +14246,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the element the file is attached to.",
+            "description": "Id of the element the file is attached to. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -14749,10 +14984,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the element whose file is to be created or replaced.",
+            "description": "Id of the element whose file is to be created or replaced. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -20628,10 +20863,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the element.",
+            "description": "Id of the element. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -21510,10 +21745,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the element.",
+            "description": "Id of the element. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -22377,10 +22612,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the element.",
+            "description": "Id of the element. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -22807,10 +23042,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the element.",
+            "description": "Id of the element. An external id (`<collectionUuid>-<hash>`) is accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {
@@ -26394,17 +26629,17 @@
                     "value": {
                       "type": "_PartialCollection",
                       "id": "/schema?pageSize=5",
-                      "totalNodes": 55,
+                      "totalNodes": 59,
                       "links": {
                         "first": "/schema?pageSize=5",
                         "previous": null,
                         "next": "/schema?page=2&pageSize=5",
-                        "last": "/schema?page=11&pageSize=5"
+                        "last": "/schema?page=12&pageSize=5"
                       },
                       "nodes": [
                         {
                           "type": "Schema",
-                          "id": "02IiNr0GQKNpphmVzkg6WNaWdKnTFji12ASzt",
+                          "id": "02IiNr0GQg2Ppmebe2Af1RqssYQ9uiIdnwnGI",
                           "data": {
                             "name": "ALBUM_HAS_TRACK",
                             "kind": "relation",
@@ -26428,15 +26663,15 @@
                             "rules": [],
                             "placement": null,
                             "indices": null,
-                            "createdAt": "2026-12-22T12:36:19+00:00",
+                            "createdAt": "2026-12-29T15:53:58+00:00",
                             "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
-                            "updatedAt": "2026-12-22T12:36:19+00:00",
+                            "updatedAt": "2026-12-29T15:53:58+00:00",
                             "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
                           }
                         },
                         {
                           "type": "Schema",
-                          "id": "02IiNr0GQKNprreUzgxRBJSgdInTfN58txfSB",
+                          "id": "02IiNr0GQg2PsR8aMDYJcDHKcScgItTJhN2lp",
                           "data": {
                             "name": "Account",
                             "kind": "node",
@@ -26473,15 +26708,15 @@
                             ],
                             "placement": null,
                             "indices": null,
-                            "createdAt": "2026-12-22T12:36:19+00:00",
+                            "createdAt": "2026-12-29T15:53:58+00:00",
                             "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
-                            "updatedAt": "2026-12-22T12:36:19+00:00",
+                            "updatedAt": "2026-12-29T15:53:58+00:00",
                             "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
                           }
                         },
                         {
                           "type": "Schema",
-                          "id": "02IiNr0GQKNptqccJhRF0KRK7F3e5goCaRfW5",
+                          "id": "02IiNr0GQg2PurcY8wupoDZWc6zJfnFCRu6xT",
                           "data": {
                             "name": "Address",
                             "kind": "node",
@@ -26544,15 +26779,15 @@
                               "search": true
                             },
                             "indices": null,
-                            "createdAt": "2026-12-22T12:36:19+00:00",
+                            "createdAt": "2026-12-29T15:53:58+00:00",
                             "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
-                            "updatedAt": "2026-12-22T12:36:19+00:00",
+                            "updatedAt": "2026-12-29T15:53:58+00:00",
                             "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
                           }
                         },
                         {
                           "type": "Schema",
-                          "id": "02IiNr0GQKNpPfWqHUB72U4XvcOKEdaID93wi",
+                          "id": "02IiNr0GQg2PJP5z8U5p3Kpw7NnY6X1kYSxFF",
                           "data": {
                             "name": "Archive",
                             "kind": "node",
@@ -26593,15 +26828,15 @@
                             "rules": [],
                             "placement": null,
                             "indices": null,
-                            "createdAt": "2026-12-22T12:36:16+00:00",
+                            "createdAt": "2026-12-29T15:53:54+00:00",
                             "createdBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU",
-                            "updatedAt": "2026-12-22T12:36:17+00:00",
+                            "updatedAt": "2026-12-29T15:53:55+00:00",
                             "updatedBy": "02IiNr0GPDtGWj0ND8tzBin5iLwibNVGtjWWU"
                           }
                         },
                         {
                           "type": "Schema",
-                          "id": "02IiNr0GQKNjXd7S9GmeMsCA4LBQYhRXbOgPY",
+                          "id": "02IiNr0GQg2F1Ik0i2JECqxWLBYXiWBmzGQqO",
                           "data": {
                             "name": "Collection",
                             "kind": "node",
@@ -26613,8 +26848,8 @@
                             "rules": [],
                             "placement": null,
                             "indices": null,
-                            "createdAt": "2026-12-22T12:35:32+00:00",
-                            "updatedAt": "2026-12-22T12:35:32+00:00"
+                            "createdAt": "2026-12-29T15:52:38+00:00",
+                            "updatedAt": "2026-12-29T15:52:38+00:00"
                           }
                         }
                       ],
@@ -28165,10 +28400,10 @@
             "name": "uuid",
             "in": "path",
             "required": true,
-            "description": "Id of the saved search: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) is accepted as well.",
+            "description": "Id of the saved search: a UUIDsv2a7 (draft-davis-uuidrev-uuid-long-00) of 27 bytes, 37 characters in base62sort; the same id in base16 with dashes (60 characters) and an external id (`<collectionUuid>-<hash>`) are accepted as well.",
             "schema": {
               "type": "string",
-              "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
+              "pattern": "^(?:[0-9A-Za-z]{37}-[0-9A-Za-z]{43}|[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$"
             }
           },
           {

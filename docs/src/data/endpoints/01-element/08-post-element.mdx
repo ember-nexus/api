@@ -32,6 +32,27 @@ The current user needs create access to the parent node. A parent which the user
     directly - see [Reserved properties](/reference/security#reserved-properties).
 </Note>
 
+If the parent is an external collection, the new node can be created with an
+[external id](/reference/elements/external-identifiers) instead of an `id`. `type` and `externalId.collection` can be
+omitted, both come from the collection:
+
+```json
+{
+  "externalId": {
+    "key": ["MUG-01"]
+  },
+  "data": {
+    "name": "Blue mug"
+  }
+}
+```
+
+An external id which is in use already is answered with `409 Conflict`, one which belongs to another collection than the
+parent with `400 Bad Request`.
+
+With the content type `application/x-ndjson`, one request creates nodes in the parent, and changes and deletes its direct
+children, see [bulk requests](/guide/bulk-requests).
+
 **Note**: New elements take up to a second before they become searchable in Elasticsearch.
 
 While the databases of the type are prepared for its schema, i.e. while its schema is saved or one of its migrations

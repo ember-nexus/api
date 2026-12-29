@@ -35,31 +35,48 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "type"
-                ],
                 "properties": {
                   "type": {
                     "type": "string",
-                    "description": "The type of element to be created.",
+                    "description": "The type of element to be created. May be omitted if `externalId` is sent, as the external collection defines the type.",
                     "example": "Demo"
                   },
                   "id": {
                     "type": "string",
                     "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                    "description": "The element's UUID. Auto-generated if not provided.",
+                    "description": "The element's UUID. Auto-generated if not provided. Can not be combined with `externalId`.",
                     "example": "02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN"
                   },
+                  "externalId": {
+                    "$ref": "#/components/schemas/ExternalIdInput",
+                    "description": "External id of the new element. Can not be combined with `id`."
+                  },
                   "start": {
-                    "type": "string",
-                    "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                    "description": "The start node's UUID. Required for relations.",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "Object form of an external id, see `ExternalIdInput`."
+                      }
+                    ],
+                    "description": "UUID or external id of the start node, as string or object (`ExternalIdInput`). Required for relations.",
                     "example": "02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN"
                   },
                   "end": {
-                    "type": "string",
-                    "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                    "description": "The end node's UUID. Required for relations.",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "Object form of an external id, see `ExternalIdInput`."
+                      }
+                    ],
+                    "description": "UUID or external id of the end node, as string or object (`ExternalIdInput`). Required for relations.",
                     "example": "02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf"
                   },
                   "data": {
@@ -84,9 +101,6 @@
                       "title": "Create",
                       "type": "object",
                       "additionalProperties": false,
-                      "required": [
-                        "type"
-                      ],
                       "properties": {
                         "method": {
                           "type": "string",
@@ -97,12 +111,17 @@
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the new element."
+                          "description": "Type of the new element. May be omitted if `externalId` is sent."
                         },
                         "id": {
                           "type": "string",
                           "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Id of the new element, generated if missing."
+                          "description": "Id of the new element, generated if missing. Can not be combined with `externalId`."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the new element. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         },
                         "data": {
                           "type": "object",
@@ -110,14 +129,30 @@
                           "description": "Properties of the element."
                         },
                         "start": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Start node, required for relations."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "UUID or external id of the start node, required for relations, as string or object."
                         },
                         "end": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "End node, required for relations."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "UUID or external id of the end node, required for relations, as string or object."
                         }
                       }
                     },
@@ -127,7 +162,6 @@
                       "additionalProperties": false,
                       "required": [
                         "method",
-                        "id",
                         "data"
                       ],
                       "properties": {
@@ -139,9 +173,22 @@
                           "description": "Operation of the line."
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Element to replace."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "Element to replace: UUID, or external id as string or object."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the element, instead of `id`. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         },
                         "data": {
                           "type": "object",
@@ -156,7 +203,6 @@
                       "additionalProperties": false,
                       "required": [
                         "method",
-                        "id",
                         "data"
                       ],
                       "properties": {
@@ -168,9 +214,22 @@
                           "description": "Operation of the line."
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Element to update."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "Element to update: UUID, or external id as string or object."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the element, instead of `id`. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         },
                         "data": {
                           "type": "object",
@@ -184,8 +243,7 @@
                       "type": "object",
                       "additionalProperties": false,
                       "required": [
-                        "method",
-                        "id"
+                        "method"
                       ],
                       "properties": {
                         "method": {
@@ -196,9 +254,22 @@
                           "description": "Operation of the line."
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
-                          "description": "Element to delete."
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": true,
+                              "description": "Object form of an external id, see `ExternalIdInput`."
+                            }
+                          ],
+                          "description": "Element to delete: UUID, or external id as string or object."
+                        },
+                        "externalId": {
+                          "type": "object",
+                          "description": "External id of the element, instead of `id`. Same schema as for `application/json`.",
+                          "additionalProperties": true
                         }
                       }
                     }
@@ -259,6 +330,32 @@
               "postData": {
                 "mimeType": "application/json",
                 "text": "{\"type\": \"RELATION\", \"start\": \"02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN\", \"end\": \"02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf\", \"data\": {\"hello\": \"world :D\"}}"
+              }
+            }
+          },
+          {
+            "name": "External id request",
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/json",
+                "text": "{\"externalId\": {\"collection\": \"02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d\", \"key\": [\"MUG-01\"]}, \"data\": {\"name\": \"Blue mug\"}}"
               }
             }
           },

@@ -54,7 +54,7 @@ class DeleteElementController extends AbstractController
         '/{id}',
         name: 'delete-element',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
         ],
         methods: ['DELETE']
     )]

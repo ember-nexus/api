@@ -86,6 +86,9 @@ The first line succeeds, the second one fails (its `problem` is shortened here):
 | `PATCH`  | Changes only the given properties, `null` removes a property.    | `id`, `data`                                  |
 | `DELETE` | Deletes the element, like [`DELETE /<uuid>`](/api/delete-element). | `id`                                          |
 
+All methods accept `externalId` instead of `id`, see [below](#using-external-ids). `PUT` and `PATCH` never create
+elements.
+
 Every line follows the same rules as a single request, e.g. for access and [schemas](/reference/schemas).
 
 ## Order of processing
@@ -100,13 +103,62 @@ The order of the lines does not matter. Ember Nexus always works in this order:
 If "Emma" can not be created, the relation to it fails too, with the status
 [`424 Failed Dependency`](/api/get-error-424-failed-dependency).
 
-Each element can be changed by only one line per request. Further lines with the same `id` fail with `400`.
+Each element can be changed by only one line per request. Further lines with the same `id` or external id fail with
+`400`.
+
+## Using external ids
+
+Books which come from another system have a key there, e.g. their ISBN. With
+[external ids](/reference/elements/external-identifiers) you can use this key instead of generating and storing an `id`
+for every book. First create a collection for the books and one for the authors, by sending two nodes to `POST /`:
+
+```json
+{"type": "ExternalCollection", "id": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "data": {"name": "Books", "elementType": "Book"}}
+{"type": "ExternalCollection", "id": "02IiNr0GQfxxQrJGeYmgjgHmZNzFbCkHzEM3y", "data": {"name": "Authors", "elementType": "Author"}}
+```
+
+Then add the books and authors of the other system. The `type` can be omitted, as the collection defines it:
+
+```json
+{"externalId": {"collection": "02IiNr0GQfxxQrJGeYmgjgHmZNzFbCkHzEM3y", "key": ["42"]}, "data": {"name": "Mary Shelley"}}
+{"externalId": {"collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "key": ["9780141439471"]}, "data": {"name": "Frankenstein"}}
+{"type": "WROTE", "start": {"collection": "02IiNr0GQfxxQrJGeYmgjgHmZNzFbCkHzEM3y", "key": ["42"]}, "end": {"collection": "02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d", "key": ["9780141439471"]}}
+```
+
+The results of lines with an external id repeat it, so that you can assign them to your records:
+
+```json
+{
+  "type": "_BulkResponse",
+  "total": 3,
+  "succeeded": 3,
+  "failed": 0,
+  "results": [
+    {"line":1,"status":201,"externalId":{"id":"02IiNr0GQfxxQrJGeYmgjgHmZNzFbCkHzEM3y-RKq8YcEfnBymZxIP8t3lUgrTNNDTZsW0PEq8WHNUd9V","collection":"02IiNr0GQfxxQrJGeYmgjgHmZNzFbCkHzEM3y","key":["42"]},"location":"/02IiNr0GQfxxQrIeMlHIq0A8kZ4GsJKmH3HSM"},
+    {"line":2,"status":201,"externalId":{"id":"02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d-39jgWX8t7GqxK6vzCqgd0ZibBk1QTxfyBdKdTuvxkQ7","collection":"02IiNr0GQfxxQrI3sHyiTGYb0vfp0XLpvqv7d","key":["9780141439471"]},"location":"/02IiNr0GQfxxQrpXQHTKRQuRQJ6YuPwk8MUlT"},
+    {"line":3,"status":201,"location":"/02IiNr0GQfxxQrotnQWsMTZMNiUtOwhDJDDmO"}
+  ]
+}
+```
+
+- `PUT`, `PATCH` and `DELETE` lines take `externalId` instead of `id`. Their `id` also accepts the string form of an
+  external id.
+- `start` and `end` take a UUID or an external id, as string or as object. They can refer to nodes which the same request
+  creates.
+- External collections have to exist before the request, a line can not use one which the same request creates.
+- A `POST` line whose external id is in use already fails with `409`, see
+  [conflicts](/reference/elements/external-identifiers#conflicts). Relations of the same request can still refer to
+  the existing element.
+- A relation to a node which could not be created fails with `424`, one to an unknown external id with `404`.
+- New nodes belong to their external collection, not to you.
 
 ## Adding books to a shelf
 
-With `POST /`, new nodes belong to you. To put them into another element, e.g. a shelf, send the lines to
+With `POST /`, new nodes without an external id belong to you. To put them into another element, e.g. a shelf, send the lines to
 [`POST /<uuid>`](/api/post-element) with the id of the shelf. Such a request can only create nodes in the shelf, and
 change or delete nodes which are directly in it. Create relations with `POST /`.
+
+The parent can also be an external collection. The field `collection` can then be omitted from `externalId`.
 
 ## Limits
 

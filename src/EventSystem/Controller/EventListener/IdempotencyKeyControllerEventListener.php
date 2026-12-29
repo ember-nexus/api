@@ -45,6 +45,7 @@ class IdempotencyKeyControllerEventListener
         'Upload-Offset',
     ];
 
+    public const string REQUEST_ATTRIBUTE_REPLAYED = '_idempotencyKeyReplayed';
     private const string REQUEST_ATTRIBUTE_RESERVATION = '_idempotencyKeyReservation';
 
     public function __construct(
@@ -91,6 +92,7 @@ class IdempotencyKeyControllerEventListener
         }
 
         $response = new IdempotentReplayResponse($record->getBody(), $status, $record->getHeaders());
+        $request->attributes->set(self::REQUEST_ATTRIBUTE_REPLAYED, true);
         // the closure has no attributes, so all checks which run after this one are skipped
         $event->setController(static fn (): IdempotentReplayResponse => $response);
     }

@@ -10,6 +10,9 @@ swaggerUrl: /{uuid}
 Deletes the referenced element, as well as its file (if it has one) and relations directly attached to the element (if
 it is a node).
 
+The element can be addressed by its [external id](/reference/elements/external-identifiers) too. The deletion releases
+the external id: an element which is created with it later gets a new `id`.
+
 To delete a relation the current user needs delete access to its start node and read access to its end node, see
 [Access to relations](/reference/access-model/access-to-elements#access-to-relations). If the user can see the element
 (nodes: read access, relations: read access to both nodes) but may not delete it, the answer is `403 Forbidden`;

@@ -5,7 +5,8 @@ title: Elements
 
 Elements are the nodes and relations of the graph. Every element has an [id](/reference/elements/element-id), a
 `type` (the node label or relation type) and `data`, its properties. Relations additionally have a `start` and an
-`end` node. An element can have one [file](/reference/elements/file), which can be uploaded at once or in chunks with a
+`end` node. Elements which were imported from another system can also have an
+[external id](/reference/elements/external-identifiers), the key of the record in that system. An element can have one [file](/reference/elements/file), which can be uploaded at once or in chunks with a
 resumable [upload](/reference/elements/upload). The [schema](/reference/schemas) of its type validates the properties
 of an element, and the [access model](/reference/access-model) decides who can read and write it.
 

@@ -12,6 +12,7 @@ use App\EventSystem\EntityManager\Event\ElementsCreatedEvent;
 use App\EventSystem\EntityManager\Event\ElementsFlushedEvent;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Server500InternalServerErrorExceptionFactory;
+use App\Helper\ExternalIdPropertyHelper;
 use App\Service\AccessGrantingRelationGuardService;
 use App\Service\AccessResultCacheService;
 use App\Service\CreateElementFromRawDataService;
@@ -123,6 +124,9 @@ class BulkCreationService
                 $type = (string) $line->type;
                 $this->relationCreationGuardService->assertMayCreate($request->userId, $type, $line->startId, $line->endId, false);
                 $relation = $this->createElementFromRawDataService->createElementFromRawData($id, $type, $line->startId, $line->endId, $this->bulkRequestParser->getData($request->body, $line));
+                if (null !== $line->externalId) {
+                    ExternalIdPropertyHelper::set($relation, $line->externalId);
+                }
                 $items[] = ['line' => $line, 'elements' => [$relation]];
             } catch (Throwable $throwable) {
                 $this->bulkProblemService->failLine($line, $throwable);
@@ -146,7 +150,6 @@ class BulkCreationService
      */
     private function writeNodes(BulkRequest $request, array $lines): void
     {
-        $ownerId = $request->parentId ?? $request->userId;
         $items = [];
         // the same for every line, and the lock check can walk all ancestors of the parent
         $refusal = null === $request->parentId ? null : $this->getRefusalToCreateIn($request->userId, $request->parentId);
@@ -158,10 +161,14 @@ class BulkCreationService
                 /** @var Uuid $id */
                 $id = $line->id;
                 $node = $this->createElementFromRawDataService->createElementFromRawData($id, (string) $line->type, rawData: $this->bulkRequestParser->getData($request->body, $line));
+                if (null !== $line->externalId) {
+                    ExternalIdPropertyHelper::set($node, $line->externalId);
+                }
+                // nodes with an external id belong to their collection, whichever endpoint creates them
                 $owns = (new RelationElement())
                     ->setId(Uuid::generate())
                     ->setType('OWNS')
-                    ->setStart($ownerId)
+                    ->setStart($line->externalId->collection ?? $request->parentId ?? $request->userId)
                     ->setEnd($id);
                 $items[] = ['line' => $line, 'elements' => [$node, $owns]];
             } catch (Throwable $throwable) {
@@ -171,12 +178,30 @@ class BulkCreationService
 
         $this->write(
             $items,
-            fn (array $batch): array => $this->bulkStatementFactory->createOwnedNodes($ownerId, array_map(
-                static fn (array $item): array => ['node' => $item['fragments'][0], 'owns' => $item['fragments'][1]],
-                $batch
-            )),
+            fn (array $batch): array => $this->createOwnedNodeStatements($batch),
             fn () => $this->failIfParentLocked($request->parentId, $items)
         );
+    }
+
+    /**
+     * @param list<array{line: BulkLine, elements: list<NodeElementInterface|RelationElementInterface>, fragments: list<FragmentGroup>}> $batch
+     *
+     * @return list<Statement>
+     */
+    private function createOwnedNodeStatements(array $batch): array
+    {
+        $byOwner = [];
+        foreach ($batch as $item) {
+            /** @var RelationElementInterface $owns */
+            $owns = $item['elements'][1];
+            $byOwner[(string) $owns->getStart()?->toString()][] = ['node' => $item['fragments'][0], 'owns' => $item['fragments'][1]];
+        }
+        $statements = [];
+        foreach ($byOwner as $ownerId => $nodes) {
+            $statements = [...$statements, ...$this->bulkStatementFactory->createOwnedNodes(Uuid::fromString((string) $ownerId), $nodes)];
+        }
+
+        return $statements;
     }
 
     /**

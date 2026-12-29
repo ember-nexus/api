@@ -12,6 +12,8 @@ use App\Factory\Exception\Client403ForbiddenExceptionFactory;
 use App\Security\AuthProvider;
 use App\Service\CreateElementFromRawDataService;
 use App\Service\ElementManager;
+use App\Service\ExternalId\ElementReferenceService;
+use App\Service\ExternalId\ExternalElementCreationService;
 use App\Service\RelationCreationGuardService;
 use App\Service\RequestUtilService;
 use App\Type\RelationElement;
@@ -31,6 +33,8 @@ class PostIndexController extends AbstractController
         private CreateElementFromRawDataService $createElementFromRawDataService,
         private RelationCreationGuardService $relationCreationGuardService,
         private RequestUtilService $requestUtilService,
+        private ElementReferenceService $elementReferenceService,
+        private ExternalElementCreationService $externalElementCreationService,
         private Client400MissingPropertyExceptionFactory $client400MissingPropertyExceptionFactory,
         private Client403ForbiddenExceptionFactory $client403ForbiddenExceptionFactory,
     ) {
@@ -60,6 +64,10 @@ class PostIndexController extends AbstractController
 
         $body = $this->requestUtilService->getElementPropertiesFromRequest($request, true);
 
+        if (array_key_exists('externalId', $body)) {
+            return $this->createdResponse($this->externalElementCreationService->create($userId, $body, null));
+        }
+
         if (array_key_exists('id', $body)) {
             $elementId = $this->requestUtilService->getUuidFromBody('id', $body);
         } else {
@@ -73,8 +81,8 @@ class PostIndexController extends AbstractController
 
         $rawData = $this->requestUtilService->getDataFromBody($body);
 
-        $startId = array_key_exists('start', $body) ? $this->requestUtilService->getUuidFromBody('start', $body) : null;
-        $endId = array_key_exists('end', $body) ? $this->requestUtilService->getUuidFromBody('end', $body) : null;
+        $startId = array_key_exists('start', $body) ? $this->elementReferenceService->getFromBody('start', $body) : null;
+        $endId = array_key_exists('end', $body) ? $this->elementReferenceService->getFromBody('end', $body) : null;
         $this->relationCreationGuardService->assertMayCreate($userId, $type, $startId, $endId);
 
         $element = $this->createElementFromRawDataService->createElementFromRawData(
@@ -97,13 +105,11 @@ class PostIndexController extends AbstractController
 
         $this->elementManager->flush();
 
-        return new CreatedResponse(
-            $this->router->generate(
-                'get-element',
-                [
-                    'id' => $element->getId(),
-                ]
-            )
-        );
+        return $this->createdResponse($element->getId());
+    }
+
+    private function createdResponse(?Uuid $elementId): CreatedResponse
+    {
+        return new CreatedResponse($this->router->generate('get-element', ['id' => $elementId]));
     }
 }

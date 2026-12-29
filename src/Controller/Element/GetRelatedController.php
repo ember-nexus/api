@@ -43,7 +43,7 @@ class GetRelatedController extends AbstractController
         '/{id}/related',
         name: 'get-related',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
         ],
         methods: ['GET']
     )]

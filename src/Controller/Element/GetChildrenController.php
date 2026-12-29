@@ -43,7 +43,7 @@ class GetChildrenController extends AbstractController
         '/{id}/children',
         name: 'get-children',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
         ],
         methods: ['GET']
     )]

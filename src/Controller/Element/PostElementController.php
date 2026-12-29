@@ -15,6 +15,7 @@ use App\Security\AuthProvider;
 use App\Service\CreateElementFromRawDataService;
 use App\Service\ElementAccessGuardService;
 use App\Service\ElementManager;
+use App\Service\ExternalId\ExternalElementCreationService;
 use App\Service\RequestUtilService;
 use App\Type\AccessType;
 use App\Type\ElementType;
@@ -36,6 +37,7 @@ class PostElementController extends AbstractController
         private UrlGeneratorInterface $router,
         private CreateElementFromRawDataService $createElementFromRawDataService,
         private RequestUtilService $requestUtilService,
+        private ExternalElementCreationService $externalElementCreationService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client400MissingPropertyExceptionFactory $client400MissingPropertyExceptionFactory,
     ) {
@@ -49,7 +51,7 @@ class PostElementController extends AbstractController
         '/{id}',
         name: 'post-element',
         requirements: [
-            'id' => Regex::UUID_CONTROLLER,
+            'id' => Regex::ELEMENT_ID_CONTROLLER,
         ],
         methods: ['POST']
     )]
@@ -77,6 +79,12 @@ class PostElementController extends AbstractController
         if (array_key_exists('end', $body)) {
             // owns-relation can only target nodes
             throw $this->client400BadContentExceptionFactory->createFromTemplate('end', 'non-existent', 'existent');
+        }
+
+        if (array_key_exists('externalId', $body)) {
+            return new CreatedResponse($this->router->generate('get-element', [
+                'id' => $this->externalElementCreationService->create($userId, $body, $parentElementId),
+            ]));
         }
 
         if (array_key_exists('id', $body)) {

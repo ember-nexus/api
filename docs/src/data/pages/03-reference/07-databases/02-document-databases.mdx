@@ -19,6 +19,8 @@ element.
 | `string` of more than 1024 characters | string, by default                    |
 | scalar types                          | native values, if placed here         |
 
+The collection `_externalId` maps [external ids](/reference/elements/external-identifiers) to elements.
+
 Properties which are stored in MongoDB, and all nested properties, are indexed here: `exact` creates an ascending index,
 `fulltext` adds the property to the text index of the collection and `geo` creates a `2dsphere` index, see
 [nested properties](/reference/indices#nested-properties). A migration creates the indices and adds a

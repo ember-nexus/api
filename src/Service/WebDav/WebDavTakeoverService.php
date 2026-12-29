@@ -7,6 +7,7 @@ namespace App\Service\WebDav;
 use App\Contract\NodeElementInterface;
 use App\Contract\RelationElementInterface;
 use App\Exception\ProblemJsonException;
+use App\Helper\ExternalIdPropertyHelper;
 use App\Service\ElementManager;
 use App\Service\ElementService;
 use App\Service\Rendition\RenditionService;
@@ -142,7 +143,8 @@ class WebDavTakeoverService
         /** @var array<string, mixed> $properties */
         $properties = $keepMetadata ? $relation->getProperties() : $this->getCustomProperties($relation);
         // renditions are objects of the original element, the copy gets its own ones on demand
-        unset($properties['id'], $properties[RenditionService::PROPERTY]);
+        // the external id belongs to the original element
+        unset($properties['id'], $properties[RenditionService::PROPERTY], $properties[ExternalIdPropertyHelper::PROPERTY]);
         if (!$keepMetadata) {
             $name = $relation->hasProperty('name') ? ['name' => $relation->getProperty('name')] : [];
             $properties += $name;

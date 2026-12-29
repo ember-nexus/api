@@ -12,6 +12,7 @@ use App\Service\Bulk\BulkRequestParser;
 use App\Service\Bulk\BulkRequestService;
 use App\Service\Bulk\BulkUpdateService;
 use App\Service\ElementTypeService;
+use App\Service\ExternalId\ExternalIdParser;
 use App\Service\RequestContentService;
 use App\Type\Bulk\BulkLine;
 use App\Type\Bulk\BulkRequest;
@@ -188,7 +189,7 @@ class BulkRequestServiceTest extends TestCase
             AuthProvider::class => $authProvider,
             ElementTypeService::class => $typeService,
             RequestContentService::class => $content,
-            BulkRequestParser::class => $this->build(BulkRequestParser::class, [BulkProblemService::class => $problemService]),
+            BulkRequestParser::class => $this->build(BulkRequestParser::class, [BulkProblemService::class => $problemService, ExternalIdParser::class => $this->build(ExternalIdParser::class, [])]),
             BulkProblemService::class => $problemService,
             BulkCreationService::class => $creationService,
             BulkUpdateService::class => $updateService,

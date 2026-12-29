@@ -8,12 +8,14 @@ FROM alpine:3.25 AS docs
 COPY --from=golang /usr/local/go /usr/local/go
 ENV PATH="/usr/local/go/bin:${PATH}"
 RUN apk add nodejs npm pnpm git && \
-    addgroup -S astro && adduser -S astro -G astro -u 1000 && \
+    addgroup -S -g 1000 astro && adduser -S astro -G astro -u 1000 && \
     mkdir /docs && \
     chmod 777 /docs
 
 FROM docs AS development
 RUN apk add bash
+# /docs is a bind mount of the checkout: files which root writes there break later runs of the host user
+USER 1000:1000
 
 FROM docs AS production-build
 ARG VERSION=dev

@@ -9,8 +9,10 @@ use App\Contract\RelationElementInterface;
 use App\EventSystem\EntityManager\Event\ElementPostCreateEvent;
 use App\EventSystem\EntityManager\Event\ElementPreCreateEvent;
 use App\EventSystem\EntityManager\Event\ElementsCreatedEvent;
+use App\Helper\ExternalIdPropertyHelper;
 use App\Service\ElementFragmentizeService;
 use App\Service\ElementTypeService;
+use App\Service\ExternalId\ExternalIdStore;
 use App\Service\GraphStructureService;
 use App\Service\Mphf\ElementTypeOverlayService;
 use App\Service\PendingSearchDocumentService;
@@ -38,6 +40,7 @@ class BulkElementCreationService
         private CypherEntityManager $cypherEntityManager,
         private MongoEntityManager $mongoEntityManager,
         private ElasticEntityManager $elasticEntityManager,
+        private ExternalIdStore $externalIdStore,
     ) {
     }
 
@@ -78,6 +81,7 @@ class BulkElementCreationService
             $this->pendingSearchDocumentService->hold($element->getId()?->toString() ?? '', $fragmentGroup->getElasticFragment());
         }
         $this->bulkElementWriterService->createElements($fragmentGroups);
+        $this->restoreExternalIds($elements);
         $this->graphStructureService->applyPendingInvalidation();
 
         foreach ($elements as $element) {
@@ -98,6 +102,24 @@ class BulkElementCreationService
         if ([] !== $createdTypes) {
             $this->eventDispatcher->dispatch(new ElementsCreatedEvent($createdTypes));
         }
+    }
+
+    /**
+     * The mappings of external ids are not part of backups, they are rebuilt from the elements.
+     *
+     * @param list<NodeElementInterface|RelationElementInterface> $elements
+     */
+    private function restoreExternalIds(array $elements): void
+    {
+        $mappings = [];
+        foreach ($elements as $element) {
+            $externalId = ExternalIdPropertyHelper::get($element);
+            $id = $element->getId();
+            if (null !== $externalId && null !== $id) {
+                $mappings[] = ['externalId' => $externalId, 'elementId' => $id];
+            }
+        }
+        $this->externalIdStore->restore($mappings);
     }
 
     /**
