@@ -15,7 +15,7 @@ class IdempotentReplayResponse extends Response
     public const string HEADER_NAME = 'Idempotent-Replayed';
 
     /**
-     * @param array<string, string> $headers
+     * @param array<string, list<string>> $headers
      */
     public function __construct(string $content, int $status, array $headers)
     {

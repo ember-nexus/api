@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\EndToEndTests\General;
 
 use App\Tests\EndToEndTests\BaseRequestTestCase;
+use App\Tests\EndToEndTests\Endpoint\Worker\WorkerTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Http\Message\ResponseInterface;
 
 class IdempotencyKeyTest extends BaseRequestTestCase
 {
+    use WorkerTestTrait;
+
     private const string TOKEN = 'secret-token:1nc1pFdBO2QLYRMMvULgtQ';
     private const string OTHER_TOKEN = 'secret-token:M3WHIDj4q62EY0XiZFMLnv';
 
@@ -106,6 +109,58 @@ class IdempotencyKeyTest extends BaseRequestTestCase
         $second = $this->runUploadRequest('POST', sprintf('/%s/file', $id), 'content', self::TOKEN, $headers);
         $this->assertSame(201, $second->getStatusCode());
         $this->assertIsReplayed($second);
+    }
+
+    public function testReplayedUploadCreationHasTheSameCachingHeaders(): void
+    {
+        $id = $this->createElement(self::TOKEN, 'resumable');
+        $headers = [...$this->createKeyHeader(), 'Upload-Complete' => '?0', 'Upload-Length' => '6000000'];
+        // the smallest allowed chunk of an incomplete upload
+        $content = str_repeat('a', 5 * 1024 * 1024);
+
+        $first = $this->runUploadRequest('POST', sprintf('/%s/file', $id), $content, self::TOKEN, $headers);
+        $this->assertSame(204, $first->getStatusCode(), (string) $first->getBody());
+        $second = $this->runUploadRequest('POST', sprintf('/%s/file', $id), $content, self::TOKEN, $headers);
+        $this->assertIsReplayed($second);
+        foreach (['Cache-Control', 'Expires', 'Location', 'Upload-Offset'] as $header) {
+            $this->assertNotSame('', $first->getHeaderLine($header), $header);
+            $this->assertSame($first->getHeader($header), $second->getHeader($header), $header);
+        }
+    }
+
+    public function testReplayHasTheEtagOfTheFirstResponse(): void
+    {
+        $name = $this->uniqueName('idem');
+        $worker = ['name' => $name, 'events' => ['create'], 'types' => [$this->uniqueType('Idem')], 'user' => self::RUNNER_ID];
+        $headers = $this->createKeyHeader();
+
+        $first = $this->runRequest('PUT', '/worker/'.$name, self::ADMIN_TOKEN, $worker, $headers);
+        $this->assertIsCreatedResponse($first);
+        $this->assertNotSame('', $first->getHeaderLine('ETag'));
+
+        $second = $this->runRequest('PUT', '/worker/'.$name, self::ADMIN_TOKEN, $worker, $headers);
+        $this->assertIsReplayed($second);
+        $this->assertSame($first->getHeader('ETag'), $second->getHeader('ETag'));
+
+        $this->assertNoContentResponse($this->runDeleteRequest('/worker/'.$name, self::ADMIN_TOKEN));
+    }
+
+    public function testReplayHasEveryAppliedPreference(): void
+    {
+        $name = $this->uniqueName('idem');
+        $type = $this->uniqueType('Idem');
+        $this->defineWorker($name, $type, ['events' => ['delete']]);
+        $id = $this->createTyped($type);
+        $headers = [...$this->createKeyHeader(), 'Prefer' => 'orphans=reject, workers=deferred'];
+
+        $first = $this->runDeleteRequest('/'.$id, self::WRITER_TOKEN, $headers);
+        $second = $this->runDeleteRequest('/'.$id, self::WRITER_TOKEN, $headers);
+
+        $this->assertIsReplayed($second);
+        $this->assertSame('orphans=reject, workers=deferred', $first->getHeaderLine('Preference-Applied'));
+        $this->assertSame($first->getHeaderLine('Preference-Applied'), $second->getHeaderLine('Preference-Applied'));
+
+        $this->assertNoContentResponse($this->runDeleteRequest('/worker/'.$name, self::ADMIN_TOKEN));
     }
 
     public function testFailedRequestsDoNotUseUpTheKey(): void

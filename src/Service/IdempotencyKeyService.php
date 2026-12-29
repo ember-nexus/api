@@ -28,10 +28,12 @@ class IdempotencyKeyService
     public const int MAX_KEY_LENGTH = 128;
 
     /**
-     * How long a key stays reserved by a request which never finished, e.g. because the process died. Longer than the
-     * longest request, which is an upload, see {@see UploadLockService}.
+     * How long a key stays reserved by a request which never finished, e.g. because the process died, or whose response
+     * could not be stored. Longer than the longest request, which is an upload, see {@see UploadLockService}.
      */
     public const int PROCESSING_TTL_IN_MILLISECONDS = UploadLockService::TTL_IN_MILLISECONDS;
+
+    private const int TOKEN_LENGTH = 32;
 
     /**
      * Request headers which change what a request does, and are therefore part of its fingerprint. Preconditions like
@@ -113,27 +115,32 @@ class IdempotencyKeyService
     /**
      * Reserves the key for a request.
      *
-     * @return IdempotencyRecord|null null if the key is reserved now, otherwise the stored response, or a record without
-     *                                status if a request with the key is still running
+     * @return IdempotencyRecord|string the token of the reservation if the key is reserved now, to be passed to
+     *                                  complete() or release(); otherwise the stored response, or a record without
+     *                                  status if a request with the key is still running
      */
-    public function reserve(Uuid $userId, string $key, string $fingerprint): ?IdempotencyRecord
+    public function reserve(Uuid $userId, string $key, string $fingerprint): IdempotencyRecord|string
     {
         $hashedKey = $this->hashKey($userId, $key);
         $lockKey = (string) $this->redisKeyFactory->getIdempotencyLockRedisKey($hashedKey);
-        if (null === $this->redisClient->set($lockKey, $fingerprint, 'PX', self::PROCESSING_TTL_IN_MILLISECONDS, 'NX')) {
+        $token = bin2hex(random_bytes(intdiv(self::TOKEN_LENGTH, 2)));
+        if (null === $this->redisClient->set($lockKey, $token.$fingerprint, 'PX', self::PROCESSING_TTL_IN_MILLISECONDS, 'NX')) {
             // if the lock was released in between, the client repeats the request after the 409
-            return new IdempotencyRecord($this->redisClient->get($lockKey) ?? $fingerprint);
+            $value = $this->redisClient->get($lockKey);
+
+            return new IdempotencyRecord(null === $value ? $fingerprint : substr($value, self::TOKEN_LENGTH));
         }
         // looked up while the lock is held, a running request releases it only after its response is stored
         try {
             $record = $this->idempotencyResponseStore->find($hashedKey);
         } catch (Throwable $exception) {
-            $this->redisClient->del([$lockKey]);
+            $this->releaseLock($hashedKey, $token);
             throw $exception;
         }
-        if (null !== $record) {
-            $this->redisClient->del([$lockKey]);
+        if (null === $record) {
+            return $token;
         }
+        $this->releaseLock($hashedKey, $token);
 
         return $record;
     }
@@ -141,24 +148,37 @@ class IdempotencyKeyService
     /**
      * Stores the response of the request which reserved the key.
      */
-    public function complete(Uuid $userId, string $key, IdempotencyRecord $record): void
+    public function complete(Uuid $userId, string $key, string $token, IdempotencyRecord $record): void
     {
         $hashedKey = $this->hashKey($userId, $key);
         try {
             $this->idempotencyResponseStore->save($hashedKey, $record);
         } catch (Throwable $exception) {
-            // the request was executed, its client has to learn that; only a repetition would run it again
+            // the request was executed, its client has to learn that. The lock stays, as a repetition would run the
+            // request again: until it expires, it is answered with 409
             $this->logger->warning('Unable to store the response of a request with an idempotency key.', ['exception' => $exception]);
+
+            return;
         }
-        $this->redisClient->del([(string) $this->redisKeyFactory->getIdempotencyLockRedisKey($hashedKey)]);
+        $this->releaseLock($hashedKey, $token);
     }
 
     /**
      * Frees a reserved key, so that the request can be sent again.
      */
-    public function release(Uuid $userId, string $key): void
+    public function release(Uuid $userId, string $key, string $token): void
     {
-        $this->redisClient->del([(string) $this->redisKeyFactory->getIdempotencyLockRedisKey($this->hashKey($userId, $key))]);
+        $this->releaseLock($this->hashKey($userId, $key), $token);
+    }
+
+    private function releaseLock(string $hashedKey, string $token): void
+    {
+        // a request which outlived its lock must not remove the one of its successor. Not atomic, like
+        // UploadLockService::release(): the lock would have to expire between the two commands
+        $lockKey = (string) $this->redisKeyFactory->getIdempotencyLockRedisKey($hashedKey);
+        if (str_starts_with((string) $this->redisClient->get($lockKey), $token)) {
+            $this->redisClient->del([$lockKey]);
+        }
     }
 
     // scoped to the user, so that users can neither collide with nor read the keys of each other

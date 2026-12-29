@@ -147,7 +147,7 @@ class IdempotencyResponseStore
             return null;
         }
         try {
-            /** @var array{fingerprint: string, status: int, headers: array<string, string>, body: string} $data */
+            /** @var array{fingerprint: string, status: int, headers: array<string, list<string>>, body: string} $data */
             $data = json_decode($value, true, 8, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             return null;

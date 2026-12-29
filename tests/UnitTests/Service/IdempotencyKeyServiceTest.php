@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Predis\Client as RedisClient;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Prophecy\Prophecy\ObjectProphecy;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
@@ -143,83 +144,133 @@ class IdempotencyKeyServiceTest extends TestCase
         return 'lock:idempotency:'.$this->hashKey();
     }
 
-    public function testReserveReturnsNullForAnUnknownKey(): void
+    /**
+     * A Redis which holds the one lock of the tests.
+     *
+     * @return ObjectProphecy<RedisClient>
+     */
+    private function createRedisClient(?string &$lock): ObjectProphecy
     {
         $redisClient = $this->prophesize(RedisClient::class);
-        $redisClient->__call('set', [$this->lockKey(), 'fingerprint', 'PX', Argument::any(), 'NX'])->willReturn('OK')->shouldBeCalledOnce();
-        $redisClient->__call('del', [Argument::any()])->shouldNotBeCalled();
+        $redisClient->__call('set', [$this->lockKey(), Argument::any(), 'PX', Argument::any(), 'NX'])->will(
+            function (array $args) use (&$lock): ?string {
+                if (null !== $lock) {
+                    return null;
+                }
+                $lock = $args[1];
+
+                return 'OK';
+            }
+        );
+        $redisClient->__call('get', [$this->lockKey()])->will(
+            function () use (&$lock): ?string {
+                return $lock;
+            }
+        );
+        $redisClient->__call('del', [[$this->lockKey()]])->will(
+            function () use (&$lock): int {
+                $lock = null;
+
+                return 1;
+            }
+        );
+
+        return $redisClient;
+    }
+
+    public function testReserveReturnsATokenForAnUnknownKey(): void
+    {
+        $lock = null;
         $store = $this->prophesize(IdempotencyResponseStore::class);
         $store->find($this->hashKey())->willReturn(null)->shouldBeCalledOnce();
 
-        $this->assertNull($this->createService($redisClient->reveal(), $store->reveal())->reserve(Uuid::fromString(self::USER_ID), self::KEY, 'fingerprint'));
+        $token = $this->createService($this->createRedisClient($lock)->reveal(), $store->reveal())->reserve(Uuid::fromString(self::USER_ID), self::KEY, 'fingerprint');
+
+        $this->assertIsString($token);
+        $this->assertSame($token.'fingerprint', $lock);
     }
 
     public function testStoredResponseIsReturnedAndTheLockReleased(): void
     {
+        $lock = null;
         $record = new IdempotencyRecord('fingerprint', 201);
-        $redisClient = $this->prophesize(RedisClient::class);
-        $redisClient->__call('set', [Argument::cetera()])->willReturn('OK');
-        $redisClient->__call('del', [[$this->lockKey()]])->shouldBeCalledOnce();
         $store = $this->prophesize(IdempotencyResponseStore::class);
         $store->find($this->hashKey())->willReturn($record);
 
-        $this->assertSame($record, $this->createService($redisClient->reveal(), $store->reveal())->reserve(Uuid::fromString(self::USER_ID), self::KEY, 'fingerprint'));
+        $this->assertSame($record, $this->createService($this->createRedisClient($lock)->reveal(), $store->reveal())->reserve(Uuid::fromString(self::USER_ID), self::KEY, 'fingerprint'));
+        $this->assertNull($lock);
     }
 
     public function testFailedLookupReleasesTheLock(): void
     {
-        $redisClient = $this->prophesize(RedisClient::class);
-        $redisClient->__call('set', [Argument::cetera()])->willReturn('OK');
-        $redisClient->__call('del', [[$this->lockKey()]])->shouldBeCalledOnce();
+        $lock = null;
         $store = $this->prophesize(IdempotencyResponseStore::class);
         $store->find(Argument::any())->willThrow(new RuntimeException('S3 is down'));
+        $service = $this->createService($this->createRedisClient($lock)->reveal(), $store->reveal());
 
-        $this->expectException(RuntimeException::class);
-
-        $this->createService($redisClient->reveal(), $store->reveal())->reserve(Uuid::fromString(self::USER_ID), self::KEY, 'fingerprint');
+        try {
+            $service->reserve(Uuid::fromString(self::USER_ID), self::KEY, 'fingerprint');
+            $this->fail('The exception has to be passed on.');
+        } catch (RuntimeException) {
+            $this->assertNull($lock);
+        }
     }
 
     public function testRunningRequestIsReportedWithItsFingerprint(): void
     {
-        $redisClient = $this->prophesize(RedisClient::class);
-        $redisClient->__call('set', [Argument::cetera()])->willReturn(null);
-        $redisClient->__call('get', [$this->lockKey()])->willReturn('other');
+        $lock = str_repeat('a', 32).'other';
         $store = $this->prophesize(IdempotencyResponseStore::class);
         $store->find(Argument::any())->shouldNotBeCalled();
 
-        $record = $this->createService($redisClient->reveal(), $store->reveal())->reserve(Uuid::fromString(self::USER_ID), self::KEY, 'fingerprint');
+        $record = $this->createService($this->createRedisClient($lock)->reveal(), $store->reveal())->reserve(Uuid::fromString(self::USER_ID), self::KEY, 'fingerprint');
 
-        $this->assertNotNull($record);
+        $this->assertInstanceOf(IdempotencyRecord::class, $record);
         $this->assertFalse($record->isCompleted());
         $this->assertSame('other', $record->getFingerprint());
     }
 
     public function testCompleteStoresTheResponseAndReleasesTheLock(): void
     {
+        $lock = 'tokenfingerprint';
         $record = new IdempotencyRecord('fingerprint', 201);
-        $redisClient = $this->prophesize(RedisClient::class);
-        $redisClient->__call('del', [[$this->lockKey()]])->shouldBeCalledOnce();
         $store = $this->prophesize(IdempotencyResponseStore::class);
         $store->save($this->hashKey(), $record)->shouldBeCalledOnce();
 
-        $this->createService($redisClient->reveal(), $store->reveal())->complete(Uuid::fromString(self::USER_ID), self::KEY, $record);
+        $this->createService($this->createRedisClient($lock)->reveal(), $store->reveal())->complete(Uuid::fromString(self::USER_ID), self::KEY, 'token', $record);
+
+        $this->assertNull($lock);
     }
 
-    public function testFailingStorageDoesNotFailTheRequest(): void
+    public function testFailingStorageKeepsTheKeyReserved(): void
     {
-        $redisClient = $this->prophesize(RedisClient::class);
-        $redisClient->__call('del', [[$this->lockKey()]])->shouldBeCalledOnce();
+        $lock = 'tokenfingerprint';
         $store = $this->prophesize(IdempotencyResponseStore::class);
         $store->save(Argument::cetera())->willThrow(new RuntimeException('S3 is down'));
 
-        $this->createService($redisClient->reveal(), $store->reveal())->complete(Uuid::fromString(self::USER_ID), self::KEY, new IdempotencyRecord('fingerprint', 201));
+        $this->createService($this->createRedisClient($lock)->reveal(), $store->reveal())->complete(Uuid::fromString(self::USER_ID), self::KEY, 'token', new IdempotencyRecord('fingerprint', 201));
+
+        $this->assertSame('tokenfingerprint', $lock);
     }
 
     public function testReleaseDeletesTheLock(): void
     {
-        $redisClient = $this->prophesize(RedisClient::class);
-        $redisClient->__call('del', [[$this->lockKey()]])->shouldBeCalledOnce();
+        $lock = 'tokenfingerprint';
 
-        $this->createService($redisClient->reveal())->release(Uuid::fromString(self::USER_ID), self::KEY);
+        $this->createService($this->createRedisClient($lock)->reveal())->release(Uuid::fromString(self::USER_ID), self::KEY, 'token');
+
+        $this->assertNull($lock);
+    }
+
+    public function testTheLockOfAnotherRequestIsKept(): void
+    {
+        // the lock of the first request expired, and another one has reserved the key since
+        $lock = 'successorfingerprint';
+        $service = $this->createService($this->createRedisClient($lock)->reveal());
+
+        $service->release(Uuid::fromString(self::USER_ID), self::KEY, 'token');
+        $this->assertSame('successorfingerprint', $lock);
+
+        $service->complete(Uuid::fromString(self::USER_ID), self::KEY, 'token', new IdempotencyRecord('fingerprint', 201));
+        $this->assertSame('successorfingerprint', $lock);
     }
 }

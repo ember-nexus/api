@@ -598,7 +598,7 @@
         "in": "header",
         "required": false,
         "example": "\"8e03978e-40d5-43e8-bc93-6894a57f9324\"",
-        "description": "Makes it safe to send a request again, e.g. after a timeout: the request is only executed once, repetitions get the response of the first successful one. A unique key of 16 to 128 printable ASCII characters, such as a UUID, in double quotes. Keys are kept for at least 24 hours by default.",
+        "description": "Makes it safe to send a request again, e.g. after a timeout: the request is only executed once, repetitions get the response of the first one, including a server error (5xx). After a client error (4xx) the key is free again. A unique key of 16 to 128 printable ASCII characters, such as a UUID, in double quotes. Keys are kept for at least 24 hours by default.",
         "x-ember-nexus-links": [
           {
             "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Idempotency-Key",

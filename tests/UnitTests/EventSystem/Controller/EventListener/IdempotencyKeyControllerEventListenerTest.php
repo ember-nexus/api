@@ -34,6 +34,7 @@ class IdempotencyKeyControllerEventListenerTest extends TestCase
 
     private const string USER_ID = '02IiNr0G8viOVKjn71oeH0BK5KarxzLjlnY4f';
     private const string KEY = 'a-key-of-enough-length';
+    private const string TOKEN = 'token';
 
     /**
      * @return ObjectProphecy<IdempotencyKeyService>
@@ -43,7 +44,7 @@ class IdempotencyKeyControllerEventListenerTest extends TestCase
         $service = $this->prophesize(IdempotencyKeyService::class);
         $service->getKeyFromRequest(Argument::any())->willReturn($key);
         $service->getFingerprint(Argument::cetera())->willReturn('fingerprint');
-        $service->reserve(Argument::cetera())->willReturn($record);
+        $service->reserve(Argument::cetera())->willReturn($record ?? self::TOKEN);
 
         return $service;
     }
@@ -97,7 +98,8 @@ class IdempotencyKeyControllerEventListenerTest extends TestCase
         $service->complete(
             Argument::type(Uuid::class),
             self::KEY,
-            Argument::that(fn (IdempotencyRecord $record) => 201 === $record->getStatus() && ['Location' => '/abc'] === $record->getHeaders())
+            self::TOKEN,
+            Argument::that(fn (IdempotencyRecord $record) => 201 === $record->getStatus() && ['Cache-Control' => ['no-cache, private'], 'Location' => ['/abc']] === $record->getHeaders())
         )->shouldBeCalledOnce();
         $listener = $this->createListener($service);
         $request = Request::create('/', 'POST');
@@ -106,16 +108,55 @@ class IdempotencyKeyControllerEventListenerTest extends TestCase
         $listener->onKernelResponse($this->createResponseEvent($request, new Response('', 201, ['Location' => '/abc', 'X-Other' => 'x'])));
     }
 
-    public function testFailedResponseReleasesTheKey(): void
+    public function testEveryLineOfTheStoredHeadersIsKept(): void
+    {
+        $headers = [
+            'Cache-Control' => ['no-store, private'],
+            'ETag' => ['"etag"'],
+            'Expires' => ['Tue, 29 Dec 2026 12:00:00 GMT'],
+            'Preference-Applied' => ['orphans=reject', 'workers=deferred'],
+        ];
+        $service = $this->createService();
+        $service->complete(
+            Argument::type(Uuid::class),
+            self::KEY,
+            self::TOKEN,
+            Argument::that(fn (IdempotencyRecord $record) => $headers === $record->getHeaders())
+        )->shouldBeCalledOnce();
+        $listener = $this->createListener($service);
+        $request = Request::create('/', 'POST');
+
+        $listener->onKernelController($this->createControllerEvent($request));
+        $listener->onKernelResponse($this->createResponseEvent($request, new Response('', 204, $headers)));
+    }
+
+    public function testClientErrorReleasesTheKey(): void
     {
         $service = $this->createService();
-        $service->release(Argument::type(Uuid::class), self::KEY)->shouldBeCalledOnce();
+        $service->release(Argument::type(Uuid::class), self::KEY, self::TOKEN)->shouldBeCalledOnce();
         $service->complete(Argument::cetera())->shouldNotBeCalled();
         $listener = $this->createListener($service);
         $request = Request::create('/', 'POST');
 
         $listener->onKernelController($this->createControllerEvent($request));
         $listener->onKernelResponse($this->createResponseEvent($request, new Response('', 400)));
+    }
+
+    public function testServerErrorIsStored(): void
+    {
+        $service = $this->createService();
+        $service->release(Argument::cetera())->shouldNotBeCalled();
+        $service->complete(
+            Argument::type(Uuid::class),
+            self::KEY,
+            self::TOKEN,
+            Argument::that(fn (IdempotencyRecord $record) => 500 === $record->getStatus() && 'problem' === $record->getBody())
+        )->shouldBeCalledOnce();
+        $listener = $this->createListener($service);
+        $request = Request::create('/', 'POST');
+
+        $listener->onKernelController($this->createControllerEvent($request));
+        $listener->onKernelResponse($this->createResponseEvent($request, new Response('problem', 500)));
     }
 
     public function testRequestWithoutKeyIsIgnored(): void
@@ -132,7 +173,7 @@ class IdempotencyKeyControllerEventListenerTest extends TestCase
 
     public function testStoredResponseIsReplayed(): void
     {
-        $listener = $this->createListener($this->createService(new IdempotencyRecord('fingerprint', 201, ['Location' => '/abc'])));
+        $listener = $this->createListener($this->createService(new IdempotencyRecord('fingerprint', 201, ['Location' => ['/abc'], 'Preference-Applied' => ['orphans=reject', 'workers=deferred']])));
         $request = Request::create('/', 'POST');
         $event = $this->createControllerEvent($request);
 
@@ -142,6 +183,7 @@ class IdempotencyKeyControllerEventListenerTest extends TestCase
         $this->assertInstanceOf(Response::class, $response);
         $this->assertSame(201, $response->getStatusCode());
         $this->assertSame('/abc', $response->headers->get('Location'));
+        $this->assertSame(['orphans=reject', 'workers=deferred'], $response->headers->all('Preference-Applied'));
         $this->assertSame('true', $response->headers->get('Idempotent-Replayed'));
         $this->assertSame([], $event->getAttributes(EndpointSupportsIdempotencyKey::class));
     }

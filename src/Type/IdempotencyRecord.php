@@ -10,7 +10,7 @@ namespace App\Type;
 readonly class IdempotencyRecord
 {
     /**
-     * @param array<string, string> $headers
+     * @param array<string, list<string>> $headers
      */
     public function __construct(
         private string $fingerprint,
@@ -36,7 +36,7 @@ readonly class IdempotencyRecord
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, list<string>>
      */
     public function getHeaders(): array
     {

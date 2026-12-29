@@ -17,8 +17,9 @@ use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 
 /**
- * Requests with an `Idempotency-Key` are executed once: a repetition gets the stored response of the first one. Only
- * successful responses are stored, after an error the key is free again.
+ * Requests with an `Idempotency-Key` are executed once: a repetition gets the stored response of the first one. After
+ * a client error (4xx) the key is free again. Server errors (5xx) are stored like successful responses: the write may
+ * have happened partly, as the databases share no transaction, so it must not run a second time.
  *
  * The request is replayed before element locks and preconditions are checked, as the first execution changed what they
  * check: a repeated `PATCH` with `If-Match` would fail with 412, a repeated `DELETE` with 404.
@@ -31,7 +32,11 @@ class IdempotencyKeyControllerEventListener
      * @var list<string>
      */
     private const array STORED_HEADERS = [
+        // otherwise Symfony derives another one from `Expires`
+        'Cache-Control',
         'Content-Type',
+        'ETag',
+        'Expires',
         'Location',
         'Preference-Applied',
         'Upload-Complete',
@@ -72,8 +77,8 @@ class IdempotencyKeyControllerEventListener
         $fingerprint = $this->idempotencyKeyService->getFingerprint($request, $attribute->isBodyFingerprinted());
 
         $record = $this->idempotencyKeyService->reserve($userId, $key, $fingerprint);
-        if (null === $record) {
-            $request->attributes->set(self::REQUEST_ATTRIBUTE_RESERVATION, [$userId, $key, $fingerprint]);
+        if (is_string($record)) {
+            $request->attributes->set(self::REQUEST_ATTRIBUTE_RESERVATION, [$userId, $key, $fingerprint, $record]);
 
             return;
         }
@@ -98,28 +103,29 @@ class IdempotencyKeyControllerEventListener
             return;
         }
         $request = $event->getRequest();
-        /** @var array{Uuid, string, string}|null $reservation */
+        /** @var array{Uuid, string, string, string}|null $reservation */
         $reservation = $request->attributes->get(self::REQUEST_ATTRIBUTE_RESERVATION);
         if (null === $reservation) {
             return;
         }
         $request->attributes->remove(self::REQUEST_ATTRIBUTE_RESERVATION);
-        [$userId, $key, $fingerprint] = $reservation;
+        [$userId, $key, $fingerprint, $token] = $reservation;
 
         $response = $event->getResponse();
-        if (!$response->isSuccessful()) {
-            $this->idempotencyKeyService->release($userId, $key);
+        if ($response->isClientError()) {
+            $this->idempotencyKeyService->release($userId, $key, $token);
 
             return;
         }
         $headers = [];
         foreach (self::STORED_HEADERS as $name) {
-            $value = $response->headers->get($name);
-            if (null !== $value) {
-                $headers[$name] = $value;
+            // all lines: e.g. every applied preference has its own
+            $values = array_values(array_filter($response->headers->all($name), is_string(...)));
+            if ([] !== $values) {
+                $headers[$name] = $values;
             }
         }
-        $this->idempotencyKeyService->complete($userId, $key, new IdempotencyRecord(
+        $this->idempotencyKeyService->complete($userId, $key, $token, new IdempotencyRecord(
             $fingerprint,
             $response->getStatusCode(),
             $headers,

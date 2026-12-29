@@ -196,8 +196,10 @@ repeated `DELETE`, therefore succeeds, although the first execution has changed 
 - Keys are scoped to the user: two users can not collide with each other. All anonymous requests share one scope.
 - Keys are kept for at least 24 hours and at most twice as long, see the configuration value `IDEMPOTENCY_KEY_TTL`.
   After that, a request with the key is executed again.
-- If the response of a successful request can not be stored, the request is still answered, and a repetition executes it
-  again.
+- A request which never finishes, e.g. because the server is restarted, keeps its key reserved for 20 minutes. After
+  that, a repetition executes it again.
+- The same happens if a response can not be stored: the request is still answered, repetitions are answered with `409`
+  for up to 20 minutes, and then execute it again.
 
 ### Errors
 
@@ -207,8 +209,11 @@ repeated `DELETE`, therefore succeeds, although the first execution has changed 
 | `409`  | A request with the same key is still being processed. Repeat it once it has finished.    |
 | `422`  | The key was already used for a different request. Use a new key for every change.        |
 
-Only successful responses are stored. After any error the key is free again, so the request can be corrected or simply
-repeated with the same key.
+After a client error (`4xx`) the key is free again, so the request can be corrected or simply repeated with the same
+key.
+
+A server error (`5xx`) is stored like a successful response, and repetitions get it again: parts of the change may
+already have been written. Check the current state, and use a new key if the change still has to be made.
 
 ### What makes two requests the same
 
@@ -218,7 +223,9 @@ request does (`Content-Type`, `Content-Disposition`, `Content-Digest`, `Repr-Dig
 client has to repeat the request exactly as it sent it.
 
 The bodies of file and rendition uploads are not read for this, only the headers above and `Content-Length` are
-compared. Send a `Content-Digest` header if a reused key with other content of the same length has to be detected.
+compared. A reused key with other content of the same length, or with content sent without `Content-Length` (chunked),
+is therefore not detected: it is answered with the stored response, and the new content is ignored. Send a
+`Content-Digest` header if this has to be detected.
 
 ### Supported endpoints
 
@@ -233,8 +240,9 @@ ignore it, among them:
   which the server reports.
 - WebDAV, which has [locks](/reference/webdav) for concurrent changes.
 
-A replayed response of a resumable upload creation reports the `Upload-Offset` of the time of its creation. Ask for the
-current one with [`HEAD /upload/<uuid>`](/api/head-upload).
+A replayed response of a resumable upload creation reports the `Upload-Offset`, `Upload-Limit` and `Expires` of the
+time of its creation, the upload may have expired since. Ask for the current state with
+[`HEAD /upload/<uuid>`](/api/head-upload).
 
 ## How Ember Nexus calculates the ETag
 
