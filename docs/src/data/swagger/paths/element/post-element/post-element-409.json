@@ -4,7 +4,7 @@
       "post": {
         "responses": {
           "409": {
-            "description": "A request with the same `Idempotency-Key` is still being processed, an element with the external id exists already, or another request is currently creating it.",
+            "description": "A request with the same `Idempotency-Key` is still being processed, an element with the external id exists already, or another request is currently creating it. For external ids, `externalIdStatus` is `exists` or `pending`.",
             "headers": {
               "Access-Control-Allow-Headers": {
                 "$ref": "#/components/headers/Access-Control-Allow-Headers"

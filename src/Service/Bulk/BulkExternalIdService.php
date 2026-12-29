@@ -7,6 +7,7 @@ namespace App\Service\Bulk;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
 use App\Factory\Exception\Client424FailedDependencyExceptionFactory;
+use App\Service\ElementTypeService;
 use App\Service\ExternalId\ExternalCollectionService;
 use App\Service\ExternalId\ExternalIdService;
 use App\Type\Bulk\BulkLine;
@@ -26,6 +27,7 @@ class BulkExternalIdService
         private ExternalIdService $externalIdService,
         private ExternalCollectionService $externalCollectionService,
         private BulkProblemService $bulkProblemService,
+        private ElementTypeService $elementTypeService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
         private Client404NotFoundExceptionFactory $client404NotFoundExceptionFactory,
         private Client424FailedDependencyExceptionFactory $client424FailedDependencyExceptionFactory,
@@ -34,19 +36,23 @@ class BulkExternalIdService
 
     /**
      * Resolves the elements of `PUT`, `PATCH` and `DELETE` lines. An element can be targeted once, also if one line
-     * uses its id and another one its external id.
+     * uses its id and another one its external id. This includes `POST` lines of elements which exist already.
      *
      * @param list<BulkLine> $lines
      */
     public function resolveTargets(array $lines): void
     {
         $externalIds = [];
+        // a request which only creates elements needs no lookup, its external ids are compared by the parser
+        $changes = false;
         foreach ($lines as $line) {
-            if (!$line->isDone() && BulkMethod::POST !== $line->method && null !== $line->externalId) {
+            $changes = $changes || BulkMethod::POST !== $line->method;
+            // also of invalid lines, they target their element as well
+            if (null !== $line->externalId) {
                 $externalIds[] = $line->externalId;
             }
         }
-        if ([] === $externalIds) {
+        if (!$changes || [] === $externalIds) {
             return;
         }
         $resolved = $this->externalIdService->resolveMany($externalIds);
@@ -54,17 +60,19 @@ class BulkExternalIdService
         /** @var array<string, int> $targets line number by element id */
         $targets = [];
         foreach ($lines as $line) {
-            if (null !== $line->externalId && BulkMethod::POST !== $line->method && !$line->isDone()) {
+            if (null !== $line->externalId && BulkMethod::POST !== $line->method) {
                 $line->id = $resolved[$line->externalId->toString()] ?? null;
-                if (null === $line->id) {
+                if (null === $line->id && !$line->isDone()) {
                     $this->bulkProblemService->failLine($line, $this->client404NotFoundExceptionFactory->createFromTemplate());
                     continue;
                 }
             }
-            if (null === $line->id) {
+            // a `POST` line gets its id once it is claimed, here it is only compared with the other lines
+            $elementId = $line->id ?? (null === $line->externalId ? null : $resolved[$line->externalId->toString()] ?? null);
+            if (null === $elementId) {
                 continue;
             }
-            $id = $line->id->toString();
+            $id = $elementId->toString();
             if (isset($targets[$id]) && !$line->isDone()) {
                 $this->bulkProblemService->failLine($line, $this->client400BadContentExceptionFactory->createFromDetail(sprintf("An element can only be targeted once per request, the element with id '%s' is already targeted by line %d.", $id, $targets[$id])));
                 continue;
@@ -126,12 +134,18 @@ class BulkExternalIdService
      */
     public function resolveEnds(array $lines): void
     {
-        /** @var array<string, Uuid|null> $created ids of the elements which the request creates, by external id */
+        /** @var array<string, true> $declared external ids of all `POST` lines */
+        $declared = [];
+        /** @var array<string, Uuid> $created ids of the elements which the request creates, by external id */
         $created = [];
         $unknown = [];
         foreach ($lines as $line) {
             if (BulkMethod::POST === $line->method && null !== $line->externalId) {
-                $created[$line->externalId->toString()] = $line->id;
+                $declared[$line->externalId->toString()] = true;
+                // a failed line without id, e.g. a second one of the same element, must not hide the first one
+                if (null !== $line->id) {
+                    $created[$line->externalId->toString()] ??= $line->id;
+                }
             }
         }
         foreach ($lines as $line) {
@@ -149,10 +163,10 @@ class BulkExternalIdService
             }
             try {
                 if (null !== $line->startExternalId) {
-                    $line->startId = $this->resolveEnd('start', $line->startExternalId, $created, $resolved);
+                    $line->startId = $this->resolveEnd('start', $line->startExternalId, $declared, $created, $resolved);
                 }
                 if (null !== $line->endExternalId) {
-                    $line->endId = $this->resolveEnd('end', $line->endExternalId, $created, $resolved);
+                    $line->endId = $this->resolveEnd('end', $line->endExternalId, $declared, $created, $resolved);
                 }
             } catch (Throwable $throwable) {
                 $this->bulkProblemService->failLine($line, $throwable, 'The element was not written.');
@@ -181,8 +195,9 @@ class BulkExternalIdService
             }
             $line->claim = null;
         }
-        $this->externalIdService->complete($completed);
+        // abort() never throws, so that its locks are released also if complete() fails
         $this->externalIdService->abort($aborted);
+        $this->externalIdService->complete($completed);
     }
 
     /**
@@ -223,16 +238,25 @@ class BulkExternalIdService
     }
 
     /**
-     * @param array<string, Uuid|null> $created
-     * @param array<string, Uuid>      $resolved
+     * @param array<string, true> $declared
+     * @param array<string, Uuid> $created
+     * @param array<string, Uuid> $resolved
      */
-    private function resolveEnd(string $field, ExternalId $externalId, array $created, array $resolved): Uuid
+    private function resolveEnd(string $field, ExternalId $externalId, array $declared, array $created, array $resolved): Uuid
     {
         $id = $externalId->toString();
-        if (array_key_exists($id, $created)) {
-            return $created[$id] ?? throw $this->client424FailedDependencyExceptionFactory->createFromDetail(sprintf("The element of '%s' could not be created.", $field));
+        if (isset($created[$id])) {
+            return $created[$id];
+        }
+        $elementId = $resolved[$id] ?? null;
+        if (!isset($declared[$id])) {
+            return $elementId ?? throw $this->client404NotFoundExceptionFactory->createFromTemplate();
+        }
+        // the `POST` line of the element failed, which it also does if the element is there already
+        if (null !== $elementId && $this->elementTypeService->elementExists($elementId)) {
+            return $elementId;
         }
 
-        return $resolved[$id] ?? throw $this->client404NotFoundExceptionFactory->createFromTemplate();
+        throw $this->client424FailedDependencyExceptionFactory->createFromDetail(sprintf("The element of '%s' could not be created.", $field));
     }
 }

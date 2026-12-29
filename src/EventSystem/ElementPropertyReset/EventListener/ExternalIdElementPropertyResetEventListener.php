@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\EventSystem\ElementPropertyReset\EventListener;
 
 use App\EventSystem\ElementPropertyReset\Event\ElementPropertyResetEvent;
-use App\Service\ExternalId\ExternalIdPropertyHelper;
+use App\Helper\ExternalIdPropertyHelper;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**

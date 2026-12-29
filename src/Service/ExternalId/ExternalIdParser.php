@@ -16,6 +16,10 @@ use stdClass;
  */
 class ExternalIdParser
 {
+    // keys are stored with their element and returned with every read of it
+    public const int MAX_KEY_PARTS = 16;
+    public const int MAX_KEY_BYTES = 2048;
+
     private const string CONTROL_CHARACTERS = '/[\x00-\x1F\x7F]/';
 
     public function __construct(
@@ -102,10 +106,18 @@ class ExternalIdParser
         if (!is_array($key) || [] === $key || !array_is_list($key)) {
             throw $this->client400BadContentExceptionFactory->createFromTemplate($field, 'a non-empty list of strings', $key);
         }
+        if (count($key) > self::MAX_KEY_PARTS) {
+            throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("'%s' can have at most %d strings.", $field, self::MAX_KEY_PARTS));
+        }
         $parts = [];
+        $bytes = 0;
         foreach ($key as $part) {
             if (!is_string($part) || '' === $part) {
                 throw $this->client400BadContentExceptionFactory->createFromTemplate($field, 'a list of non-empty strings', $part);
+            }
+            $bytes += strlen($part);
+            if ($bytes > self::MAX_KEY_BYTES) {
+                throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf("The strings of '%s' can have at most %d bytes of UTF-8 in total.", $field, self::MAX_KEY_BYTES));
             }
             // isNormalized() is also false for strings which are not valid UTF-8
             if (!Normalizer::isNormalized($part, Normalizer::FORM_C) || 1 === \Safe\preg_match(self::CONTROL_CHARACTERS, $part)) {

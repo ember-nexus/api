@@ -76,7 +76,7 @@
 	# smaller chunks
 	@uploadFile {
 		method POST PUT
-		path_regexp ^/([0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14}|[0-9A-Fa-f]{54})/file$
+		path_regexp ^/([0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14}|[0-9A-Fa-f]{54}|[0-9A-Za-z]{37}-[0-9A-Za-z]{43})/file$
 	}
 	@uploadWebDav {
 		method PUT

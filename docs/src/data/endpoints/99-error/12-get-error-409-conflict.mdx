@@ -14,7 +14,8 @@ Returned when the request conflicts with the current state of the resource: a fi
 `POST /<uuid>/file`, an `Upload-Offset` mismatch on `PATCH /upload/<uuid>` (extension keys `expectedOffset`,
 `providedOffset`), or another request currently holds the per-upload lock. Creating an element with an
 [external id](/reference/elements/external-identifiers) which is in use, or which another request is creating right now,
-is answered with it as well.
+is answered with it as well (extension key `externalIdStatus`, see
+[conflicts](/reference/elements/external-identifiers#conflicts)).
 
 Example problem response body (`application/problem+json`):
 

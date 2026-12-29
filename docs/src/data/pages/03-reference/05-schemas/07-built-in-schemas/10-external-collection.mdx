@@ -11,7 +11,8 @@ have in that system. External collections are created, changed, shared and delet
 
 - `name` is optional and can be chosen freely.
 - `elementType` is the node label or relation type of the elements in the collection. It has to be a type which clients
-  can create, so [reserved data types](/reference/security#reserved-data-types) are refused. It can not be changed once
+  can create, so [reserved data types](/reference/security#reserved-data-types) are refused, as are new names which do not
+  follow the [naming rules](/reference/schemas#names). It can not be changed once
   the collection has elements.
 
 The definition below is generated from the code of the API. Schemas of built-in types can extend it, but never overrule

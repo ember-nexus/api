@@ -71,7 +71,7 @@ class BulkExternalIdTest extends BaseRequestTestCase
 
         $results = $this->bulk([
             ['method' => 'DELETE', 'externalId' => ['collection' => self::CUSTOMERS, 'key' => [$first]]],
-            ['method' => 'DELETE', 'id' => ['collection' => self::CUSTOMERS, 'key' => [$second]]],
+            ['method' => 'DELETE', 'id' => $this->externalId(self::CUSTOMERS, [$second])],
         ]);
         $this->assertSame([204, 204], array_column($results, 'status'), \Safe\json_encode($results));
 
@@ -97,6 +97,85 @@ class BulkExternalIdTest extends BaseRequestTestCase
         $this->assertSame([400, 201, 424, 404, 400], array_column($results, 'status'), \Safe\json_encode($results));
         $results = $this->bulk([['externalId' => $customer]]);
         $this->assertSame([201], array_column($results, 'status'), \Safe\json_encode($results));
+    }
+
+    public function testASecondLineOfTheSameRecordDoesNotBreakRelationsToIt(): void
+    {
+        $key = $this->randomKey();
+        $customer = ['collection' => self::CUSTOMERS, 'key' => [$key]];
+        $order = ['collection' => self::ORDERS, 'key' => [$key]];
+
+        $results = $this->bulk([
+            ['externalId' => $customer],
+            ['externalId' => $customer],
+            ['externalId' => $order],
+            ['type' => 'RELATED', 'start' => $customer, 'end' => $order],
+        ]);
+
+        $this->assertSame([201, 400, 201, 201], array_column($results, 'status'), \Safe\json_encode($results));
+    }
+
+    public function testAnInvalidLineDoesNotBreakRelationsToAnExistingElement(): void
+    {
+        $key = $this->randomKey();
+        $customer = ['collection' => self::CUSTOMERS, 'key' => [$key]];
+        $this->createRecord(self::CUSTOMERS, [$key]);
+        $order = $this->createRecord(self::ORDERS, [$key]);
+
+        $results = $this->bulk([
+            ['externalId' => $customer, 'data' => ['_internal' => 1], 'unknownField' => true],
+            ['type' => 'RELATED', 'start' => $customer, 'end' => $order],
+        ]);
+
+        $this->assertSame([400, 201], array_column($results, 'status'), \Safe\json_encode($results));
+    }
+
+    public function testAnInvalidLineStillTargetsItsElement(): void
+    {
+        $key = $this->randomKey();
+        $elementId = $this->createRecord(self::CUSTOMERS, [$key]);
+
+        $results = $this->bulk([
+            ['method' => 'PATCH', 'externalId' => ['collection' => self::CUSTOMERS, 'key' => [$key]]],
+            ['method' => 'DELETE', 'id' => $elementId],
+        ]);
+
+        $this->assertSame([400, 400], array_column($results, 'status'), \Safe\json_encode($results));
+        $this->getElement($elementId);
+    }
+
+    public function testAPostOfAnExistingElementTargetsIt(): void
+    {
+        $key = $this->randomKey();
+        $elementId = $this->createRecord(self::CUSTOMERS, [$key]);
+        $creation = ['externalId' => ['collection' => self::CUSTOMERS, 'key' => [$key]]];
+        $deletion = ['method' => 'DELETE', 'id' => $elementId];
+
+        $this->assertSame([409, 400], array_column($this->bulk([$creation, $deletion]), 'status'));
+        $this->getElement($elementId);
+        $this->assertSame([204, 400], array_column($this->bulk([$deletion, $creation]), 'status'));
+    }
+
+    public function testTheObjectFormOfAnExternalIdIsNotAnId(): void
+    {
+        $key = $this->randomKey();
+        $this->createRecord(self::CUSTOMERS, [$key]);
+
+        $results = $this->bulk([['method' => 'DELETE', 'id' => ['collection' => self::CUSTOMERS, 'key' => [$key]]]]);
+
+        $this->assertSame([400], array_column($results, 'status'), \Safe\json_encode($results));
+    }
+
+    public function testATooLongKeyOnlyFailsItsLine(): void
+    {
+        $line = ['externalId' => ['collection' => self::CUSTOMERS, 'key' => [$this->randomKey()]]];
+        $tooLong = ['externalId' => ['collection' => self::CUSTOMERS, 'key' => [str_repeat('a', 2049)]]];
+
+        $this->assertSame([201, 400], array_column($this->bulk([$line, $tooLong]), 'status'));
+
+        $results = $this->bulk([$line]);
+        $this->assertSame([409], array_column($results, 'status'));
+        $this->assertSame('exists', $results[0]['problem']['externalIdStatus']);
     }
 
     public function testExternalIdsOfAnotherCollectionAreRejectedInACollection(): void

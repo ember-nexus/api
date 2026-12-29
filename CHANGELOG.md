@@ -26,7 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The external id `<collectionUuid>-<hash>` can be used instead of the UUID in the URLs of elements, their files and
     renditions, and in `start` and `end` of new relations. Responses contain it in the field `externalId`.
   - Bulk requests accept `externalId` in all methods. `PUT` and `PATCH` never create elements, an external id which is in
-    use already is answered with `409 Conflict`.
+    use already is answered with `409 Conflict`, whose field `externalIdStatus` tells existing elements (`exists`) from
+    ones which are being created (`pending`).
+  - A key can have at most 16 parts and 2048 bytes.
 - **Idempotency keys** ([#591](https://github.com/ember-nexus/api/issues/591)): writing endpoints accept the header
   `Idempotency-Key`. A repeated request is executed once and gets the stored response, marked with
   `Idempotent-Replayed`. Responses are stored in the system bucket for at least 24 hours (`IDEMPOTENCY_KEY_TTL`), and

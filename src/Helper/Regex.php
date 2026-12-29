@@ -16,7 +16,7 @@ class Regex
     public const string UUID = '/^(?:'.self::UUID_CONTROLLER.')$/';
 
     /**
-     * Routes of elements also accept external ids, see {@see \App\EventSystem\Request\EventListener\ExternalIdRequestEventListener}.
+     * Routes of elements also accept external ids, see {@see \App\EventSystem\Controller\EventListener\ExternalIdControllerEventListener}.
      */
     public const string ELEMENT_ID_CONTROLLER = ExternalId::PATTERN.'|'.self::UUID_CONTROLLER;
 

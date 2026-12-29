@@ -6,6 +6,7 @@ namespace App\Service\ExternalId;
 
 use App\Contract\NodeElementInterface;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
+use App\Helper\ExternalIdPropertyHelper;
 use App\Service\CreateElementFromRawDataService;
 use App\Service\ElementManager;
 use App\Service\RelationCreationGuardService;

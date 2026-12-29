@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\EventSystem\Request\EventListener;
+namespace App\EventSystem\Controller\EventListener;
 
 use App\Exception\InvalidUuidException;
 use App\Factory\Exception\Client404NotFoundExceptionFactory;
@@ -11,13 +11,12 @@ use App\Type\ExternalId;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Event\ControllerEvent;
 
 /**
- * Replaces an external id in the URL with the id of its element, so that everything after it works with the id. Runs
- * after routing and authentication.
+ * Replaces an external id in the URL with the id of its element, so that everything after it works with the id.
  */
-class ExternalIdRequestEventListener
+class ExternalIdControllerEventListener
 {
     public function __construct(
         private ExternalIdService $externalIdService,
@@ -26,12 +25,18 @@ class ExternalIdRequestEventListener
     ) {
     }
 
-    #[AsEventListener(priority: -8)]
-    public function onKernelRequest(RequestEvent $event): void
+    // after the replay of idempotent requests (340), as a repeated `DELETE` can't resolve its external id anymore, and
+    // before element locks and preconditions (330, 320, 192), which need the id
+    #[AsEventListener(priority: 335)]
+    public function onKernelController(ControllerEvent $event): void
     {
         $request = $event->getRequest();
         $id = $request->attributes->get('id');
-        if (!$event->isMainRequest() || !is_string($id) || $request->isMethod(Request::METHOD_OPTIONS)) {
+        if (!$event->isMainRequest()
+            || !is_string($id)
+            || $request->isMethod(Request::METHOD_OPTIONS)
+            || $request->attributes->getBoolean(IdempotencyKeyControllerEventListener::REQUEST_ATTRIBUTE_REPLAYED)
+        ) {
             return;
         }
         try {

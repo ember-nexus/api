@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Service\ExternalId;
+namespace App\Helper;
 
 use App\Contract\NodeElementInterface;
 use App\Contract\RelationElementInterface;

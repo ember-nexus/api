@@ -205,7 +205,11 @@ class BulkRequestParser
         if (!$hasId) {
             throw $this->client400MissingPropertyExceptionFactory->createFromTemplate('id', 'uuid');
         }
-        $reference = $this->externalIdParser->parseReference($content['id'], 'id', $parentId);
+        // the object form is the field `externalId`, `id` is a string everywhere
+        if (!is_string($content['id'])) {
+            throw $this->client400BadContentExceptionFactory->createFromTemplate('id', 'uuid or external id', $content['id']);
+        }
+        $reference = $this->externalIdParser->parseReference($content['id'], 'id');
         if ($reference instanceof ExternalId) {
             $line->externalId = $reference;
 

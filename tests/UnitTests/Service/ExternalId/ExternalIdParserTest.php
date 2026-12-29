@@ -40,6 +40,8 @@ class ExternalIdParserTest extends TestCase
         yield 'delete character' => [["a\x7F"]];
         yield 'not normalized' => [["Ko\u{0308}ln"]];
         yield 'invalid utf-8' => [["\xFF"]];
+        yield 'too many parts' => [array_fill(0, 17, 'a')];
+        yield 'too many bytes' => [[str_repeat('a', 2000), str_repeat('b', 49)]];
     }
 
     #[DataProvider('invalidKeys')]
@@ -48,6 +50,13 @@ class ExternalIdParserTest extends TestCase
         $this->expectException(Client400BadContentException::class);
 
         $this->parser()->parseObject(['collection' => Uuid::generate()->toString(), 'key' => $key], 'externalId');
+    }
+
+    public function testKeysAtTheLimitsAreAccepted(): void
+    {
+        foreach ([array_fill(0, 16, 'a'), [str_repeat('a', 2000), str_repeat('b', 48)]] as $key) {
+            $this->assertSame($key, $this->parser()->parseObject(['collection' => Uuid::generate()->toString(), 'key' => $key], 'externalId')->key);
+        }
     }
 
     public function testTheCollectionCanBeGivenByDefault(): void

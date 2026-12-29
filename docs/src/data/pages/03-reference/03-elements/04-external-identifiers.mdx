@@ -57,6 +57,8 @@ The key is a list, so that composite keys need no separator. Every part has to b
 - valid UTF-8 in Unicode normalization form C (NFC), and
 - free of the control characters `U+0000` to `U+001F` and `U+007F`.
 
+A key can have at most 16 parts, with at most 2048 bytes of UTF-8 in total.
+
 Other keys are rejected with `400 Bad Request`. Nothing is corrected, unlike the values in `data`, which are
 [normalized](/reference/limits#text-normalization).
 
@@ -142,13 +144,28 @@ the collection:
 - `id` and `externalId` can not be combined, the server generates the `id`.
 - With `POST /<uuid>`, `externalId.collection` can be omitted. The external id of another collection, or a parent which
   is not a collection, is rejected with `400 Bad Request`.
-- If the external id is in use already, or if another request is creating the element at the same moment, the answer is
-  [`409 Conflict`](/api/get-error-409-conflict). Repeat the request in the second case.
+- If the external id can not be used, the answer is [`409 Conflict`](/api/get-error-409-conflict), see
+  [conflicts](#conflicts).
+- The collection has to exist already. It can not be created by the same [bulk request](/guide/bulk-requests) as its
+  elements.
 
 [`PUT /<uuid>`](/api/put-element) and [`PATCH /<uuid>`](/api/patch-element) never create elements, they answer
 `404 Not Found` for unknown external ids. Replacing an element with `PUT` keeps its external id.
 
 Many elements can be written at once with [bulk requests](/guide/bulk-requests#using-external-ids).
+
+## Conflicts
+
+The field `externalIdStatus` of the problem tells why an element was not created:
+
+| `externalIdStatus` | Meaning                                                     | What to do                                   |
+| ------------------ | ----------------------------------------------------------- | -------------------------------------------- |
+| `exists`           | An element with this external id exists.                    | Change it with `PATCH` or `PUT`, if needed.  |
+| `pending`          | Another request is creating it right now, and may fail.     | Send the same creation again a little later. |
+| `keyCollision`     | Another key has the same hash, which is not to be expected. | Use another key.                             |
+
+A request which was interrupted, e.g. by a restart of the server, can leave its external ids `pending` for up to 5
+minutes.
 
 ## Ownership
 

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\EventSystem\EntityManager\EventListener;
 
 use App\EventSystem\EntityManager\Event\ElementsFlushedEvent;
-use App\Service\ExternalId\ExternalIdPropertyHelper;
+use App\Helper\ExternalIdPropertyHelper;
 use App\Service\ExternalId\ExternalIdStore;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
- * Removes the mappings of deleted elements. Mappings which are missed, e.g. of relations which are deleted together
- * with their node, do no harm: they are replaced once an element with their external id is created again.
+ * Removes the mappings of deleted elements, also of relations which are deleted together with their node. A mapping
+ * which is missed does no harm: it is replaced once an element with its external id is created again.
  */
 class ExternalIdCleanupEventListener
 {

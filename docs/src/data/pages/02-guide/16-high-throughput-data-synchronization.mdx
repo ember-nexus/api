@@ -58,7 +58,9 @@ curl \
 - Large collections have very many children. Address products by their external ids instead of listing the children of
   the collection.
 
-If the import crashes, just start it again. Lines which were already saved fail with `409`, the others are created.
+If the import crashes, just start it again. Lines which were already saved fail with `409` and the
+`externalIdStatus` `exists`, the others are created. Lines which fail with `pending` were not saved yet, send them again a
+little later, see [conflicts](/reference/elements/external-identifiers#conflicts).
 
 ## 3. Send the changes every night
 
@@ -94,7 +96,8 @@ If `failed` in the response is not `0`, look at the `status` of the lines in `re
 | ------------------ | -------------------------------------------------------------------------- | --------------------------------------------- |
 | `201`, `204`       | The change was saved.                                                      | Nothing.                                      |
 | `404`              | The product, or a node of the relation, does not exist or is not readable. | `PATCH` or `PUT`: send a `POST` instead.      |
-| `409` for `POST`   | The external id exists already, or is being created by another request.    | Send a `PATCH` or `PUT` if data has changed.  |
+| `409` for `POST`   | `externalIdStatus` `exists`: the element is there already.                 | Send a `PATCH` or `PUT` if data has changed.  |
+| `409` for `POST`   | `externalIdStatus` `pending`: another request is creating it.              | Send the line again later.                    |
 | `409` for `DELETE` | Other elements would lose their owner, or the element is in use.           | Read the `detail` of the problem.             |
 | `409` for others   | The element is in use.                                                     | Send the line again later.                    |
 | `423`              | The element or its type is locked.                                         | Send the line again later.                    |
@@ -109,8 +112,8 @@ A line which failed with `500` may have changed the element already, so do not j
   element which was created partly may stay missing in the search, delete and create it again in this case.
 - A `DELETE` can not be repeated: if the element is gone, it fails with `404`.
 
-If you send a line again after you have lost its response, `409` for a `POST` and `404` for a `DELETE` usually mean that
-the first attempt did work.
+If you send a line again after you have lost its response, `409` with `externalIdStatus` `exists` for a `POST` and `404`
+for a `DELETE` usually mean that the first attempt did work.
 
 ## 5. Repeat a request after a lost connection
 

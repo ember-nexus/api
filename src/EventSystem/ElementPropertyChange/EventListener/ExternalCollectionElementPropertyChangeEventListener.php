@@ -7,9 +7,12 @@ namespace App\EventSystem\ElementPropertyChange\EventListener;
 use App\EventSystem\ElementPropertyChange\Event\ElementPropertyChangeEvent;
 use App\Factory\Exception\Client400BadContentExceptionFactory;
 use App\Helper\Regex;
+use App\Helper\SchemaTypeNameHelper;
 use App\Service\CreateElementFromRawDataService;
 use App\Service\ExternalId\ExternalCollectionService;
 use App\Service\ExternalId\ExternalIdStore;
+use App\Service\Schema\SchemaService;
+use App\Type\ElementKind;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
@@ -20,6 +23,7 @@ class ExternalCollectionElementPropertyChangeEventListener
 {
     public function __construct(
         private ExternalIdStore $externalIdStore,
+        private SchemaService $schemaService,
         private Client400BadContentExceptionFactory $client400BadContentExceptionFactory,
     ) {
     }
@@ -44,6 +48,7 @@ class ExternalCollectionElementPropertyChangeEventListener
         if (!is_string($elementType)
             || 1 !== \Safe\preg_match(Regex::TYPE, $elementType)
             || in_array($elementType, CreateElementFromRawDataService::RESERVED_TYPES, true)
+            || !$this->canHaveElements($elementType)
         ) {
             throw $this->client400BadContentExceptionFactory->createFromTemplate($property, 'a node label or relation type which clients can create', $elementType);
         }
@@ -51,5 +56,15 @@ class ExternalCollectionElementPropertyChangeEventListener
         if (null !== $id && $this->externalIdStore->hasRecords($id)) {
             throw $this->client400BadContentExceptionFactory->createFromDetail("The property 'elementType' of an external collection can't be changed once it has elements.");
         }
+    }
+
+    /**
+     * A new type has to follow the naming rules, types which exist already keep their names.
+     */
+    private function canHaveElements(string $type): bool
+    {
+        return null !== SchemaTypeNameHelper::getKindFromName($type)
+            || $this->schemaService->isKnownType(ElementKind::NODE, $type)
+            || $this->schemaService->isKnownType(ElementKind::RELATION, $type);
     }
 }

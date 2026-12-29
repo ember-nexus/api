@@ -6,7 +6,9 @@ namespace App\Tests\EndToEndTests\Endpoint\ExternalId;
 
 use App\Tests\EndToEndTests\BaseRequestTestCase;
 use App\Type\Uuid;
+use GuzzleHttp\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * External ids with the endpoints of single elements.
@@ -98,6 +100,8 @@ class ExternalIdTest extends BaseRequestTestCase
         yield 'id and external id' => ['/', ['id' => '02IiNr0GOoKiPMLGyMJWS3qgiTQTqtYduytjo', 'externalId' => ['collection' => self::CUSTOMERS, 'key' => $key]]];
         yield 'id of the external id differs' => ['/', ['externalId' => ['id' => 'wrong', 'collection' => self::CUSTOMERS, 'key' => $key]]];
         yield 'collection of another parent' => ['/'.self::ORDERS, ['externalId' => ['collection' => self::CUSTOMERS, 'key' => $key]]];
+        yield 'key with too many parts' => ['/', ['externalId' => ['collection' => self::CUSTOMERS, 'key' => array_fill(0, 17, 'a')]]];
+        yield 'key with too many bytes' => ['/', ['externalId' => ['collection' => self::CUSTOMERS, 'key' => [str_repeat('a', 2000), str_repeat('b', 49)]]]];
         yield 'internal property' => ['/', ['type' => 'Data', 'data' => ['_externalId' => ['collection' => self::CUSTOMERS, 'key' => $key]]]];
     }
 
@@ -224,9 +228,63 @@ class ExternalIdTest extends BaseRequestTestCase
 
     public function testElementTypeOfACollectionHasToBeAType(): void
     {
-        foreach ([[], ['elementType' => 'User'], ['elementType' => 'no type']] as $data) {
+        foreach ([[], ['elementType' => 'User'], ['elementType' => 'no type'], ['elementType' => 'my_thing'], ['elementType' => 'Mixed_Case'], ['elementType' => 'lower']] as $data) {
             $this->assertStatus(400, $this->runPostRequest('/', self::OWNER, ['type' => 'ExternalCollection', 'data' => $data]));
         }
+    }
+
+    public function testElementTypeCanBeChangedOnceTheRelationsOfADeletedNodeAreGone(): void
+    {
+        $response = $this->runPostRequest('/', self::OWNER, ['type' => 'ExternalCollection', 'data' => ['elementType' => 'RELATED']]);
+        $this->assertIsCreatedResponse($response);
+        $collection = $this->getUuidFromLocation($response);
+        $node = $this->createRecord(self::CUSTOMERS, [$this->randomKey()]);
+        $other = $this->createRecord(self::ORDERS, [$this->randomKey()]);
+        $this->assertIsCreatedResponse($this->runPostRequest('/', self::OWNER, ['externalId' => ['collection' => $collection, 'key' => ['1']], 'start' => $node, 'end' => $other]));
+
+        $this->assertStatus(204, $this->runDeleteRequest('/'.$node, self::OWNER));
+
+        $this->assertStatus(204, $this->runPatchRequest('/'.$collection, self::OWNER, ['elementType' => 'Data']));
+    }
+
+    public function testARepeatedDeleteWithAnIdempotencyKeyIsReplayed(): void
+    {
+        $key = $this->randomKey();
+        $id = $this->externalId(self::CUSTOMERS, [$key]);
+        $this->createRecord(self::CUSTOMERS, [$key]);
+        $headers = ['Idempotency-Key' => sprintf('"%s"', $this->randomKey())];
+
+        $this->assertStatus(204, $this->runDeleteRequest('/'.$id, self::OWNER, $headers));
+        $response = $this->runDeleteRequest('/'.$id, self::OWNER, $headers);
+
+        $this->assertStatus(204, $response);
+        $this->assertSame(['true'], $response->getHeader('Idempotent-Replayed'));
+    }
+
+    public function testParallelRequestsCreateARecordOnce(): void
+    {
+        $client = new Client(['base_uri' => $_ENV['API_DOMAIN'], 'http_errors' => false]);
+        $options = [
+            'headers' => ['Authorization' => 'Bearer '.self::OWNER],
+            'json' => ['externalId' => ['collection' => self::CUSTOMERS, 'key' => [$this->randomKey()]]],
+        ];
+        $promises = [];
+        for ($i = 0; $i < 12; ++$i) {
+            $promises[] = $client->postAsync('/', $options);
+        }
+
+        $statuses = [];
+        foreach ($promises as $promise) {
+            /** @var ResponseInterface $response */
+            $response = $promise->wait();
+            $statuses[] = $response->getStatusCode();
+            if (409 === $response->getStatusCode()) {
+                $this->assertContains($this->getBody($response)['externalIdStatus'], ['exists', 'pending']);
+            }
+        }
+
+        sort($statuses);
+        $this->assertSame([201, ...array_fill(0, 11, 409)], $statuses);
     }
 
     public function testDeletingARecordByItsIdReleasesTheExternalId(): void

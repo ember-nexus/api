@@ -141,11 +141,13 @@ The results of lines with an external id repeat it, so that you can assign them 
 }
 ```
 
-- `PUT`, `PATCH` and `DELETE` lines take `externalId` instead of `id`. Their `id` also accepts an external id, as string
-  or as object.
+- `PUT`, `PATCH` and `DELETE` lines take `externalId` instead of `id`. Their `id` also accepts the string form of an
+  external id.
 - `start` and `end` take a UUID or an external id, as string or as object. They can refer to nodes which the same request
   creates.
-- A `POST` line whose external id is in use already fails with `409`. Relations of the same request can still refer to
+- External collections have to exist before the request, a line can not use one which the same request creates.
+- A `POST` line whose external id is in use already fails with `409`, see
+  [conflicts](/reference/elements/external-identifiers#conflicts). Relations of the same request can still refer to
   the existing element.
 - A relation to a node which could not be created fails with `424`, one to an unknown external id with `404`.
 - New nodes belong to their external collection, not to you.

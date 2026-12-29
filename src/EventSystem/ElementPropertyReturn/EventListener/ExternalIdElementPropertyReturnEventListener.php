@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\EventSystem\ElementPropertyReturn\EventListener;
 
 use App\EventSystem\ElementPropertyReturn\Event\ElementPropertyReturnEvent;
-use App\Service\ExternalId\ExternalIdPropertyHelper;
+use App\Helper\ExternalIdPropertyHelper;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
