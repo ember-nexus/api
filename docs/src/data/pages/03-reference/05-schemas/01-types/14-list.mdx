@@ -26,7 +26,7 @@ A `vector` can not be the item of a list.
 | Neo4j | not supported | Neo4j lists only hold values of one type and no nested values, `"storage": "graph"` is rejected |
 | Elasticsearch | the mapping of the items, Elasticsearch has no list type | search copy |
 
-The [search copy](/reference/databases/elasticsearch) is written unless the property or the type sets `"search": false`.
+The [search copy](/reference/databases/search-engines) is written unless the property or the type sets `"search": false`.
 Where a property is stored is explained in [placement](/reference/schemas/placement).
 
 ## Indices
@@ -36,7 +36,7 @@ element, see [nested properties](/reference/indices#nested-properties).
 
 ## Limits
 
-MongoDB documents are limited to 16 MB, see [MongoDB](/reference/databases/mongodb).
+MongoDB documents are limited to 16 MB, see [MongoDB](/reference/databases/document-databases).
 
 ## Example
 

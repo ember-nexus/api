@@ -92,9 +92,10 @@ Compose starts all databases for you. To run them yourself, the API needs:
 - [MongoDB](https://www.mongodb.com)
 - [Elasticsearch](https://www.elastic.co/elasticsearch) 8.12 or newer, tested up to 9.5
 - [Redis](https://redis.io) 8 or newer, with `--appendonly yes` and `--maxmemory-policy noeviction`, so that no data is
-  lost on restarts or full memory
+  lost on restarts or full memory, or another supported
+  [key-value store](/reference/databases/key-value-stores)
 - [RabbitMQ](https://www.rabbitmq.com) 4.4 or newer
-- [S3](https://aws.amazon.com/s3) compatible storage, e.g. [MinIO](https://www.min.io), with three
+- [S3](https://aws.amazon.com/s3) compatible storage, e.g. [Versity Gateway](https://github.com/versity/versitygw), with three
   [buckets](/reference/configuration#file-storage-buckets)
 
 To scale, start more API containers with the same environment, configuration and keys. Distributing these files is the

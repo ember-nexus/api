@@ -128,3 +128,6 @@ pkey
 pubout
 embernexus
 mktemp
+dbfilename
+Valkey
+versitygw

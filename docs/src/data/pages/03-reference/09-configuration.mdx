@@ -23,10 +23,11 @@ Ember Nexus specific variables:
 - `CYPHER_AUTH`: Connection string for accessing the OpenCypher database, i.e. Neo4j.
 - `MONGO_AUTH`: Connection string for accessing the Mongo database.
 - `ELASTIC_AUTH`: Connection string for accessing the Elasticsearch database.
-- `S3_ENDPOINT`: URL of the S3-compatible storage API, e.g. `http://minio:9000`.
+- `S3_ENDPOINT`: URL of the S3-compatible storage API, e.g. `http://versitygw:9000`.
 - `S3_ACCESS_KEY_ID`: Access key ID used to authenticate against the S3-compatible storage API.
 - `S3_SECRET_ACCESS_KEY`: Secret access key used to authenticate against the S3-compatible storage API.
-- `REDIS_AUTH`: Connection string for accessing the Redis database. Redis must be configured with
+- `REDIS_AUTH`: Connection string for accessing the Redis database, or one of its
+[alternatives](/reference/databases/key-value-stores). Redis must be configured with
 `maxmemory-policy noeviction`, see [element type index](#element-type-index).
 - `RABBITMQ_AUTH`: Connection string for accessing the RabbitMQ database.
 - `VERSION`: Variable containing the version of the currently running API software. Automatically set by the build
@@ -89,8 +90,8 @@ stops instead of skipping the file.
 
 Ember Nexus does not create these buckets itself - they must already exist on the S3-compatible storage before the API
 starts, named exactly as configured (`api-storage`, `api-upload`, `api-renditions` and `ember-nexus-system` by default). The
-[Docker Compose example](/getting-started/installation#what-the-files-contain) includes a `minio-init` container that creates
-the buckets (including the system bucket, see [element type index](#element-type-index)) on a fresh MinIO instance;
+[Docker Compose example](/getting-started/installation#what-the-files-contain) includes a `versitygw-init` container that creates
+the buckets (including the system bucket, see [element type index](#element-type-index)) for Versity Gateway;
 without it (or an equivalent manual `mc mb` / console step) the [`healthcheck`](/command/healthcheck) command fails and
 uploads and downloads do not work.
 
@@ -105,7 +106,8 @@ Without a table the API still works, using slower untyped queries.
 
 Redis must keep the overlay: set `maxmemory-policy noeviction`, and enable persistence (e.g. `appendonly yes` and a
 mounted data directory), otherwise a Redis restart loses the overlay and the version of the current table; the next
-`mphf:build` repairs this, but elements created in between are unreachable until then.
+`mphf:build` repairs this, but elements created in between are unreachable until then. Dragonfly only persists
+snapshots, so there this applies to elements created since the last snapshot.
 
 Environment variables, all optional:
 
@@ -132,8 +134,8 @@ Environment variables, all optional:
 - The schedule of `mphf:build` is configured in the [YML configuration](#yml-configuration), section
   `mphf`: `intervalInSeconds` (default 24 hours, at most 7 days), `varianceIntervalInSeconds` (default 3 hours, not
   bigger than the interval) and `overlayThresholdInElements` (default 100000).
-- `ELEMENT_ID_FILTER_ENABLED`: set to `false` to not build or use the Bloom filter of element ids (needs Redis 8 or the
-  RedisBloom module; without it the filter is skipped automatically). Default `true`.
+- `ELEMENT_ID_FILTER_ENABLED`: set to `false` to not build or use the Bloom filter of element ids (needs Redis 8, the
+  RedisBloom module, Valkey with its Bloom filter module or Dragonfly; without it the filter is skipped automatically). Default `true`.
 - `ELEMENT_ID_FILTER_ERROR_RATE`: false positive rate of the filter. Default `0.001`.
 - `IDEMPOTENCY_KEY_TTL`: seconds for which at least (and at most twice as long) the response of a request with an
   [`Idempotency-Key`](/guide/caching-and-conditional-requests#safe-retries-with-idempotency-key) is kept. Default

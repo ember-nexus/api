@@ -1,21 +1,23 @@
 ---
 type: reference
-title: MongoDB
+title: Document databases
 ---
 
 [MongoDB](https://www.mongodb.com) is a primary database. It stores everything which does not fit into the graph: one
 document per element, in a collection per type, with the objects, lists, vectors, geo values and long strings of the
 element.
 
+<SupportedDatabases category="documents" />
+
 ## What it stores
 
-| Values                                                       | Stored as             |
-| ------------------------------------------------------------ | --------------------- |
-| `object`, `list`                                             | embedded documents and arrays, always |
-| `vector`                                                     | array of numbers, by default |
-| geo types                                                    | GeoJSON objects, by default |
-| `string` of more than 1024 characters                        | string, by default    |
-| scalar types                                                 | native values, if placed here |
+| Values                                | Stored as                             |
+| ------------------------------------- | ------------------------------------- |
+| `object`, `list`                      | embedded documents and arrays, always |
+| `vector`                              | array of numbers, by default          |
+| geo types                             | GeoJSON objects, by default           |
+| `string` of more than 1024 characters | string, by default                    |
+| scalar types                          | native values, if placed here         |
 
 Properties which are stored in MongoDB, and all nested properties, are indexed here: `exact` creates an ascending index,
 `fulltext` adds the property to the text index of the collection and `geo` creates a `2dsphere` index, see

@@ -3,8 +3,8 @@ type: reference
 title: Placement
 ---
 
-Every property is stored in one of the primary databases, [Neo4j](/reference/databases/neo4j) or
-[MongoDB](/reference/databases/mongodb), and copied to [Elasticsearch](/reference/databases/elasticsearch) for the
+Every property is stored in one of the primary databases, [Neo4j](/reference/databases/graph-databases) or
+[MongoDB](/reference/databases/document-databases), and copied to [Elasticsearch](/reference/databases/search-engines) for the
 search. Elasticsearch never holds the only copy of a value: it is not updated in real time and can be rebuilt from the
 primary databases at any time, see [databases](/reference/databases).
 
@@ -13,11 +13,11 @@ primary databases at any time, see [databases](/reference/databases).
 Schemas name the databases by the role they play for the data, not by their product, so that a database can be replaced
 without changing every schema. Today the roles are served by these databases:
 
-| Name in schemas | Role                                                                     | Database today                                    |
-| --------------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
-| `graph`         | Primary database for properties which the graph and the Cypher search use | Neo4j               |
-| `document`      | Primary database for large and structured values                          | MongoDB           |
-| `search`        | Copy for the search, never the only one, switched with the setting `search` | Elasticsearch |
+| Name in schemas | Role                                                                        | Database today |
+| --------------- | --------------------------------------------------------------------------- | -------------- |
+| `graph`         | Primary database for properties which the graph and the Cypher search use   | Neo4j          |
+| `document`      | Primary database for large and structured values                            | MongoDB        |
+| `search`        | Copy for the search, never the only one, switched with the setting `search` | Elasticsearch  |
 
 `storage` and `placement.roles` accept `graph` and `document`. The product names `neo4j`, `mongodb` and `elasticsearch`
 are rejected with `400 Bad Request` there. Everything which is specific to a database keeps its name: the per database
@@ -27,12 +27,12 @@ overrides of `index`, the raw settings `neo4j` and `elasticsearch`, and the `ind
 
 Where a property is stored is decided by its placement role, which follows from its [type](/reference/schemas/types):
 
-| Placement role | Types                                                                  | Default database                                | Possible databases |
-| ------------ | ---------------------------------------------------------------------- | ----------------------------------------------- | ------------------ |
-| `scalar`     | `boolean`, `integer`, `number`, `string`, `datetime`, `elementId`      | Neo4j, MongoDB for strings of more than 1024 characters | Neo4j, MongoDB |
-| `structured` | `object`, `list`                                                        | MongoDB                                         | MongoDB            |
-| `vector`     | `vector`                                                                | MongoDB                                         | Neo4j, MongoDB     |
-| `geo`        | `point`, `linestring`, `polygon`, `multipoint`, `multilinestring`, `multipolygon` | MongoDB                               | MongoDB; Neo4j only for `point` with `storage` |
+| Placement role | Types                                                                             | Default database                                        | Possible databases                             |
+| -------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------- |
+| `scalar`       | `boolean`, `integer`, `number`, `string`, `datetime`, `elementId`                 | Neo4j, MongoDB for strings of more than 1024 characters | Neo4j, MongoDB                                 |
+| `structured`   | `object`, `list`                                                                  | MongoDB                                                 | MongoDB                                        |
+| `vector`       | `vector`                                                                          | MongoDB                                                 | Neo4j, MongoDB                                 |
+| `geo`          | `point`, `linestring`, `polygon`, `multipoint`, `multilinestring`, `multipolygon` | MongoDB                                                 | MongoDB; Neo4j only for `point` with `storage` |
 
 ## Settings
 

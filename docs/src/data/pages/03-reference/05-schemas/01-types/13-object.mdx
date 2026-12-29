@@ -32,7 +32,7 @@ MongoDB validator and the Elasticsearch mapping only restrict objects with an ex
 | Neo4j | not supported | Neo4j has no nested values, `"storage": "graph"` is rejected |
 | Elasticsearch | `object`, with the mapping of the nested properties; `"additionalProperties": false` maps it `dynamic: strict` | search copy |
 
-The [search copy](/reference/databases/elasticsearch) is written unless the property or the type sets `"search": false`.
+The [search copy](/reference/databases/search-engines) is written unless the property or the type sets `"search": false`.
 Where a property is stored is explained in [placement](/reference/schemas/placement).
 
 ## Indices

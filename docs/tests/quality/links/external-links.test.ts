@@ -25,15 +25,21 @@ const DOMAIN_WHITELIST: string[] = [
     // docker-compose service names used in local example URLs (not real external hosts)
     'localhost',
     'minio',
+    'versitygw',
     'text-embeddings-inference',
     
     // technologies
     'neo4j.com',
+    'memgraph.com',
     'www.elastic.co',
+    'quickwit.io',
+    'opensearch.org',
     'caddyserver.com',
     'traefik.io',
     'www.rabbitmq.com',
     'redis.io',
+    'valkey.io',
+    'www.dragonflydb.io',
     'www.min.io',
     'aws.amazon.com',
     'www.mongodb.com',

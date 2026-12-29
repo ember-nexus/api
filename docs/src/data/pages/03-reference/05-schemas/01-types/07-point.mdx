@@ -39,7 +39,7 @@ The [settings of every property](/reference/schemas#properties) apply as well.
 | Neo4j | native `POINT` (WGS 84, 2D or 3D) | with `"storage": "graph"` |
 | Elasticsearch | `geo_point` | search copy |
 
-The [search copy](/reference/databases/elasticsearch) is written unless the property or the type sets `"search": false`.
+The [search copy](/reference/databases/search-engines) is written unless the property or the type sets `"search": false`.
 Where a property is stored is explained in [placement](/reference/schemas/placement).
 
 ## Indices
@@ -52,7 +52,7 @@ which is stored in Neo4j. A raw `point` index with own options is available as w
 
 Positions are `[longitude, latitude]` in WGS 84 (longitude -180 to 180, latitude -90 to 90), longitude first,
 unlike most map UIs, which show latitude first. MongoDB documents are limited to 16 MB,
-which limits the number of positions, see [MongoDB](/reference/databases/mongodb).
+which limits the number of positions, see [MongoDB](/reference/databases/document-databases).
 
 ## Example
 

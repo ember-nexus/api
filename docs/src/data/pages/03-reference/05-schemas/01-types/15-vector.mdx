@@ -67,7 +67,7 @@ With `embedding`, the vector is calculated by the API instead of being written b
 | Neo4j | list of numbers | with `"storage": "graph"` or the [placement role](/reference/schemas/placement#placement-roles) `vector` moved to Neo4j |
 | Elasticsearch | `dense_vector` | search copy, indexed for the intent `vector` |
 
-The [search copy](/reference/databases/elasticsearch) is written unless the property or the type sets `"search": false`.
+The [search copy](/reference/databases/search-engines) is written unless the property or the type sets `"search": false`.
 Where a property is stored is explained in [placement](/reference/schemas/placement).
 
 ## Indices
@@ -77,7 +77,7 @@ Where a property is stored is explained in [placement](/reference/schemas/placem
 ## Limits
 
 The API does not limit the number of dimensions. Elasticsearch accepts at most 4096 dimensions for `dense_vector`,
-see [Elasticsearch](/reference/databases/elasticsearch).
+see [Elasticsearch](/reference/databases/search-engines).
 
 ## Example
 

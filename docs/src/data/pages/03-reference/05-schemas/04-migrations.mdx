@@ -7,11 +7,11 @@ Changing a schema only applies its [additive steps](#additive-steps-are-applied-
 waits for a migration. A migration applies the schema to all databases:
 
 - **Neo4j**: the indices which the properties stored in Neo4j ask for with `index`, and raw Neo4j indices, see
-  [Neo4j](/reference/databases/neo4j#migrations).
+  [Neo4j](/reference/databases/graph-databases#migrations).
 - **MongoDB**: a `$jsonSchema` validator and the indices of the properties stored in MongoDB, see
-  [MongoDB](/reference/databases/mongodb#migrations).
+  [MongoDB](/reference/databases/document-databases#migrations).
 - **Elasticsearch**: the index of the type with the mapping of the schema, see
-  [Elasticsearch](/reference/databases/elasticsearch#migrations).
+  [Elasticsearch](/reference/databases/search-engines#migrations).
 
 Every step belongs to a `target` (`neo4j`, `mongodb` or `elasticsearch`).
 

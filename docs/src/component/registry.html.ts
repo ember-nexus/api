@@ -28,6 +28,7 @@ import Missing from "./Missing.astro";
 import Note from "./Note.astro";
 import SchemaList from "./SchemaList.astro";
 import SearchResponseCard from "./SearchResponseCard.astro";
+import SupportedDatabases from "./SupportedDatabases.astro";
 import TwoColumn from "./TwoColumn.astro";
 
 export const htmlComponents = {
@@ -49,5 +50,6 @@ export const htmlComponents = {
   Note,
   SchemaList,
   SearchResponseCard,
+  SupportedDatabases,
   TwoColumn,
 };

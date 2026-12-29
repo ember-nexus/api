@@ -22,14 +22,14 @@ services:
       - ELASTIC_AUTH=elasticsearch:9200
       - REDIS_AUTH=tcp://redis?password=${REDIS_PASSWORD:?run setup.sh first}
       - RABBITMQ_AUTH=amqp://user:${RABBITMQ_PASSWORD:?run setup.sh first}@rabbitmq:5672
-      - S3_ENDPOINT=http://minio:9000
+      - S3_ENDPOINT=http://versitygw:9000
       - S3_ACCESS_KEY_ID=ROOTNAME
       - S3_SECRET_ACCESS_KEY=${S3_SECRET_KEY:?run setup.sh first}
     depends_on:
-      minio-init:
-        condition: service_completed_successfully
+      versitygw:
+        condition: service_started
     networks:
-      - default   # to reach neo4j, mongodb, elasticsearch, redis, rabbitmq, minio
+      - default   # to reach neo4j, mongodb, elasticsearch, redis, rabbitmq, versitygw
       - traefik   # to be reachable by traefik
     labels:
       - 'traefik.enable=true'
@@ -97,35 +97,32 @@ services:
       - RABBITMQ_DEFAULT_USER=user
       - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:?run setup.sh first}
 
-  minio:
-    container_name: minio
-    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+  versitygw:
+    container_name: versitygw
+    image: ghcr.io/versity/versitygw:v1.12.0
     expose:
       - 9000
-      - 9001
     volumes:
-      - ./volumes/minio:/data
+      - ./volumes/versitygw:/data
     environment:
-      - MINIO_ROOT_USER=ROOTNAME
-      - MINIO_ROOT_PASSWORD=${S3_SECRET_KEY:?run setup.sh first}
-    command: server /data --console-address ":9001"
+      - ROOT_ACCESS_KEY=ROOTNAME
+      - ROOT_SECRET_KEY=${S3_SECRET_KEY:?run setup.sh first}
+      - VGW_BACKEND=posix
+      - VGW_BACKEND_ARGS=/data
+      - VGW_PORT=:9000
+    depends_on:
+      versitygw-init:
+        condition: service_completed_successfully
 
   # one-shot container that creates the four S3 buckets Ember Nexus expects (file.S3StorageBucket,
-  # file.S3UploadBucket, file.S3RenditionBucket and the system bucket, see the configuration reference) and then exits; minio
-  # does not create these on its own
-  minio-init:
-    container_name: minio-init
-    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
-    depends_on:
-      - minio
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set local http://minio:9000 ROOTNAME ${S3_SECRET_KEY:?run setup.sh first}; do sleep 1; done;
-      mc mb --ignore-existing local/api-storage;
-      mc mb --ignore-existing local/api-upload;
-      mc mb --ignore-existing local/api-renditions;
-      mc mb --ignore-existing local/ember-nexus-system;
-      "
+  # file.S3UploadBucket, file.S3RenditionBucket and the system bucket, see the configuration reference) and then exits.
+  # With the posix backend of Versity Gateway a bucket is a folder
+  versitygw-init:
+    container_name: versitygw-init
+    image: busybox:1.37
+    volumes:
+      - ./volumes/versitygw:/data
+    command: mkdir -p /data/api-storage /data/api-upload /data/api-renditions /data/ember-nexus-system
 
   traefik:
     container_name: traefik
