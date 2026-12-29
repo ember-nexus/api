@@ -1,12 +1,12 @@
-Access-Control-Allow-Headers: Authorization, Content-Type, Idempotency-Key
+Access-Control-Allow-Headers: Authorization, Content-Type, Idempotency-Key, Prefer
 Access-Control-Allow-Methods: GET, HEAD, OPTIONS, POST
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: Idempotent-Replayed, Location
+Access-Control-Expose-Headers: Idempotent-Replayed, Location, Preference-Applied
 Allow: GET, HEAD, OPTIONS, POST
 Cache-Control: no-cache, private
 Content-Length: 0
 Content-Type: text/html; charset=UTF-8
-Date: Sat, 21 Nov 2026 09:32:33 GMT
-Location: /02IiNr0G8viOVKkoAv42ADvQLUeVuwxDX7zcl
+Date: Tue, 29 Dec 2026 01:15:56 GMT
+Location: /02IiNr0GQeBiY1TuX6iMVSAA6woXYf1g5eUVb
 Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

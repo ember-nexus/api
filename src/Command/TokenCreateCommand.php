@@ -150,6 +150,7 @@ class TokenCreateCommand extends Command
         }
 
         try {
+            /** @psalm-suppress RedundantCast phpstan only knows mixed here */
             $capabilities = $this->capabilityService->validateRequestedTokenCapabilities(array_values((array) $input->getOption('capability')), $identifier);
         } catch (ProblemJsonException $exception) {
             $this->io->finalMessage(sprintf('Error: %s', $exception->getDetail()));

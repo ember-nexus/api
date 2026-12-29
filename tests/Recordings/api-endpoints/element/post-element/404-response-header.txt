@@ -1,11 +1,11 @@
-Access-Control-Allow-Headers: Authorization, Content-Type, Idempotency-Key
+Access-Control-Allow-Headers: Authorization, Content-Type, Idempotency-Key, Prefer
 Access-Control-Allow-Methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Access-Control-Allow-Origin: *
-Access-Control-Expose-Headers: Idempotent-Replayed, Location
+Access-Control-Expose-Headers: Idempotent-Replayed, Location, Preference-Applied
 Allow: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
 Cache-Control: no-store, private
 Content-Type: application/problem+json; charset=utf-8
-Date: Sat, 21 Nov 2026 09:32:31 GMT
+Date: Tue, 29 Dec 2026 01:15:54 GMT
 Transfer-Encoding: chunked
 Vary: Authorization, Accept-Encoding
 X-Powered-By: Ember Nexus API

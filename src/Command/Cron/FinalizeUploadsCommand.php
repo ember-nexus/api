@@ -58,7 +58,7 @@ class FinalizeUploadsCommand extends Command
         }
 
         $deadline = $this->cronTimeBudgetService->getDeadline();
-        $drain = (bool) $input->getOption('drain');
+        $drain = $input->getOption('drain');
         if (null === $deadline) {
             // a developer running this by hand does not want to wait for a full scheduler window
             $this->io->writeln('  Running interactively; no time limit applied, terminating once the queue is empty.');

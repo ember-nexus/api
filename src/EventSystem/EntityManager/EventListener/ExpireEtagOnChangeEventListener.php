@@ -54,24 +54,36 @@ class ExpireEtagOnChangeEventListener
     #[AsEventListener]
     public function onElementPostCreateEvent(ElementPostCreateEvent $event): void
     {
+        if ($event->isBatched()) {
+            return;
+        }
         $this->handleCreatedElement($event);
     }
 
     #[AsEventListener]
     public function onElementPostMergeEvent(ElementPostMergeEvent $event): void
     {
+        if ($event->isBatched()) {
+            return;
+        }
         $this->handleEvent($event);
     }
 
     #[AsEventListener]
     public function onElementPreDeleteEvent(ElementPreDeleteEvent $event): void
     {
+        if ($event->isBatched()) {
+            return;
+        }
         $this->handleEvent($event);
     }
 
     #[AsEventListener]
     public function onElementPostDeleteEvent(ElementPostDeleteEvent $event): void
     {
+        if ($event->isBatched()) {
+            return;
+        }
         $elementId = $event->getElement()->getId();
         if (null === $elementId) {
             return;

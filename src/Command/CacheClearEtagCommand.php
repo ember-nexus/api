@@ -52,7 +52,7 @@ class CacheClearEtagCommand extends Command
             if (!is_array($keys)) {
                 throw new Exception(sprintf('Expected Redis keys to be array, got %s.', get_debug_type($keys)));
             }
-            if (0 == $cursor) {
+            if (0 === $cursor) {
                 $cursorIsFinished = true;
             }
             /** @var string $key */

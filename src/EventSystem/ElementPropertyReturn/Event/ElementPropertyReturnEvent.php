@@ -52,7 +52,7 @@ class ElementPropertyReturnEvent implements EventInterface
 
     public function addBlockedProperty(string $name): static
     {
-        if (!in_array($name, $this->blockedProperties)) {
+        if (!in_array($name, $this->blockedProperties, true)) {
             $this->blockedProperties[] = $name;
         }
 

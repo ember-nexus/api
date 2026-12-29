@@ -118,6 +118,20 @@ function normalizeProblemRecording(parsed) {
   };
 }
 
+// The lines of a bulk response: their problems get the same placeholders as recorded problem bodies.
+function normalizeLineRecording(raw) {
+  return raw
+    .trim()
+    .split('\n')
+    .map((line) => {
+      const parsed = JSON.parse(line);
+      return JSON.stringify(
+        parsed.problem ? { ...parsed, problem: normalizeProblemRecording(parsed.problem) } : parsed,
+      );
+    })
+    .join('\n');
+}
+
 // Pulls a single header's value out of a recorded `*-response-header.txt` file (one "Name:
 // value" pair per line). Lets a header object source its `example` from the real response instead
 // of a hand-copied, endpoint-agnostic constant - this is what keeps e.g.
@@ -162,9 +176,13 @@ function injectRecordings(node) {
     } else {
       // A JSON recording becomes a structured example value; anything else (e.g. the .txt
       // recordings behind the static text/plain error pages) is used as the literal string value.
-      node.value = recordingPath.endsWith('.json')
-        ? normalizeProblemRecording(JSON.parse(raw))
-        : raw;
+      if (recordingPath.endsWith('.ndjson')) {
+        node.value = normalizeLineRecording(raw);
+      } else {
+        node.value = recordingPath.endsWith('.json')
+          ? normalizeProblemRecording(JSON.parse(raw))
+          : raw;
+      }
     }
   }
 

@@ -59,7 +59,7 @@ class MphfBuildCommand extends Command
         try {
             $result = $this->mphfBuildService->build(
                 static fn (string $line) => $io->writeln('  '.$line),
-                mode: (bool) $input->getOption('force') ? MphfBuildMode::FORCED : MphfBuildMode::SCHEDULED
+                mode: $input->getOption('force') ? MphfBuildMode::FORCED : MphfBuildMode::SCHEDULED
             );
         } catch (Throwable $throwable) {
             $io->error(sprintf('Build failed: %s', $throwable->getMessage()));

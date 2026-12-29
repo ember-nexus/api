@@ -43,7 +43,7 @@ class MigrationGenerateCommand extends Command
         $io->title('Migration generate');
         $type = $input->getArgument('type');
         $names = is_string($type) ? [$type] : $this->schemaService->listNames();
-        $dryRun = (bool) $input->getOption('dry-run');
+        $dryRun = $input->getOption('dry-run');
 
         $generated = 0;
         foreach ($names as $name) {

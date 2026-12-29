@@ -37,6 +37,11 @@ class ElementTypeService implements ResetInterface
      */
     private array $memo = [];
 
+    /**
+     * @var array<string, true>
+     */
+    private array $existing = [];
+
     public function __construct(
         private ElementTypeOverlayService $elementTypeOverlayService,
         private MphfInterface $mphf,
@@ -93,12 +98,26 @@ class ElementTypeService implements ResetInterface
     }
 
     /**
+     * Spares elementExists() its query for elements which a batch query has just found. Replaces the earlier ones, so
+     * the caller passes an empty array once the answers may be outdated.
+     *
+     * @param array<string, true> $ids
+     */
+    public function assumeExisting(array $ids): void
+    {
+        $this->existing = $ids;
+    }
+
+    /**
      * Whether an element with this id exists. If the id filter is complete, an unknown id is answered without a query.
      * Otherwise the type from the lookup is only a candidate (wrong for an id which does
      * not exist), so one typed, index backed query with it decides; nothing else of the element is loaded.
      */
     public function elementExists(Uuid $id): bool
     {
+        if (isset($this->existing[$id->toString()])) {
+            return true;
+        }
         // the Bloom filter has no false negatives: an id which it doesn't know can't exist, no query needed
         if (false === $this->elementIdFilterService->mightExist($id->toString())) {
             return false;
@@ -134,12 +153,13 @@ class ElementTypeService implements ResetInterface
      */
     public function forget(Uuid $id): void
     {
-        unset($this->memo[$id->toString()]);
+        unset($this->memo[$id->toString()], $this->existing[$id->toString()]);
     }
 
     public function reset(): void
     {
         $this->memo = [];
+        $this->existing = [];
     }
 
     private function doResolve(string $id, bool $overlayKnown = false, ?string $overlayType = null): ?ResolvedType

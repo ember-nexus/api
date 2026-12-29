@@ -116,7 +116,7 @@ class MaintenanceLockService
      */
     private function evaluate(string $script, string $key, string ...$arguments): int
     {
-        $reply = $this->redisClient->eval($script, 1, $key, ...$arguments);
+        $reply = $this->redisClient->eval($script, 1, $key, ...array_values($arguments));
 
         return is_int($reply) ? $reply : 0;
     }

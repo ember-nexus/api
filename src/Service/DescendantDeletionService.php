@@ -38,7 +38,7 @@ class DescendantDeletionService
     /**
      * Types which are managed by the API itself and never deleted because they have no owner.
      */
-    private const array KEPT_TYPES = [...CreateElementFromRawDataService::RESERVED_TYPES, 'Group'];
+    public const array KEPT_TYPES = [...CreateElementFromRawDataService::RESERVED_TYPES, 'Group'];
 
     public function __construct(
         private ElementManager $elementManager,

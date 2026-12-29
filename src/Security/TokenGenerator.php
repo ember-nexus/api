@@ -55,7 +55,7 @@ class TokenGenerator
             /**
              * @phpstan-ignore-next-line greater.alwaysTrue
              */
-            if ($res->count() > 0 && 2 == $i) {
+            if ($res->count() > 0 && 2 === $i) {
                 throw $this->server500LogicErrorExceptionFactory->createFromTemplate('Unable to generate new token hash without collision. Please repeat your last call at a later time.');
             }
         }

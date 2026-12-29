@@ -510,7 +510,7 @@ class BackupCreateCommand extends Command
         $backupName = trim($backupName);
 
         $forbiddenNames = ['', '.', '..'];
-        if (in_array($backupName, $forbiddenNames)) {
+        if (in_array($backupName, $forbiddenNames, true)) {
             throw new LogicException(sprintf("Backup name can not be '%s'", $backupName));
         }
 

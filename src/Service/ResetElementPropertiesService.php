@@ -24,7 +24,7 @@ class ResetElementPropertiesService
 
         $propertyNames = array_keys($element->getProperties());
         foreach ($propertyNames as $propertyName) {
-            if (in_array($propertyName, $elementPropertyResetEvent->getPropertyNamesWhichAreKept())) {
+            if (in_array($propertyName, $elementPropertyResetEvent->getPropertyNamesWhichAreKept(), true)) {
                 continue;
             }
             $element->addProperty($propertyName, null);

@@ -1,0 +1,34 @@
+{
+  "components": {
+    "schemas": {
+      "BulkResult": {
+        "type": "array",
+        "description": "Result lines of a bulk request: one JSON object per line.",
+        "items": {
+          "type": "object",
+          "required": [
+            "line",
+            "status"
+          ],
+          "properties": {
+            "line": {
+              "type": "integer",
+              "description": "Line of the request, starting at 1."
+            },
+            "status": {
+              "type": "integer",
+              "description": "HTTP status which a single request would have had."
+            },
+            "location": {
+              "type": "string",
+              "description": "Path of the created element."
+            },
+            "problem": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    }
+  }
+}

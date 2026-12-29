@@ -3,7 +3,7 @@
     "/": {
       "post": {
         "summary": "Post index",
-        "description": "Creates a new element - either a new root level element, or a new relation.",
+        "description": "Creates a new element - either a new root level element, or a new relation. With the content type `application/x-ndjson` many elements are created, replaced, updated and deleted at once. With the content type `application/x-ndjson` many elements are created, replaced, updated and deleted at once.",
         "operationId": "post-index",
         "tags": [
           "Element"
@@ -17,6 +17,16 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/Idempotency-Key"
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "orphans=reject"
+            },
+            "description": "Only used in bulk mode. `orphans=reject` answers `DELETE` lines with `409 Conflict` if they would leave another element without an owner."
           }
         ],
         "requestBody": {
@@ -26,8 +36,7 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "type",
-                  "data"
+                  "type"
                 ],
                 "properties": {
                   "type": {
@@ -63,6 +72,140 @@
                   }
                 }
               }
+            },
+            "application/x-ndjson": {
+              "schema": {
+                "type": "array",
+                "maxItems": 10000,
+                "description": "Bulk mode: one JSON object per line, up to 10000 lines. The schema describes the lines, not a JSON array.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "title": "Create",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "type"
+                      ],
+                      "properties": {
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "POST"
+                          ],
+                          "description": "Operation of the line. `POST` is used if it is missing."
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": "Type of the new element."
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
+                          "description": "Id of the new element, generated if missing."
+                        },
+                        "data": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "description": "Properties of the element."
+                        },
+                        "start": {
+                          "type": "string",
+                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
+                          "description": "Start node, required for relations."
+                        },
+                        "end": {
+                          "type": "string",
+                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
+                          "description": "End node, required for relations."
+                        }
+                      }
+                    },
+                    {
+                      "title": "Replace",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "method",
+                        "id",
+                        "data"
+                      ],
+                      "properties": {
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "PUT"
+                          ],
+                          "description": "Operation of the line."
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
+                          "description": "Element to replace."
+                        },
+                        "data": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "description": "Properties of the element."
+                        }
+                      }
+                    },
+                    {
+                      "title": "Update",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "method",
+                        "id",
+                        "data"
+                      ],
+                      "properties": {
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "PATCH"
+                          ],
+                          "description": "Operation of the line."
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
+                          "description": "Element to update."
+                        },
+                        "data": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "description": "Properties of the element."
+                        }
+                      }
+                    },
+                    {
+                      "title": "Delete",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "method",
+                        "id"
+                      ],
+                      "properties": {
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "DELETE"
+                          ],
+                          "description": "Operation of the line."
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^(?:[0-9A-Za-z]{37}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}-[0-9A-Fa-f]{14})$",
+                          "description": "Element to delete."
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "example": "{\"type\": \"Data\", \"data\": {\"name\": \"first\"}}\n{\"method\": \"PATCH\", \"id\": \"02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf\", \"data\": {\"name\": \"changed\", \"color\": null}}\n{\"method\": \"DELETE\", \"id\": \"02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA\"}"
             }
           }
         },
@@ -116,6 +259,32 @@
               "postData": {
                 "mimeType": "application/json",
                 "text": "{\"type\": \"RELATION\", \"start\": \"02IiNr0G8viOVKlIlHZsyqDvsMzGHDQtcQZdN\", \"end\": \"02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf\", \"data\": {\"hello\": \"world :D\"}}"
+              }
+            }
+          },
+          {
+            "name": "Bulk request",
+            "har": {
+              "method": "POST",
+              "url": "https://api.example.com/",
+              "httpVersion": "HTTP/1.1",
+              "cookies": [],
+              "headers": [
+                {
+                  "name": "Authorization",
+                  "value": "Bearer secret-token:PIPeJGUt7c00ENn8a5uDlc"
+                },
+                {
+                  "name": "Content-Type",
+                  "value": "application/x-ndjson"
+                }
+              ],
+              "queryString": [],
+              "headersSize": -1,
+              "bodySize": -1,
+              "postData": {
+                "mimeType": "application/x-ndjson",
+                "text": "{\"type\": \"Data\", \"data\": {\"name\": \"first\"}}\n{\"method\": \"PATCH\", \"id\": \"02IiNr0G8viOVKlCaHs7mNxKQSgNY6CWxemrf\", \"data\": {\"name\": \"changed\", \"color\": null}}\n{\"method\": \"DELETE\", \"id\": \"02IiNr0G8viOVKkkt30R04iI2cjxQKZ9bnCYA\"}"
               }
             }
           }

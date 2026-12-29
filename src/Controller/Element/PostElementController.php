@@ -41,7 +41,8 @@ class PostElementController extends AbstractController
     ) {
     }
 
-    #[EndpointCorsHeaders(exposedHeaders: ['Location'])]
+    // `Prefer` belongs to the bulk mode (NDJSON), whose preflight requests resolve to this route
+    #[EndpointCorsHeaders(requestHeaders: ['Prefer'], exposedHeaders: ['Location', 'Preference-Applied'])]
     #[EndpointRespectsElementLock(true)]
     #[EndpointSupportsIdempotencyKey]
     #[Route(

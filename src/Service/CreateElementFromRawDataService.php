@@ -78,7 +78,7 @@ class CreateElementFromRawDataService
             throw $this->client400BadContentExceptionFactory->createFromTemplate('type', 'string of 1 to 128 characters, starting with a letter, followed by letters, digits or underscores', $type);
         }
 
-        if (in_array($type, self::RESERVED_TYPES) && !$skipReservedTypeCheck) {
+        if (in_array($type, self::RESERVED_TYPES, true) && !$skipReservedTypeCheck) {
             throw $this->client400ReservedTypeExceptionFactory->createFromTemplate($type);
         }
 

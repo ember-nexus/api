@@ -58,6 +58,8 @@ class BinaryStreamResponse extends StreamedResponse implements EtagCapableRespon
     private function setContentTypeHeader(?string $contentType): void
     {
         $contentType ??= 'application/octet-stream';
+        // PHP refuses header values with line breaks, so the value of a request cannot add headers
+        /** @psalm-suppress TaintedHeader */
         $this->headers->set('Content-Type', $contentType);
         // files are shown in the browser, but uploaded HTML or SVG must not run scripts on the origin of the API. The
         // PDF viewers of browsers also work in a sandbox

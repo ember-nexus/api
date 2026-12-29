@@ -57,6 +57,19 @@ class ElementFileDeletionService
             }
         }
 
+        return $this->getFileOperationsOfElements($elements);
+    }
+
+    /**
+     * Like {@see getFileOperationsForDeletionOfElement()}, for elements whose attached relations are already part of
+     * the list.
+     *
+     * @param list<NodeElementInterface|RelationElementInterface> $elements
+     *
+     * @return array<array{elementId: ?Uuid, operation: FileOperationInterface}>
+     */
+    public function getFileOperationsOfElements(array $elements): array
+    {
         $fileOperations = [];
         foreach ($elements as $elementWithPossibleFile) {
             if ($this->elementService->hasFile($elementWithPossibleFile)) {

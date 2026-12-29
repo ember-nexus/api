@@ -1,0 +1,9 @@
+ Error 424 - Failed Dependency
+
+ The HTTP 424 Failed Dependency client error response status code indicates that an operation could not be performed
+ because it depends on another operation which failed. Ember Nexus API returns it for single lines of bulk requests,
+ e.g. for a relation whose start or end node could not be created by the same request.
+
+ Link to the documentation: https://ember-nexus.github.io/api
+
+ Link to http.dev's explanation of the 424 error code: https://http.dev/424

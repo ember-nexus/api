@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Factory\Type\RedisKeyFactory;
 use App\Type\Uuid;
 use Predis\Client as RedisClient;
+use Predis\ClientContextInterface;
 
 class ElementRequestLockService
 {
@@ -30,6 +31,46 @@ class ElementRequestLockService
         $result = $this->redisClient->set((string) $this->redisKeyFactory->getElementRequestLockRedisKey($elementId), $token, 'PX', self::TTL_IN_MILLISECONDS, 'NX');
 
         return null === $result ? null : $token;
+    }
+
+    /**
+     * Locks many elements with one round trip.
+     *
+     * @param list<Uuid> $elementIds
+     *
+     * @return array<string, string> lock token by element id, for every element which could be locked
+     */
+    public function acquireMany(array $elementIds, int $ttlInMilliseconds): array
+    {
+        if ([] === $elementIds) {
+            return [];
+        }
+        $token = $this->requestIdService->getRequestId()->toString();
+        $keys = array_map(fn (Uuid $id): string => (string) $this->redisKeyFactory->getElementRequestLockRedisKey($id), $elementIds);
+        /** @var list<mixed> $results */
+        $results = $this->redisClient->pipeline(static function (ClientContextInterface $pipe) use ($keys, $token, $ttlInMilliseconds): void {
+            foreach ($keys as $key) {
+                $pipe->set($key, $token, 'PX', $ttlInMilliseconds, 'NX');
+            }
+        });
+        $tokens = [];
+        foreach ($elementIds as $index => $elementId) {
+            if (null !== $results[$index]) {
+                $tokens[$elementId->toString()] = $token;
+            }
+        }
+
+        return $tokens;
+    }
+
+    /**
+     * @param array<string, string> $tokens lock token by element id, as returned by {@see acquireMany()}
+     */
+    public function releaseMany(array $tokens): void
+    {
+        foreach ($tokens as $elementId => $token) {
+            $this->release(Uuid::fromString($elementId), $token);
+        }
     }
 
     public function release(Uuid $elementId, string $token): void

@@ -39,7 +39,7 @@ class IfNoneMatchControllerEventListener
             return;
         }
         $rawEtags = $event->getRequest()->headers->get('If-None-Match');
-        if (null == $rawEtags) {
+        if (null === $rawEtags || '' === $rawEtags) {
             return;
         }
         $rawEtags = explode(',', $rawEtags);
@@ -62,8 +62,8 @@ class IfNoneMatchControllerEventListener
             $rawEtag = trim($rawEtag, '"');
             $etags[] = $rawEtag;
         }
-        if ($matchesAnyEtag || in_array($currentRequestEtag->getEtag(), $etags)) {
-            if (in_array($event->getRequest()->getMethod(), ['GET', 'HEAD'])) {
+        if ($matchesAnyEtag || in_array($currentRequestEtag->getEtag(), $etags, true)) {
+            if (in_array($event->getRequest()->getMethod(), ['GET', 'HEAD'], true)) {
                 $event->setController(function () {
                     return new NotModifiedResponse();
                 });

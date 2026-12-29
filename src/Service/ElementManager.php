@@ -128,8 +128,7 @@ class ElementManager
                 $filesChanged[$element->getId()?->toString() ?? ''] = true;
             }
             $this->logIfMongoDocumentMissing($element, $storedMongoDocument, 'updated');
-            $this->removeRenditions($element, $fragmentGroup);
-            $this->clearPropertiesWhichChangedTheirStore($fragmentGroup, $storedMongoDocument);
+            $this->prepareMergeFragments($element, $fragmentGroup, $storedMongoDocument);
             $this->cypherEntityManager->merge($fragmentGroup->getCypherFragment());
             $this->logIfElasticDocumentMissing($element, $fragmentGroup, 'updated');
             // merging into Mongo/Elasticsearch upserts, so a missing document is created rather than left absent
@@ -207,6 +206,15 @@ class ElementManager
         }
 
         return $this;
+    }
+
+    /**
+     * Adjusts the fragments of an element which is merged into the stored one; also used by bulk updates.
+     */
+    public function prepareMergeFragments(NodeElementInterface|RelationElementInterface $element, FragmentGroup $fragmentGroup, ?DocumentInterface $storedMongoDocument): void
+    {
+        $this->removeRenditions($element, $fragmentGroup);
+        $this->clearPropertiesWhichChangedTheirStore($fragmentGroup, $storedMongoDocument);
     }
 
     /**
@@ -462,7 +470,7 @@ class ElementManager
      *
      * @return array<string, DocumentInterface> by identifier
      */
-    private function getMongoDocuments(string $collection, array $rawIds): array
+    public function getMongoDocuments(string $collection, array $rawIds): array
     {
         $cursor = $this->mongoEntityManager->getClient()
             ->selectDatabase((string) $this->mongoEntityManager->getDatabase())

@@ -43,7 +43,7 @@ class ElementHydrationSearchStepEventListener
         if (!is_array($stepResults)) {
             return null;
         }
-        if (0 == count($stepResults)) {
+        if (0 === count($stepResults)) {
             return null;
         }
 

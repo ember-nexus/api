@@ -258,12 +258,20 @@ function exampleFromSchema(schema: SchemaObject | undefined): unknown {
 }
 
 /**
+ * Whether a body of this type is one JSON document: `application/x-ndjson` is one document per line and is shown as it
+ * is.
+ */
+function isJsonDocument(mimeType: string): boolean {
+  return mimeType.includes("json") && !mimeType.includes("ndjson");
+}
+
+/**
  * Language of a body example, used for its syntax highlighting: `json` for `application/json`, `application/problem+json`
  * and the like, `xml` for `application/xml`, `text/xml` and `+xml` types (e.g. the multi-status body of WebDAV), `plain`
  * for everything else.
  */
 function getBodyType(mimeType: string): "plain" | "json" | "xml" {
-  if (mimeType.includes("json")) {
+  if (isJsonDocument(mimeType)) {
     return "json";
   }
   return mimeType.includes("xml") ? "xml" : "plain";
@@ -310,7 +318,7 @@ export function extractRequestBody(
         exampleValue = exampleFromSchema(schema);
       }
 
-      const isJson = mimeType.includes("json");
+      const isJson = isJsonDocument(mimeType);
 
       return {
         mimeType,
@@ -529,7 +537,7 @@ export function extractResponseExamples(
             continue;
           }
           const example = exampleOrRef;
-          const isJsonMimeType = mimeType.includes("json");
+          const isJsonMimeType = isJsonDocument(mimeType);
           results.push({
             httpStatusCode: Number(statusCode) as HttpStatusCode,
             name: (example["x-ember-nexus-name"] as string | undefined) ?? null,

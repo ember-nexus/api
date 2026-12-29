@@ -39,6 +39,8 @@ class CorsResponseEventListener
 
         $allowOrigin = $this->corsService->getAllowOrigin($request->headers->get('Origin'));
         if (null !== $allowOrigin) {
+            // PHP refuses header values with line breaks, so the value of a request cannot add headers
+            /** @psalm-suppress TaintedHeader */
             $headers->set('Access-Control-Allow-Origin', $allowOrigin);
         }
         if ('*' !== $allowOrigin) {

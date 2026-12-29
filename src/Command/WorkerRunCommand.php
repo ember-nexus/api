@@ -52,7 +52,7 @@ class WorkerRunCommand extends Command
         /** @psalm-suppress MixedAssignment */
         /** @psalm-suppress MixedAssignment */
         $element = $input->getOption('element');
-        $all = (bool) $input->getOption('all');
+        $all = $input->getOption('all');
         if ($all === (null !== $element)) {
             $this->io->error('Use exactly one of --element and --all.');
 
@@ -62,6 +62,7 @@ class WorkerRunCommand extends Command
         /** @psalm-suppress MixedAssignment */
         $priority = $input->getOption('priority');
         $priority ??= $all ? WorkersConfiguration::PRIORITY_LOW : WorkersConfiguration::PRIORITY_NORMAL;
+        /** @psalm-suppress TypeDoesNotContainType the input is not guaranteed at runtime */
         if (!is_string($priority) || !in_array($priority, WorkersConfiguration::PRIORITIES, true)) {
             $this->io->error('The priority has to be high, normal or low.');
 
@@ -70,6 +71,7 @@ class WorkerRunCommand extends Command
         /** @psalm-suppress MixedAssignment */
         /** @psalm-suppress MixedAssignment */
         $workerName = $input->getArgument('worker');
+        /** @psalm-suppress TypeDoesNotContainType, RedundantCondition the input is not guaranteed at runtime */
         $worker = is_string($workerName) ? $this->workerService->find($workerName) : null;
         if (null === $worker) {
             $this->io->error('The worker does not exist.');

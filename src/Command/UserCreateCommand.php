@@ -90,7 +90,9 @@ class UserCreateCommand extends Command
 
         $roles = [];
         /** @psalm-suppress MixedAssignment */
+        /** @psalm-suppress RedundantCast phpstan only knows mixed here */
         foreach ((array) $input->getOption('role') as $role) {
+            /** @psalm-suppress TypeDoesNotContainType the input is not guaranteed at runtime */
             if (!is_string($role)) {
                 throw $this->createInvalidInputException(sprintf("Expected option 'role' to contain strings, got %s.", get_debug_type($role)));
             }

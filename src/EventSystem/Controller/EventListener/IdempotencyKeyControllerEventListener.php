@@ -82,7 +82,7 @@ class IdempotencyKeyControllerEventListener
 
             return;
         }
-        if ($record->getFingerprint() !== $fingerprint) {
+        if (!hash_equals($record->getFingerprint(), $fingerprint)) {
             throw $this->client422UnprocessableContentExceptionFactory->createFromDetail("The value of header 'Idempotency-Key' was already used for a different request.");
         }
         $status = $record->getStatus();

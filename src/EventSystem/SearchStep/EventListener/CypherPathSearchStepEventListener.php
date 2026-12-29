@@ -84,7 +84,7 @@ class CypherPathSearchStepEventListener
         }
         $nodeCount = count($nodeIds);
         $relationCount = count($relationIds);
-        if ($nodeCount != $relationCount + 1) {
+        if ($nodeCount !== $relationCount + 1) {
             throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf('Result contains path with unexpected number of relations. For %d number of nodes expected %d number of relations, got %d.', $nodeCount, $nodeCount - 1, $relationCount));
         }
 
@@ -116,7 +116,7 @@ class CypherPathSearchStepEventListener
         }
         $nodeCount = count($ids['nodeIds']);
         $relationCount = count($ids['relationIds']);
-        if ($nodeCount != $relationCount + 1) {
+        if ($nodeCount !== $relationCount + 1) {
             throw $this->client400BadContentExceptionFactory->createFromDetail(sprintf('Result contains path with unexpected number of relations. For %d number of nodes expected %d number of relations, got %d.', $nodeCount, $nodeCount - 1, $relationCount));
         }
 
