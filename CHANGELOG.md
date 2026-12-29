@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 0.3.2 - 2026-12-29
 ### Added
 - **Bulk requests** ([#618](https://github.com/ember-nexus/api/issues/618)): `POST /` and `POST /<uuid>` with the
   content type `application/x-ndjson` create, change and delete up to 10000 elements with one request. The response
