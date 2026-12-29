@@ -5,12 +5,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
-### Breaking changes
-- **Redis 8 or newer is required**, it was 7.4 before.
-- **RabbitMQ 4.4 or newer is required.** Upgrade RabbitMQ before the API, and follow the upgrade path of RabbitMQ when
-  coming from 3.x.
-- **A fourth S3 bucket is required**, `api-renditions` by default (`file.S3RenditionBucket`). Create it before the
-  upgrade, otherwise the health check fails.
 
 ### Added
 - **Bulk requests** ([#618](https://github.com/ember-nexus/api/issues/618)): `POST /` and `POST /<uuid>` with the
@@ -44,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--no-renditions` is given.
 
 ### Changed
+- **Redis 8 or newer is required**, it was 7.4 before.
+- **RabbitMQ 4.4 or newer is required.** Upgrade RabbitMQ before the API, and follow the upgrade path of RabbitMQ when
+  coming from 3.x.
+- **A fourth S3 bucket is required**, `api-renditions` by default (`file.S3RenditionBucket`). Create it before the
+  upgrade, otherwise the health check fails.
 - **Docker Compose examples:** secrets and passwords are read from `.env`, which the new `setup.sh` writes, database
   ports are no longer published and MinIO uses the `pgsty` images. When you take over the new file for an existing
   installation, write your current passwords into `.env` first.
