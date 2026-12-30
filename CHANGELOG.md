@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+
+## 0.3.3 - 2026-12-30
 ### Changed
 - Documentation: the page "First API requests" tells one example, from the account to the first search, with graphs.
 - Documentation: graphs and maps have the same buttons (reset, full screen, and zoom) and gestures. Scrolling over a graph
