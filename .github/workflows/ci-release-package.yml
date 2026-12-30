@@ -107,6 +107,9 @@ jobs:
 
   checkout-repo-and-bump-version:
     runs-on: ubuntu-26.04
+    outputs:
+      new-version: ${{ steps.version-output.outputs.version }}
+      dataset-version: ${{ steps.version-output.outputs.dataset }}
     name: Check out Repo and Bump Version
     timeout-minutes: 10
     needs:
@@ -186,6 +189,11 @@ jobs:
           name: ci-env
           path: /tmp/ci-env.tar.gz
           retention-days: 7
+
+      - id: version-output
+        run: |
+          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
+          echo "dataset=$(grep -E '^REFERENCE_DATASET_VERSION=' .env | cut -d= -f2)" >> "$GITHUB_OUTPUT"
 
 
   build-docker-image-amd:
@@ -349,32 +357,6 @@ jobs:
           tarball-artifact-name: docker-image-docs-release-arm
           tarball-filename: docs-release-arm.tar.gz
 
-  push-docs-multiarch-ghcr:
-    runs-on: ubuntu-26.04
-    name: 'Push docs multi arch image to GHCR'
-    timeout-minutes: 15
-    needs:
-      - checkout-repo-and-bump-version
-      - build-docs-image-amd
-      - build-docs-image-arm
-    steps:
-      - uses: actions/checkout@v7
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: ./.github/actions/download-release-artifacts
-      - uses: ./.github/actions/combine-multiarch-image
-        with:
-          image-ref: ghcr.io/ember-nexus/api-docs
-          amd-digest: ${{ needs.build-docs-image-amd.outputs.digest }}
-          arm-digest: ${{ needs.build-docs-image-arm.outputs.digest }}
-          tags: ${{ env.NEW_VERSION }}
-          registry: ghcr.io
-          registry-username: ${{ github.actor }}
-          registry-password: ${{ secrets.GITHUB_TOKEN }}
-
   e2e-test-amd:
     runs-on: gh-4vcpu-ubuntu-latest-amd
     name: End To End Test - AMD
@@ -451,6 +433,8 @@ jobs:
           artifact-name: docker-logs-release-e2e-arm
 
 
+  # The only job which publishes anything under a name: image tags, git commit/tag and the GitHub release. It needs every
+  # build and test job, so a failed one leaves nothing to clean up (the build jobs push untagged digests only).
   publish-release:
     runs-on: ubuntu-26.04
     name: Publish release
@@ -460,7 +444,8 @@ jobs:
       - build-docker-image-arm
       - e2e-test-amd
       - e2e-test-arm
-      - push-docs-multiarch-ghcr
+      - build-docs-image-amd
+      - build-docs-image-arm
     steps:
 
       - uses: actions/checkout@v7
@@ -533,6 +518,12 @@ jobs:
           docker save embernexus/api:${{ env.NEW_VERSION }}-amd | gzip > /tmp/docker/docker-image-ember-nexus-api-${{ env.NEW_VERSION }}-amd.tar.gz
           docker save embernexus/api:${{ env.NEW_VERSION }}-arm | gzip > /tmp/docker/docker-image-ember-nexus-api-${{ env.NEW_VERSION }}-arm.tar.gz
 
+      - name: Push repository changes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git push origin && git push --tags
+
       # Each arch's image was already pushed, digest-only (no tag), straight from its build job.
       - uses: ./.github/actions/combine-multiarch-image
         with:
@@ -543,11 +534,15 @@ jobs:
           registry-username: ${{ secrets.DOCKERHUB_USERNAME }}
           registry-password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Push repository changes
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          git push origin && git push --tags
+      - uses: ./.github/actions/combine-multiarch-image
+        with:
+          image-ref: ghcr.io/ember-nexus/api-docs
+          amd-digest: ${{ needs.build-docs-image-amd.outputs.digest }}
+          arm-digest: ${{ needs.build-docs-image-arm.outputs.digest }}
+          tags: ${{ env.NEW_VERSION }}
+          registry: ghcr.io
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
 
       # The tag now exists on the remote, so GitHub's auto-generated source archives are fetchable even though
       # the release itself isn't published yet. Downloaded only to be hashed into the release manifest below -
@@ -634,3 +629,54 @@ jobs:
             /tmp/docker/openapi-ember-nexus-api-${{ env.NEW_VERSION }}.json
             /tmp/docker/release-manifest-${{ env.REPO_SLUG }}-${{ env.NEW_VERSION }}.in-toto.json
             /tmp/docker/ba-stamp-${{ env.NEW_VERSION }}.json
+
+  docs-deploy:
+    runs-on: ubuntu-26.04
+    name: 'Docs deploy'
+    timeout-minutes: 5
+    needs:
+      - checkout-repo-and-bump-version
+      - publish-release
+    continue-on-error: true
+    permissions:
+      id-token: write
+    environment:
+      name: docs-production
+      url: https://api.docs.ember-nexus.dev/
+    steps:
+      - name: Deploy
+        shell: bash
+        env:
+          TAG: ${{ needs.checkout-repo-and-bump-version.outputs.new-version }}
+        run: |
+          token=$(curl -fsS --max-time 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://wh.ember-nexus.dev" | jq -r .value)
+          curl -fsS --max-time 60 -X POST https://wh.ember-nexus.dev/hooks/api-docs \
+            -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d "{\"tag\":\"$TAG\"}"
+
+  reference-dataset-deploy:
+    runs-on: ubuntu-26.04
+    name: 'Reference dataset deploy'
+    timeout-minutes: 5
+    needs:
+      - checkout-repo-and-bump-version
+      - publish-release
+    continue-on-error: true
+    permissions:
+      id-token: write
+    environment:
+      name: reference-dataset-production
+      url: https://reference-dataset.ember-nexus.dev/
+    steps:
+      - name: Deploy
+        shell: bash
+        env:
+          TAG: ${{ needs.checkout-repo-and-bump-version.outputs.new-version }}
+          DATASET: ${{ needs.checkout-repo-and-bump-version.outputs.dataset-version }}
+        run: |
+          token=$(curl -fsS --max-time 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://wh.ember-nexus.dev" | jq -r .value)
+          curl -fsS --max-time 60 -X POST https://wh.ember-nexus.dev/hooks/reference-dataset \
+            -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d "{\"tag\":\"$TAG\",\"dataset\":\"$DATASET\"}"

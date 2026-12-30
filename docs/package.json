@@ -19,7 +19,9 @@
     "cs:fix": "eslint ./src --fix",
     "spellcheck": "cspell --config cspell.json --no-progress",
     "swagger:generate": "node ./scripts/generate-swagger.mjs",
-    "basemap:build": "node ./scripts/build-basemap.mjs"
+    "basemap:build": "node ./scripts/build-basemap.mjs",
+    "readme-images:build": "node ./scripts/render-readme-images.mjs --build",
+    "readme-images:render": "node ./scripts/render-readme-images.mjs"
   },
   "dependencies": {
     "@antv/g6": "^5.1.1",

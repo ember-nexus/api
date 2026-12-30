@@ -1,0 +1,47 @@
+---
+// a question, its answer, the two search steps and one graph per person who asks
+import { Bot, Search, ShieldCheck, Waypoints } from '@lucide/astro';
+import Page from '../Page.astro';
+import { customerGraph } from '../log4jGraph.ts';
+
+const RED = '#ff073a';
+const cards = [
+  { Icon: ShieldCheck, who: 'The security team', what: 'sees all three customers', elements: customerGraph(['Acme', 'Nordlys', 'Birk']) },
+  { Icon: Bot, who: 'Acme’s account manager', what: 'asks through an AI agent, and only finds Acme', elements: customerGraph(['Acme']) },
+];
+---
+<Page>
+  <div id="pic">
+    <div class="answer-page">
+      <h1>log4j has a security hole. Which customers are exposed?</h1>
+      <p class="answer">Three. Or one, if you only look after Acme.</p>
+      <div class="steps">
+        <div><span class="chip"><Search size={14} color="#fff" />log4j-core 2.14</span>finds the library</div>
+        <div><span class="chip"><Waypoints size={14} color="#fff" />DEPENDS_ON, RUNS</span>leads to every customer, at any depth</div>
+      </div>
+      {cards.map(({ Icon, who, what, elements }) => (
+        <p class="who"><Icon size={20} color={RED} /><b>{who}</b>{what}</p>
+        <div class="card"></div>
+        <template>
+          <g6-graph mode="manual" scheme="light" layout="antv-dagre-LR">
+            <script type="application/json" is:inline set:html={JSON.stringify({ elements })} />
+          </g6-graph>
+        </template>
+      ))}
+    </div>
+  </div>
+  <script>
+    // the real graph component of the docs, with tighter spacing
+    import { G6Graph } from '../../src/component/Lit/Graph/Graph.ts';
+
+    const prototype = G6Graph.prototype as unknown as { _layoutOptions: () => object };
+    const layoutOptions = prototype._layoutOptions;
+    prototype._layoutOptions = function () {
+      return { ...layoutOptions.call(this), nodesep: 2, ranksep: 80 };
+    };
+    // the size of the nodes depends on the width of their labels
+    await Promise.all(['500 14px', '600 14px'].map((font) => document.fonts.load(`${font} Fira Code`)));
+    const templates = document.querySelectorAll('template');
+    document.querySelectorAll('.card').forEach((card, i) => card.append(templates[i].content.cloneNode(true)));
+  </script>
+</Page>
