@@ -26,10 +26,13 @@ import Info from "./Info.astro";
 import Link from "./Link.astro";
 import Missing from "./Missing.astro";
 import Note from "./Note.astro";
+import Persona from "./Persona.astro";
 import SchemaList from "./SchemaList.astro";
 import SearchResponseCard from "./SearchResponseCard.astro";
+import SearchStep from "./SearchStep.astro";
 import SupportedDatabases from "./SupportedDatabases.astro";
 import TwoColumn from "./TwoColumn.astro";
+import UseCaseLabel from "./UseCaseLabel.astro";
 
 export const htmlComponents = {
   Check,
@@ -48,8 +51,11 @@ export const htmlComponents = {
   Link,
   Missing,
   Note,
+  Persona,
   SchemaList,
   SearchResponseCard,
+  SearchStep,
   SupportedDatabases,
   TwoColumn,
+  UseCaseLabel,
 };

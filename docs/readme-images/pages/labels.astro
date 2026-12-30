@@ -1,0 +1,9 @@
+---
+// The labels of the start page, scripts/render-readme-images.mjs takes the frames of their images from them.
+import UseCaseLabel from '../../src/component/UseCaseLabel.astro';
+import { useCases, type UseCase } from '../../src/component/useCases.ts';
+import Page from '../Page.astro';
+---
+<Page>
+  {(Object.keys(useCases) as UseCase[]).map((name) => <div><UseCaseLabel name={name} /></div>)}
+</Page>

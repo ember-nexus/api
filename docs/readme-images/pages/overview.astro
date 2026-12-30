@@ -1,0 +1,47 @@
+---
+// "wiring it by hand" next to "with Ember Nexus": three databases, the glue code of each, the merge step, the app
+import { AppWindow, Bot, Database, GitFork, Lock, Merge, RefreshCw, Search, User, Users } from '@lucide/astro';
+import Page from '../Page.astro';
+
+const RED = '#ff073a';
+const databases = [
+  { x: 104, Icon: Search, label: 'Libraries', Chip: RefreshCw, chip: 'sync names' },
+  { x: 264, Icon: Database, label: 'Dependencies', Chip: GitFork, chip: 'recurse deps' },
+  { x: 424, Icon: Users, label: 'Customers', Chip: Lock, chip: 'filter by rep' },
+];
+const clients = [
+  { x: 636, Icon: AppWindow, label: 'App' },
+  { x: 716, Icon: User, label: 'User' },
+  { x: 796, Icon: Bot, label: 'AI agent' },
+];
+---
+<Page>
+  <div id="pic" style="height: 440px">
+    <svg class="wires" width="880" height="440" fill="none" stroke="#101828" stroke-width="1.6">
+      <defs>
+        <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="0" refY="5" orient="auto" overflow="visible">
+          <path d="M0 0L9 5L0 10Z" fill="#101828" stroke="none"></path>
+        </marker>
+      </defs>
+      <path d="M548 30V410" stroke="#b5b5b5" stroke-dasharray="5 6"></path>
+      <path d="M264 334V300M264 270V226"></path>
+      <path d="M200 285H116Q104 285 104 273V226M328 285H412Q424 285 424 273V226"></path>
+      {databases.map(({ x }) => <path marker-end="url(#arrow)" d={`M${x} 196V163`} />)}
+      <path marker-end="url(#arrow)" d="M716 334V175"></path>
+      <path d="M636 334V305Q636 293 648 293H784Q796 293 796 305V334"></path>
+    </svg>
+    <h2 style="left: 40px">Wiring it by hand</h2>
+    <h2 style="left: 598px">With Ember Nexus</h2>
+    {databases.map(({ x, Icon, label, Chip, chip }) => (
+      <div class="tile" style={`left: ${x - 64}px; top: 74px`}><Icon size={30} color={RED} />{label}</div>
+      <div class="chip" style={`left: ${x}px; top: 194px`}><Chip size={14} color="#fff" />{chip}</div>
+    ))}
+    <div class="chip" style="left: 264px; top: 268px"><Merge size={14} color="#fff" />merge results</div>
+    <div class="tile" style="left: 200px; top: 334px"><AppWindow size={30} color={RED} />Security desk</div>
+    {clients.map(({ x, Icon, label }) => (
+      <div class="tile" style={`left: ${x - 36}px; top: 334px; width: 72px`}><Icon size={28} color={RED} />{label}</div>
+    ))}
+    <div class="nexus"><img src="/logo.svg" alt="" width="52" height="52" />Ember Nexus</div>
+    <div class="chip" style="left: 716px; top: 214px"><Search size={14} color="#fff" />hybrid search</div>
+  </div>
+</Page>

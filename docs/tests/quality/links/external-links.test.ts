@@ -29,6 +29,7 @@ const DOMAIN_WHITELIST: string[] = [
     'text-embeddings-inference',
     
     // technologies
+    'jqlang.org',
     'neo4j.com',
     'memgraph.com',
     'www.elastic.co',

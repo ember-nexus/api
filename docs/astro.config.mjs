@@ -169,6 +169,8 @@ export default defineConfig({
     // changes the size of the files. Builds which only test the site (CI) set DOCS_FAST_BUILD=1 and skip it.
     ...(process.env.DOCS_FAST_BUILD === '1' ? [] : [(await import("@playform/compress")).default({
       CSS: false, // csso + lightningcss break Tailwind's responsive utilities (sm: prefixes)
+      // the images of the READMEs are encoded lossless and animated already, see scripts/render-readme-images.mjs
+      Exclude: [(file) => file.includes('/readme/')],
     })]),
   ],
   markdown: {

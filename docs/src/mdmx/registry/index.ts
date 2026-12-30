@@ -18,10 +18,13 @@ import { Info } from "./Info.ts";
 import { Link } from "./Link.ts";
 import { Missing } from "./Missing.ts";
 import { Note } from "./Note.ts";
+import { Persona } from "./Persona.ts";
 import { SchemaList } from "./SchemaList.ts";
 import { SearchResponseCard } from "./SearchResponseCard.ts";
+import { SearchStep } from "./SearchStep.ts";
 import { SupportedDatabases } from "./SupportedDatabases.ts";
 import { TwoColumn } from "./TwoColumn.ts";
+import { UseCaseLabel } from "./UseCaseLabel.ts";
 
 export const mdComponents = {
   Check,
@@ -40,8 +43,11 @@ export const mdComponents = {
   Link,
   Missing,
   Note,
+  Persona,
   SchemaList,
   SearchResponseCard,
+  SearchStep,
   SupportedDatabases,
   TwoColumn,
+  UseCaseLabel,
 };

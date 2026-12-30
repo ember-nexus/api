@@ -136,3 +136,5 @@ versitygw
 hashlib
 divmod
 Köln
+Birk
+Nordlys

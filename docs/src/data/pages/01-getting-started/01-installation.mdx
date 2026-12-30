@@ -22,7 +22,9 @@ curl -O https://api.docs.ember-nexus.dev/setup.sh
 
 ## 2. Create your settings
 
-Run the script with your own contact address, it is published for people who find a security problem:
+Run the script with your own contact address. It is published in the public
+[`GET /.well-known/security.txt`](/api/get-well-known-security-txt), so that security researchers can report
+vulnerabilities to you:
 
 ```bash
 CONTACT=mailto:security@your-domain.com sh setup.sh

@@ -1,0 +1,42 @@
+---
+// A step of a search: what is searched for in a pill, followed by what the step does (the slot). Inline.
+import { Search, Waypoints } from '@lucide/astro';
+
+interface Props {
+    icon: 'search' | 'waypoints';
+    label: string;
+}
+
+const { icon, label } = Astro.props;
+const Icon = icon === 'search' ? Search : Waypoints;
+---
+<span>
+    <span class="search-step-pill"><Icon size={18} stroke-width={1.75} aria-hidden="true" />{label}</span>
+    <span><slot /></span>
+</span>
+
+<style>
+    /* the step flows like text: several steps of a paragraph share a line, and their text wraps */
+    .search-step-pill {
+        display: inline-flex;
+        align-items: center;
+        vertical-align: middle;
+        gap: 0.5rem;
+        margin-inline-end: 0.5rem;
+        padding: 0.35rem 0.75rem;
+        border-radius: 0.45rem;
+        background: #101828;
+        color: #fff;
+        font: 500 0.8125rem/1 "Fira Code", monospace;
+        white-space: nowrap;
+    }
+    .search-step-pill :global(svg) {
+        flex-shrink: 0;
+        margin: 0;
+    }
+    @media (prefers-color-scheme: dark) {
+        .search-step-pill {
+            background: #27272a;
+        }
+    }
+</style>

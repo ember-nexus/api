@@ -1,0 +1,22 @@
+---
+// Who asks: an icon, the name, and what they get (the slot). A paragraph of its own.
+import { Bot, ShieldCheck } from '@lucide/astro';
+
+interface Props {
+    icon: 'bot' | 'shield-check';
+    who: string;
+}
+
+const { icon, who } = Astro.props;
+const Icon = icon === 'bot' ? Bot : ShieldCheck;
+---
+<p class="persona"><Icon class="persona-icon" size={20} aria-hidden="true" /> <strong>{who}</strong> <slot /></p>
+
+<style>
+    .persona :global(.persona-icon) {
+        display: inline-block;
+        margin: 0 0.15em 0 0;
+        vertical-align: -0.25em;
+        color: #ff073a;
+    }
+</style>

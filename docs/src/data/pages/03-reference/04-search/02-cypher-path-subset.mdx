@@ -19,7 +19,7 @@ The following safeguards are in place:
 - The **user's query is validated against a stricter subset of Cypher 25, called Cypher Path Subset**. It is limited to
   path searches only, i.e. clauses resulting in write access or side effects like existence clauses and function calls
   are forbidden.  
-  The query can only return the variable `paths`, which must be of type
+  The query can only return the variable `path`, which must be of type
   [Path](https://neo4j.com/docs/cypher-manual/current/patterns/reference/#path-patterns).
 
 With all the different safeguards in place and full test coverage across all guards, **this search step is considered
@@ -40,7 +40,7 @@ string. Unlike the Elasticsearch query step, expressions (`{{...}}`) are not sup
 
 ## Input query
 
-The query must be of type string, and can only return a single variable named `paths`.
+The query must be of type string, and can only return a single variable named `path`.
 
 ## Step result
 

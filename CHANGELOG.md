@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.3.2 - 2026-12-29
 ### Added
+- New README and docs start page with pictures of an example. The pictures are rendered with
+  `task docs:readme-images:generate`.
 - **Bulk requests** ([#618](https://github.com/ember-nexus/api/issues/618)): `POST /` and `POST /<uuid>` with the
   content type `application/x-ndjson` create, change and delete up to 10000 elements with one request. The response
   `207 Multi-Status` counts the successful and failed lines and contains one result per line,

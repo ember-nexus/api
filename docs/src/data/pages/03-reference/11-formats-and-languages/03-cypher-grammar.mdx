@@ -28,7 +28,7 @@ area is removed:
 - **A single, non-chainable pipeline**: a query is exactly one optional `UNWIND` followed by one `MATCH` followed by
   one `RETURN` - there's no `WITH` clause to chain multiple stages, and no `UNION` to combine queries.
 - **A fixed, minimal `RETURN`**: `returnItem` only allows a bare variable, not arbitrary expressions or `AS` aliases -
-  the query can only return the variable `paths` (see [step reference](/reference/search/cypher-path-subset)).
+  the query can only return the variable `path` (see [step reference](/reference/search/cypher-path-subset)).
 
 Beyond the grammar, a few constructs which the grammar itself accepts are rejected with `400 Bad Request`, as they
 could be used to read properties of elements the user can not access:

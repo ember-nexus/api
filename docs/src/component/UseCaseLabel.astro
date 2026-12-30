@@ -1,0 +1,58 @@
+---
+// Label of a use case with a shimmer which passes over its text every `period` seconds. Used by the start page, and by
+// scripts/render-readme-images.mjs, which takes the frames of the animated images of the READMEs from it.
+import { BookOpen, Boxes, Database, Search, Users } from '@lucide/astro';
+
+import { type UseCase, useCases } from './useCases.ts';
+
+interface Props {
+    name: UseCase;
+}
+
+const icons = { users: Users, database: Database, search: Search, 'book-open': BookOpen, boxes: Boxes };
+const SHIMMER_SECONDS = 0.8;
+
+const { name } = Astro.props;
+const { text, icon, period, offset } = useCases[name];
+const Icon = icons[icon];
+// the highlight crosses the text at the start of each cycle and waits outside of it for the rest
+const end = ((SHIMMER_SECONDS / period) * 100).toFixed(3);
+const keyframes = `@keyframes shimmer-${name} { 0% { background-position: -64px 0, 0 0; } ${end}%, 100% { background-position: calc(100% + 64px) 0, 0 0; } }`;
+---
+<style is:inline set:html={keyframes}></style>
+<span class="use-case-label" data-name={name} data-period={period} data-offset={offset}>
+    <Icon size={19.2} aria-hidden="true" />
+    <span class="use-case-text" style={`animation: shimmer-${name} ${period}s linear ${offset}s infinite`}>{text}</span>
+</span>
+
+<style>
+    .use-case-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7.2px;
+        height: 26px;
+        padding-inline: 0.8px 2.4px;
+        white-space: nowrap;
+        color: #ff073a;
+        font: 600 18.4px/26px "Qanelas Soft Custom", Qanelas, sans-serif;
+    }
+    .use-case-label :global(svg) {
+        flex-shrink: 0;
+        margin: 0;
+    }
+    .use-case-text {
+        color: transparent;
+        background-image:
+            linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.75), rgb(255 255 255 / 0)),
+            linear-gradient(#ff073a, #ff073a);
+        background-size: 64px 100%, 100% 100%;
+        background-position: -64px 0, 0 0;
+        background-repeat: no-repeat;
+        background-clip: text;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .use-case-text {
+            animation: none !important;
+        }
+    }
+</style>

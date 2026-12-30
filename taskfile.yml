@@ -164,9 +164,9 @@ tasks:
         '
 
   docs:check:e2e:
-    desc: Run Playwright e2e tests (Chromium, in the separate `e2e` container) against a preview server of docs/dist.
+    desc: Run Playwright e2e tests (Chromium, in the separate `e2e` container) against a preview server of docs/dist. The whole suite takes minutes, run single pages with `task docs:check:e2e -- -g 'page health — /limits$'`.
     cmds:
-      - sh ./tests/DocsEndToEndTests/run-e2e.sh
+      - sh ./tests/DocsEndToEndTests/run-e2e.sh {{.CLI_ARGS}}
 
   docs:prod:build:
     cmds:
@@ -175,6 +175,11 @@ tasks:
   docs:prod:run:
     cmds:
       - docker run -p 80:80 ember-nexus-api-docs:latest
+
+  docs:readme-images:generate:
+    desc: Render the images of the READMEs into docs/public/readme (Astro build of docs/readme-images, screenshots in the Playwright container); needs the dev stack from dev:up.
+    cmds:
+      - sh ./tests/DocsEndToEndTests/render-readme-images.sh
 
   docs:swagger:generate:
     desc: Regenerate docs/src/data/swagger.json from its fragments, with examples pulled live from tests/Recordings.

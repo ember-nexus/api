@@ -96,6 +96,9 @@ verbs for the same path) — write out both full links rather than collapsing to
   content-related, not just the HTML.
 - `pnpm run test` — vitest quality suite (swagger status codes, curl formatting, markdown
   validity/no leaked `html` mdast nodes, external link whitelist).
+- Browser tests: run only the pages you touched, the whole suite (`task docs:check:e2e`, about 4 minutes) is for
+  changes of layouts, shared components or the sidebar. Build first, then e.g.
+  `task docs:check:e2e -- -g 'page health — /(getting-started/installation)?$'` (the start page and one other page).
 - `pnpm run cs` — eslint + prettier. The repo currently has pre-existing lint noise (missing
   `.ts` import extensions, some `any` usage) — don't chase those down, just don't add new ones.
 
