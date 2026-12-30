@@ -2,6 +2,7 @@
 @import "colors.css";
 @import "grid.css";
 @import "highlight.css";
+@import "hints.css";
 @import "terminal-example.css";
 
 @plugin "@tailwindcss/typography";
@@ -124,6 +125,39 @@ main.content-grid {
 .search-response-card .expressive-code pre code .ec-line:last-child,
 .expressive-code.scrollable-code pre code .ec-line:last-child {
     padding-bottom: var(--ec-codePadBlk) !important;
+}
+
+/* Shell blocks in the text say so. The copy button appears at the same place, so the label makes room for it. */
+.prose .expressive-code pre:is([data-language="bash"], [data-language="sh"]) {
+    position: relative;
+}
+
+.prose .expressive-code pre:is([data-language="bash"], [data-language="sh"])::after {
+    content: "bash";
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    font-family: "Fira Code", monospace;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--color-zinc-500);
+    pointer-events: none;
+}
+
+.prose .expressive-code figure:is(:hover, :focus-within) pre::after {
+    opacity: 0;
+}
+
+/* without a mouse, the copy button is always visible */
+@media (hover: none) {
+    .prose .expressive-code pre:is([data-language="bash"], [data-language="sh"])::after {
+        right: 3.25rem;
+    }
+}
+
+/* The card is the frame of its code, only its header has a color. */
+.comparison-card {
+    --c-code-block-bg: transparent;
 }
 
 /* Comparison cards: make Expressive Code blocks fill the full height of the card body. */

@@ -109,7 +109,9 @@
 }
 
 .content-grid > g6-graph,
-.content-grid > * > g6-graph{
+.content-grid > * > g6-graph,
+.content-grid > figure > g6-graph,
+.content-grid > * > figure > g6-graph {
     display: block;
     margin-inline: calc(-1 * var(--breakout-pad));
     width: calc(100% + 2 * var(--breakout-pad));

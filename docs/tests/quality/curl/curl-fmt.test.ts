@@ -326,3 +326,30 @@ describe("curlfmt", () => {
     expect(lines.indexOf(urlLine!)).toBeLessThan(lines.indexOf(pipeLine!));
   });
 });
+
+// ── shell variables ──
+
+describe("shell variables", () => {
+  const command = [
+    "curl \\",
+    '  -H "Authorization: Bearer $TOKEN" \\',
+    "  -i \\",
+    "  -d '{",
+    `        "start": "'$ACME'",`,
+    `        "query": "$stepResults[0].elements"`,
+    "      }' \\",
+    "  $EMBER_NEXUS/",
+  ].join("\n");
+
+  it("keeps them where the shell fills them in", () => {
+    expect(curlfmt(command, { domainWhitelist: ["$EMBER_NEXUS"] })).toBe(command);
+  });
+
+  it("rejects an address in another variable", () => {
+    expect(() => curlfmt("curl $OTHER/token", { domainWhitelist: ["$EMBER_NEXUS"] })).toThrow(CurlValidationError);
+  });
+
+  it("joins quoted and unquoted parts of one argument", () => {
+    expect(tokenize("curl 'a'$B'c' d")).toEqual(["curl", "a$Bc", "d"]);
+  });
+});

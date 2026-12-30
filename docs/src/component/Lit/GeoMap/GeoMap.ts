@@ -5,13 +5,13 @@
 
 import { LitElement, type TemplateResult, css, html, nothing } from "lit";
 import type {
-  IControl,
   MapGeoJSONFeature,
   MapLayerMouseEvent,
   Map as MapLibreMap,
   StyleSpecification,
 } from "maplibre-gl";
 
+import { ViewController, viewControlStyles } from "../viewControls.ts";
 import {
   type BBox,
   type FeatureCollection,
@@ -26,36 +26,6 @@ type StyleModule = typeof import("./style.ts");
 const DEFAULT_HEIGHT = "360px";
 const DEFAULT_MAX_ZOOM = 12;
 const DEFAULT_FIT_PADDING = 40;
-
-const FIT_ICON =
-  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/><circle cx="12" cy="12" r="3"/></svg>';
-
-/** Control which fits the view to all features. */
-class FitControl implements IControl {
-  private container: HTMLDivElement | null = null;
-
-  constructor(private readonly fit: () => void) {}
-
-  onAdd(): HTMLElement {
-    const container = document.createElement("div");
-    container.className = "maplibregl-ctrl maplibregl-ctrl-group";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "en-geo-fit";
-    button.title = "Zoom to all features";
-    button.setAttribute("aria-label", "Zoom to all features");
-    button.innerHTML = FIT_ICON;
-    button.addEventListener("click", this.fit);
-    container.append(button);
-    this.container = container;
-    return container;
-  }
-
-  onRemove(): void {
-    this.container?.remove();
-    this.container = null;
-  }
-}
 
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) return "";
@@ -83,118 +53,105 @@ function propertiesTable(feature: MapGeoJSONFeature): HTMLElement {
 }
 
 export class GeoMap extends LitElement {
-  static styles = css`
-    :host {
-      display: block;
-      position: relative;
-      margin-block: 1rem;
-      border-radius: 0.75rem;
-      overflow: hidden;
-      border: 1px solid var(--c-hairline, rgba(127, 127, 127, 0.3));
-      background: var(--c-geo-map-bg, #e9eaec);
-    }
-    @media (prefers-color-scheme: dark) {
+  static styles = [
+    viewControlStyles,
+    css`
       :host {
-        background: var(--c-geo-map-bg, #1b1d21);
+        display: block;
+        position: relative;
+        margin-block: 1rem;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        border: 1px solid var(--c-hairline, rgba(127, 127, 127, 0.3));
+        background: var(--c-geo-map-bg, #e9eaec);
       }
-    }
-    .map {
-      position: absolute;
-      inset: 0;
-    }
-    .error {
-      position: absolute;
-      inset: auto 0.75rem 0.75rem 0.75rem;
-      padding: 0.5rem 0.75rem;
-      border-radius: 0.5rem;
-      font:
-        0.875rem/1.4 system-ui,
-        sans-serif;
-      color: #7f1d1d;
-      background: #fee2e2;
-      border: 1px solid #fca5a5;
-    }
-    @media (prefers-color-scheme: dark) {
+      @media (prefers-color-scheme: dark) {
+        :host {
+          background: var(--c-geo-map-bg, #1b1d21);
+        }
+      }
+      .map {
+        position: absolute;
+        inset: 0;
+      }
       .error {
-        color: #fecaca;
-        background: #450a0a;
-        border-color: #7f1d1d;
+        position: absolute;
+        inset: auto 0.75rem 0.75rem 0.75rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        font:
+          0.875rem/1.4 system-ui,
+          sans-serif;
+        color: #7f1d1d;
+        background: #fee2e2;
+        border: 1px solid #fca5a5;
       }
-    }
-    .en-geo-fit {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #333;
-    }
-    /* MapLibre's controls and popups are light only; the popup text would inherit the light text color of the page */
-    .maplibregl-popup-content {
-      color: #1f2937;
-    }
-    @media (prefers-color-scheme: dark) {
-      .maplibregl-ctrl-group {
-        background: #1f2329;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+      @media (prefers-color-scheme: dark) {
+        .error {
+          color: #fecaca;
+          background: #450a0a;
+          border-color: #7f1d1d;
+        }
       }
-      .maplibregl-ctrl-group button + button {
-        border-top-color: #3a3f47;
+      /* instead of MapLibre's dark overlay, viewControls.ts shows a small hint, like on graphs */
+      .maplibregl-cooperative-gesture-screen {
+        display: none !important;
       }
-      .maplibregl-ctrl-group button:not(:disabled):hover {
-        background-color: rgba(255, 255, 255, 0.08);
-      }
-      .maplibregl-ctrl button .maplibregl-ctrl-icon,
-      .maplibregl-ctrl-attrib-button {
-        filter: invert(1);
-      }
-      .en-geo-fit {
-        color: #e5e7eb;
-      }
-      .maplibregl-ctrl.maplibregl-ctrl-attrib,
-      .maplibregl-ctrl-attrib.maplibregl-compact {
-        background-color: rgba(31, 35, 41, 0.85);
-        color: #d1d5db;
-      }
-      .maplibregl-ctrl-attrib a {
-        color: #d1d5db;
-      }
+      /* MapLibre's controls and popups are light only; the popup text would inherit the light text color of the page */
       .maplibregl-popup-content {
-        background: #1f2329;
-        color: #e5e7eb;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+        color: #1f2937;
       }
-      .maplibregl-popup-close-button {
-        color: #e5e7eb;
+      @media (prefers-color-scheme: dark) {
+        .maplibregl-ctrl-attrib-button {
+          filter: invert(1);
+        }
+        .maplibregl-ctrl.maplibregl-ctrl-attrib,
+        .maplibregl-ctrl-attrib.maplibregl-compact {
+          background-color: rgba(31, 35, 41, 0.85);
+          color: #d1d5db;
+        }
+        .maplibregl-ctrl-attrib a {
+          color: #d1d5db;
+        }
+        .maplibregl-popup-content {
+          background: #1f2329;
+          color: #e5e7eb;
+          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+        }
+        .maplibregl-popup-close-button {
+          color: #e5e7eb;
+        }
+        .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+          border-bottom-color: #1f2329;
+        }
+        .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+          border-top-color: #1f2329;
+        }
+        .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+          border-right-color: #1f2329;
+        }
+        .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+          border-left-color: #1f2329;
+        }
       }
-      .maplibregl-popup-anchor-top .maplibregl-popup-tip,
-      .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
-      .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
-        border-bottom-color: #1f2329;
+      .en-geo-properties {
+        border-collapse: collapse;
+        font:
+          0.8125rem/1.4 system-ui,
+          sans-serif;
       }
-      .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
-      .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
-      .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
-        border-top-color: #1f2329;
+      .en-geo-properties th {
+        text-align: left;
+        padding-right: 0.75rem;
+        font-weight: 600;
+        vertical-align: top;
       }
-      .maplibregl-popup-anchor-left .maplibregl-popup-tip {
-        border-right-color: #1f2329;
-      }
-      .maplibregl-popup-anchor-right .maplibregl-popup-tip {
-        border-left-color: #1f2329;
-      }
-    }
-    .en-geo-properties {
-      border-collapse: collapse;
-      font:
-        0.8125rem/1.4 system-ui,
-        sans-serif;
-    }
-    .en-geo-properties th {
-      text-align: left;
-      padding-right: 0.75rem;
-      font-weight: 600;
-      vertical-align: top;
-    }
-  `;
+    `,
+  ];
 
   static properties = {
     height: { type: String },
@@ -227,6 +184,9 @@ export class GeoMap extends LitElement {
   private media: MediaQueryList | null = null;
   private stopOfflineListener: (() => void) | null = null;
   private dataOverride: unknown = undefined;
+  private readonly view = new ViewController(this, "map");
+  /** Set while the component changes the view itself, i.e. not the reader. */
+  private ownChange: "fit" | "resize" | null = null;
 
   constructor() {
     super();
@@ -266,6 +226,7 @@ export class GeoMap extends LitElement {
 
   render(): TemplateResult {
     return html`<div class="map" part="map"></div>
+      ${this.isInteractive && !this.error ? this.view.render({ zoom: true }) : nothing}
       ${this.error ? html`<div class="error" role="alert">${this.error}</div>` : nothing}`;
   }
 
@@ -358,9 +319,28 @@ export class GeoMap extends LitElement {
     });
   };
 
+  zoomView(factor: number): void {
+    const map = this.mapInstance;
+    map?.easeTo({ duration: 200, zoom: map.getZoom() + Math.log2(factor) * 2 });
+  }
+
+  resetView(): void {
+    this.fit();
+  }
+
+  fullscreenChanged(): void {
+    const map = this.mapInstance;
+    if (!map) return;
+    // nothing to scroll in the full screen view, so the wheel and one finger are enough
+    if (this.view.fullscreen) map.cooperativeGestures.disable();
+    else map.cooperativeGestures.enable();
+    // the ResizeObserver below follows with the new size and the fitted view
+  }
+
   /** Fits the view to all features. */
   fit(animate = true): void {
     if (!this.mapInstance || !this.bbox) return;
+    this.ownChange = "fit";
     const [west, south, east, north] = this.bbox;
     this.mapInstance.fitBounds(
       [
@@ -412,6 +392,7 @@ export class GeoMap extends LitElement {
         boxZoom: false,
         keyboard: false,
         cooperativeGestures: interactive,
+        trackResize: false, // see the ResizeObserver below
         maxPitch: 0,
         attributionControl: { compact: true },
       });
@@ -421,16 +402,15 @@ export class GeoMap extends LitElement {
       return;
     }
     this.mapInstance = map;
+    map.on("moveend", () => {
+      // the end of a resize says nothing about where the reader moved the map
+      if (this.ownChange !== "resize")
+        this.view.setMoved(this.ownChange !== "fit");
+      this.ownChange = null;
+    });
     this.fit(false);
 
-    if (interactive) {
-      map.touchZoomRotate.disableRotation();
-      map.addControl(
-        new maplibregl.NavigationControl({ showCompass: false }),
-        "top-right",
-      );
-      map.addControl(new FitControl(() => this.fit()), "top-right");
-    }
+    if (interactive) map.touchZoomRotate.disableRotation();
     if (this.popups) this.enablePopups(map);
 
     map.on("error", (event) => {
@@ -449,7 +429,12 @@ export class GeoMap extends LitElement {
     this.media.addEventListener("change", this.restyle);
     this.stopOfflineListener = source.onOffline(this.restyle);
 
-    this.resize = new ResizeObserver(() => map.resize());
+    this.resize = new ResizeObserver(() => {
+      this.ownChange = "resize";
+      map.resize();
+      this.ownChange = null;
+      if (!this.view.moved) this.fit(false);
+    });
     this.resize.observe(this);
   }
 

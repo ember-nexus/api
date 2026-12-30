@@ -2,6 +2,7 @@
 // A documented Expr example: expression, optional parameters (the variables) and the result or error. Every example
 // is run by lib/Expr/docs_test.go, which compares its result. Links to the playground with the example loaded.
 // Markdown counterpart: `src/mdmx/registry/ExprExample.ts`.
+import { Code } from 'astro-expressive-code/components';
 import { Icon } from 'astro-icon/components';
 
 import { EXPR_PLAYGROUND_PATH } from '../lib/exprInventory.ts';
@@ -28,12 +29,12 @@ const playground = `${EXPR_PLAYGROUND_PATH}#${encodeState({
                 Open in playground
             </a>
         </div>
-        <pre class="exe-code">{example.expression}</pre>
+        <Code code={example.expression} lang="expr" frame="none" wrap class="rounded-xl text-[0.8125rem]" />
     </div>
     {hasParameters && (
         <div class="exe-row">
             <span class="exe-label">Variables</span>
-            <pre class="exe-code">{formatJson(example.parameters)}</pre>
+            <Code code={formatJson(example.parameters)} lang="json" frame="none" wrap class="rounded-xl text-[0.8125rem]" />
         </div>
     )}
     {example.error !== undefined ? (
@@ -44,7 +45,7 @@ const playground = `${EXPR_PLAYGROUND_PATH}#${encodeState({
     ) : (
         <div class="exe-row">
             <span class="exe-label">Result</span>
-            <pre class="exe-code">{formatJson(example.result)}</pre>
+            <Code code={formatJson(example.result)} lang="json" frame="none" wrap class="rounded-xl text-[0.8125rem]" />
         </div>
     )}
 </div>

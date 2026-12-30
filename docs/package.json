@@ -52,6 +52,7 @@
     "glob": "^14.0.6",
     "hastscript": "^9.0.3",
     "httpsnippet": "^3.0.10",
+    "jsonc-parser": "3.3.1",
     "lit": "^3.3.3",
     "lodash": "^4.18.1",
     "lucide": "^1.81.0",
@@ -68,6 +69,7 @@
     "satori": "^0.63.2",
     "semver": "^7.8.6",
     "sharp": "^0.35.5",
+    "shiki": "4.6.0",
     "sirv": "^3.0.2",
     "tailwindcss": "^4.3.5",
     "unist-util-visit": "^5.2.0"

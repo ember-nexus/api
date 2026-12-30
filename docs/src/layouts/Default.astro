@@ -264,6 +264,22 @@ const markdownUrl = new URL(markdownPath(canonicalPathname), Astro.url.origin).h
 </script>
 
 <script>
+    // Hints of the code (formatted queries, status codes, endpoints) are shown on hover, see src/component/hints.ts.
+    function loadHints() {
+        if (document.querySelector('[data-hint]')) {
+            void import('../component/hints.ts').then(({ initHints }) => initHints());
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadHints);
+    } else {
+        loadHints();
+    }
+    document.addEventListener('astro:page-load', loadHints);
+</script>
+
+<script>
     // TOC scroll-aware positioning:
     // - At scrollY=0 the TOC starts below the title block (visually grouped with content).
     // - As the page scrolls, the TOC moves up with the content until it hits the

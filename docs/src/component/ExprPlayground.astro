@@ -38,13 +38,16 @@ import { Icon } from 'astro-icon/components';
                     </label>
                 </div>
             </div>
-            <textarea
-                id="expr-playground-input"
-                class="exp-field exp-code min-h-48"
-                spellcheck="false"
-                autocomplete="off"
-                autocapitalize="off"
-                data-input></textarea>
+            <div class="exp-editor">
+                <div class="exp-field exp-code exp-mirror exp-colored" aria-hidden="true" data-input-mirror></div>
+                <textarea
+                    id="expr-playground-input"
+                    class="exp-field exp-code min-h-48"
+                    spellcheck="false"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    data-input></textarea>
+            </div>
             <p class="text-xs text-gray-500 dark:text-gray-400" data-input-help></p>
             <p class="text-xs text-gray-500 dark:text-gray-400" data-input-differences>
                 Unlike the API, the playground uses the input as written: geo values written as WKT stay strings, while
@@ -56,13 +59,16 @@ import { Icon } from 'astro-icon/components';
 
         <div class="flex flex-col gap-1">
             <label class="text-sm font-medium" for="expr-playground-expression">Expression</label>
-            <textarea
-                id="expr-playground-expression"
-                class="exp-field exp-code min-h-20"
-                spellcheck="false"
-                autocomplete="off"
-                autocapitalize="off"
-                data-expression></textarea>
+            <div class="exp-editor">
+                <div class="exp-field exp-code exp-mirror exp-colored" aria-hidden="true" data-expression-mirror></div>
+                <textarea
+                    id="expr-playground-expression"
+                    class="exp-field exp-code min-h-20"
+                    spellcheck="false"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    data-expression></textarea>
+            </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -83,10 +89,10 @@ import { Icon } from 'astro-icon/components';
             <span class="text-sm font-medium" id="expr-playground-output-label">Output</span>
             <span class="text-xs text-gray-500 dark:text-gray-400" role="status" aria-live="polite" data-status>Loading the engine…</span>
         </div>
-        <pre class="exp-output" aria-labelledby="expr-playground-output-label" data-output></pre>
+        <pre class="exp-output exp-colored" aria-labelledby="expr-playground-output-label" data-output></pre>
         <details class="text-sm" data-variables-details>
             <summary class="cursor-pointer text-gray-500 dark:text-gray-400">Variables of the expression</summary>
-            <pre class="exp-output mt-2" data-variables></pre>
+            <pre class="exp-output exp-colored mt-2" data-variables></pre>
         </details>
     </div>
 </div>
@@ -114,6 +120,45 @@ import { Icon } from 'astro-icon/components';
         resize: vertical;
         tab-size: 2;
     }
+    .exp-editor {
+        position: relative;
+    }
+    /* the field and its mirror have to wrap their text at the same places */
+    .exp-editor .exp-code {
+        display: block;
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+        scrollbar-gutter: stable;
+    }
+    .exp-editor textarea {
+        position: relative;
+    }
+    .exp-mirror {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        border-color: transparent;
+        pointer-events: none;
+    }
+    .exp-editor textarea[data-highlighted] {
+        color: transparent;
+        caret-color: #24292e;
+    }
+    .exp-editor textarea[data-highlighted]::selection {
+        color: transparent;
+        background: rgb(59 130 246 / 0.3);
+    }
+    .exp-colored :global(span) {
+        color: var(--light);
+    }
+    @media (prefers-color-scheme: dark) {
+        .exp-colored :global(span) {
+            color: var(--dark);
+        }
+        .exp-editor textarea[data-highlighted] {
+            caret-color: #e4e4e7;
+        }
+    }
     .exp-code[data-dragover] {
         outline: 2px dashed var(--color-focus);
     }
@@ -131,6 +176,16 @@ import { Icon } from 'astro-icon/components';
     }
     .exp-btn:hover {
         background-color: var(--c-list-link-hover-bg);
+    }
+    .exp-primary,
+    .exp-primary:hover {
+        border-color: var(--c-primary);
+        background-color: var(--c-primary);
+        color: #fff;
+        font-weight: 600;
+    }
+    .exp-primary:hover {
+        filter: brightness(0.9);
     }
     .exp-btn:focus-visible,
     .exp-btn:focus-within {
@@ -237,6 +292,24 @@ import { Icon } from 'astro-icon/components';
         let version = '';
         let run = 0;
         let debounce: number | undefined;
+        // until the highlighter is loaded, the fields show their own text
+        let highlight = (): void => {};
+        let paintJson = (target: HTMLElement, json: string): void => {
+            target.textContent = json;
+        };
+        void import('../lib/exprHighlight.ts').then(async ({ createPlaygroundHighlighter }) => {
+            const highlighter = await createPlaygroundHighlighter();
+            const renderInput = highlighter.field(input, q('[data-input-mirror]'), 'json');
+            const renderExpression = highlighter.field(expression, q('[data-expression-mirror]'), 'expr');
+            highlight = (): void => {
+                renderInput();
+                renderExpression();
+            };
+            paintJson = (target, json): void => highlighter.paint(target, json, 'json');
+            // what was shown before the highlighter was loaded
+            paintJson(variables, variables.textContent ?? '');
+            if (!output.hasAttribute('data-error')) paintJson(output, output.textContent ?? '');
+        });
 
         const state = (): PlaygroundState => ({
             mode: mode.value as InputMode,
@@ -249,6 +322,7 @@ import { Icon } from 'astro-icon/components';
             if (next.input !== undefined) input.value = next.input;
             if (next.expression !== undefined) expression.value = next.expression;
             updateHelp();
+            highlight();
         };
 
         const updateHelp = (): void => {
@@ -258,8 +332,9 @@ import { Icon } from 'astro-icon/components';
         };
 
         const show = (text: string, isError: boolean): void => {
-            output.textContent = text;
             output.toggleAttribute('data-error', isError);
+            if (isError) output.textContent = text;
+            else paintJson(output, text);
         };
 
         const evaluate = async (): Promise<void> => {
@@ -271,10 +346,10 @@ import { Icon } from 'astro-icon/components';
                 parameters = buildParameters(parsed, mode.value as InputMode);
             } catch (error) {
                 show(`Invalid input: ${(error as Error).message}`, true);
-                variables.textContent = '';
+                paintJson(variables, '');
                 return;
             }
-            variables.textContent = formatJson(parameters);
+            paintJson(variables, formatJson(parameters));
             if (expression.value.trim() === '') {
                 show('', false);
                 return;
@@ -333,6 +408,7 @@ import { Icon } from 'astro-icon/components';
         q('[data-format]').addEventListener('click', () => {
             try {
                 input.value = formatJson(JSON.parse(input.value));
+                highlight();
             } catch (error) {
                 show(`Invalid input: ${(error as Error).message}`, true);
             }
@@ -341,6 +417,7 @@ import { Icon } from 'astro-icon/components';
         const loadFile = async (file: File | undefined): Promise<void> => {
             if (!file) return;
             input.value = await file.text();
+            highlight();
             void evaluate();
         };
         q<HTMLInputElement>('[data-file]').addEventListener('change', (event) => {

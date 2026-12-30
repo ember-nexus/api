@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Changed
+- Documentation: the page "First API requests" tells one example, from the account to the first search, with graphs.
+- Documentation: graphs and maps have the same buttons (reset, full screen, and zoom) and gestures. Scrolling over a graph
+  scrolls the page, zooming needs Ctrl/Cmd or two fingers. Graphs have a frame with dots and corners.
+- Documentation: Cypher and Expr are highlighted inside of JSON as well, and Expr has a language of its own (`expr`).
+- Documentation: the Expr examples and the Expr playground highlight expressions and JSON.
+- Documentation: pointing at code shows more: long queries in lines, the meaning of status codes, and the endpoint of a
+  `curl` command. A click on a node of a graph outlines it on the whole page, in graphs and in code.
 
 ## 0.3.2 - 2026-12-29
 ### Added

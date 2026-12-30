@@ -33,13 +33,14 @@ import alpinejs from '@astrojs/alpinejs';
 import expressiveCode from 'astro-expressive-code';
 
 import icon from 'astro-icon';
-import {footnoteBackrefAugmentation, httpMethodAugmentation, inlineCodeAttrs, linkAugmentation} from "./src/plugins/rehype";
+import {footnoteBackrefAugmentation, httpMethodAugmentation, inlineCodeAttrs, linkAugmentation, statusHints} from "./src/plugins/rehype";
 import mdRobotsHeaders from "./src/plugins/mdRobotsHeaders.ts";
 import pagefind from "./src/plugins/pagefind.ts";
 import trailingSlashRedirect from "./src/plugins/trailingSlashRedirect.ts";
 import { buildLastmodMap, schemaLastmod } from "./src/lib/lastmod.ts";
 
 import { prettyJson } from "./src/plugins/remark/prettyJson.ts";
+import { removedLines } from "./src/plugins/remark/removedLines.ts";
 import mdxRollup from '@mdx-js/rollup';
 import remarkFrontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
@@ -62,7 +63,7 @@ function mdxMarkdownPlugin() {
   const compiler = mdxRollup({
     jsxImportSource: 'mdmx',
     elementAttributeNameCase: 'react',
-    remarkPlugins: [remarkFrontmatter, remarkGfm, prettyJson],
+    remarkPlugins: [remarkFrontmatter, remarkGfm, removedLines, prettyJson],
     // Only inlineCodeAttrs: strips the `{.hl-1}`-style meta blob from the
     // inline code's own text (content, not styling) before the mdmx JSX
     // runtime sees it. No expressive-code, no link/http-method augmentation —
@@ -188,6 +189,6 @@ export default defineConfig({
     // astro-expressive-code appends its own rehypeExpressiveCode plugin via the same
     // mechanism, so it always runs after our plugins. The deprecation warning about
     // this legacy field is an upstream issue in astro-expressive-code.
-    rehypePlugins: [httpMethodAugmentation, linkAugmentation, inlineCodeAttrs, footnoteBackrefAugmentation],
+    rehypePlugins: [httpMethodAugmentation, linkAugmentation, inlineCodeAttrs, footnoteBackrefAugmentation, statusHints],
   }
 });

@@ -16,6 +16,10 @@ const hostResolverRules = `MAP * ~NOTFOUND, ${allowedHosts.map((host) => `EXCLUD
 // pick the same pages. Pass AXE_SEED to repeat a run.
 process.env.AXE_SEED ??= String(Math.floor(Math.random() * 2 ** 31));
 
+// Local runs serve the site from another container (http://docs:4322), which is not a secure context and therefore has no
+// navigator.clipboard, unlike the site in production and in CI (127.0.0.1).
+const secureOrigin = `--unsafely-treat-insecure-origin-as-secure=${new URL(baseURL).origin}`;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -31,7 +35,7 @@ export default defineConfig({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        launchOptions: { args: [`--host-resolver-rules=${hostResolverRules}`] },
+        launchOptions: { args: [`--host-resolver-rules=${hostResolverRules}`, secureOrigin] },
       },
     },
   ],

@@ -60,6 +60,15 @@
     /* Code block background inside prose (Expressive Code) */
     --c-code-block-bg:          #fafafa;
 
+    /* Changed values and removed lines (`changed=/…/`, `removed={…}`) */
+    --c-code-embedded-bg:       #eceef2;  /* code whose hint is open */
+    --c-hint-bg:                #ffffff;
+    --c-hint-border:            #d4d4d8;  /* zinc-300 */
+    --c-hint-text:              #3f3f46;  /* zinc-700 */
+    --c-selected:               #18181b;  /* outline of the selected node, kept in sync with Graph.ts THEMES */
+    --c-code-changed:           #d10030;  /* --c-primary, dark enough for text */
+    --c-code-removed:           #6b7280;  /* gray-500 */
+
     /* Hairline between stacked prose code blocks */
     --c-code-stack-border:      #e5e7eb;  /* gray-200 */
 
@@ -78,6 +87,13 @@
         --c-code-bg:            #27272a;  /* zinc-800 */
         --c-code-block-bg:      #18181b;  /* zinc-900 */
         --c-code-stack-border:  #27272a;  /* zinc-800 */
+        --c-code-embedded-bg:   #34343c;
+        --c-hint-bg:            #18181b;  /* zinc-900 */
+        --c-hint-border:        #52525b;  /* zinc-600 */
+        --c-hint-text:          #e4e4e7;  /* zinc-200 */
+        --c-selected:           #f4f4f5;
+        --c-code-changed:       #ff6b85;
+        --c-code-removed:       #a1a1aa;  /* zinc-400 */
 
         /* Prose link color — one step brighter than light mode for legibility on near-black */
         --c-link:               oklch(68% 0.17 256);  /* between blue-400 and blue-500: lighter, less saturated */
@@ -487,15 +503,19 @@
     --c-graph-edge-label-bg:    rgba(255, 255, 255, 0.9);
     --c-graph-tooltip-bg:       #1f2430;
     --c-graph-tooltip-fg:       #ffffff;
+    --c-graph-dot:              #e6e6ea;  /* dots and corners of the frame */
+    --c-graph-corner:           #71717a;  /* zinc-500 */
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
         --c-graph-edge:             #6e7681;
         --c-graph-edge-label:       #e6edf3;
-        --c-graph-edge-label-bg:    rgba(22, 27, 34, 0.92);
+        --c-graph-edge-label-bg:    rgba(9, 9, 11, 0.9);  /* zinc-950, the background of the page */
         --c-graph-tooltip-bg:       #0d1117;
         --c-graph-tooltip-fg:       #e6edf3;
+        --c-graph-dot:              #27272a;  /* zinc-800 */
+        --c-graph-corner:           #a1a1aa;  /* zinc-400 */
     }
 }
 
