@@ -143,7 +143,7 @@ test("the fit button restores the view of all features", async ({ page }) => {
     element.map.jumpTo({ center: [0, 0], zoom: 2 });
   });
   expect((await mapState(page)).zoom).toBeCloseTo(2, 1);
-  await page.locator("en-geo-map").first().locator(".en-geo-fit").click();
+  await page.locator("en-geo-map").first().locator(".view-reset").click();
   await expect
     .poll(async () => (await mapState(page)).zoom, { timeout: 5000 })
     .toBeCloseTo(initial.zoom, 0);

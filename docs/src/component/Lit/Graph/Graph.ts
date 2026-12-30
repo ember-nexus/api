@@ -1,4 +1,4 @@
-import { Graph } from "@antv/g6";
+import { Graph, GraphEvent } from "@antv/g6";
 import type {
   EdgeData,
   EdgeOptions,
@@ -16,6 +16,7 @@ import {
   html,
 } from "lit";
 
+import { ViewController, viewControlStyles } from "../viewControls.ts";
 import {
   type EdgeDatum,
   type ElementsPayload,
@@ -29,10 +30,14 @@ import {
   typeStyle,
 } from "./graphTypes.ts";
 import { iconNodeGeometry } from "./IconNode.ts";
+import { selection, selectionKey } from "./selection.ts";
 import { escapeHtml } from "../../../util/htmlUtil.ts";
 
 const PAD = 48; // padding around content, both sides
-const ZOOM_RANGE: [number, number] = [0.05, 2.0]; // shared by zoomRange + manual pinch clamp
+const DOT_STEP = 16; // distance of the dots behind a framed graph
+const ZOOM_RANGE: [number, number] = [0.05, 4.0]; // shared by zoomRange + zoomView
+const CLICK_DISTANCE = 5; // a pointer which moves further drags the graph
+const MAX_FIT_ZOOM = 1.6; // small graphs do not fill the whole full screen view
 
 /* ------------------------------------------------------------------ *
  *  Color scheme tokens
@@ -49,14 +54,16 @@ const THEMES: Record<Scheme, Theme> = {
     edgeLabelBg: "rgba(255, 255, 255, 0.9)", // --c-graph-edge-label-bg (light)
     tooltipBg: "#1f2430", // --c-graph-tooltip-bg (light)
     tooltipFill: "#ffffff", // --c-graph-tooltip-fg (light)
+    outline: "#18181b", // --c-selected (light)
   },
   dark: {
     nodeLabelFill: "#ffffff",
     edgeStroke: "#6e7681", // --c-graph-edge (dark)
     edgeLabelFill: "#e6edf3", // --c-graph-edge-label (dark)
-    edgeLabelBg: "rgba(22, 27, 34, 0.92)", // --c-graph-edge-label-bg (dark)
+    edgeLabelBg: "rgba(9, 9, 11, 0.9)", // --c-graph-edge-label-bg (dark)
     tooltipBg: "#0d1117", // --c-graph-tooltip-bg (dark)
     tooltipFill: "#e6edf3", // --c-graph-tooltip-fg (dark)
+    outline: "#f4f4f5", // --c-selected (dark)
   },
 };
 
@@ -130,51 +137,131 @@ const nodeLabel = (d: NodeData, labelProperty?: string): string => {
 };
 
 export class G6Graph extends LitElement {
-  static styles = css`
-    :host {
-      display: block;
-      width: 100%;
-      min-height: 80px;
-    }
+  static styles = [
+    viewControlStyles,
+    css`
+      :host {
+        display: block;
+        position: relative;
+        width: 100%;
+        min-height: 80px;
+      }
+      :host([data-fullscreen]) {
+        background: #ffffff;
+      }
 
-    .wrapper {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-    }
+      .wrapper {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
 
-    .canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-    }
+      .canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        /* one finger scrolls the page, two fingers move and zoom the graph */
+        touch-action: pan-x pan-y;
+      }
+      /* G6 sets "none" on its canvas, which would keep the page from scrolling */
+      .canvas * {
+        touch-action: inherit !important;
+      }
+      :host([data-fullscreen]) .canvas {
+        touch-action: none;
+      }
+      .canvas canvas {
+        cursor: grab !important;
+      }
+      .canvas.over-node canvas {
+        cursor: pointer !important;
+      }
+      .canvas:active canvas {
+        cursor: grabbing !important;
+      }
 
-    :host([variant="good"]) .wrapper {
-      background-color: color-mix(in oklab, var(--color-green-50) 50%, white);
-    }
-    :host([variant="bad"]) .wrapper {
-      background-color: color-mix(in oklab, var(--color-red-50) 50%, white);
-    }
-    @media (prefers-color-scheme: dark) {
-      :host([variant="good"]) .wrapper {
-        background-color: color-mix(
-          in oklab,
-          var(--color-green-950) 62.5%,
-          black
+      /* Frame: two corners and a grid of dots, which moves along with the graph. The first dot is half a step away
+         from the middle of the corner lines. */
+      .dots {
+        position: absolute;
+        inset: 1px;
+        display: none;
+        background: radial-gradient(
+          circle,
+          var(--c-graph-dot, #e6e6ea) 1px,
+          transparent 1.2px
         );
+        pointer-events: none;
+      }
+      .corner {
+        position: absolute;
+        z-index: 1;
+        display: none;
+        box-sizing: border-box;
+        width: 16px;
+        height: 16px;
+        border: 0 solid var(--c-graph-corner, #71717a);
+        pointer-events: none;
+      }
+      .corner.start {
+        top: 0;
+        left: 0;
+        border-width: 2px 0 0 2px;
+        border-top-left-radius: 4px;
+      }
+      .corner.end {
+        right: 0;
+        bottom: 0;
+        border-width: 0 2px 2px 0;
+        border-bottom-right-radius: 4px;
+      }
+      :host([data-framed]) .dots,
+      :host([data-framed]) .corner {
+        display: block;
+      }
+      :host([data-fullscreen]) .corner {
+        display: none;
+      }
+
+      :host([variant="good"]) .wrapper {
+        background-color: color-mix(in oklab, var(--color-green-50) 50%, white);
       }
       :host([variant="bad"]) .wrapper {
-        background-color: color-mix(
-          in oklab,
-          var(--color-red-950) 62.5%,
-          black
-        );
+        background-color: color-mix(in oklab, var(--color-red-50) 50%, white);
       }
-    }
-  `;
+      @media (prefers-color-scheme: dark) {
+        :host([data-fullscreen]) {
+          background: #09090b; /* zinc-950, the page */
+        }
+        .dots {
+          background: radial-gradient(
+            circle,
+            var(--c-graph-dot, #27272a) 1px,
+            transparent 1.2px
+          );
+        }
+        .corner {
+          border-color: var(--c-graph-corner, #a1a1aa);
+        }
+        :host([variant="good"]) .wrapper {
+          background-color: color-mix(
+            in oklab,
+            var(--color-green-950) 62.5%,
+            black
+          );
+        }
+        :host([variant="bad"]) .wrapper {
+          background-color: color-mix(
+            in oklab,
+            var(--color-red-950) 62.5%,
+            black
+          );
+        }
+      }
+    `,
+  ];
 
   static properties = {
     layout: { type: String, reflect: true },
@@ -223,16 +310,24 @@ export class G6Graph extends LitElement {
   private _idealH = 0;
   private _appliedH = 0;
 
-  // --- Manual pinch-zoom state (scoped to THIS component's own canvas) ---
+  // --- View: buttons, full screen, moving and zooming ---
+  private readonly _view = new ViewController(this, "graph");
+  /** Zoom and origin of the graph after it was fitted, i.e. the view which "Reset view" restores. */
+  private _home: { origin: [number, number]; zoom: number } | null = null;
+  /** The graph is being fitted, so that changes of the view do not come from the reader. */
+  private _fitting = 0;
+
+  // --- Two fingers on a touch screen (scoped to THIS component's own canvas) ---
   // We deliberately do NOT use G6's `trigger: ['pinch']` behavior: its touch
   // gesture isn't cleanly scoped per-canvas, so with several graphs mounted a
   // single pinch drives only the first graph and they appear linked. Handling
-  // pointer events on our own shadow-root canvas keeps each instance isolated.
+  // the events on our own shadow-root canvas keeps each instance isolated.
+  // Touch events, not pointer events: only they can keep the browser from
+  // scrolling the page with two fingers.
   private _canvasEl: HTMLElement | null = null;
-  private _pointers = new Map<number, { x: number; y: number }>();
-  private _pinchStartDist = 0;
-  private _pinchStartZoom = 1;
-  private _dragSuspended = false;
+  /** Pointer which drags the graph, and its last position. */
+  private _drag: { id: number; x: number; y: number } | null = null;
+  private _pinch: { center: [number, number]; distance: number } | null = null;
 
   // Stable reference so we can add/remove the same listener.
   private _onSchemeChange = (): void => {
@@ -258,12 +353,22 @@ export class G6Graph extends LitElement {
 
   render(): TemplateResult {
     return html` <div class="wrapper">
-      <div class="canvas"></div>
-    </div>`;
+        <div class="dots"></div>
+        <div class="canvas"></div>
+        <span class="corner start"></span><span class="corner end"></span>
+      </div>
+      ${this._view.render()}`;
   }
 
   connectedCallback(): void {
     super.connectedCallback();
+    // graphs in a card have the frame of the card, others can switch it off with the attribute `unframed`
+    this.toggleAttribute(
+      "data-framed",
+      !this.variant &&
+        !this.hasAttribute("unframed") &&
+        !this.closest(".comparison-card, .search-response-card-body"),
+    );
     if (typeof window !== "undefined" && window.matchMedia) {
       this._mql = window.matchMedia("(prefers-color-scheme: dark)");
       this._mql.addEventListener("change", this._onSchemeChange);
@@ -308,16 +413,6 @@ export class G6Graph extends LitElement {
     }
   }
 
-  /** Behaviors. Wheel/trackpad zoom stays native; pinch is handled manually. */
-  private _behaviorOptions(): GraphOptions["behaviors"] {
-    return [
-      // Default trigger is the wheel; trackpad pinch arrives as wheel+ctrlKey,
-      // so desktop (mouse + laptop trackpad) is fully covered here.
-      { type: "zoom-canvas", key: "zoom-wheel" },
-      { type: "drag-canvas", key: "drag-canvas" },
-    ];
-  }
-
   /**
    * Per-node fill. In manual mode this is the `hl` color (muted fallback);
    * in auto mode it's the type color. Shared by `fill` and `haloStroke`.
@@ -354,6 +449,7 @@ export class G6Graph extends LitElement {
         halo: (d: NodeData) => Boolean(nodeDatum(d).highlight),
         haloStroke: (d: NodeData) => this._nodeFill(d, scheme),
         haloOpacity: 0.35,
+        outline: (d: NodeData) => (this._isSelected(d.id) ? t.outline : ""),
         size: (d: NodeData) =>
           2 *
           iconNodeGeometry({
@@ -384,7 +480,9 @@ export class G6Graph extends LitElement {
         endArrow: true,
         endArrowType: "triangle",
         stroke: strokeOf,
-        lineWidth: 2,
+        // the relations of the selected node
+        lineWidth: (d: EdgeData) =>
+          this._isSelected(d.source) || this._isSelected(d.target) ? 4 : 2,
         labelText: (d: EdgeData) =>
           edgeDatum(d).name ?? edgeDatum(d).type ?? "",
         labelFill: manual ? strokeOf : t.edgeLabelFill,
@@ -399,11 +497,60 @@ export class G6Graph extends LitElement {
     };
   }
 
+  /** The nodes with the keys under which they are selected on the whole page. */
+  private _keys = new Map<string, string>();
+
+  private _isSelected(id: string): boolean {
+    return selection.key !== null && this._keys.get(id) === selection.key;
+  }
+
+  private _onSelection = (): void => {
+    const isAffected = [...this._keys.values()].includes(selection.key ?? "");
+    if (!this._firstPaintDone || (!isAffected && !this._hasSelection)) return;
+    this._hasSelection = isAffected;
+    void this._applyTheme();
+  };
+  private _hasSelection = false;
+
+  /** The node at a point of the screen. */
+  private _nodeAt(clientX: number, clientY: number): string | null {
+    if (!this._graph || !this._canvasEl) return null;
+    const rect = this._canvasEl.getBoundingClientRect();
+    const [x, y] = this._graph.getCanvasByViewport([
+      clientX - rect.left,
+      clientY - rect.top,
+    ]);
+    const node = this._graph.getNodeData().find(({ id }) => {
+      const [nodeX, nodeY] = this._graph.getElementPosition(id);
+      const { size } = this._graph.getElementRenderStyle(id);
+      return Math.hypot(x - nodeX, y - nodeY) <= Number(size) / 2;
+    });
+    return node?.id ?? null;
+  }
+
+  private _onClick = (e: MouseEvent): void => {
+    const [x, y] = this._pressed ?? [e.clientX, e.clientY];
+    if (Math.hypot(e.clientX - x, e.clientY - y) > CLICK_DISTANCE) return;
+    const id = this._nodeAt(e.clientX, e.clientY);
+    // next to the nodes, a click clears the selection
+    selection.toggle(id === null ? null : (this._keys.get(id) ?? null));
+  };
+  /** Where the pointer was pressed. */
+  private _pressed: [number, number] | null = null;
+
   firstUpdated(): void {
     const payload = this._readData();
     if (!payload) return;
 
     const data = elementsToGraphData(payload);
+
+    const nodes = data.nodes.map(({ data: datum, id }) => {
+      const { name, ref, type } = (datum ?? {}) as NodeDatum;
+      return { id, name, ref, type };
+    });
+    const graph = selection.register(nodes, this._onSelection);
+    for (const node of nodes)
+      this._keys.set(node.id, selectionKey(node, graph));
 
     this._tips.clear();
     for (const item of [...data.nodes, ...data.edges]) {
@@ -421,7 +568,8 @@ export class G6Graph extends LitElement {
       layout: this._layoutOptions(),
       node: this._nodeOptions(),
       edge: this._edgeOptions(),
-      behaviors: this._behaviorOptions(),
+      // moving and zooming is handled by this component, see "Moving and zooming"
+      behaviors: [],
       plugins: [
         {
           type: "tooltip",
@@ -460,21 +608,26 @@ export class G6Graph extends LitElement {
         console.error("[g6-graph] Failed to render graph:", err);
       });
 
-    // Manual pinch-zoom: bind pointer events to our own canvas element so the
-    // gesture stays isolated to this component instance.
+    this._graph.on(GraphEvent.AFTER_TRANSFORM, this._onTransform);
     this._canvasEl = this.renderRoot.querySelector(".canvas") as HTMLElement;
+    const active = { passive: false };
+    this._canvasEl.addEventListener("wheel", this._onWheel, active);
+    this._canvasEl.addEventListener("click", this._onClick);
     this._canvasEl.addEventListener("pointerdown", this._onPointerDown);
-    this._canvasEl.addEventListener("pointermove", this._onPointerMove, {
-      passive: false,
-    });
+    this._canvasEl.addEventListener("pointermove", this._onPointerMove);
     this._canvasEl.addEventListener("pointerup", this._onPointerUp);
     this._canvasEl.addEventListener("pointercancel", this._onPointerUp);
+    this._canvasEl.addEventListener("touchstart", this._onTouchStart, active);
+    this._canvasEl.addEventListener("touchmove", this._onTouchMove, active);
+    this._canvasEl.addEventListener("touchend", this._onTouchEnd);
+    this._canvasEl.addEventListener("touchcancel", this._onTouchEnd);
 
     // Only react to WIDTH changes to avoid feedback loop from our own height writes
     this._ro = new ResizeObserver((entries) => {
       const w =
         entries[0]?.contentBoxSize?.[0]?.inlineSize ?? this.clientWidth ?? 0;
-      if (Math.abs(w - this._lastWidth) < 1) return; // height-only change → ignore
+      // height-only change → ignore, except in the full screen view, whose height we do not write
+      if (!this._view.fullscreen && Math.abs(w - this._lastWidth) < 1) return;
       this._lastWidth = w;
       this._fitAndSize();
     });
@@ -492,59 +645,154 @@ export class G6Graph extends LitElement {
   }
 
   /* -------------------------------------------------------------- *
-   *  Manual pinch-zoom handlers
+   *  Moving and zooming
    * -------------------------------------------------------------- */
 
-  private _onPointerDown = (e: PointerEvent): void => {
-    if (e.pointerType !== "touch") return;
-    this._canvasEl?.setPointerCapture?.(e.pointerId);
-    this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this._pointers.size === 2) {
-      const [a, b] = [...this._pointers.values()];
-      this._pinchStartDist = Math.hypot(a.x - b.x, a.y - b.y);
-      this._pinchStartZoom = this._graph?.getZoom() ?? 1;
-      // Stop drag-canvas from panning off one finger mid-pinch.
-      if (this._graph && !this._dragSuspended) {
-        this._graph.updateBehavior({ key: "drag-canvas", enable: false });
-        this._dragSuspended = true;
+  /** Zooms by a factor around a point of the component, by default its center. */
+  zoomView(factor: number, at?: [number, number]): void {
+    if (!this._graph) return;
+    const zoom = Math.min(
+      ZOOM_RANGE[1],
+      Math.max(ZOOM_RANGE[0], this._graph.getZoom() * factor),
+    );
+    const origin = at ?? [this.clientWidth / 2, this.clientHeight / 2];
+    void this._graph.zoomTo(zoom, false, origin);
+  }
+
+  resetView(): void {
+    void this._fit();
+  }
+
+  fullscreenChanged(): void {
+    // the height was not touched in the full screen view, but the canvas was
+    this._appliedH = 0;
+    void this.updateComplete.then(() => this._fitAndSize());
+  }
+
+  /** Shows the whole graph; this is the view which the reader starts with and can return to. */
+  private async _fit(): Promise<void> {
+    this._fitting++;
+    try {
+      await this._graph.fitView({ when: "always", direction: "both" });
+      if (this._graph.getZoom() > MAX_FIT_ZOOM) {
+        const center: [number, number] = [
+          this.clientWidth / 2,
+          this.clientHeight / 2,
+        ];
+        await this._graph.zoomTo(MAX_FIT_ZOOM, false, center);
       }
+      const [x, y] = this._graph.getViewportByCanvas([0, 0]);
+      this._home = { origin: [x, y], zoom: this._graph.getZoom() };
+    } finally {
+      this._fitting--;
     }
+    this._moveDots();
+    this._view.setMoved(false);
+  }
+
+  private _onTransform = (): void => {
+    this._moveDots();
+    if (this._fitting === 0 && this._home) this._view.setMoved(true);
+  };
+
+  /** Keeps the dots at their place in the graph. */
+  private _moveDots(): void {
+    const dots = this.renderRoot.querySelector<HTMLElement>(".dots");
+    if (!dots || !this._home || !this._graph) return;
+    const [x, y] = this._graph.getViewportByCanvas([0, 0]);
+    const scale = this._graph.getZoom() / this._home.zoom;
+    // whole steps in both directions, so that the distance to all four edges is the same
+    const step = [dots.clientWidth, dots.clientHeight].map(
+      (length) => length / Math.max(1, Math.round(length / DOT_STEP)),
+    );
+    // far away, only every second (fourth, ...) dot is shown
+    let skip = 1;
+    while (DOT_STEP * scale * skip < DOT_STEP * 0.6) skip *= 2;
+    const size = step.map((s) => s * scale * skip);
+    const offset = [x, y].map(
+      (now, i) =>
+        now -
+        scale * this._home!.origin[i] +
+        (step[i] * scale) / 2 -
+        size[i] / 2,
+    );
+    dots.style.backgroundSize = `${size[0]}px ${size[1]}px`;
+    dots.style.backgroundPosition = `${offset[0]}px ${offset[1]}px`;
+  }
+
+  private _onWheel = (e: WheelEvent): void => {
+    if (!this._view.wheelZooms(e)) return; // scrolls the page
+    e.preventDefault();
+    const rect = this._canvasEl!.getBoundingClientRect();
+    // a mouse wheel sends about 100 per step, a trackpad many small values
+    const delta = Math.max(-60, Math.min(60, e.deltaY));
+    this.zoomView(Math.exp(-delta / 180), [
+      e.clientX - rect.left,
+      e.clientY - rect.top,
+    ]);
+  };
+
+  private _onPointerDown = (e: PointerEvent): void => {
+    this._pressed = [e.clientX, e.clientY];
+    if (this._drag || e.button !== 0) return;
+    // one finger only moves the graph where it does not have to scroll the page
+    if (e.pointerType === "touch" && !this._view.fullscreen) return;
+    this._drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    this._canvasEl?.setPointerCapture(e.pointerId);
   };
 
   private _onPointerMove = (e: PointerEvent): void => {
-    if (!this._pointers.has(e.pointerId) || !this._graph) return;
-    this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this._pointers.size !== 2 || this._pinchStartDist <= 0) return;
-
-    const [a, b] = [...this._pointers.values()];
-    const dist = Math.hypot(a.x - b.x, a.y - b.y);
-    const ratio = dist / this._pinchStartDist;
-
-    // Clamp to the graph's zoomRange.
-    const target = Math.min(
-      ZOOM_RANGE[1],
-      Math.max(ZOOM_RANGE[0], this._pinchStartZoom * ratio),
-    );
-
-    // Midpoint of the two fingers, in canvas-local (viewport) coordinates.
-    const rect = this._canvasEl!.getBoundingClientRect();
-    const ox = (a.x + b.x) / 2 - rect.left;
-    const oy = (a.y + b.y) / 2 - rect.top;
-
-    e.preventDefault();
-    // (ratio, animation, origin) — same arg order used elsewhere in this file.
-    this._graph.zoomTo(target, false, [ox, oy]);
+    if (!this._drag && e.pointerType !== "touch")
+      this._canvasEl?.classList.toggle(
+        "over-node",
+        this._nodeAt(e.clientX, e.clientY) !== null,
+      );
+    if (this._drag?.id !== e.pointerId || this._pinch) return;
+    const { x, y } = this._drag;
+    this._drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    void this._graph?.translateBy([e.clientX - x, e.clientY - y], false);
   };
 
   private _onPointerUp = (e: PointerEvent): void => {
-    this._pointers.delete(e.pointerId);
-    if (this._pointers.size < 2) {
-      this._pinchStartDist = 0;
-      if (this._graph && this._dragSuspended) {
-        this._graph.updateBehavior({ key: "drag-canvas", enable: true });
-        this._dragSuspended = false;
-      }
-    }
+    if (this._drag?.id === e.pointerId) this._drag = null;
+  };
+
+  /** Center and distance of two fingers, in coordinates of the canvas. */
+  private _fingers(e: TouchEvent): NonNullable<typeof this._pinch> {
+    const [a, b] = [...e.touches];
+    const rect = this._canvasEl!.getBoundingClientRect();
+    return {
+      center: [
+        (a.clientX + b.clientX) / 2 - rect.left,
+        (a.clientY + b.clientY) / 2 - rect.top,
+      ],
+      distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+    };
+  }
+
+  private _onTouchStart = (e: TouchEvent): void => {
+    if (e.touches.length !== 2) return;
+    e.preventDefault();
+    this._drag = null;
+    this._pinch = this._fingers(e);
+  };
+
+  private _onTouchMove = (e: TouchEvent): void => {
+    if (!this._pinch || !this._graph || e.touches.length !== 2) return;
+    e.preventDefault();
+    const last = this._pinch;
+    const next = this._fingers(e);
+    this._pinch = next;
+    void this._graph.translateBy(
+      [next.center[0] - last.center[0], next.center[1] - last.center[1]],
+      false,
+    );
+    if (last.distance > 0)
+      this.zoomView(next.distance / last.distance, next.center);
+  };
+
+  private _onTouchEnd = (e: TouchEvent): void => {
+    if (e.touches.length < 2) this._pinch = null;
   };
 
   /** Re-skin the graph in place for the current scheme/mode — no relayout. */
@@ -625,6 +873,7 @@ export class G6Graph extends LitElement {
   private async _applyHeight(h: number): Promise<void> {
     this._appliedH = h;
     this.style.height = `${h}px`;
+    if (this._view.fullscreen) return; // applied when it is closed
 
     if (!this._graph) return; // not initialized yet — it will resync once it is
 
@@ -638,12 +887,27 @@ export class G6Graph extends LitElement {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );
 
-    await this._graph.fitView({ when: "always", direction: "both" });
+    await this._fit();
   }
 
   private async _fitAndSize(): Promise<void> {
     if (!this._graph) return;
 
+    if (this._view.fullscreen) {
+      this._graph.setSize(this.clientWidth, this.clientHeight);
+      await this._fit();
+      return;
+    }
+
+    this._fitting++;
+    try {
+      await this._measureAndSize();
+    } finally {
+      this._fitting--;
+    }
+  }
+
+  private async _measureAndSize(): Promise<void> {
     const nodes = this._graph.getNodeData();
     if (!nodes?.length) return;
 
@@ -721,14 +985,20 @@ export class G6Graph extends LitElement {
     this._mql?.removeEventListener("change", this._onSchemeChange);
     this._ro?.disconnect();
 
-    // Tear down manual pinch listeners.
-    this._canvasEl?.removeEventListener("pointerdown", this._onPointerDown);
-    this._canvasEl?.removeEventListener("pointermove", this._onPointerMove);
-    this._canvasEl?.removeEventListener("pointerup", this._onPointerUp);
-    this._canvasEl?.removeEventListener("pointercancel", this._onPointerUp);
-    this._pointers.clear();
+    const canvas = this._canvasEl;
+    canvas?.removeEventListener("wheel", this._onWheel);
+    canvas?.removeEventListener("click", this._onClick);
+    canvas?.removeEventListener("pointerdown", this._onPointerDown);
+    canvas?.removeEventListener("pointermove", this._onPointerMove);
+    canvas?.removeEventListener("pointerup", this._onPointerUp);
+    canvas?.removeEventListener("pointercancel", this._onPointerUp);
+    canvas?.removeEventListener("touchstart", this._onTouchStart);
+    canvas?.removeEventListener("touchmove", this._onTouchMove);
+    canvas?.removeEventListener("touchend", this._onTouchEnd);
+    canvas?.removeEventListener("touchcancel", this._onTouchEnd);
     this._canvasEl = null;
 
+    selection.unregister(this._onSelection);
     this._graph?.destroy();
   }
 }

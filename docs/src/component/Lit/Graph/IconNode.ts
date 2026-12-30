@@ -94,6 +94,24 @@ class IconNode extends Circle {
       container,
     );
 
+    // Outline of the selected node, with a gap so that it is visible next to every color.
+    this.upsert(
+      "outline",
+      "circle",
+      attributes.outline
+        ? {
+            cx: 0,
+            cy: 0,
+            r: geo.outerCircleRadius + 5,
+            fill: "none",
+            stroke: attributes.outline,
+            lineWidth: 2,
+            pointerEvents: "none",
+          }
+        : false,
+      container,
+    );
+
     // The text (was group.addShape('text', ...)).
     this.upsert(
       "caption",

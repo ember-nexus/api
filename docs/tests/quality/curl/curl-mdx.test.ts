@@ -93,10 +93,10 @@ describe("curl code blocks in MDX files — formatting", () => {
     it("is correctly formatted", () => {
       let formatted: string;
       try {
-        // a `| jq` behind the request shortens its response; only the request itself is formatted
-        const [request, ...filter] = curlSource.split(/(?= \| jq )/);
+        // a `| jq` in the last line of the request shortens its response; only the request itself is formatted
+        const [request, ...filter] = curlSource.split(/(?<=\S)(?= \| jq )/);
         formatted =
-          curlfmt(request, { domainWhitelist: ["api.example.com", "reference-dataset.ember-nexus.dev"] }) +
+          curlfmt(request, { domainWhitelist: ["api.example.com", "reference-dataset.ember-nexus.dev", "$EMBER_NEXUS"] }) +
           filter.join("");
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);

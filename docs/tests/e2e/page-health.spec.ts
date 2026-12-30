@@ -83,6 +83,9 @@ test("every group of pages has a page for the accessibility scan", () => {
 
 for (const route of routes) {
   test(`page health — ${route}`, async ({ page }, testInfo) => {
+    // the scan of a long page takes more than 10 s alone, and more than the default timeout while the suite runs
+    if (axeRoutes.has(route)) test.slow();
+
     const consoleErrors: string[] = [];
     page.on("console", (msg) => {
       if (msg.type() !== "error") return;

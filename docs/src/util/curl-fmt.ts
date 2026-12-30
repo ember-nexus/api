@@ -72,8 +72,18 @@ export function splitPipe(raw: string): { curl: string; pipe: string } {
   return { curl: raw.trim(), pipe: "" };
 }
 
+/** Shell variables of the docs, e.g. `$EMBER_NEXUS`; `$stepResults` and other lower case names are not from the shell. */
+const SHELL_VARIABLE = /\$[A-Z][A-Z0-9_]*/g;
+
 export function tokenize(raw: string): string[] {
   const tokens: string[] = [];
+  /** End of the previous token; a token which starts right there belongs to it, like `'a'$B'c'` in a shell. */
+  let end = -1;
+  const push = (token: string, from: number, to: number): void => {
+    if (from === end && tokens.length > 0) tokens[tokens.length - 1] += token;
+    else tokens.push(token);
+    end = to;
+  };
   const s = raw.trim();
   let i = 0;
   while (i < s.length) {
@@ -87,6 +97,7 @@ export function tokenize(raw: string): string[] {
     }
     if (s[i] === "'" || s[i] === '"') {
       const q = s[i];
+      const start = i;
       let tok = "";
       i++;
       while (i < s.length && s[i] !== q) {
@@ -99,10 +110,11 @@ export function tokenize(raw: string): string[] {
         }
       }
       i++; // closing quote
-      tokens.push(tok);
+      push(tok, start, i);
     } else {
+      const start = i;
       let tok = "";
-      while (i < s.length && !/\s/.test(s[i])) {
+      while (i < s.length && !/[\s'"]/.test(s[i])) {
         if (s[i] === "\\" && i + 1 < s.length) {
           tok += s[i + 1];
           i += 2;
@@ -111,7 +123,7 @@ export function tokenize(raw: string): string[] {
           i++;
         }
       }
-      tokens.push(tok);
+      push(tok, start, i);
     }
   }
   return tokens;
@@ -156,6 +168,8 @@ const VALUED_FLAGS = new Set([
   "--form",
 ]);
 const BOOL_FLAGS = new Set([
+  "-i",
+  "--include",
   "-v",
   "--verbose",
   "-s",
@@ -196,6 +210,7 @@ const FLAG_ALIASES: Record<string, string> = {
   "--json": "-d",
   "--request": "-X",
   "--verbose": "-v",
+  "--include": "-i",
   "--silent": "-s",
   "--show-error": "-S",
   "--insecure": "-k",
@@ -342,6 +357,9 @@ export function parse(raw: string): ParsedCurl {
 // ── domain validation ──
 
 export function extractDomain(url: string): string | null {
+  // the address of the instance in a shell variable, e.g. `$EMBER_NEXUS/register`
+  const variable = url.match(/^\$[A-Z][A-Z0-9_]*(?=\/|$)/);
+  if (variable) return variable[0];
   try {
     return new URL(url).hostname;
   } catch {
@@ -367,7 +385,9 @@ export function validateDomain(url: string, whitelist: string[]): void {
 // ── formatting ──
 
 function shellQuote(s: string): string {
-  if (/^[a-zA-Z0-9_./:@%+=,-]+$/.test(s)) return s;
+  if (/^[a-zA-Z0-9_./:@%+=,-]+$/.test(s.replace(SHELL_VARIABLE, ""))) return s;
+  // the shell only fills in variables in double quotes
+  if (s.search(SHELL_VARIABLE) >= 0 && !/["`\\]/.test(s)) return `"${s}"`;
   return "'" + s.replace(/'/g, "'\\''") + "'";
 }
 
@@ -448,7 +468,10 @@ export function format(parsed: ParsedCurl, opts: FormatOptions = {}): string {
       const block =
         `  ${flag} '{` +
         "\n" +
-        inner.map((l) => indent + l).join("\n") +
+        // variables have to be outside of the single quotes
+        inner
+          .map((l) => indent + l.replace(SHELL_VARIABLE, "'$&'"))
+          .join("\n") +
         "\n" +
         indent +
         `}'`;

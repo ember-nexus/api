@@ -1,0 +1,112 @@
+/* Hints of the code, see src/component/hints.ts. The code itself is not marked until the reader points at it. */
+[data-hint] {
+    border-radius: 0.2em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+[data-hint]:focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+}
+.expressive-code [data-hint][data-hint-open] {
+    background: var(--c-code-embedded-bg);
+}
+
+.hint {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(34rem, calc(100vw - 16px));
+    max-height: min(24rem, 60vh);
+    margin: 0;
+    padding: 0.65rem 0.85rem;
+    overflow: auto;
+    border: 1px solid var(--c-hint-border);
+    border-radius: 6px;
+    background: var(--c-hint-bg);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+    color: var(--c-hint-text);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+.hint p {
+    max-width: 24rem;
+    margin: 0.1rem 0 0;
+}
+.hint-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+.hint :is(code, .hint-status) {
+    font-family: "Fira Code", monospace;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+.hint-link {
+    display: inline-block;
+    margin-top: 0.25rem;
+    color: var(--c-link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.hint-link:hover {
+    color: var(--c-link-hover);
+}
+/* as in .prose */
+.hint .link-icon-wrap {
+    white-space: nowrap;
+}
+.hint .link-icon {
+    display: inline-block;
+    width: 1.33em;
+    height: 1.33em;
+    margin-left: 0.125em;
+    overflow: visible;
+    vertical-align: middle;
+}
+.hint-copy {
+    margin-left: auto;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--c-hint-border);
+    border-radius: 4px;
+    cursor: pointer;
+}
+.hint-copy:hover {
+    background: var(--c-code-embedded-bg);
+}
+.hint :is(a, button):focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+}
+.hint .hint-code {
+    margin-top: 0.5rem;
+    font-family: "Fira Code", monospace;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+.hint .hint-code * {
+    font: inherit;
+}
+.hint .hint-code .ec-line .code {
+    padding: 0;
+}
+
+/* The selected node in the code, see src/component/Lit/Graph/selection.ts */
+[data-node] {
+    cursor: pointer;
+}
+[data-node][data-selected] {
+    border-radius: 2px;
+    outline: 1.5px solid var(--c-selected);
+    outline-offset: 0; /* next to it is often a "/" or "=" */
+}
+
+@media print {
+    .hint {
+        display: none;
+    }
+}

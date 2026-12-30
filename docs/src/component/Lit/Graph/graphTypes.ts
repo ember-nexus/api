@@ -19,6 +19,7 @@ export interface Theme {
   edgeLabelBg: string;
   tooltipBg: string;
   tooltipFill: string;
+  outline: string;
 }
 
 // ── Highlight mode ────────────────────────────────────────────────────────────
@@ -45,6 +46,7 @@ export interface NodeDatum {
   highlight?: boolean;
   tooltip?: string;
   hl?: number | string;
+  ref?: string;
 }
 
 export interface EdgeDatum {
@@ -78,6 +80,8 @@ export interface GraphElement {
      * 2, "m". Absent/unknown → muted.
      */
     hl?: number | string;
+    /** Another value which stands for the node in the code of the page, e.g. a token (see selection.ts). */
+    ref?: string;
     [key: string]: unknown;
   };
 }

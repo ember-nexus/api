@@ -23,7 +23,7 @@ const cards = [
         <p class="who"><Icon size={20} color={RED} /><b>{who}</b>{what}</p>
         <div class="card"></div>
         <template>
-          <g6-graph mode="manual" scheme="light" layout="antv-dagre-LR">
+          <g6-graph unframed mode="manual" scheme="light" layout="antv-dagre-LR">
             <script type="application/json" is:inline set:html={JSON.stringify({ elements })} />
           </g6-graph>
         </template>

@@ -424,6 +424,9 @@ const intrinsics: Record<string, Handler> = {
           },
           props.type === "application/json" ? "graph-example" : undefined,
         )(props, children),
+  // a graph with its legend: the elements, followed by the legend as a paragraph
+  figure: (_props, children) => groupIntoBlocks(children),
+  figcaption: (_props, children) => groupIntoBlocks(children),
   "g6-graph": unwrapCode,
   "en-geo-map": unwrapCode,
 };
